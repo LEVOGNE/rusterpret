@@ -1,0 +1,7 @@
+<work>/old-0.1.15/target/release/rusterpret: status 200, 7 | the witness was loaded into: nothing
+<work>/old-0.1.16/target/release/rusterpret: status 200, 7 | the witness was loaded into:  2 rustc; 2 rusterpret;
+<work>/old-0.1.17/target/release/rusterpret: status 200, 7 | the witness was loaded into:  2 rustc; 2 rusterpret;
+rusterpret 0.1.25: status 200, 7 | the witness was loaded into:  2 rustc; 2 rusterpret;
+rusterpret 0.1.30: status 200, 7 | the witness was loaded into:  2 rustc; 2 rusterpret;
+rusterpret 0.1.35: status 200, 7 | the witness was loaded into:  2 rustc; 2 rusterpret;
+rusterpret 0.1.40: status 200, 7 | the witness was loaded into:  2 rustc; 2 rusterpret;

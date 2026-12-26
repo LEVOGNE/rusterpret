@@ -1,6 +1,7 @@
 import argparse
 import collections
 import glob
+import hashlib
 import http.client
 import json
 import os
@@ -746,6 +747,8 @@ class Measurement:
     def __init__(self, arguments):
         self.results = Path(arguments.results).resolve()
         self.older = Path(arguments.older).resolve()
+        self.newer = Path(arguments.newer).resolve() if arguments.newer else self.NEWER
+        self.given = self.newer if arguments.newer else None
         self.port = arguments.port
         self.runs = range(1, arguments.runs + 1)
         self.pages_count = arguments.pages
@@ -774,6 +777,7 @@ class Measurement:
         parser.add_argument("--blocks", type=int, default=25)
         parser.add_argument("--older-blocks", type=int, default=5)
         parser.add_argument("--published", default="")
+        parser.add_argument("--newer", default="")
         parser.add_argument("--rustup", choices=("fresh", "present"), default="fresh")
         parser.add_argument("--starts", type=int, default=cls.STARTS)
         parser.add_argument("--calls", type=int, default=cls.CALLS)
@@ -816,16 +820,29 @@ class Measurement:
             built = subprocess.run(command, cwd=self.ROOT, capture_output=True, text=True)
             if built.returncode != 0:
                 raise RuntimeError(f"{' '.join(command)} failed:\n{built.stderr}")
-        for binary in (self.older, self.NEWER):
+        for binary in (self.older, self.newer):
             with Server(binary, self.EXAMPLE, self.port, self.CACHE) as server:
                 self.note(f"{binary} is version {server.version}, started in {server.taken:.2f} s")
-        self.note(self.alike(self.older))
+        for binary in (self.older, self.newer):
+            self.note(self.weighed(binary))
+        self.note(self.alike(self.older, self.newer))
 
     @staticmethod
-    def alike(older):
-        if Path(older).parts[-3:] == ("target", "release", "rusterpret"):
-            return "built alike: both programs are release builds of a checkout"
-        return "not built alike: the older program is an installed one, so a difference of the two builds is in every number beside a difference of the code"
+    def weighed(binary):
+        data = Path(binary).read_bytes()
+        return f"{binary} has {len(data)} bytes, sha256 {hashlib.sha256(data).hexdigest()[:16]}"
+
+    @staticmethod
+    def built(binary):
+        return Path(binary).parts[-3:] == ("target", "release", "rusterpret")
+
+    @classmethod
+    def alike(cls, older, newer):
+        if cls.built(older) and cls.built(newer):
+            return "built alike: both programs are release builds of a checkout, and neither is the program a user installs"
+        if not cls.built(older) and not cls.built(newer):
+            return "built alike: both programs are installed ones, and the newer one is the program a user installs"
+        return "not built alike: one program is an installed one and the other the build of a checkout, so a difference of the two builds is in every number beside a difference of the code"
 
     def settle(self, purpose):
         patience = self.PATIENCE if self.calm else self.LATER
@@ -921,11 +938,11 @@ class Measurement:
     def benchmarks(self):
         for run in self.runs:
             self.cargo(f"benchmark-older-{run}", "benchmark", self.drop, self.older)
-            self.cargo(f"benchmark-{run}", "benchmark", self.drop)
+            self.cargo(f"benchmark-{run}", "benchmark", self.drop, self.given)
 
     def written(self):
         for run in self.runs:
-            self.cargo(f"written-{run}", "benchmark", lambda: self.rewrite(self.NEWER))
+            self.cargo(f"written-{run}", "benchmark", lambda: self.rewrite(self.newer), self.given)
 
     def older_written(self):
         for run in self.runs:
@@ -933,16 +950,16 @@ class Measurement:
 
     def reread(self):
         for run in self.runs:
-            self.cargo(f"reread-{run}", "benchmark", self.read_through)
+            self.cargo(f"reread-{run}", "benchmark", self.read_through, self.given)
 
     def endurance(self):
         for run in self.runs:
-            self.cargo(f"endurance-{run}", "endurance", self.drop)
+            self.cargo(f"endurance-{run}", "endurance", self.drop, self.given)
 
     def starts(self):
         fresh = self.results / "fresh-cache"
         for run in self.runs:
-            for label, binary in (("older", self.older), ("newer", self.NEWER)):
+            for label, binary in (("older", self.older), ("newer", self.newer)):
                 self.settle(f"first start {label} run {run}")
                 if fresh.exists():
                     shutil.rmtree(fresh)
@@ -972,7 +989,7 @@ class Measurement:
     def pause(self):
         lines = ["| program | pause before the first request, s | starts | lowest ms | median ms | highest ms |"]
         lines.append("| --- | ---: | ---: | ---: | ---: | ---: |")
-        for label, binary in (("older", self.older), ("newer", self.NEWER)):
+        for label, binary in (("older", self.older), ("newer", self.newer)):
             for pause in self.PAUSES:
                 values = sorted(self.first(binary, pause) for _ in range(self.STARTS))
                 middle = values[len(values) // 2]
@@ -1011,7 +1028,7 @@ class Measurement:
 
     def pages(self):
         self.many(self.older, "pages-older.txt")
-        self.many(self.NEWER, "pages.txt")
+        self.many(self.newer, "pages.txt")
 
     def edits(self, server, folder, text, page, start):
         for mark in range(start, start + self.ROUNDS):
@@ -1050,7 +1067,7 @@ class Measurement:
         self.note(f"{name} done")
 
     def long(self):
-        self.lasting(self.NEWER, self.blocks, "long.txt")
+        self.lasting(self.newer, self.blocks, "long.txt")
         self.lasting(self.older, self.older_blocks, "long-older.txt")
 
     @staticmethod
@@ -1078,7 +1095,7 @@ class Measurement:
         began = time.monotonic()
         others = Others(os.getsid(0))
         others.start()
-        with Interface(self.NEWER, folder, self.port, self.CACHE, record) as interface:
+        with Interface(self.newer, folder, self.port, self.CACHE, record) as interface:
             for page, source, values in pages:
                 text = source.read_text()
                 lines = text.count("\n")
@@ -1146,7 +1163,7 @@ class Measurement:
         began = time.monotonic()
         others = Others(os.getsid(0))
         others.start()
-        with Playground(self.NEWER, self.port, self.CACHE, home, seats) as playground:
+        with Playground(self.newer, self.port, self.CACHE, home, seats) as playground:
             visitors = []
             for _ in range(seats):
                 visitors.append(self.clocked(opened, playground.open))
@@ -1169,7 +1186,7 @@ class Measurement:
                 visitors[index] = self.clocked(again, lambda: playground.reset(visitor))
                 self.clocked(after, lambda: playground.shown(visitors[index], "Erledigt", "fresh"))
         folder = self.site({Playground.FILE: seed})
-        with Server(self.NEWER, folder, self.port, self.CACHE) as server:
+        with Server(self.newer, folder, self.port, self.CACHE) as server:
             Playground.check(*Call.made(self.port, "GET", "/"), "Erledigt", "fresh")
             for _ in range(self.call_count):
                 self.clocked(direct, lambda: Playground.check(*Call.made(self.port, "GET", "/"), "Erledigt", "reused"))
@@ -1463,7 +1480,7 @@ class Measurement:
         others.start()
         starts, prepared = [], []
         for index in range(self.PROJECT_STARTS):
-            server = Server(self.NEWER, folder, self.port, self.CACHE, environment)
+            server = Server(self.newer, folder, self.port, self.CACHE, environment)
             starts.append(server.taken * 1000.0)
             prepared.append(self.preparation(server))
             if index + 1 < self.PROJECT_STARTS:

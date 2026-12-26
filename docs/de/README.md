@@ -117,13 +117,13 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.40
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.41
 ```
 
-`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.40`; bis
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.41`; bis
 0.1.17 gab es stattdessen die Aufrufhilfe aus.
 
-Rusterpret 0.1.40 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.41 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -253,7 +253,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.40 serving hello.rs
+rusterpret 0.1.41 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -693,7 +693,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.40 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.41 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -760,7 +760,11 @@ Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths` und `inclu
 die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
 eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Ein Name, der mit `RUSTERPRET_` beginnt, ist
 für Rusterpret reserviert: Seit 0.1.27 bekommt eine Konfiguration, die einen solchen unter `[env]`
-setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Solange die
+setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Seit 0.1.41 gilt dasselbe für eine Variable, über die der
+Lader von Programmen, die C-Bibliothek oder eine Shell Code in ein Programm lädt (`LD_*`, `DYLD_*`,
+`GCONV_PATH`, `GETCONF_DIR`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): Das Projekt bekommt eine 501, mit der
+Schnittstelle und ohne. Von 0.1.16 bis 0.1.40 lud `LD_PRELOAD` unter `[env]` die Bibliothek, die es
+nennt, in den Compiler und in die Prozesse von Rusterpret. Solange die
 Schnittstelle eingeschaltet ist, bekommt ein Projekt eine 501, sobald eine Konfiguration von cargo,
 die für es gilt, `[env]` setzt, gleich wonach die Seite fragt, und die Antwort nennt keinen Namen,
 keinen Wert und keine Datei. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was
@@ -922,7 +926,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.40. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.41. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -975,12 +979,12 @@ Symbolnamen oder eine native Bibliothek, die die Toolchain nicht nennt. Es ist w
 Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.40 ausführen kann
+## Was 0.1.41 ausführen kann
 
-Rusterpret 0.1.40 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
+Rusterpret 0.1.41 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
 die sie deklariert.
 
-| Bereich | In 0.1.40 unterstützt |
+| Bereich | In 0.1.41 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -1393,7 +1397,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.40 serving /home/you/site
+rusterpret 0.1.41 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1586,7 +1590,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.40 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.41 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1638,7 +1642,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.40 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.41 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1668,8 +1672,8 @@ sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0139).
 ## Kommandozeile
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 rusterpret cache [prune [--all] [--dry-run]]
 ```
@@ -1698,6 +1702,21 @@ siehe [Wer sie erreichen kann](#wer-sie-erreichen-kann).
 Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30. Seit
 0.1.32 ist das auch die längste Zeit, die eine Anfrage auf die Standardbibliothek wartet, wenn ein
 Server, der ohne sie gestartet ist, sie vorbereitet.
+
+`--analysis-memory` (seit 0.1.41) ist der größte Adressraum, den ein Analyseprozess einer Seite
+bekommt, in MiB von 1024 bis 1048576. Ohne die Option gibt es wie bisher keine solche Grenze: Quelltext,
+der den Compiler etwas Riesiges bauen lässt, nimmt sich, was das System hergibt, bis zur Grenze der
+Zeit. Mit ihr wird der Analyseprozess über `/bin/sh` mit `ulimit -v` gestartet; die Zahl wird als
+Zahl geprüft und als Argument übergeben, nie als Text der Shell. Quelltext, den die Grenze stoppt,
+bekommt die Antwort, die der Compiler gibt, mit seiner Diagnose, wo er eine hat („tried to allocate
+more memory than available to compiler“), und sonst eine 503 mit dem Satz, dass der Analyseprozess
+geendet hat und seine Grenze erreicht haben kann; die nächste Anfrage bedient ein neuer Prozess.
+Lehnt das System die Grenze ab, startet der Server nicht (Exit-Code 2). `about` der Schnittstelle
+zeigt sie als `analysis_memory_mib`. Drei Dinge tut sie nicht: Sie begrenzt den Adressraum, der
+mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gewöhnliche Analyse
+stoppen kann; sie begrenzt weder die Aufrufe von cargo für die Abhängigkeiten eines Projekts noch
+die Vorbereitung der Standardbibliothek; und macOS nimmt die Option an und setzt sie nicht durch,
+was der Start in einer Zeile sagt.
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
 Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert
@@ -1747,7 +1766,7 @@ nutzt und kein Start vorbereitet:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.40-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.41-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1787,7 +1806,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek, 200 MB, wenn sowohl der Server ohne die Schnittstelle als auch die Schnittstelle für Programme genutzt werden (seit 0.1.29) |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.40: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.41: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1922,7 +1941,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.40
+## Bekannte Grenzen von 0.1.41
 
 - Solange die Schnittstelle eingeschaltet ist, wird ein Crate allein aus den Dateien seines eigenen
   Ordners kompiliert, ein Crate, das eine Datei außerhalb davon einbindet, kompiliert dort also
@@ -2012,8 +2031,13 @@ Compilers sind englisch.
   neu vorbereitet.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
 - Stoppt der Interpreter eine Seite selbst, an einem Limit oder an etwas, das er nicht ausführen kann,
-  geht die Ausgabe verloren, die noch im Puffer der Standardausgabe stand. Alles bis zum letzten
-  Zeilenvorschub steht im Log.
+  wird die Ausgabe, die noch im Puffer der Standardausgabe stand, seit 0.1.41 ins Log geschrieben; bis
+  0.1.40 ging sie nach dem letzten Zeilenvorschub verloren. Sie geht weiterhin verloren, wenn die
+  Seite gestoppt wird, während sie ausgibt, etwa in einem eigenen `Display`, weil die Standardausgabe
+  dann gesperrt ist. Dafür läuft das Schließen der Standardbibliothek nach dem Stopp, mit einem
+  Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn der
+  Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
+  Ordner schreiben oder eine zweite Meldung ausgeben. Die Antwort bleibt die des Stopps.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
   er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac
   mit Codex CLI 0.174.0 und Claude Code 2.1.336 (0.1.14); unter Linux hat ihn kein Assistent

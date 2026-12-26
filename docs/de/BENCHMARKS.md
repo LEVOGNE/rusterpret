@@ -46,6 +46,111 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## Was ein Unterschied von bis zu 2.5 Prozent in den älteren Abschnitten wert ist
+
+Ergänzt am 2026-12-26, mit 0.1.41. Bis 0.1.39 wurde der Release-Build von Rusterpret in 16 Einheiten
+geteilt, und die Teilung hing vom Ordner des Builds ab: Dieselbe Quelle, in zwei Ordnern gebaut, führte
+Code, der nur interpretiert, bis zu etwa 2.5 Prozent verschieden schnell aus (0.1.40, „Veröffentlichung“
+im Changelog). Die Abschnitte unten wurden alle mit solchen Builds gemessen, die meisten als Build
+eines Checkouts gegen ein von crates.io installiertes Programm. Ein Unterschied dieser Größe zwischen
+zwei Versionen, bei einer Anfrage, deren Zeit die Zeit des Interpreters ist, ist also durch keinen von
+ihnen als Unterschied der Programme gezeigt. Die alten Zahlen bleiben, wie sie gemessen wurden; dieser
+Absatz sagt, wie sie zu lesen sind.
+
+Alle Abschnitte und die Bestandsaufnahme wurden nach Sätzen durchgesehen, die einen Gewinn, einen
+Verlust oder einen Preis zwischen zwei Versionen oder zwei Builds nennen: 140 Stellen
+(`research/2026-12-26-0.1.41/retrospective.md`, mit jeder Stelle, ihren Zahlen und dem Unterschied in
+Prozent; die Tabellen wurden nur gelesen, wo eine Stelle auf eine verweist, und die Rohdateien gar
+nicht).
+
+- **46 stehen:** Der Unterschied liegt weit über 2.5 Prozent oder hängt nicht an der Geschwindigkeit
+  des Interpreters. Darunter die 2.6 ms je Vorbereitung von 0.1.23, etwa 40 Prozent, mit ihrer Ursache
+  im Code und nach der Korrektur verschwunden; die frühe Antwort von 0.1.27, 7 bis 8 Prozent, auch mit
+  beiden Programmen auf dieselbe Weise gebaut und auf dem Mac; die 113 ms je Vorbereitung der
+  Abhängigkeiten von 0.1.39.
+- **57 haben die Größe, die ein Build ergibt.** 30 davon sagen das selbst („folgt dem Build“, „kein
+  Gewinn“). 27 stehen ohne das oder nennen eine Ursache im Programm und sind nicht gezeigt: allen voran
+  `math.rs` in 0.1.6, wo „die andere Hälfte“ eines Unterschieds dem Code zugeschrieben wurde, 2.7 Prozent
+  zwischen zwei Builds, neben 3.7 Prozent zwischen zwei Builds derselben Quelle in derselben Tabelle;
+  die Anfrage nach einer Änderung einer kleinen Seite in 0.1.17, 1.1 bis 1.9 Prozent, „der Prüfung der
+  Seite bei jeder Vorbereitung“ zugeschrieben; und die 2.3 Prozent von 0.1.39, dem neuen Code der
+  Vorbereitung zugeschrieben im Abschnitt von 0.1.39 unten, in der Bestandsaufnahme und in den Fehlern
+  von 0.1.40, wo die Berichtigung neben dem Satz steht. Ohne Ursache und ohne Vorbehalt stehen fib(27)
+  und das Schrittlimit von 0.1.35, 3.3 und 3.6 Prozent niedriger, acht Zeilen von 0.1.24, die
+  „schneller waren und denen nicht nachgegangen wurde“, und fib(27) von 0.1.30, 2.6 Prozent niedriger.
+- **37 sind offen:** größer, als ein Build erklärt, und nie erklärt. Die größte zwischen zwei
+  installierten Versionen ist das Schrittlimit von 0.1.23, das von 517 bis 524 ms auf 489 bis 498 ms
+  fiel und dort blieb. Der Abend, an dem das installierte 0.1.36 fib(27) in 36.6 bis 37.7 ms ausführte,
+  wo es am Morgen 31.5 bis 31.7 ms gebraucht hatte, ist auch keine Frage eines Builds: ein Programm,
+  15 Prozent.
+
+Seit 0.1.40 ist der Build eine Einheit, und seit 0.1.41 wird ein Release mit beiden Programmen so
+gemessen, wie sie installiert werden.
+
+## 0.1.41
+
+**Nicht auf einer ruhigen Maschine und nicht die vollständige Messung des Release.** Die tägliche
+Prüfung des Systems (`aide`) belastete die Platte von 04:24 am 2026-12-26 bis in den Nachmittag:
+Keine der 12 Wartezeiten auf eine Last unter 0.9 erreichte sie, und der Druck von Ein- und Ausgabe,
+den der Kernel meldet, alle 30 s gelesen, lag im Median bei 67.6 Prozent der letzten 10 s, beim p95
+bei 91.5 Prozent und höchstens bei 94.5 Prozent. 0.1.41 korrigiert einen Fehler der Sicherheit, und
+der Koordinator entschied, dass es nicht auf eine ruhige Platte wartet. Was hier steht, sind die
+Phasen `benchmarks`, `crates` und `instances` von `measure.py`, von 12:07 bis 12:40; andere Prozesse
+nutzten während eines Laufs 0.02 bis 0.08 Prozessoren. Die vollständige Messung folgt auf einer
+ruhigen Platte und wird unten ergänzt.
+
+Es ist die erste Messung mit beiden Programmen so, wie ein Nutzer sie installiert: 0.1.40 von
+crates.io (2,705,784 Bytes) und 0.1.41 aus seinem paketierten Crate, außerhalb des Checkouts
+installiert (2,712,704 Bytes); das Protokoll nennt beide mit den ersten Ziffern ihrer Hashes und
+sagt „built alike“ (`research/2026-12-26-0.1.41/measurement-under-pressure/`). Was sich auf dem Weg
+einer Anfrage geändert hat: Das Schließen der Standardbibliothek läuft, nachdem eine Seite an einem
+Limit gestoppt wurde; der Rest sind Ablehnungen vor einer Vorbereitung und eine Option, die aus ist.
+
+### Anfragen in 0.1.41
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden, unter dem oben genannten Druck.
+
+| Messung | Messwerte | 0.1.40 Median | 0.1.40 p95 | 0.1.41 Median | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.917 bis 6.997 | 7.660 bis 11.367 | 6.957 bis 7.094 | 7.827 bis 10.442 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.049 bis 37.556 | 48.926 bis 50.612 | 35.254 bis 35.891 | 37.749 bis 59.295 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.147 bis 0.198 | 0.181 bis 0.223 | 0.169 bis 0.182 | 0.221 bis 0.246 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.229 bis 6.305 | 8.925 bis 9.374 | 6.146 bis 6.223 | 7.192 bis 9.218 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.851 bis 8.020 | 8.775 bis 10.376 | 7.905 bis 8.104 | 8.935 bis 11.254 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.390 bis 10.648 | 13.710 bis 14.866 | 10.472 bis 10.543 | 12.977 bis 15.384 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.588 bis 35.919 | 46.752 bis 48.629 | 35.513 bis 35.815 | 47.568 bis 49.943 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.710 bis 25.016 | 32.897 bis 81.562 | 24.758 bis 24.919 | 34.300 bis 34.659 |
+| Anfrage fib(27), interpretiert | 30 | 31.258 bis 31.627 | 32.412 bis 33.679 | 31.302 bis 31.817 | 33.108 bis 34.488 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 482.519 bis 491.702 | 494.629 bis 534.813 | 472.963 bis 491.730 | 492.743 bis 500.573 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 167.165 bis 211.928 | 199.733 bis 268.426 | 133.283 bis 233.704 | 156.012 bis 437.192 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.402 bis 0.441 | 0.762 bis 0.806 | 0.413 bis 0.446 | 0.545 bis 0.771 |
+
+- **Die Mediane von zehn Zeilen überlappen mit denen von 0.1.40, zwei liegen niedriger und keine
+  höher:** die erste Anfrage eines frischen Prozesses, 35.254 bis 35.891 ms neben 36.049 bis 37.556
+  ms, und die Anfrage nach einer Änderung von 7 Zeilen, 6.146 bis 6.223 ms neben 6.229 bis 6.305 ms.
+  Unter diesem Druck wird keine der beiden als Gewinn gewertet.
+- **Das Formular, das einen Vorgang speichert, zeigt die Platte:** 133 bis 234 ms mit 0.1.41 und 167
+  bis 212 ms mit 0.1.40, wo beide auf einer ruhigen Platte 78 ms brauchen. Es wartet auf `sync_all`.
+- **Von den elf Beispielprogrammen liegt eines höher,** `collections.rs` mit 1.036 bis 1.080 ms
+  neben 1.021 bis 1.028 ms, mit denselben Schritten; nicht untersucht.
+
+### Eine Seite eines Projekts in 0.1.41
+
+- **Ein Projekt, dessen Pakete die Prüfungen der Seite teilen, drei Läufe:** Spätere Starts dauern
+  im Median 132.70 bis 133.91 ms, die Anfrage nach einer Änderung der Seite 6.76 bis 6.94 ms, nach
+  einer Änderung von `Cargo.toml` 132.18 bis 137.93 ms; der erste Start dauerte 673 bis 1,485 ms,
+  bis die Adresse ausgegeben war, auf der belasteten Platte.
+- **Ein Projekt, in dem ein Paket andere Überlaufprüfungen hat, drei Läufe:** Spätere Starts dauern
+  im Median 246.08 bis 250.55 ms, die Anfrage nach einer Änderung von `Cargo.toml` 244.83 bis 246.76
+  ms: wie mit 0.1.39 und 0.1.40.
+- **Die Grenze des Speichers einer Analyse** (`--analysis-memory 4096`): Der Start des Servers bis
+  zur ersten Antwort einer Seite dauerte im Median 41.47 ms mit ihr und 40.23 ms ohne sie, 20 Starts
+  im Wechsel auf dem Build des Checkouts, während das Review seine Suite auf der Maschine ausführte
+  (eine Last von 5 bis 6). Noch nicht auf einer ruhigen Maschine wiederholt
+  (`research/2026-12-26-0.1.41/analysis-memory/`).
+
 ## 0.1.40
 
 **Nach der Veröffentlichung berichtigt:** Die Zahlen dieses Abschnitts vergleichen Builds von

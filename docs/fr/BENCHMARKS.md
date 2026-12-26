@@ -47,6 +47,113 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## Ce que vaut une différence allant jusqu'à 2.5 pour cent dans les sections plus anciennes
+
+Ajouté le 2026-12-26, avec la 0.1.41. Jusqu'à la 0.1.39, la compilation release de Rusterpret était
+découpée en 16 unités, et le découpage dépendait du dossier de la compilation : la même source,
+compilée dans deux dossiers, exécutait le code qui ne fait qu'interpréter avec un écart allant
+jusqu'à environ 2.5 pour cent (0.1.40, « Publication » dans le changelog). Les sections ci-dessous
+ont toutes été mesurées avec de telles compilations, la plupart comme la compilation d'un checkout
+face à un programme installé depuis crates.io. Une différence de cette taille entre deux versions,
+dans une requête dont le temps est celui de l'interpréteur, n'est donc montrée par aucune d'elles
+comme une différence des programmes. Les anciens chiffres restent tels qu'ils ont été mesurés ; ce
+paragraphe dit comment les lire.
+
+Toutes les sections et l'inventaire ont été lus à la recherche des phrases qui nomment un gain, une
+perte ou un prix entre deux versions ou deux compilations : 140 passages
+(`research/2026-12-26-0.1.41/retrospective.md`, avec chaque passage, ses chiffres et la différence
+en pour cent ; les tableaux n'ont été lus que là où un passage y renvoie, et les fichiers bruts pas
+du tout).
+
+- **46 tiennent :** la différence est bien au-dessus de 2.5 pour cent ou ne dépend pas de la vitesse
+  de l'interpréteur. Parmi eux les 2.6 ms par préparation de la 0.1.23, environ 40 pour cent, avec
+  leur cause dans le code et disparus après la correction ; la réponse précoce de la 0.1.27, 7 à 8
+  pour cent, aussi avec les deux programmes compilés de la même façon et sur le Mac ; les 113 ms par
+  préparation des dépendances de la 0.1.39.
+- **57 sont de la taille que donne une compilation.** 30 d'entre eux le disent eux-mêmes (« suit la
+  compilation », « aucun gain »). 27 ne le disent pas ou nomment une cause dans le programme, et ne
+  sont pas montrés : avant tout `math.rs` dans la 0.1.6, où « l'autre moitié » d'une différence
+  était attribuée au code, 2.7 pour cent entre deux compilations, à côté de 3.7 pour cent entre deux
+  compilations de la même source dans le même tableau ; la requête après une modification d'une
+  petite page dans la 0.1.17, 1.1 à 1.9 pour cent, attribuée à « la vérification de la page à chaque
+  préparation » ; et les 2.3 pour cent de la 0.1.39, attribués au nouveau code de la préparation
+  dans la section de la 0.1.39 ci-dessous, dans l'inventaire et dans les erreurs de la 0.1.40, où la
+  correction figure à côté de la phrase. Sans cause et sans réserve figurent fib(27) et la limite de
+  pas de la 0.1.35, plus bas de 3.3 et 3.6 pour cent, huit lignes de la 0.1.24 qui « étaient plus
+  rapides et n'ont pas été examinées », et fib(27) de la 0.1.30, plus bas de 2.6 pour cent.
+- **37 sont ouverts :** plus grands que ce qu'explique une compilation et jamais expliqués. Le plus
+  grand entre deux versions installées est la limite de pas de la 0.1.23, qui est passée de 517 à
+  524 ms à 489 à 498 ms et y est restée. Le soir où la 0.1.36 installée a exécuté fib(27) en 36.6 à
+  37.7 ms, là où elle avait pris 31.5 à 31.7 ms le matin, ne relève pas non plus d'une compilation :
+  un seul binaire, 15 pour cent.
+
+Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
+avec les deux programmes tels qu'installés.
+
+## 0.1.41
+
+**Pas sur une machine calme, et pas la mesure complète de la release.** La vérification quotidienne
+du système (`aide`) a chargé le disque de 04:24 le 2026-12-26 jusque dans l'après-midi : aucune des
+12 attentes d'une charge inférieure à 0.9 ne l'a atteinte, et la pression d'entrée et de sortie que
+signale le noyau, lue toutes les 30 s, était de 67.6 pour cent des 10 dernières secondes en
+médiane, de 91.5 pour cent au p95 et de 94.5 pour cent au plus. La 0.1.41 corrige une faute de
+sécurité, et le coordinateur a décidé qu'elle n'attend pas un disque calme. Ce qui figure ici, ce
+sont les phases `benchmarks`, `crates` et `instances` de `measure.py`, de 12:07 à 12:40 ; d'autres
+processus ont utilisé 0.02 à 0.08 processeur pendant une exécution. La mesure complète suit sur un
+disque calme et sera ajoutée ci-dessous.
+
+C'est la première mesure avec les deux programmes tels qu'un utilisateur les installe : la 0.1.40
+depuis crates.io (2,705,784 octets) et la 0.1.41 depuis sa crate empaquetée, installée hors du
+checkout (2,712,704 octets) ; le journal nomme les deux avec les premiers chiffres de leurs hashs et
+dit « built alike » (`research/2026-12-26-0.1.41/measurement-under-pressure/`). Ce qui a changé sur
+le chemin d'une requête : la fermeture de la bibliothèque standard s'exécute après qu'une page a été
+arrêtée à une limite ; le reste, ce sont des refus avant une préparation et une option désactivée.
+
+### Requêtes dans la 0.1.41
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes, sous la pression nommée ci-dessus.
+
+| Mesure | Échantillons | Médiane 0.1.40 | 0.1.40 p95 | Médiane 0.1.41 | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.917 à 6.997 | 7.660 à 11.367 | 6.957 à 7.094 | 7.827 à 10.442 |
+| première requête d'un processus neuf | 20 | 36.049 à 37.556 | 48.926 à 50.612 | 35.254 à 35.891 | 37.749 à 59.295 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.147 à 0.198 | 0.181 à 0.223 | 0.169 à 0.182 | 0.221 à 0.246 |
+| requête après une modification, 7 lignes | 300 | 6.229 à 6.305 | 8.925 à 9.374 | 6.146 à 6.223 | 7.192 à 9.218 |
+| requête après une modification, 59 lignes | 300 | 7.851 à 8.020 | 8.775 à 10.376 | 7.905 à 8.104 | 8.935 à 11.254 |
+| requête après une modification, erreur de type | 300 | 10.390 à 10.648 | 13.710 à 14.866 | 10.472 à 10.543 | 12.977 à 15.384 |
+| requête après une modification, 196 lignes | 300 | 35.588 à 35.919 | 46.752 à 48.629 | 35.513 à 35.815 | 47.568 à 49.943 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.710 à 25.016 | 32.897 à 81.562 | 24.758 à 24.919 | 34.300 à 34.659 |
+| requête fib(27) interprétée | 30 | 31.258 à 31.627 | 32.412 à 33.679 | 31.302 à 31.817 | 33.108 à 34.488 |
+| requête arrêtée par la limite de pas | 10 | 482.519 à 491.702 | 494.629 à 534.813 | 472.963 à 491.730 | 492.743 à 500.573 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 167.165 à 211.928 | 199.733 à 268.426 | 133.283 à 233.704 | 156.012 à 437.192 |
+| formulaire pour une affaire déjà stockée | 300 | 0.402 à 0.441 | 0.762 à 0.806 | 0.413 à 0.446 | 0.545 à 0.771 |
+
+- **Les médianes de dix lignes chevauchent celles de la 0.1.40, deux sont plus basses et aucune
+  plus haute :** la première requête d'un processus neuf, 35.254 à 35.891 ms à côté de 36.049 à
+  37.556 ms, et la requête après une modification de 7 lignes, 6.146 à 6.223 ms à côté de 6.229 à
+  6.305 ms. Sous cette pression, aucune des deux n'est prise pour un gain.
+- **Le formulaire qui stocke une affaire montre le disque :** 133 à 234 ms avec la 0.1.41 et 167 à
+  212 ms avec la 0.1.40, là où les deux prennent 78 ms sur un disque calme. Il attend `sync_all`.
+- **Des onze programmes d'exemple, un est plus haut,** `collections.rs` avec 1.036 à 1.080 ms à
+  côté de 1.021 à 1.028 ms, avec les mêmes pas ; non examiné.
+
+### Une page d'un projet dans la 0.1.41
+
+- **Un projet dont les paquets partagent les vérifications de la page, trois exécutions :** les
+  démarrages suivants prennent 132.70 à 133.91 ms en médiane, la requête après une modification de
+  la page 6.76 à 6.94 ms, après une modification de `Cargo.toml` 132.18 à 137.93 ms ; le premier
+  démarrage a pris 673 à 1,485 ms jusqu'à l'affichage de l'adresse, sur le disque chargé.
+- **Un projet dans lequel un paquet a d'autres vérifications des dépassements, trois exécutions :**
+  les démarrages suivants prennent 246.08 à 250.55 ms en médiane, la requête après une modification
+  de `Cargo.toml` 244.83 à 246.76 ms : comme avec la 0.1.39 et la 0.1.40.
+- **La limite de mémoire d'une analyse** (`--analysis-memory 4096`) : le démarrage du serveur
+  jusqu'à la première réponse d'une page a pris 41.47 ms en médiane avec elle et 40.23 ms sans, 20
+  démarrages à tour de rôle sur la compilation du checkout, pendant que la revue exécutait sa suite
+  sur la machine (une charge de 5 à 6). Pas encore répété sur une machine calme
+  (`research/2026-12-26-0.1.41/analysis-memory/`).
+
 ## 0.1.40
 
 **Corrigé après la publication :** les chiffres de cette section comparent des compilations de

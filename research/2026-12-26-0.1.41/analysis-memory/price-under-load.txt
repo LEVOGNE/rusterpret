@@ -1,0 +1,3 @@
+load 5.5 to 6.6 during the run: the review of the candidate ran its own suite on the machine; to be repeated on a quiet machine
+without the option: start of the server until the first answer of a page, 20 starts in turn, ms: median 40.23, lowest 39.03, highest 54.49
+with --analysis-memory 4096: start of the server until the first answer of a page, 20 starts in turn, ms: median 41.47, lowest 39.93, highest 53.18

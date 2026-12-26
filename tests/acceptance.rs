@@ -6306,7 +6306,7 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
 
 #[test]
 fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported() {
-    let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
+    let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    print!(\"before the lock\");\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
     let twice = "use std::fs::File;\n\npub fn run(way: &str) -> String {\n    let first = File::create(\"doppelt.txt\").unwrap();\n    let second = File::open(\"doppelt.txt\").unwrap();\n    if way == \"geteilt\" {\n        first.lock_shared().unwrap();\n        second.lock_shared().unwrap();\n        return String::from(\"beide geteilt\");\n    }\n    first.lock().unwrap();\n    if way == \"kopie\" {\n        let copy = first.try_clone().unwrap();\n        copy.lock().unwrap();\n        drop(first);\n        let again = copy.try_lock().is_ok();\n        return format!(\"kopie {again}\");\n    }\n    second.lock().unwrap();\n    String::from(\"nie\")\n}\n";
     let live = Live::folder_with(
         "lock-limit",
@@ -6318,6 +6318,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
         &["--lock-limit", "1", "--port", "0"],
     );
     assert_eq!(live.get("/warten").body, "gesperrt");
+    live.logged("before the lock");
     let held = fs::File::create(live.site("sperre")).expect("lock file");
     held.lock().expect("the test holds the lock");
     let started = Instant::now();
@@ -6341,6 +6342,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
     );
     live.logged("/warten waits for a file lock");
     live.logged("/warten gave up waiting for a file lock after 1 second");
+    live.logged("before the lock");
     thread::scope(|scope| {
         let answer = scope.spawn(|| live.get("/warten"));
         live.logged("/warten waits for a file lock");
@@ -7486,6 +7488,11 @@ fn command_line_rejects_bad_invocations() {
         &["serve", "x.rs", "--analysis-limit", "0"],
         &["serve", "x.rs", "--analysis-limit", "3601"],
         &["serve", "x.rs", "--analysis-limit", "soon"],
+        &["serve", "x.rs", "--analysis-memory"],
+        &["serve", "x.rs", "--analysis-memory", "1023"],
+        &["serve", "x.rs", "--analysis-memory", "1048577"],
+        &["serve", "x.rs", "--analysis-memory", "much"],
+        &["serve", "x.rs", "--analysis-memory", "4096; id"],
         &["serve", "x.rs", "--lock-limit"],
         &["serve", "x.rs", "--lock-limit", "0"],
         &["serve", "x.rs", "--lock-limit", "3601"],
@@ -11370,7 +11377,7 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
 fn the_measurement_says_whether_the_two_programs_are_built_alike() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
-        "import sys\nsys.path.insert(0, {root:?})\nfrom measure import Measurement\nfor older in ['/work/older/target/release/rusterpret', '/work/installed/bin/rusterpret']:\n    print(Measurement.alike(older).split(':')[0])\n"
+        "import sys\nsys.path.insert(0, {root:?})\nfrom measure import Measurement\nbuild, installed = '/work/target/release/rusterpret', '/work/installed/bin/rusterpret'\nfor older, newer in [(build, build), (installed, installed), (installed, build), (build, installed)]:\n    print(Measurement.alike(older, newer).split(',')[0])\n"
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
@@ -11378,10 +11385,401 @@ fn the_measurement_says_whether_the_two_programs_are_built_alike() {
         .expect("python3 must run");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "built alike\nnot built alike\n",
+        "built alike: both programs are release builds of a checkout\nbuilt alike: both programs are installed ones\nnot built alike: one program is an installed one and the other the build of a checkout\nnot built alike: one program is an installed one and the other the build of a checkout\n",
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+#[test]
+fn what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page() {
+    let source = "use std::fmt;\n\nstruct Endless;\n\nimpl fmt::Display for Endless {\n    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {\n        let mut n = 0u64;\n        loop {\n            n = n.wrapping_add(1);\n            if n == u64::MAX {\n                return Ok(());\n            }\n        }\n    }\n}\n\nfn deep(n: u64) -> u64 {\n    1 + deep(n + 1)\n}\n\npub fn run(x: i32) -> u64 {\n    match x {\n        1 => {\n            print!(\"kept at the step limit\");\n            let mut n = 0u64;\n            loop {\n                n = n.wrapping_add(1);\n                if n == u64::MAX {\n                    return n;\n                }\n            }\n        }\n        2 => {\n            print!(\"kept at the limit of the stack\");\n            deep(0)\n        }\n        3 => {\n            print!(\"kept at the memory limit\");\n            let mut kept = Vec::new();\n            loop {\n                kept.push(vec![1u8; 1 << 20]);\n            }\n        }\n        4 => {\n            print!(\"held by the lock {}\", Endless);\n            0\n        }\n        _ => {\n            print!(\"an ordinary end\");\n            7\n        }\n    }\n}\n";
+    let live = Live::start("stopped-output", source);
+    for (x, kind, kept) in [
+        (1, "steps", "kept at the step limit"),
+        (2, "stack", "kept at the limit of the stack"),
+        (3, "memory", "kept at the memory limit"),
+    ] {
+        let reply = live.run(x);
+        assert_eq!(reply.status, 500, "{x}: {}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error-kind"), kind, "{x}");
+        assert!(!reply.body.contains(kept), "{x}: {}", reply.body);
+        live.logged(kept);
+    }
+    let held = live.run(4);
+    assert_eq!(held.status, 500, "{}", held.body);
+    assert_eq!(held.header("x-rusterpret-error-kind"), "steps");
+    let ended = live.run(0);
+    assert_eq!((ended.status, ended.body.as_str()), (200, "7"));
+    live.logged("an ordinary end");
+}
+
+#[test]
+fn a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively() {
+    let source = "use std::io::Write;\nuse std::os::fd::FromRawFd;\n\npub fn run(x: i32) -> i32 {\n    println!(\"before the close\");\n    drop(unsafe { std::fs::File::from_raw_fd(1) });\n    println!(\"after the close\");\n    let flushed = std::io::stdout().flush().is_ok();\n    eprintln!(\"flushed {flushed}\");\n    x + i32::from(flushed)\n}\n";
+    let live = Live::start("closed-output", source);
+    let reply = live.run(4);
+    assert_eq!((reply.status, reply.body.as_str()), (200, "5"));
+    live.logged("before the close");
+    assert_eq!(
+        live.logged_by("after the close", Instant::now() + Duration::from_secs(3)),
+        None
+    );
+    let again = live.run(6);
+    assert_eq!((again.status, again.body.as_str()), (200, "7"));
+    live.logged("before the close");
+}
+
+#[test]
+fn the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it() {
+    let source = "use std::alloc::{GlobalAlloc, Layout, System};\nuse std::sync::atomic::{AtomicBool, Ordering};\n\nstatic ENDLESS: AtomicBool = AtomicBool::new(false);\n\nstruct Slow;\n\nunsafe impl GlobalAlloc for Slow {\n    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {\n        unsafe { System.alloc(layout) }\n    }\n\n    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {\n        let mut n = 0u64;\n        while ENDLESS.load(Ordering::Relaxed) {\n            n = n.wrapping_add(1);\n        }\n        unsafe { System.dealloc(pointer, layout) }\n    }\n}\n\n#[global_allocator]\nstatic ALLOCATOR: Slow = Slow;\n\npub fn run(x: i32) -> i32 {\n    print!(\"in the buffer {x}\");\n    ENDLESS.store(true, Ordering::Relaxed);\n    let mut n = 0u64;\n    loop {\n        n = n.wrapping_add(1);\n        if n == u64::MAX {\n            return x;\n        }\n    }\n}\n";
+    let live = Live::start("closing-bounded", source);
+    for x in [1, 2] {
+        let started = Instant::now();
+        let reply = live.run(x);
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error-kind"), "steps");
+        assert!(
+            reply.body.contains("step limit of 100000000 exceeded"),
+            "{}",
+            reply.body
+        );
+        assert_eq!(reply.header("x-rusterpret-steps"), "");
+        live.logged(&format!("in the buffer {x}"));
+        assert!(
+            started.elapsed() < Gate::PATIENCE,
+            "{:?}",
+            started.elapsed()
+        );
+    }
+}
+
+#[test]
+fn a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number() {
+    let source = "use std::io::Write;\nuse std::os::fd::FromRawFd;\n\npub fn run(x: i32) -> i32 {\n    println!(\"before\");\n    drop(unsafe { std::fs::File::from_raw_fd(1) });\n    let _ = std::fs::remove_file(\"taken.txt\");\n    let file = std::fs::File::create(\"taken.txt\").expect(\"a file\");\n    println!(\"into the file {x}\");\n    let _ = std::io::stdout().flush();\n    drop(file);\n    let kept = std::fs::read_to_string(\"taken.txt\").expect(\"read\");\n    eprintln!(\"kept {kept:?}\");\n    kept.len() as i32\n}\n";
+    let live = Live::start("closed-then-opened", source);
+    let reply = live.run(4);
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply.body.contains(
+            "a descriptor opened after the standard stream 1 was closed (natively it gets the number 1"
+        ),
+        "{}",
+        reply.body
+    );
+    live.logged("before");
+}
+
+#[test]
+fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
+    let gate = Gate::open();
+    let live = Live::behind(
+        "memory-bound",
+        &[
+            ("ok.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n"),
+            (
+                "big.rs",
+                "static BIG: [u64; 1 << 31] = [7; 1 << 31];\n\npub fn run(x: i32) -> u64 {\n    BIG[x as usize]\n}\n",
+            ),
+        ],
+        &gate,
+        &["--analysis-memory", "4096", "--port", "0"],
+    );
+    let promised = if cfg!(target_os = "macos") {
+        "`--analysis-memory 4096` is taken, and macOS does not enforce this limit"
+    } else {
+        "an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)"
+    };
+    let served = live.through(&gate, "/ok?x=4", "ok.rs");
+    assert!(live.told().contains(promised), "{}", live.told());
+    assert_eq!((served.status, served.body.as_str()), (200, "8"));
+    #[cfg(target_os = "linux")]
+    {
+        let refused = live.get("/big?x=3");
+        assert_eq!(refused.status, 500, "{}", refused.body);
+        assert_eq!(refused.header("x-rusterpret-error-kind"), "diagnostic");
+        assert!(
+            refused
+                .body
+                .contains("tried to allocate more memory than available to compiler"),
+            "{}",
+            refused.body
+        );
+    }
+    fs::write(
+        live.site("ok.rs"),
+        "pub fn run(x: i32) -> i32 {\n    x * 3\n}\n",
+    )
+    .expect("edit");
+    let ended = thread::scope(|scope| {
+        let reply = scope.spawn(|| live.get("/ok?x=4"));
+        gate.next("ok.rs").answer("abort");
+        reply.join().expect("request")
+    });
+    assert_eq!(ended.status, 503, "{}", ended.body);
+    assert!(
+        ended.body.contains(
+            "It may have reached its limit of 4096 MiB of address space (`--analysis-memory`). A new analysis process serves the next request."
+        ),
+        "{}",
+        ended.body
+    );
+    let again = live.through(&gate, "/ok?x=4", "ok.rs");
+    assert_eq!((again.status, again.body.as_str()), (200, "12"));
+}
+
+#[test]
+fn the_limit_of_memory_of_an_analysis_is_shown_through_the_interface() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
+    for (name, options, expected) in [
+        (
+            "mcp-memory-set",
+            &["--port", "0", "--api", "--analysis-memory", "2048"][..],
+            "2048",
+        ),
+        ("mcp-memory-unset", &["--port", "0", "--api"][..], "null"),
+    ] {
+        let mut pipe = Pipe::started(name, &[("index.rs", Live::DOUBLED)], "", options);
+        let about = pipe.ask(&Wire::call(1, "about", "{}", false));
+        assert!(
+            about.contains(&format!("\\\"analysis_memory_mib\\\":{expected}"))
+                || about.contains(&format!("\"analysis_memory_mib\":{expected}")),
+            "{about}"
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it() {
+    let folder = Tangle::project("memory-refused", "", None).directory;
+    fs::write(folder.join("x.rs"), "pub fn run() -> i32 {\n    1\n}\n").expect("a page");
+    let output = Command::new("/bin/sh")
+        .args([
+            "-c",
+            "ulimit -v 3000000 && exec \"$0\" serve x.rs --port 0 --analysis-memory 4096",
+            Live::BINARY,
+        ])
+        .current_dir(&folder)
+        .env("RUSTERPRET_CACHE", folder.join("cache"))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the shell must run");
+    let mut started = output;
+    let deadline = Instant::now() + Gate::PATIENCE;
+    while started.try_wait().expect("the start").is_none() {
+        if Instant::now() > deadline {
+            started.kill().expect("the server that started is ended");
+            let _ = started.wait();
+            panic!("a server started although the system refused the limit");
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    let output = started.wait_with_output().expect("the output of the start");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{said}");
+    assert!(
+        said.contains(
+            "the limit of memory of an analysis process (`--analysis-memory 4096`) cannot be set, and the server does not start without it"
+        ),
+        "{said}"
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).is_empty());
+}
+
+#[test]
+fn a_closed_standard_stream_answers_calls_on_it_as_the_native_program() {
+    let source = "unsafe extern \"C\" {\n    fn close(stream: i32) -> i32;\n    fn isatty(stream: i32) -> i32;\n    fn fcntl(stream: i32, command: i32, argument: i32) -> i32;\n    fn read(stream: i32, into: *mut u8, count: usize) -> isize;\n}\n\nfn code() -> i32 {\n    std::io::Error::last_os_error().raw_os_error().unwrap_or(0)\n}\n\npub fn run(x: i32) -> String {\n    match x {\n        1 => {\n            let first = unsafe { close(1) };\n            let second = unsafe { close(1) };\n            format!(\"{first} {second} {}\", code())\n        }\n        2 => {\n            unsafe { close(1) };\n            let flags = unsafe { fcntl(1, 1, 0) };\n            let refused = code();\n            let terminal = unsafe { isatty(1) };\n            format!(\"{flags} {refused} {terminal} {}\", code())\n        }\n        3 => {\n            unsafe { close(0) };\n            let mut bytes = [0u8; 4];\n            let count = unsafe { read(0, bytes.as_mut_ptr(), 4) };\n            format!(\"{count} {}\", code())\n        }\n        _ => String::new(),\n    }\n}\n";
+    let live = Live::start("closed-streams", source);
+    for (x, native) in [(1, "0 -1 9"), (2, "-1 9 0 9"), (3, "-1 9")] {
+        let reply = live.run(x);
+        assert_eq!((reply.status, reply.body.as_str()), (200, native), "{x}");
+    }
+}
+
+#[test]
+fn what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively() {
+    let source = "use std::os::fd::AsFd;\n\nunsafe extern \"C\" {\n    fn close(stream: i32) -> i32;\n    fn isatty(stream: i32) -> i32;\n    fn write(stream: i32, from: *const u8, count: usize) -> isize;\n}\n\nfn code() -> i32 {\n    std::io::Error::last_os_error().raw_os_error().unwrap_or(0)\n}\n\npub fn run(x: i32) -> String {\n    match x {\n        1 => {\n            unsafe { close(1) };\n            let terminal = unsafe { isatty(1) };\n            format!(\"{terminal} {}\", code())\n        }\n        2 => {\n            unsafe { close(0) };\n            let count = unsafe { write(0, [7u8].as_ptr(), 1) };\n            format!(\"{count} {}\", code())\n        }\n        3 => {\n            let count = unsafe { write(0, [7u8].as_ptr(), 0) };\n            format!(\"{count}\")\n        }\n        4 => {\n            let copy = std::io::stdout().as_fd().try_clone_to_owned();\n            format!(\"{}\", copy.is_ok())\n        }\n        _ => String::new(),\n    }\n}\n";
+    let live = Live::start("streams-refused", source);
+    for (x, native) in [(1, "0 9"), (2, "-1 9")] {
+        let reply = live.run(x);
+        assert_eq!((reply.status, reply.body.as_str()), (200, native), "{x}");
+    }
+    for (x, stream) in [(3, 0), (4, 1)] {
+        let reply = live.run(x);
+        assert_eq!(reply.status, 501, "{x}: {}", reply.body);
+        assert!(
+            reply.body.contains(&format!(
+                "a copy of the standard stream {stream} or a write to the standard input"
+            )),
+            "{x}: {}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing() {
+    let sentence = |name: &str| {
+        format!(
+            "a configuration of cargo sets `{name}` under `[env]`, a variable by which the loader of programs, the C library or a shell loads code into a program"
+        )
+    };
+    for (round, name) in [
+        "LD_PRELOAD",
+        "LD_AUDIT",
+        "LD_LIBRARY_PATH",
+        "DYLD_INSERT_LIBRARIES",
+        "GCONV_PATH",
+        "GETCONF_DIR",
+        "BASH_ENV",
+        "ENV",
+        "BASH_FUNC_ulimit%%",
+        "SHELLOPTS",
+        "PS4",
+        "IFS",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let config = format!("[env]\n\"{name}\" = \"/nowhere/witness\"\n");
+        let live = Live::folder_with(
+            &format!("preload-name-{round}"),
+            &[
+                ("index.rs", Live::DOUBLED),
+                (".cargo/config.toml", config.as_str()),
+                (
+                    "Cargo.toml",
+                    "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+                ),
+                ("src/main.rs", "fn main() {}\n"),
+            ],
+            &["--port", "0"],
+        );
+        let reply = live.get("/?x=7");
+        assert_eq!(reply.status, 501, "{name}: {}", reply.body);
+        assert!(
+            reply.body.contains(&sentence(name)),
+            "{name}: {}",
+            reply.body
+        );
+    }
+    for (round, name) in ["ENVIRONMENT", "ENV_NAME", "LDFLAGS", "RUST_LOG", "PS1"]
+        .into_iter()
+        .enumerate()
+    {
+        let config = format!("[env]\n\"{name}\" = \"ordinary\"\n");
+        let live = Live::folder_with(
+            &format!("ordinary-name-{round}"),
+            &[
+                ("index.rs", Live::DOUBLED),
+                (".cargo/config.toml", config.as_str()),
+                (
+                    "Cargo.toml",
+                    "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+                ),
+                ("src/main.rs", "fn main() {}\n"),
+            ],
+            &["--port", "0"],
+        );
+        let reply = live.get("/?x=7");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "14"), "{name}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process() {
+    let folder = Live::directory("preloaded-library");
+    let loaded = folder.join("loaded.txt");
+    let source = format!(
+        "use std::io::Write;\n\nextern \"C\" fn loaded() {{\n    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open({:?}) {{\n        let _ = writeln!(file, \"{{}}\", std::env::args().next().unwrap_or_default());\n    }}\n}}\n\n#[used]\n#[unsafe(link_section = \".init_array\")]\nstatic LOADED: extern \"C\" fn() = loaded;\n",
+        loaded.display().to_string()
+    );
+    fs::write(folder.join("witness.rs"), source).expect("the source of the witness");
+    let library = folder.join("libwitness.so");
+    let built = Command::new("rustc")
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["--edition", "2024", "--crate-type", "cdylib", "-o"])
+        .arg(&library)
+        .arg(folder.join("witness.rs"))
+        .output()
+        .expect("rustc must run");
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let probe = Command::new("/bin/true")
+        .env("LD_PRELOAD", &library)
+        .status()
+        .expect("a program must start");
+    assert!(probe.success() && loaded.exists(), "the witness works");
+    fs::remove_file(&loaded).expect("the witness is laid back");
+    let config = format!("[env]\nLD_PRELOAD = {:?}\n", library.display().to_string());
+    let live = Live::folder_with(
+        "preloaded-library-site",
+        &[
+            ("index.rs", "pub fn run() -> i32 {\n    dep::seven()\n}\n"),
+            (".cargo/config.toml", config.as_str()),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ndep = { path = \"dep\" }\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+            (
+                "dep/Cargo.toml",
+                "[package]\nname = \"dep\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("dep/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+        ],
+        &["--port", "0"],
+    );
+    let reply = live.get("/");
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("a configuration of cargo sets `LD_PRELOAD` under `[env]`"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        !loaded.exists(),
+        "the witness was loaded into: {}",
+        fs::read_to_string(&loaded).unwrap_or_default()
+    );
+}
+
+#[test]
+fn closed_standard_streams_answer_like_native_rust() {
+    let source = "use std::io::Write;\nuse std::os::fd::FromRawFd;\n\nunsafe extern \"C\" {\n    fn close(stream: i32) -> i32;\n    fn isatty(stream: i32) -> i32;\n    fn fcntl(stream: i32, command: i32, argument: i32) -> i32;\n    fn read(stream: i32, into: *mut u8, count: usize) -> isize;\n    fn write(stream: i32, from: *const u8, count: usize) -> isize;\n}\n\nfn code() -> i32 {\n    std::io::Error::last_os_error().raw_os_error().unwrap_or(0)\n}\n\npub fn run(x: i32) -> String {\n    match x {\n        0 => {\n            let first = unsafe { close(1) };\n            let second = unsafe { close(1) };\n            format!(\"{first} {second} {}\", code())\n        }\n        1 => {\n            unsafe { close(1) };\n            let flags = unsafe { fcntl(1, 1, 0) };\n            format!(\"{flags} {}\", code())\n        }\n        2 => {\n            unsafe { close(1) };\n            let terminal = unsafe { isatty(1) };\n            format!(\"{terminal} {}\", code())\n        }\n        3 => {\n            unsafe { close(0) };\n            let mut bytes = [0u8; 4];\n            let count = unsafe { read(0, bytes.as_mut_ptr(), 4) };\n            format!(\"{count} {}\", code())\n        }\n        4 => {\n            unsafe { close(0) };\n            let count = unsafe { write(0, [7u8].as_ptr(), 1) };\n            format!(\"{count} {}\", code())\n        }\n        5 => {\n            println!(\"before the close\");\n            drop(unsafe { std::fs::File::from_raw_fd(1) });\n            println!(\"after the close\");\n            let flushed = std::io::stdout().flush().is_ok();\n            format!(\"{flushed}\")\n        }\n        6 => {\n            unsafe { close(2) };\n            eprintln!(\"after the close of the errors\");\n            let count = unsafe { write(2, [7u8].as_ptr(), 1) };\n            format!(\"{count} {}\", code())\n        }\n        7 => {\n            unsafe { close(1) };\n            unsafe { close(2) };\n            let first = unsafe { close(2) };\n            let flags = unsafe { fcntl(2, 1, 0) };\n            format!(\"{first} {flags} {}\", code())\n        }\n        _ => String::new(),\n    }\n}\n";
+    let live = Live::folder(
+        "closed-like-native",
+        &[("index.rs", Live::DOUBLED), ("streams.rs", source)],
+    );
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let told = run(x);\n    std::fs::write(\"told.txt\", told).expect(\"the answer\");\n}\n";
+    let binary = Process::built("streams.rs", source, main, &work);
+    for x in 0..=7 {
+        let native = Command::new(&binary)
+            .arg(x.to_string())
+            .current_dir(&work)
+            .stdin(Stdio::null())
+            .output()
+            .expect("the native program must run");
+        assert!(native.status.success(), "x={x}");
+        let told = fs::read_to_string(work.join("told.txt")).expect("the native answer");
+        let reply = live.get(&format!("/streams?x={x}"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, told.as_str()),
+            "x={x}"
+        );
+    }
 }
 
 #[test]
