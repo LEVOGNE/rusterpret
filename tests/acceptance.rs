@@ -11424,6 +11424,46 @@ fn a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively()
 }
 
 #[test]
+fn the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it() {
+    let source = "use std::alloc::{GlobalAlloc, Layout, System};\nuse std::sync::atomic::{AtomicBool, Ordering};\n\nstatic ENDLESS: AtomicBool = AtomicBool::new(false);\n\nstruct Slow;\n\nunsafe impl GlobalAlloc for Slow {\n    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {\n        unsafe { System.alloc(layout) }\n    }\n\n    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {\n        let mut n = 0u64;\n        while ENDLESS.load(Ordering::Relaxed) {\n            n = n.wrapping_add(1);\n        }\n        unsafe { System.dealloc(pointer, layout) }\n    }\n}\n\n#[global_allocator]\nstatic ALLOCATOR: Slow = Slow;\n\npub fn run(x: i32) -> i32 {\n    print!(\"in the buffer {x}\");\n    ENDLESS.store(true, Ordering::Relaxed);\n    let mut n = 0u64;\n    loop {\n        n = n.wrapping_add(1);\n        if n == u64::MAX {\n            return x;\n        }\n    }\n}\n";
+    let live = Live::start("closing-bounded", source);
+    for x in [1, 2] {
+        let started = Instant::now();
+        let reply = live.run(x);
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error-kind"), "steps");
+        assert!(
+            reply.body.contains("step limit of 100000000 exceeded"),
+            "{}",
+            reply.body
+        );
+        assert_eq!(reply.header("x-rusterpret-steps"), "");
+        live.logged(&format!("in the buffer {x}"));
+        assert!(
+            started.elapsed() < Gate::PATIENCE,
+            "{:?}",
+            started.elapsed()
+        );
+    }
+}
+
+#[test]
+fn a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number() {
+    let source = "use std::io::Write;\nuse std::os::fd::FromRawFd;\n\npub fn run(x: i32) -> i32 {\n    println!(\"before\");\n    drop(unsafe { std::fs::File::from_raw_fd(1) });\n    let _ = std::fs::remove_file(\"taken.txt\");\n    let file = std::fs::File::create(\"taken.txt\").expect(\"a file\");\n    println!(\"into the file {x}\");\n    let _ = std::io::stdout().flush();\n    drop(file);\n    let kept = std::fs::read_to_string(\"taken.txt\").expect(\"read\");\n    eprintln!(\"kept {kept:?}\");\n    kept.len() as i32\n}\n";
+    let live = Live::start("closed-then-opened", source);
+    let reply = live.run(4);
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply.body.contains(
+            "a descriptor opened after the standard stream 1 was closed (natively it gets the number 1"
+        ),
+        "{}",
+        reply.body
+    );
+    live.logged("before");
+}
+
+#[test]
 fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");

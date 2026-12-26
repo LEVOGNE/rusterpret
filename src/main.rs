@@ -1811,6 +1811,7 @@ enum Mishap {
     Replaced(String),
     Unbound(PathBuf),
     Climbing(String),
+    Renumbered(usize),
 }
 
 impl From<i32> for Mishap {
@@ -2764,7 +2765,17 @@ impl Files {
         self.described
     }
 
+    fn renumbered(&self, lowest: i32) -> Result<(), Mishap> {
+        let taken = (0..self.shut.len()).find(|standard| {
+            self.shut[*standard] && i32::try_from(*standard).is_ok_and(|number| number >= lowest)
+        });
+        taken.map_or(Ok(()), |standard| Err(Mishap::Renumbered(standard)))
+    }
+
     fn keep(&mut self, opened: Opened, from: usize) -> Result<u64, Mishap> {
+        if from == 0 {
+            self.renumbered(0)?;
+        }
         let free = (from..Self::MOST)
             .find(|index| self.open.get(*index).is_none_or(Option::is_none))
             .ok_or(Self::MANY)?;
@@ -3115,6 +3126,7 @@ impl Files {
     }
 
     fn duplicate(&mut self, stream: i32, lowest: i32) -> Result<u64, Mishap> {
+        self.renumbered(lowest)?;
         let original = self.opened(stream)?;
         let copy = Opened {
             file: original.file.try_clone().map_err(Self::failed)?,
@@ -4578,6 +4590,9 @@ impl<'p> Machine<'p> {
             ))),
             Err(Mishap::Climbing(target)) => Err(Fault::Unsupported(format!(
                 "a link to {target:?} with `..` in its target (a link a page makes leads down from its folder or names a place from the root, so that no move of the link or of a folder above it turns it out of the served folder)"
+            ))),
+            Err(Mishap::Renumbered(standard)) => Err(Fault::Unsupported(format!(
+                "a descriptor opened after the standard stream {standard} was closed (natively it gets the number {standard}, and what is printed afterwards goes to it)"
             ))),
             Err(Mishap::Code(code)) => {
                 let place = self.error_place()?;
