@@ -41,6 +41,45 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## What a difference of up to 2.5 percent in the older sections is worth
+
+Added on 2026-12-26, with 0.1.41. Up to 0.1.39 the release build of Rusterpret was cut into 16
+units, and the cut depended on the folder of the build: the same source, built in two folders, ran
+code that only interprets up to about 2.5 percent apart (0.1.40, "Publication" in the changelog).
+The sections below were all measured with such builds, most of them as the build of a checkout
+against a program installed from crates.io. So a difference of this size between two versions, in
+a request whose time is the time of the interpreter, is not shown to be a difference of the
+programs by any of them. The old numbers stay as they were measured; this paragraph says how to
+read them.
+
+All sections and the inventory were read for sentences that name a gain, a loss or a price
+between two versions or two builds: 140 passages (`research/2026-12-26-0.1.41/retrospective.md`,
+with each passage, its numbers and the difference in percent; the tables were read only where a
+passage points to one, and the raw files not at all).
+
+- **46 stand:** the difference is far above 2.5 percent or does not hang on the speed of the
+  interpreter. Among them the 2.6 ms per preparation of 0.1.23, about 40 percent, with its cause in
+  the code and gone after the correction; the early answer of 0.1.27, 7 to 8 percent, also with
+  both programs built the same way and on the Mac; the 113 ms per preparation of the dependencies
+  of 0.1.39.
+- **57 are of the size a build gives.** 30 of them say so themselves ("follows the build", "no
+  gain"). 27 stand without that or name a cause in the program, and are not shown: first of all
+  `math.rs` in 0.1.6, where "the other half" of a difference was given to the code, 2.7 percent
+  between two builds, beside 3.7 percent between two builds of the same source in the same table;
+  the request after a change of a small page in 0.1.17, 1.1 to 1.9 percent, given to "the check of
+  the page at every preparation"; and the 2.3 percent of 0.1.39, given to the new code of the
+  preparation in the section of 0.1.39 below, in the inventory and in the mistakes of 0.1.40,
+  where the correction stands beside the sentence. Without a cause and without a doubt stand
+  fib(27) and the step limit of 0.1.35, 3.3 and 3.6 percent lower, eight rows of 0.1.24 that were
+  "faster and were not looked into", and fib(27) of 0.1.30, 2.6 percent lower.
+- **37 are open:** larger than a build explains and never explained. The largest between two
+  installed versions is the step limit of 0.1.23, which fell from 517 to 524 ms to 489 to 498 ms
+  and stayed there. The evening on which the installed 0.1.36 ran fib(27) in 36.6 to 37.7 ms where it had
+  taken 31.5 to 31.7 ms in the morning is no matter of a build either: one binary, 15 percent.
+
+Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
+installed.
+
 ## 0.1.40
 
 **Corrected after the publication:** the numbers of this section compare builds of checkouts.
