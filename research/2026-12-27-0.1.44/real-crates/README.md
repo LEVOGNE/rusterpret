@@ -43,3 +43,25 @@ there as well.
 
 Two crates that were tried and do not serve: `rustc-ap-rustc_graphviz` 727.0.0 turns on `nll`, which
 is stable, and runs; `time` 0.3.30 builds natively and brings `serde` with a build script.
+
+## Eight crates with a switch for `#![feature]`
+
+`table-512420fd.txt`, made by `realcrates.py` with the candidate at `512420fd`: for each crate the
+native `cargo run`, the codes of the errors the compiler gives under `-Zallow-features=` (from the
+JSON of `cargo check`), and the answer of the page plain and with `--api`. A ninth, `bytemuck` with
+`nightly_portable_simd`, was not fetched (no such version with that feature).
+
+| Crate and switch | Natively | Codes beside `E0725` | The page |
+| --- | --- | --- | --- |
+| `smallvec` 1.13.2, `may_dangle` | 42 | `E0658` | 501, the crate named |
+| `smallvec` 1.13.2, `specialization` | 42 | `E0658`, `E0119` | 500 |
+| `smallvec` 1.13.2, `union` (no `#![feature]`) | 42 | none, no `E0725` | 200 |
+| `hashbrown` 0.14.5, `nightly` | fails (cannot specialize on `Copy`) | `E0658` 33 times, `E0119`; `E0725` 9 times | 500 |
+| `bumpalo` 3.16.0, `allocator_api` | fails (`E0308`) | `E0308` twice | 500 |
+| `parking_lot` 0.12.3, `nightly` | 42 | not reached | 501, a build script of `parking_lot_core` and `libc` |
+| `nodrop` 0.1.14, `use_union` (a feature that was removed) | fails (`E0557`) | `E0557`, `E0740`; no `E0725` | 500 |
+| `rustc-ap-rustc_graphviz` 727.0.0 (`nll`, stable by now) | 42 | none, no `E0725` | 200 |
+
+What it shows: the errors that follow from a refused feature are not `E0658` alone. A crate that
+needs `specialization` gets `E0119` for the implementations that overlap without it, and such a
+crate, which runs natively, is answered with 500 by this state.
