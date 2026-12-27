@@ -1114,11 +1114,15 @@ impl Live {
         fs::write(&self.file, source).expect("source file");
     }
 
-    fn send(&self, raw: &[u8]) -> Reply {
-        let reply = Self::exchange(&self.address, raw);
+    fn answered(&self, reply: Reply) -> Reply {
         if reply.status != 0 {
             *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
         }
+        reply
+    }
+
+    fn send(&self, raw: &[u8]) -> Reply {
+        let reply = self.answered(Self::exchange(&self.address, raw));
         let heads: Vec<String> = reply
             .headers
             .iter()
@@ -7448,7 +7452,8 @@ fn slow_client_gets_a_timeout() {
     assert_eq!(live.run(7).body, "14");
     let mut bytes = Vec::new();
     let _ = stream.read_to_end(&mut bytes);
-    assert_eq!(Reply::parse(&bytes).status, 408);
+    assert_eq!(live.answered(Reply::parse(&bytes)).status, 408);
+    assert!(live.told().contains(" 408 "), "{}", live.told());
 }
 
 #[test]
@@ -9590,7 +9595,7 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
     waiting.write_all(b"{}").expect("body");
     let mut answer = Vec::new();
     let _ = waiting.read_to_end(&mut answer);
-    assert_eq!(Reply::parse(&answer).status, 200);
+    assert_eq!(live.answered(Reply::parse(&answer)).status, 200);
     let tabbed = live.send(
         format!(
             "GET /.rusterpret/api/about HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nOrigin: http://example.com\tx\r\n\r\n",
