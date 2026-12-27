@@ -90,9 +90,61 @@ gemessen, wie sie installiert werden.
 ## 0.1.44
 
 0.1.44 ändert, was eine Seite eines Projekts in einigen Fällen einer instabilen Funktion antwortet,
-und nichts am Interpreter. Seine Messung steht noch nicht hier: Sie folgt dem Release-Verfahren, als
-Runden im Wechsel installierter Programme und der vollständige Lauf von `measure.py`, und wird in
-diesem Abschnitt ergänzt.
+und nichts am Interpreter. Vor dem Tag wurde es als Runden im Wechsel installierter Programme und
+mit der Phase `crates` von `measure.py` gemessen; der vollständige Lauf von `measure.py` folgt und
+wird in diesem Abschnitt ergänzt.
+
+### Die installierten Programme im Wechsel in 0.1.44
+
+| | |
+| --- | --- |
+| Datum | 2026-12-27, von 16:07 bis 16:14 |
+| Hardware | die Linux-Testmaschine, siehe „So wird gemessen“ |
+| Programme | 0.1.40 und 0.1.43, wie von crates.io installiert (0.1.43: 2,732,456 Bytes), 0.1.44 aus seinem paketierten Crate von `751b8159` außerhalb des Checkouts installiert, 2,762,512 Bytes, dieselben Bytes wie ein aus dem Checkout installierter Build |
+| Last | `fib(27)`, 30 Anfragen nach 3 zum Aufwärmen, und 5 Anfragen, die das Schrittlimit beendet; jedes Programm in jeder Runde neu gestartet |
+| Läufe | 15 Runden im Wechsel, zweimal, beim zweiten Mal in umgekehrter Reihenfolge; der Median der Mediane der Runden |
+| Die Maschine | Platte ruhig (Druck 0 bis 3 Prozent); **sonst nicht ruhig:** Ein Lauf von Miri eines anderen Nutzers belegte die ganze Zeit einen von 32 Prozessoren, Last 2.0 bis 2.1 |
+
+| Programm | fib(27), erster Durchgang, ms | umgekehrt, ms | Schrittlimit, erster Durchgang, ms | umgekehrt, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 32.179 (31.981 bis 32.681) | 32.084 (31.801 bis 32.394) | 486.597 | 485.713 |
+| 0.1.43 | 32.039 (31.595 bis 32.323) | 31.978 (31.671 bis 32.180) | 485.783 | 484.918 |
+| 0.1.44 | 32.317 (32.061 bis 32.749) | 32.331 (32.001 bis 33.186) | 489.880 | 488.997 |
+
+- **fib(27):** 0.1.44 liegt 0.9 und 1.1 Prozent über 0.1.43 und 0.4 und 0.8 Prozent über der festen
+  Version 0.1.40; die vom Schrittlimit gestoppte Anfrage in beiden Durchgängen 0.8 Prozent über
+  0.1.43. Alles unter der Schwelle von 4 Prozent: kein Unterschied, den diese Messung erkennen kann.
+- **Alle drei Programme** brauchten etwa 1.6 Prozent länger als am Tag zuvor auf der ruhigen
+  Maschine (0.1.40: damals 31.619 und 31.647 ms). Das ist der Prozessor, den ein anderer Nutzer
+  belegte, oder der Tag; danach wurde nicht gesucht.
+  Die absoluten Zahlen lassen sich nicht mit denen des Vortags vergleichen; die Abstände innerhalb
+  der Runden schon, weil die Programme im Wechsel unter derselben Last liefen.
+- **In allen vier Läufen liegt 0.1.44 0.4 bis 1.1 Prozent über den Versionen, mit denen es
+  verglichen wird.** Das wird genannt und nicht als Verlust gelesen: Am Interpreter änderte sich
+  nichts, und es hat die Größe, die M16 dafür zeigt, wo der Code zu liegen kommt.
+- Für diese Zeilen ist kein p95 angegeben: Eine Runde ist der Median von 30 Anfragen, und die
+  Spanne der 15 Runden steht in Klammern.
+
+### Ein Projekt mit einem Crate in 0.1.44
+
+Eine einzelne Messung des Kandidaten, keine Runden im Wechsel: die Phase `crates` von `measure.py`, drei Läufe von 0.1.44 allein, von 16:20 bis 16:22 am selben
+Tag, dasselbe Programm, Last 1.0 bis 1.3 vom selben Lauf eines anderen Nutzers; keine der drei
+Wartezeiten auf eine Last unter 0.9 erreichte sie.
+
+| Messung | Anzahl je Lauf | Median, drei Läufe, ms | p95, drei Läufe, ms |
+| --- | ---: | ---: | ---: |
+| erster Start auf dem Projekt, bis die Adresse ausgegeben ist | 1 | 424.58 bis 426.86 | dasselbe |
+| seine Vorbereitung der Abhängigkeiten, laut Protokoll | 1 | 416 bis 418 | dasselbe |
+| spätere Starts auf demselben Projekt | 4 | 132.63 bis 135.04 | 134.53 bis 136.31 |
+| ihre Vorbereitung der Abhängigkeiten, laut Protokoll | 4 | 124 bis 125 | 124 bis 127 |
+| eine unveränderte Anfrage | 2,000 | 0.42 bis 0.43 | 0.51 bis 0.56 |
+| die erste Anfrage nach einer Änderung der Seite | 200 | 6.50 bis 6.66 | 7.27 bis 9.76 |
+| die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 132.14 bis 133.81 | 134.51 bis 136.13 |
+
+Die vollständige Messung von 0.1.43 ergab 392 bis 412 ms für die erste Vorbereitung, 125 bis 129 ms
+für die späteren, 6.82 bis 6.92 ms nach einer Änderung der Seite und 131.7 bis 133.4 ms nach einer
+Änderung von `Cargo.toml`, an einem anderen Tag und auf einer ruhigen Maschine. Die beiden wurden
+nicht im Wechsel gemessen, also ist das kein Vergleich.
 
 ### Die Ausrichtung der Schleifen (M16): unter Linux gefunden, nicht übernommen
 

@@ -89,9 +89,62 @@ programas tal como se instalan.
 ## 0.1.44
 
 La 0.1.44 cambia lo que responde una página de un proyecto en unos pocos casos de una característica
-inestable y nada del intérprete. Su medición todavía no está aquí: sigue el procedimiento de release,
-como rondas por turnos de programas instalados y la ejecución completa de `measure.py`, y se añade a
-esta sección.
+inestable y nada del intérprete. Antes de la etiqueta se midió como rondas por turnos de programas
+instalados y con la fase `crates` de `measure.py`; la ejecución completa de `measure.py` sigue y se
+añade a esta sección.
+
+### Los programas instalados por turnos en la 0.1.44
+
+| | |
+| --- | --- |
+| Fecha | 2026-12-27, de 16:07 a 16:14 |
+| Hardware | la máquina Linux de pruebas, véase «Cómo medir» |
+| Programas | la 0.1.40 y la 0.1.43 tal como se instalan desde crates.io (0.1.43: 2,732,456 bytes), la 0.1.44 instalada desde su crate empaquetado de `751b8159` fuera del checkout, 2,762,512 bytes, los mismos bytes que una compilación instalada desde el checkout |
+| Carga | `fib(27)`, 30 peticiones tras 3 de calentamiento, y 5 peticiones que termina el límite de pasos; cada programa arrancado de nuevo en cada ronda |
+| Ejecuciones | 15 rondas por turnos, dos veces, la segunda en orden inverso; la mediana de las medianas de las rondas |
+| La máquina | disco en reposo (presión del 0 al 3 por ciento); **por lo demás no en reposo:** una ejecución de Miri de otro usuario ocupó uno de los 32 procesadores todo el tiempo, carga de 2.0 a 2.1 |
+
+| Programa | fib(27), primera pasada, ms | en orden inverso, ms | límite de pasos, primera pasada, ms | en orden inverso, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 32.179 (31.981 a 32.681) | 32.084 (31.801 a 32.394) | 486.597 | 485.713 |
+| 0.1.43 | 32.039 (31.595 a 32.323) | 31.978 (31.671 a 32.180) | 485.783 | 484.918 |
+| 0.1.44 | 32.317 (32.061 a 32.749) | 32.331 (32.001 a 33.186) | 489.880 | 488.997 |
+
+- **fib(27):** la 0.1.44 queda un 0.9 y un 1.1 por ciento por encima de la 0.1.43 y un 0.4 y un 0.8
+  por ciento por encima de la versión fija 0.1.40; la petición detenida por el límite de pasos, un
+  0.8 por ciento por encima de la 0.1.43 en ambas pasadas. Todo por debajo del umbral del 4 por
+  ciento: ninguna diferencia que esta medición pueda distinguir.
+- **Los tres programas** tardaron alrededor de un 1.6 por ciento más que en la máquina en reposo del
+  día anterior (0.1.40: 31.619 y 31.647 ms entonces). Es el procesador que ocupaba otro usuario, o
+  el día; no se buscó.
+  Los números absolutos no pueden compararse con los del día anterior; las distancias dentro de las
+  rondas sí, porque los programas se ejecutaron por turnos bajo la misma carga.
+- **En las cuatro pasadas la 0.1.44 queda entre un 0.4 y un 1.1 por ciento por encima de las versiones
+  con las que se compara.** Se nombra y no se lee como una pérdida: no cambió nada del intérprete, y
+  es del tamaño que muestra M16 para el lugar donde acaba quedando el código.
+- No se da ningún p95 para estas filas: una ronda es la mediana de 30 peticiones, y el intervalo de
+  las 15 rondas está entre paréntesis.
+
+### Un proyecto con un crate en la 0.1.44
+
+Una sola medición del candidato, no rondas por turnos: la fase `crates` de `measure.py`, tres ejecuciones de la 0.1.44 sola, de 16:20 a 16:22 el mismo día,
+el mismo programa, con una carga de 1.0 a 1.3 por la misma ejecución de otro usuario; ninguna de las
+tres esperas a una carga por debajo de 0.9 la alcanzó.
+
+| Medición | Muestras por ejecución | Mediana, tres ejecuciones, ms | p95, tres ejecuciones, ms |
+| --- | ---: | ---: | ---: |
+| primer arranque sobre el proyecto, hasta que se imprime la dirección | 1 | 424.58 a 426.86 | lo mismo |
+| su preparación de las dependencias, según el registro | 1 | 416 a 418 | lo mismo |
+| arranques posteriores sobre el mismo proyecto | 4 | 132.63 a 135.04 | 134.53 a 136.31 |
+| su preparación de las dependencias, según el registro | 4 | 124 a 125 | 124 a 127 |
+| una petición sin cambios | 2,000 | 0.42 a 0.43 | 0.51 a 0.56 |
+| la primera petición tras un cambio de la página | 200 | 6.50 a 6.66 | 7.27 a 9.76 |
+| la primera petición tras un cambio de `Cargo.toml` | 20 | 132.14 a 133.81 | 134.51 a 136.13 |
+
+La medición completa de la 0.1.43 dio de 392 a 412 ms para la primera preparación, de 125 a 129 ms
+para las posteriores, de 6.82 a 6.92 ms tras un cambio de la página y de 131.7 a 133.4 ms tras un
+cambio de `Cargo.toml`, otro día y en una máquina en reposo. Las dos no se midieron por turnos, así
+que esto no es una comparación.
 
 ### La alineación de los bucles (M16): encontrada en Linux, no adoptada
 

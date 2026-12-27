@@ -110,12 +110,17 @@ section.
 - **All three programs** took about 1.6 percent longer than on the quiet machine of the day before
   (0.1.40: 31.619 and 31.647 ms then). That is the processor another user held, or the day; it
   was not looked for.
+  The absolute numbers cannot be compared with those of the day before; the distances inside the
+  rounds can, because the programs ran in turn under the same load.
+- **In all four runs 0.1.44 lies 0.4 to 1.1 percent above the versions it is compared with.** That
+  is named and not read as a loss: nothing of the interpreter changed, and it is of the size M16
+  shows for where the code comes to lie.
 - No p95 is given for these rows: a round is the median of 30 requests, and the range of the 15
   rounds stands in brackets.
 
 ### A project with a crate in 0.1.44
 
-The phase `crates` of `measure.py`, three runs of 0.1.44 alone, 16:20 to 16:22 the same day, the
+A single measurement of the candidate, not rounds in turn: the phase `crates` of `measure.py`, three runs of 0.1.44 alone, 16:20 to 16:22 the same day, the
 same program, load 1.0 to 1.3 from the same run of another user; none of the three waits for a load
 below 0.9 reached it.
 

@@ -93,9 +93,62 @@ avec les deux programmes tels qu'installés.
 ## 0.1.44
 
 La 0.1.44 change ce que répond une page d'un projet dans quelques cas d'une fonctionnalité instable
-et rien de l'interpréteur. Sa mesure ne figure pas encore ici : elle suit la procédure de release,
-en tours à tour de rôle de programmes installés et en exécution complète de `measure.py`, et sera
-ajoutée à cette section.
+et rien de l'interpréteur. Avant le tag, elle a été mesurée en tours à tour de rôle de programmes
+installés et avec la phase `crates` de `measure.py` ; l'exécution complète de `measure.py` suit et
+sera ajoutée à cette section.
+
+### Les programmes installés à tour de rôle dans la 0.1.44
+
+| | |
+| --- | --- |
+| Date | 2026-12-27, de 16:07 à 16:14 |
+| Matériel | la machine de test Linux, voir « Comment mesurer » |
+| Programmes | la 0.1.40 et la 0.1.43 telles qu'installées depuis crates.io (0.1.43 : 2,732,456 octets), la 0.1.44 installée depuis sa crate empaquetée de `751b8159` hors du checkout, 2,762,512 octets, les mêmes octets qu'une compilation installée depuis le checkout |
+| Charge | `fib(27)`, 30 requêtes après 3 d'échauffement, et 5 requêtes que la limite de pas termine ; chaque programme redémarré à chaque tour |
+| Exécutions | 15 tours à tour de rôle, deux fois, la deuxième fois dans l'ordre inverse ; la médiane des médianes des tours |
+| La machine | disque calme (pression de 0 à 3 pour cent) ; **pas calme par ailleurs :** une exécution de Miri d'un autre utilisateur a pris un des 32 processeurs pendant tout le temps, charge de 2.0 à 2.1 |
+
+| Programme | fib(27), premier passage, ms | ordre inverse, ms | limite de pas, premier passage, ms | ordre inverse, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 32.179 (31.981 à 32.681) | 32.084 (31.801 à 32.394) | 486.597 | 485.713 |
+| 0.1.43 | 32.039 (31.595 à 32.323) | 31.978 (31.671 à 32.180) | 485.783 | 484.918 |
+| 0.1.44 | 32.317 (32.061 à 32.749) | 32.331 (32.001 à 33.186) | 489.880 | 488.997 |
+
+- **fib(27) :** la 0.1.44 se trouve 0.9 et 1.1 pour cent au-dessus de la 0.1.43 et 0.4 et 0.8 pour
+  cent au-dessus de la version fixe 0.1.40 ; la requête arrêtée par la limite de pas 0.8 pour cent
+  au-dessus de la 0.1.43 dans les deux passages. Tout se trouve sous le seuil de 4 pour cent : aucune
+  différence que cette mesure puisse distinguer.
+- **Les trois programmes** ont pris environ 1.6 pour cent de plus que sur la machine calme de la
+  veille (0.1.40 : 31.619 et 31.647 ms alors). C'est le processeur qu'un autre utilisateur tenait,
+  ou le jour ; cela n'a pas été recherché.
+  Les nombres absolus ne peuvent pas être comparés avec ceux de la veille ; les écarts à l'intérieur
+  des tours le peuvent, parce que les programmes ont tourné à tour de rôle sous la même charge.
+- **Dans les quatre passages, la 0.1.44 se trouve 0.4 à 1.1 pour cent au-dessus des versions avec
+  lesquelles elle est comparée.** C'est nommé et non lu comme une perte : rien de l'interpréteur n'a
+  changé, et c'est de la taille que M16 montre pour l'endroit où le code vient se placer.
+- Aucun p95 n'est donné pour ces lignes : un tour est la médiane de 30 requêtes, et l'étendue des 15
+  tours figure entre parenthèses.
+
+### Un projet avec un crate dans la 0.1.44
+
+Une seule mesure du candidat, pas des tours à tour de rôle : la phase `crates` de `measure.py`, trois exécutions de la 0.1.44 seule, de 16:20 à 16:22 le même
+jour, le même programme, à une charge de 1.0 à 1.3 venant de la même exécution d'un autre
+utilisateur ; aucune des trois attentes d'une charge inférieure à 0.9 ne l'a atteinte.
+
+| Mesure | Nombre par exécution | Médiane, trois exécutions, ms | p95, trois exécutions, ms |
+| --- | ---: | ---: | ---: |
+| premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 424.58 à 426.86 | la même |
+| sa préparation des dépendances, selon le journal | 1 | 416 à 418 | la même |
+| démarrages suivants sur le même projet | 4 | 132.63 à 135.04 | 134.53 à 136.31 |
+| leur préparation des dépendances, selon le journal | 4 | 124 à 125 | 124 à 127 |
+| une requête inchangée | 2,000 | 0.42 à 0.43 | 0.51 à 0.56 |
+| la première requête après une modification de la page | 200 | 6.50 à 6.66 | 7.27 à 9.76 |
+| la première requête après une modification de `Cargo.toml` | 20 | 132.14 à 133.81 | 134.51 à 136.13 |
+
+La mesure complète de la 0.1.43 a donné 392 à 412 ms pour la première préparation, 125 à 129 ms
+pour les suivantes, 6.82 à 6.92 ms après une modification de la page et 131.7 à 133.4 ms après une
+modification de `Cargo.toml`, un autre jour et sur une machine calme. Les deux n'ont pas été
+mesurées à tour de rôle, ce n'est donc pas une comparaison.
 
 ### L'alignement des boucles (M16) : trouvé sous Linux, non retenu
 
