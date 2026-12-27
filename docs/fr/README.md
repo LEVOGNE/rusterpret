@@ -120,13 +120,13 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.43
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.44
 ```
 
-`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.43` ;
+`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.44` ;
 jusqu'à la 0.1.17, il affichait l'aide d'utilisation à la place.
 
-Rusterpret 0.1.43 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.44 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -255,7 +255,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.43 serving hello.rs
+rusterpret 0.1.44 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -691,7 +691,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.43 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.44 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -743,7 +743,16 @@ Cargo refuse lui-même chaque fonctionnalité instable que demande `cargo-featur
 quelle que soit son écriture, parce que Rusterpret le lance avec `-Zallow-features=` : par une telle
 feature, un profil pourrait faire charger au compilateur une bibliothèque de code natif alors qu'il
 ne fait que vérifier. Une fonctionnalité que cargo a stabilisée, comme `edition2024`, il l'accepte,
-comme en natif. Les réglages
+comme en natif, et une liste vide aussi. Depuis la 0.1.44, un projet que cargo refuse ainsi reçoit
+une réponse 501 et non le 500 d'un diagnostic, et la réponse nomme le fichier. Deux choses doivent
+être vraies pour cela : Rusterpret trouve lui-même l'endroit, en lisant les manifestes que cargo lit
+pour le projet (le sien, ceux de ses bibliothèques locales, celui vers lequel pointe
+`package.workspace` ou ceux des dossiers au-dessus jusqu'au premier workspace) à la recherche de
+`cargo-features` et les fichiers de configuration à la recherche d'une table `unstable` ; et cargo
+dit que la fonctionnalité n'est pas dans la liste des fonctionnalités autorisées. Un projet avec une
+telle ligne dont cargo échoue pour une autre raison garde son 500 et son message. Une crate d'un
+registre dont le propre manifeste demande une fonctionnalité instable de cargo n'est pas lue pour
+cela et reste un 500 avec le message de cargo. Les réglages
 instables de cargo qui pourraient faire la même chose ou changer l'éditeur de liens, venant d'une
 configuration ou de l'environnement, sont désactivés à chaque appel. Cargo lit une copie privée
 exactement du `Cargo.toml` et du `Cargo.lock` que Rusterpret a lus, de sorte qu'un fichier écrit
@@ -908,7 +917,8 @@ dans `diagnostics` et dans le journal du serveur, comme `cargo run` les montre �
 limites des diagnostics valent pour la page et ses bibliothèques ensemble. Depuis la 0.1.18, une
 bibliothèque locale peut activer une fonctionnalité instable avec `#![feature]`, comme le peut une
 page et comme en natif avec la nightly épinglée. Pour une crate de crates.io, le compilateur répond
-`E0725`.
+`E0725`, et depuis la 0.1.44 la page répond 501 et nomme la crate, quelle que soit la
+fonctionnalité ; auparavant, c'était le 500 d'un diagnostic.
 
 ## L'idée
 
@@ -923,7 +933,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.43. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.44. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -977,12 +987,12 @@ appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole 
 bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
 seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.43 sait exécuter
+## Ce que la 0.1.44 sait exécuter
 
-Rusterpret 0.1.43 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.44 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.43 |
+| Domaine | Pris en charge dans la 0.1.44 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -1116,6 +1126,7 @@ Six en-têtes de réponse rendent cela visible :
 | Une panique que rien n'intercepte (dépassement de capacité, indice, `unwrap`, `panic!`), ou une limite atteinte | 500 | fonction, position et le message que le Rust natif afficherait |
 | Le programme a atteint quelque chose que Rusterpret ne sait pas encore exécuter | 501 | ce qui a été atteint |
 | Fichier illisible | 500 | la raison |
+| Une crate de crates.io active `#![feature]`, ou un manifeste ou une configuration avec lesquels le projet est construit demande une fonctionnalité instable de cargo et cargo échoue (depuis la 0.1.44 ; un 500 auparavant) | 501 | la crate, ou le fichier qui la demande |
 | Une page, un module ou une bibliothèque inclut un tube nommé, un socket ou un périphérique (depuis 0.1.28) | 501 | le fichier. Le compilateur y attendrait ou le lirait sans fin |
 | Rust valide hors de la partie prise en charge | 501 | position et construction |
 | Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
@@ -1395,7 +1406,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.43 serving /home/you/site
+rusterpret 0.1.44 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1589,7 +1600,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.43 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.44 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1640,7 +1651,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.43, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.44, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1764,7 +1775,7 @@ serveur n'utilise et qu'aucun démarrage ne prépare :
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.43-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1804,7 +1815,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée, 200 MB quand le serveur sans l'interface et l'interface pour les programmes sont tous deux utilisés (depuis la 0.1.29) |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.43 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.44 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -1942,7 +1953,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.43
+## Limites connues de la 0.1.44
 
 - **Sous macOS, `fs::copy` est fait par le système lui-même depuis la 0.1.43, par un dossier à
   lui,** afin que les attributs étendus, les flags et la resource fork d'un fichier suivent comme en
@@ -2081,7 +2092,8 @@ compilateur sont en anglais.
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - Un projet ne peut dépendre que de crates de crates.io et de ses propres bibliothèques sous son
   dossier, sans script de build et sans macro procédurale. Une crate de crates.io ne peut pas
-  activer `#![feature]`, parce que Rusterpret lance cargo avec `-Zallow-features=`. Une
+  activer `#![feature]`, parce que Rusterpret lance cargo avec `-Zallow-features=` ; la réponse est
+  501 depuis la 0.1.44 et nomme la crate. Une
   bibliothèque locale atteinte par un lien, un crate de git ou d'un autre registre et un workspace sans paquet à sa racine sont refusés, et tant que l'interface est active aussi `members = ["crates/*"]`, là où `crates/[a-z]*` tourne. Cargo tourne hors ligne : ce qui n'est pas dans le
   dossier de cargo, vous le téléchargez avec `cargo fetch`. Une préparation qui a échoué est
   conservée jusqu'à ce que `Cargo.toml`, `Cargo.lock` ou un fichier de configuration de cargo

@@ -86,6 +86,59 @@ leyeron).
 Desde la 0.1.40 la compilación es una sola unidad, y desde la 0.1.41 un release se mide con ambos
 programas tal como se instalan.
 
+## 0.1.44
+
+La 0.1.44 cambia lo que responde una página de un proyecto en unos pocos casos de una característica
+inestable y nada del intérprete. Su medición todavía no está aquí: sigue el procedimiento de release,
+como rondas por turnos de programas instalados y la ejecución completa de `measure.py`, y se añade a
+esta sección.
+
+### La alineación de los bucles (M16): encontrada en Linux, no adoptada
+
+No es la medición de un release: una búsqueda de la causa de la dispersión que encontró la 0.1.43,
+con programas compilados a partir de la fuente de la 0.1.42. Hardware y método como en «Una función
+sin sentido» de la 0.1.43: la máquina Linux de pruebas, `fib(27)`, los programas preguntados por
+turnos con `ab.py`, 15 rondas, cada ejecución repetida una vez en orden inverso; la salida en bruto en
+`research/2026-12-27-0.1.44/alignment/`.
+
+| Compilación de las once fuentes (una sin cambios, diez con una función sin sentido) | Dispersión de las medianas | Tamaño del programa |
+| --- | ---: | ---: |
+| tal como se publicó | 3.7 por ciento (0.1.43) | tal como se publicó |
+| bucles alineados a 64 bytes (`-C llvm-args=-align-loops=64`) | 0.5 a 0.8 por ciento | 119 KB más |
+| bucles alineados a 32 bytes, tres de las fuentes | 0.4 a 0.6 por ciento | 39 KB más |
+| solo las funciones alineadas a 64 bytes, cinco de las fuentes | 0.8 a 1.0 por ciento | no anotado aquí, véanse los archivos |
+| solo la función caliente alineada mediante un atributo, cinco de las fuentes | como sin él | tal como se publicó |
+
+- **Lo que dice:** en esta máquina el tiempo del intérprete se mueve con el lugar donde queda el
+  código máquina de sus bucles, y una función añadida en cualquier parte mueve ese lugar. Con 16
+  bytes las compilaciones son byte a byte las habituales.
+- **En qué condiciones:** las ejecuciones de las once fuentes con ambos flags, de funciones y bucles
+  por separado y del atributo corrieron en una máquina en reposo entre las 02:48 y las 04:19 del
+  2026-12-27. La ejecución de las once fuentes solo con los bucles y la de los pasos 32 y 64
+  corrieron de 04:27 a 05:24 mientras la comprobación diaria del sistema cargaba el disco; son
+  búsquedas, y las cifras de 32 bytes de arriba vienen de una ejecución así.
+- **En un Mac el mismo flag lo empeora.** Cinco de las fuentes, compiladas en un Mac con Apple Silicon
+  (`aarch64-apple-darwin`) por el agente «Rusterpret Debugger», 15 rondas, en orden directo e
+  inverso, en una máquina que no estaba en reposo (carga mediana de 3.5 y 2.1):
+
+| Bucles alineados a | Dispersión de las cinco medianas, en orden directo e inverso | Mediana, en orden directo e inverso |
+| --- | ---: | ---: |
+| nada | 0.983 y 1.108 ms (5.5 y 6.4 por ciento) | 18.240 y 17.471 ms |
+| 32 bytes | 3.250 y 3.083 ms | 20.923 y 20.489 ms |
+| 64 bytes | 3.030 y 2.697 ms | 18.719 y 18.125 ms |
+
+- **Así que no se cambió ninguna compilación.** Un flag en un perfil vale para cada destino, y un
+  manifiesto que lo lleva detiene cada proyecto debajo de un checkout de Rusterpret (véase el
+  registro de cambios). Una compilación de release de la 0.1.44 se compila como la de la 0.1.43.
+
+### El umbral vale solo para Linux sobre x86_64
+
+El umbral del 4 por ciento se apoya en once compilaciones en la máquina Linux de pruebas. En el Mac
+las cinco compilaciones sin flag quedaron a un 5.5 y un 6.4 por ciento de distancia, en una máquina
+que no estaba en reposo. Hasta que un ensayo en un Mac en reposo dé su propia cifra, este archivo no
+compara la velocidad del intérprete entre dos versiones en macOS en ninguna afirmación por debajo de
+esa dispersión (M17 del inventario).
+
 ## 0.1.43
 
 Medido el 2026-12-26 en la máquina Linux descrita en la 0.0.3, con la misma toolchain. **No es la
@@ -167,6 +220,8 @@ rondas, milisegundos (`research/2026-12-26-0.1.43/one-function/`).
   no haya nada.
 - **No buscado:** qué propiedad del código máquina mueve el tiempo. Las vías para averiguarlo, la
   alineación del bucle y de las funciones y el orden de las funciones, siguen abiertas (M16).
+  **Buscado en la 0.1.44:** en Linux es el lugar donde quedan los bucles, véase «La alineación de
+  los bucles» en la 0.1.44, y el umbral se muestra solo para Linux sobre x86_64.
 
 ### La medición completa de la 0.1.43, añadida el 2026-12-27
 

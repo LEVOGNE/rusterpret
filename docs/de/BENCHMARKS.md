@@ -87,6 +87,59 @@ nicht).
 Seit 0.1.40 ist der Build eine Einheit, und seit 0.1.41 wird ein Release mit beiden Programmen so
 gemessen, wie sie installiert werden.
 
+## 0.1.44
+
+0.1.44 ändert, was eine Seite eines Projekts in einigen Fällen einer instabilen Funktion antwortet,
+und nichts am Interpreter. Seine Messung steht noch nicht hier: Sie folgt dem Release-Verfahren, als
+Runden im Wechsel installierter Programme und der vollständige Lauf von `measure.py`, und wird in
+diesem Abschnitt ergänzt.
+
+### Die Ausrichtung der Schleifen (M16): unter Linux gefunden, nicht übernommen
+
+Keine Messung eines Release: eine Suche nach der Ursache der Streuung, die 0.1.43 fand, mit
+Programmen, die aus dem Quelltext von 0.1.42 gebaut wurden. Hardware und Methode wie in „Eine
+Funktion ohne Bedeutung“ von 0.1.43: die Linux-Testmaschine, `fib(27)`, die Programme im Wechsel mit
+`ab.py` gefragt, 15 Runden, jeder Lauf einmal in umgekehrter Reihenfolge wiederholt; die Rohausgabe in
+`research/2026-12-27-0.1.44/alignment/`.
+
+| Build der elf Quellen (eine unverändert, zehn mit einer Funktion ohne Bedeutung) | Streuung der Mediane | Größe des Programms |
+| --- | ---: | ---: |
+| wie veröffentlicht | 3.7 Prozent (0.1.43) | wie veröffentlicht |
+| Schleifen auf 64 Bytes ausgerichtet (`-C llvm-args=-align-loops=64`) | 0.5 bis 0.8 Prozent | 119 KB mehr |
+| Schleifen auf 32 Bytes ausgerichtet, drei der Quellen | 0.4 bis 0.6 Prozent | 39 KB mehr |
+| nur Funktionen auf 64 Bytes ausgerichtet, fünf der Quellen | 0.8 bis 1.0 Prozent | hier nicht festgehalten, siehe die Dateien |
+| nur die heiße Funktion durch ein Attribut ausgerichtet, fünf der Quellen | wie ohne | wie veröffentlicht |
+
+- **Was es sagt:** Auf dieser Maschine verschiebt sich die Zeit des Interpreters damit, wo der
+  Maschinencode seiner Schleifen zu liegen kommt, und eine Funktion, die irgendwo hinzukommt,
+  verschiebt das. Mit 16 Bytes sind die Builds Byte für Byte die üblichen.
+- **Unter welchen Bedingungen:** Die Läufe der elf Quellen mit beiden Flags, der Funktionen und
+  Schleifen getrennt und des Attributs liefen auf einer ruhigen Maschine zwischen 02:48 und 04:19 am
+  2026-12-27. Der Lauf der elf Quellen nur mit den Schleifen und der Lauf der Stufen 32 und 64 liefen
+  von 04:27 bis 05:24, während die tägliche Prüfung des Systems die Platte belastete; sie sind
+  Suchen, und die Zahlen von 32 Bytes oben kommen aus einem solchen Lauf.
+- **Auf einem Mac macht dasselbe Flag es schlechter.** Fünf der Quellen, auf einem Mac mit Apple
+  Silicon (`aarch64-apple-darwin`) vom Agenten „Rusterpret Debugger“ gebaut, 15 Runden, vorwärts und
+  umgekehrt, auf einer Maschine, die nicht ruhig war (Median der Last 3.5 und 2.1):
+
+| Schleifen ausgerichtet auf | Streuung der fünf Mediane, vorwärts und umgekehrt | Median, vorwärts und umgekehrt |
+| --- | ---: | ---: |
+| gar nicht | 0.983 und 1.108 ms (5.5 und 6.4 Prozent) | 18.240 und 17.471 ms |
+| 32 Bytes | 3.250 und 3.083 ms | 20.923 und 20.489 ms |
+| 64 Bytes | 3.030 und 2.697 ms | 18.719 und 18.125 ms |
+
+- **Deshalb wurde kein Build geändert.** Ein Flag in einem Profil gilt für jedes Ziel, und ein
+  Manifest, das es trägt, hält jedes Projekt unterhalb eines Checkouts von Rusterpret an (siehe den
+  Changelog). Ein Release-Build von 0.1.44 wird gebaut wie der von 0.1.43.
+
+### Die Schwelle gilt nur für Linux auf x86_64
+
+Die Schwelle von 4 Prozent beruht auf elf Builds auf der Linux-Testmaschine. Auf dem Mac lagen die
+fünf Builds ohne Flag 5.5 und 6.4 Prozent auseinander, auf einer Maschine, die nicht ruhig war. Bis
+ein Versuch auf einem ruhigen Mac eine eigene Zahl liefert, vergleicht diese Datei die
+Geschwindigkeit des Interpreters zwischen zwei Versionen unter macOS in keiner Aussage unterhalb
+dieser Streuung (M17 der Bestandsaufnahme).
+
 ## 0.1.43
 
 Gemessen am 2026-12-26 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain.
@@ -169,7 +222,8 @@ Last von 1.1; fib(27), der Median der Runden, Millisekunden
   nichts ist.
 - **Nicht gesucht:** welche Eigenschaft des Maschinencodes die Zeit verschiebt. Die Ansätze dafür,
   die Ausrichtung der Schleife und der Funktionen und die Reihenfolge der Funktionen, sind offen
-  (M16).
+  (M16). **In 0.1.44 gesucht:** Unter Linux ist es, wo die Schleifen zu liegen kommen, siehe „Die
+  Ausrichtung der Schleifen“ in 0.1.44, und die Schwelle ist nur für Linux auf x86_64 belegt.
 
 ### Die vollständige Messung von 0.1.43, ergänzt am 2026-12-27
 

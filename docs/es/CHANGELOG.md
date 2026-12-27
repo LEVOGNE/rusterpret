@@ -11,6 +11,75 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.44 (2026-12-27)
+
+La 0.1.44 cambia el estado de tres respuestas de un proyecto con dependencias, para que cada una diga lo que ocurrió: un crate de crates.io que activa `#![feature]`, y un manifiesto o una configuración que pide una característica inestable de cargo, se responden con 501 «unsupported» y ya no con el 500 de un diagnóstico; un crate cuyo mensaje solo cita una frase de Rusterpret vuelve a ser un 500 y ya no un 501. Ninguna de las tres se decide ya por el texto de un mensaje. Nada cambia para una página que se ejecutaba. Un programa que comprueba el estado o la clase de una respuesta a través de `--api` o de MCP lee la sección para clientes de abajo.
+
+### Una característica inestable responde 501 (antes un 500)
+
+- **Por qué.** Rusterpret arranca cargo con `-Zallow-features=`, para que ningún perfil pueda hacer que el compilador cargue código nativo. Un proyecto que compila de forma nativa con la nightly fijada puede así fallar aquí, y la respuesta era el 500 de un diagnóstico, como si el código del proyecto estuviera mal. Es Rusterpret quien no permite la característica, y 501 lo dice.
+- **Un crate de crates.io con `#![feature]`.** El compilador lo rechaza con `E0725`, para una característica que existe y para una que no existe, antes de comprobar la característica. Rusterpret lee el código del mensaje del JSON que cargo transmite, no su texto, y responde 501 con el nombre del crate: «the crate `…` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow. Use a version of the crate that builds without `#![feature]`, or another crate.» Cuando hay otro error junto a él, la respuesta sigue siendo el 500 con todos los mensajes. Una página y una biblioteca local activan una característica como antes.
+- **Una característica inestable de cargo.** Para el 501 deben cumplirse dos cosas. Rusterpret encuentra el lugar por sí mismo: `cargo-features` con una entrada en el manifiesto del proyecto, de una biblioteca local, en el manifiesto al que apunta `package.workspace` o en un `Cargo.toml` de una carpeta superior hasta el primer workspace, o una tabla `unstable` con una clave en un archivo de configuración que sigue, o, sin la interfaz, una variable `CARGO_UNSTABLE_…`. Y la salida de error estándar de cargo lleva las palabras de su barrera, «not in the list of allowed features». La respuesta nombra el archivo: «… asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.» Debajo está el mensaje como antes. Detrás de la interfaz, un archivo fuera de la carpeta servida se nombra sin su ruta.
+- **Lo que conserva su respuesta.** Un `cargo-features` vacío y una característica que cargo ha estabilizado, como `edition2024`, se ejecutan como de forma nativa. Un lugar que el lector encuentra junto a un fallo de cargo por otro motivo, como un crate que falta, sigue siendo 500 con el mensaje habitual; también una tabla `unstable` del usuario, que tienen muchos de quienes usan nightly.
+- **Leído de las fuentes de la toolchain fijada:** qué archivos lee cargo para un proyecto, las palabras de su barrera y el código del compilador, con líneas (`research/2026-12-27-0.1.44/wording/README.md`). Una prueba está en rojo cuando cambia la toolchain, hasta que se hayan leído de nuevo.
+
+### Un crate que solo cita la frase sobre un archivo especial (erróneo desde la 0.1.28 según el registro de cambios; ejecutado con la 0.1.38 a la 0.1.43)
+
+- **Qué estaba mal.** Un `cargo check` fallido se respondía con 501 cuando su salida contenía la frase «the file is a named pipe, a socket or a device and no file the compiler can read». Un crate que solo cita la frase, con `compile_error!`, recibía el 501 y no el 500 de su diagnóstico. Se encontró mientras las clases se apartaban del texto. La 0.1.38 a la 0.1.43 instaladas responden todas así para un crate de una fuente de directorio (`research/2026-12-27-0.1.44/special/`); las versiones más antiguas no se ejecutaron.
+- **La corrección.** El wrapper del compilador escribe una nota en la carpeta de la llamada cuando encuentra un archivo así, y la clase sigue a la nota. La nota se elimina antes de cada llamada de cargo, también cuando hay una carpeta en su lugar, y solo se lee después de una llamada que falló. Detrás de la interfaz, el compilador propio recibe la ruta de la nota como argumento en un lugar fijo, antes de la ruta del compilador y de los argumentos de cargo.
+
+### Un workspace superior que no nombra el proyecto
+
+Un `Cargo.toml` en una carpeta por encima del proyecto que es un workspace y no nombra el proyecto hace que cargo lo rechace, también de forma nativa. La respuesta sigue siendo un 500. Su frase nombra ahora la causa y ya no un `Cargo.lock` que falta o la carpeta de caché: «a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.» Una carpeta de caché que está debajo de un workspace se sigue nombrando como la causa de su propio caso.
+
+### Para clientes que comprueban el estado o la clase
+
+Por la respuesta HTTP, `--api` y MCP por igual, en la cabecera `X-Rusterpret-Error` y en el campo de la clase:
+
+| Caso | Hasta la 0.1.43 | Desde la 0.1.44 |
+| --- | --- | --- |
+| un crate de crates.io con `#![feature]`, sin otro error junto a él | 500, `diagnostic` | 501, `unsupported` |
+| `cargo-features` o una tabla `unstable` que cargo rechaza, encontrados por Rusterpret | 500, `diagnostic` | 501, `unsupported` |
+| un crate cuyo mensaje cita la frase sobre un archivo especial | 501, `unsupported` | 500, `diagnostic` |
+
+Un cliente que ofrecía «corrige el código» para 500 y «no admitido aquí» para 501 recibe ahora en cada caso la mejor de las dos. Nada más cambia de clase.
+
+### Sus límites
+
+- **`cargo-features` en el manifiesto de un crate de un registry o de una fuente de directorio** no lo lee Rusterpret: la respuesta sigue siendo 500 con el mensaje de cargo (P37 del inventario).
+- **Un ajuste que desbloquearía una tabla inestable de la configuración,** como `codegen-backend` en un perfil junto a `[unstable] codegen-backend = true`, sigue siendo 500: cargo dice allí «feature … is required» y no las palabras de su barrera, aunque de forma nativa compilaría (P40).
+- **Dos casos responden 501 donde 500 sería más exacto:** un manifiesto nombra una característica que cargo deja pasar, cargo falla por otro motivo, y su mensaje cita una ruta que contiene las palabras de la barrera, como el nombre de la carpeta; y para un crate con `#![feature]` la cuenta de los otros errores deja fuera un mensaje por el comienzo de su texto (P38). Una carpeta cuyo nombre contiene la frase sobre el workspace superior, debajo de un workspace real, pierde la indicación sobre un `Cargo.lock` que falta.
+- **Quien puede escribir en la carpeta de caché mientras cargo se ejecuta** puede dejar la nota de un archivo especial, y una preparación fallida de ese proyecto responde entonces 501 en lugar de 500. Detrás de la interfaz, una página no alcanza ningún archivo fuera de la carpeta servida (P39).
+
+### Los bucles de la compilación de release (M16): la causa en Linux, y ningún cambio
+
+- **Encontrado.** La dispersión del 3.7 por ciento que midió la 0.1.43 entre once compilaciones de casi una misma fuente viene, en Linux sobre x86_64, de dónde queda el código máquina de los bucles: con los bucles alineados a 64 bytes, las mismas once fuentes quedaron a un 0.5 a 0.8 por ciento de distancia (`BENCHMARKS.md`, 0.1.44).
+- **Construido y retirado la misma mañana.** El único camino hacia todos los que instalan era un flag en un perfil de `Cargo.toml` detrás de `cargo-features = ["profile-rustflags"]`. Con él no podía prepararse ningún proyecto debajo de un checkout de Rusterpret, entre ellos los ejemplos del README servidos desde un clon, y en un Mac con Apple Silicon el flag hizo la dispersión tres veces más ancha. Una compilación de release de la 0.1.44 se compila como la de la 0.1.43.
+- **El umbral del 4 por ciento se muestra solo para Linux sobre x86_64** (M17).
+
+### El control de las pruebas
+
+- **Una ejecución semanal de `full` mantiene la planificación de `nightly`.** Antes, la noche de la ejecución semanal contaba como una noche perdida de `nightly`, y el informe llamaba anticuada a la planificación cada domingo. Una ejecución de `full` cubre lo que ejecuta `nightly`; una noche sin ninguna de las dos sigue siendo anticuada.
+- **Cerrado o acotado en el inventario:** P15 (no se encontró ninguna manera de hacer esperar a `cargo config get`; se nombran las tres maneras probadas), P36 (el plegado de mayúsculas y minúsculas de APFS, leído en parte y de ninguna fuente de Apple), M5 (respondido por M16), y un plan para cinco lagunas de la medición con la regla por la que se lee cada resultado, escrito antes de la ejecución.
+
+### Pruebas
+
+- `an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it`: 16 casos de una característica en una página, una biblioteca local y un crate, cada uno junto a `cargo run`.
+- `a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it`: ocho casos con y sin la interfaz, entre ellos `cargo-features` por encima del proyecto y en él, una lista vacía y una característica estable.
+- `a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason`, `an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic`, `a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501`, `a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs`, `a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile`.
+- `a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic`: cuatro frases citadas, con y sin la interfaz, en una biblioteca local y en un crate.
+- `a_note_of_a_special_file_laid_before_the_call_decides_nothing`: una nota y una carpeta dejadas antes de la llamada; en rojo sin la eliminación y en rojo sin la eliminación de una carpeta.
+- `the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain`, `the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo`, `a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale`, `an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit`.
+- Cinco pruebas más antiguas de `cargo-features` y de la configuración esperan ahora el 501 y el archivo nombrado.
+
+### Errores cometidos en la 0.1.44 y lo que enseñaron
+
+- **Una línea en el manifiesto de Rusterpret era un cambio en el camino de una petición.** El flag para los bucles estaba en `Cargo.toml`, y nadie tomó un manifiesto por parte del programa. Cargo busca hacia arriba desde el proyecto de una página, lo encontró, y 246 de 528 pruebas estuvieron en rojo. La revisión había dicho que cargo nunca lee el manifiesto de Rusterpret; eso no se ejecutó. *Lección:* un cambio del manifiesto es un delta del camino de las peticiones en cuanto un proyecto puede estar debajo del checkout; y una frase de la forma «X nunca lee Y» necesita una ejecución.
+- **La suite rápida corrió después de la revisión y del Mac, no antes.** Las pruebas en rojo las encontró una ejecución de búsqueda bajo un disco cargado, horas después de que se pidiera a otros dos que miraran. *Lección:* `quick` corre antes de que un estado vaya a la revisión o a un Mac, como ejecución de búsqueda cuando el disco está cargado; un disco cargado prohíbe la prueba, no la búsqueda.
+- **Se envió un commit con una prueba en rojo,** porque los comandos se encadenaron sin que las pruebas decidieran. *Lección:* la ejecución de búsqueda va antes del commit, y su resultado se lee antes del siguiente comando.
+- **La primera clase para una característica inestable se apoyaba en una sonda del compilador y en el texto de su mensaje,** y la primera forma de la segunda en un estado del objeto que había fijado el último fallo. El coordinador encontró ambas leyendo. *Lección:* una clase viene de la estructura, del código de un mensaje o de una nota propia; el texto puede impedir una clase y nunca concederla por sí solo; y lo que encontró un paso vuelve en lo que devuelve.
+- **El lector de la configuración abrió una tubería con nombre** que incluía una configuración, y el servidor esperó 30 s. Lo encontró la ejecución de búsqueda en la misma hora. *Lección:* un lector nuevo de archivos de un proyecto lee a través de la única función que solo acepta archivos regulares.
+
 ## 0.1.43 (2026-12-26)
 
 La 0.1.43 corrige dos respuestas que en macOS diferían del programa nativo sin aviso alguno: se seguía una ruta que pasaba por más de 32 enlaces simbólicos, y `fs::copy` dejaba atrás los atributos extendidos, los flags y el resource fork de un archivo. Ambas se encontraron en un Mac el día en que se publicó la 0.1.42, al ejecutar las frases del README sobre macOS que no tenían ninguna ejecución detrás. En Linux no cambia nada de lo que responde una página.

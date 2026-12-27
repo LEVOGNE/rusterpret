@@ -90,6 +90,61 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
+## 0.1.44
+
+La 0.1.44 change ce que répond une page d'un projet dans quelques cas d'une fonctionnalité instable
+et rien de l'interpréteur. Sa mesure ne figure pas encore ici : elle suit la procédure de release,
+en tours à tour de rôle de programmes installés et en exécution complète de `measure.py`, et sera
+ajoutée à cette section.
+
+### L'alignement des boucles (M16) : trouvé sous Linux, non retenu
+
+Pas la mesure d'une release : une recherche de la cause de l'écart que la 0.1.43 a trouvé, avec des
+programmes compilés à partir de la source de la 0.1.42. Matériel et méthode comme dans « Une
+fonction sans signification » de la 0.1.43 : la machine de test Linux, `fib(27)`, les programmes
+interrogés à tour de rôle avec `ab.py`, 15 tours, chaque exécution répétée une fois dans l'ordre
+inverse ; la sortie brute dans `research/2026-12-27-0.1.44/alignment/`.
+
+| Compilation des onze sources (une inchangée, dix avec une fonction sans signification) | Écart des médianes | Taille du programme |
+| --- | ---: | ---: |
+| telle que publiée | 3.7 pour cent (0.1.43) | telle que publiée |
+| boucles alignées sur 64 octets (`-C llvm-args=-align-loops=64`) | 0.5 à 0.8 pour cent | 119 KB de plus |
+| boucles alignées sur 32 octets, trois des sources | 0.4 à 0.6 pour cent | 39 KB de plus |
+| fonctions seules alignées sur 64 octets, cinq des sources | 0.8 à 1.0 pour cent | non notée ici, voir les fichiers |
+| la fonction chaude seule alignée par un attribut, cinq des sources | comme sans lui | telle que publiée |
+
+- **Ce que cela dit :** sur cette machine, le temps de l'interpréteur bouge avec l'endroit où se
+  trouve le code machine de ses boucles, et une fonction ajoutée n'importe où déplace cet endroit.
+  Avec 16 octets, les compilations sont octet pour octet les compilations habituelles.
+- **Dans quelles conditions :** les exécutions des onze sources avec les deux options, des fonctions
+  et des boucles séparément et de l'attribut ont tourné sur une machine calme entre 02:48 et 04:19
+  le 2026-12-27. L'exécution des onze sources avec les boucles seules et l'exécution des pas 32 et
+  64 ont tourné de 04:27 à 05:24 pendant que la vérification quotidienne du système chargeait le
+  disque ; ce sont des recherches, et les nombres de 32 octets plus haut viennent d'une telle
+  exécution.
+- **Sur un Mac, la même option aggrave les choses.** Cinq des sources, compilées sur un Mac avec
+  Apple Silicon (`aarch64-apple-darwin`) par l'agent « Rusterpret Debugger », 15 tours, dans l'ordre
+  et dans l'ordre inverse, sur une machine qui n'était pas calme (charge médiane 3.5 et 2.1) :
+
+| Boucles alignées sur | Écart des cinq médianes, dans l'ordre et dans l'ordre inverse | Médiane, dans l'ordre et dans l'ordre inverse |
+| --- | ---: | ---: |
+| pas du tout | 0.983 et 1.108 ms (5.5 et 6.4 pour cent) | 18.240 et 17.471 ms |
+| 32 octets | 3.250 et 3.083 ms | 20.923 et 20.489 ms |
+| 64 octets | 3.030 et 2.697 ms | 18.719 et 18.125 ms |
+
+- **Aucune compilation n'a donc été changée.** Une option dans un profil vaut pour chaque cible, et
+  un manifeste qui la porte arrête chaque projet situé sous un checkout de Rusterpret (voir le
+  journal des modifications). Une compilation de release de la 0.1.44 est faite comme celle de la
+  0.1.43.
+
+### Le seuil ne vaut que pour Linux sur x86_64
+
+Le seuil de 4 pour cent repose sur onze compilations sur la machine de test Linux. Sur le Mac, les
+cinq compilations sans option étaient à 5.5 et 6.4 pour cent les unes des autres, sur une machine
+qui n'était pas calme. Tant qu'un essai sur un Mac calme ne donne pas son propre nombre, ce fichier
+ne compare la vitesse de l'interpréteur entre deux versions sur macOS dans aucune affirmation en
+dessous de cet écart (M17 de l'inventaire).
+
 ## 0.1.43
 
 Mesuré le 2026-12-26 sur la machine Linux décrite sous 0.0.3, avec la même toolchain. **Pas la
@@ -170,6 +225,8 @@ médiane des tours, en millisecondes (`research/2026-12-26-0.1.43/one-function/`
   dit pas qu'il n'y a rien en dessous.
 - **Non recherché :** quelle propriété du code machine fait bouger le temps. Les pistes pour cela,
   l'alignement de la boucle et des fonctions et l'ordre des fonctions, sont ouvertes (M16).
+  **Recherché dans la 0.1.44 :** sous Linux, c'est l'endroit où se trouvent les boucles, voir
+  « L'alignement des boucles » dans la 0.1.44, et le seuil n'est montré que pour Linux sur x86_64.
 
 ### La mesure complète de la 0.1.43, ajoutée le 2026-12-27
 

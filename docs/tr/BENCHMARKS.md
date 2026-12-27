@@ -83,6 +83,57 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.44
+
+0.1.44, kararsız bir özelliğin birkaç durumunda bir projenin sayfasının ne yanıtladığını değiştirir,
+yorumlayıcıdan ise hiçbir şeyi. Ölçümü henüz burada değil: release yöntemine göre, kurulu
+programların sırayla turları ve `measure.py` betiğinin tam çalıştırması olarak ardından gelir ve bu
+bölüme eklenir.
+
+### Döngülerin hizalaması (M16): Linux'ta bulundu, alınmadı
+
+Bir release'in ölçümü değil: 0.1.43'ün bulduğu yayılımın nedeninin araştırılması, 0.1.42'nin
+kaynağından derlenen programlarla. Donanım ve yöntem 0.1.43'ün "Anlamsız bir işlev" bölümündeki
+gibi: Linux test makinesi, `fib(27)`, programlar `ab.py` ile sırayla soruldu, 15 tur, her çalıştırma
+bir kez ters sırayla tekrarlandı; ham çıktı `research/2026-12-27-0.1.44/alignment/` içinde.
+
+| On bir kaynağın derlemesi (biri değiştirilmemiş, onu anlamsız bir işlevle) | Medyanların yayılımı | Programın boyutu |
+| --- | ---: | ---: |
+| yayımlandığı haliyle | yüzde 3.7 (0.1.43) | yayımlandığı haliyle |
+| döngüler 64 bayta hizalı (`-C llvm-args=-align-loops=64`) | yüzde 0.5 ila 0.8 | 119 KB daha fazla |
+| döngüler 32 bayta hizalı, kaynakların üçü | yüzde 0.4 ila 0.6 | 39 KB daha fazla |
+| yalnızca işlevler 64 bayta hizalı, kaynakların beşi | yüzde 0.8 ila 1.0 | burada not edilmedi, dosyalara bakın |
+| yalnızca sıcak işlev bir öznitelikle hizalı, kaynakların beşi | o olmadan olduğu gibi | yayımlandığı haliyle |
+
+- **Ne söylüyor:** bu makinede yorumlayıcının zamanı, döngülerinin makine kodunun nereye düştüğüyle
+  birlikte kayar, ve herhangi bir yere eklenen bir işlev bunu kaydırır. 16 baytla derlemeler bayt
+  bayt olağan derlemelerdir.
+- **Hangi koşullarda:** on bir kaynağın iki bayrakla, işlevlerin ve döngülerin ayrı ayrı ve
+  özniteliğin çalıştırmaları, 2026-12-27'de 02:48 ile 04:19 arasında sakin bir makinede çalıştı. On
+  bir kaynağın yalnızca döngülerle çalıştırması ve 32 ile 64 adımlarının çalıştırması, sistemin
+  günlük denetimi diski yüklerken 04:27'den 05:24'e kadar çalıştı; bunlar aramadır, ve yukarıdaki
+  32 baytın sayıları böyle bir çalıştırmadan gelir.
+- **Bir Mac'te aynı bayrak durumu kötüleştirir.** Kaynakların beşi, Apple Silicon'lu bir Mac'te
+  (`aarch64-apple-darwin`) "Rusterpret Debugger" ajanı tarafından derlendi, 15 tur, ilk geçiş ve
+  ters, sakin olmayan bir makinede (medyan yük 3.5 ve 2.1):
+
+| Döngüler şuna hizalı | Beş medyanın yayılımı, ilk geçiş ve ters | Medyan, ilk geçiş ve ters |
+| --- | ---: | ---: |
+| hiç | 0.983 ve 1.108 ms (yüzde 5.5 ve 6.4) | 18.240 ve 17.471 ms |
+| 32 bayt | 3.250 ve 3.083 ms | 20.923 ve 20.489 ms |
+| 64 bayt | 3.030 ve 2.697 ms | 18.719 ve 18.125 ms |
+
+- **Bu yüzden hiçbir derleme değiştirilmedi.** Bir profildeki bayrak her hedef için geçerlidir, ve
+  onu taşıyan bir manifest, Rusterpret'in bir checkout'unun altındaki her projeyi durdurur
+  (değişiklik günlüğüne bakın). 0.1.44'ün bir release derlemesi 0.1.43'ünki gibi derlenir.
+
+### Eşik yalnızca x86_64 üzerinde Linux için geçerlidir
+
+Yüzde 4'lük eşik, Linux test makinesindeki on bir derlemeye dayanır. Mac'te bayraksız beş derleme,
+sakin olmayan bir makinede, yüzde 5.5 ve 6.4 ayrı duruyordu. Sakin bir Mac'te bir deneme kendi
+sayısını verene kadar, bu dosya macOS'ta iki sürüm arasında yorumlayıcının hızını o yayılımın
+altındaki hiçbir ifadede karşılaştırmaz (envanterin M17 maddesi).
+
 ## 0.1.43
 
 2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, aynı toolchain'le ölçüldü. **Bir release'in
@@ -157,7 +208,9 @@ milisaniye (`research/2026-12-26-0.1.43/one-function/`).
   haliyle 0.1.40'a karşı da çalışır; ona olan uzaklık için de aynı eşik geçerlidir. Kural, bu
   ölçümün neyi ayırt edemediğini söyler; altında hiçbir şeyin olmadığını söylemez.
 - **Aranmayan:** makine kodunun hangi özelliğinin zamanı kaydırdığı. Bunun kolları, döngünün ve
-  işlevlerin hizalaması ve işlevlerin sırası, açıktır (M16).
+  işlevlerin hizalaması ve işlevlerin sırası, açıktır (M16). **0.1.44'te aranan:** Linux'ta bu,
+  döngülerin nereye düştüğüdür, 0.1.44'teki "Döngülerin hizalaması" bölümüne bakın, ve eşik yalnızca
+  x86_64 üzerinde Linux için gösterilir.
 
 ### 0.1.43'ün tam ölçümü, 2026-12-27'de eklendi
 

@@ -10,6 +10,75 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.44 (2026-12-27)
+
+0.1.44, bağımlılıkları olan bir projenin üç yanıtının durum kodunu, her biri ne olduğunu söyleyecek şekilde değiştirir: `#![feature]` açan crates.io'dan bir crate ile cargo'nun kararsız bir özelliğini isteyen bir manifest ya da yapılandırma, artık bir tanılamanın 500'üyle değil, 501 "unsupported" ile yanıtlanır; mesajı yalnızca Rusterpret'in bir cümlesini alıntılayan bir crate yeniden bir 500'dür ve artık bir 501 değildir. Üçünden hiçbirine artık bir mesajın metni karar vermez. Çalışan bir sayfa için hiçbir şey değişmez. Bir yanıtın durum kodunu ya da sınıfını `--api` veya MCP üzerinden denetleyen bir program aşağıdaki istemciler bölümünü okur.
+
+### Kararsız bir özellik 501 ile yanıtlanır (önceden 500)
+
+- **Neden.** Rusterpret cargo'yu `-Zallow-features=` ile başlatır, böylece hiçbir profil derleyiciye native kod yükletemez. Sabitlenmiş nightly ile native olarak derlenen bir proje bu yüzden burada başarısız olabilir, ve yanıt, projenin kodu yanlışmış gibi bir tanılamanın 500'üydü. Özelliğe izin vermeyen Rusterpret'tir, ve 501 bunu söyler.
+- **`#![feature]` ile crates.io'dan bir crate.** Derleyici, var olan bir özellik için de var olmayan bir özellik için de, özelliği denetlemeden önce `E0725` ile reddeder. Rusterpret mesajın metnini değil, cargo'nun ilettiği JSON'dan mesajın kodunu okur ve crate'in adıyla 501 yanıtını verir: "the crate `…` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow. Use a version of the crate that builds without `#![feature]`, or another crate." Yanında başka bir hata durduğunda yanıt, bütün mesajlarla 500 olarak kalır. Bir sayfa ve yerel bir kütüphane bir özelliği eskisi gibi açar.
+- **cargo'nun kararsız bir özelliği.** 501 için iki şeyin tutması gerekir. Rusterpret yeri kendisi bulur: projenin manifestinde, yerel bir kütüphanenin manifestinde, `package.workspace`'in gösterdiği manifestte ya da ilk workspace'e kadar üstteki bir klasörün `Cargo.toml` dosyasında bir girdisi olan `cargo-features`, ya da izlediği bir yapılandırma dosyasında bir anahtarı olan bir `unstable` tablosu, ya da arayüz olmadan bir `CARGO_UNSTABLE_…` değişkeni. Ve cargo'nun standart hata çıktısı engelinin sözlerini, "not in the list of allowed features", taşır. Yanıt dosyanın adını verir: "… asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this." Altında mesaj eskisi gibi durur. Arayüzün arkasında, sunulan klasörün dışındaki bir dosya yolu olmadan adlandırılır.
+- **Yanıtını koruyanlar.** Boş bir `cargo-features` ve cargo'nun kararlı hâle getirdiği bir özellik, örneğin `edition2024`, native olarak olduğu gibi çalışır. Okuyucunun, cargo'nun başka bir nedenle, örneğin eksik bir crate yüzünden başarısız olmasının yanında bulduğu bir yer, olağan mesajla 500 olarak kalır; nightly kullanan birçok kişinin sahip olduğu, kullanıcının bir `unstable` tablosu da öyle.
+- **Sabitlenmiş toolchain'in kaynaklarından okundu:** cargo'nun bir proje için hangi dosyaları okuduğu, engelinin sözleri ve derleyicinin kodu, satırlarıyla (`research/2026-12-27-0.1.44/wording/README.md`). Toolchain değiştiğinde, bunlar yeniden okunana kadar bir test kırmızıdır.
+
+### Yalnızca özel bir dosya hakkındaki cümleyi alıntılayan bir crate (değişiklik günlüğüne göre 0.1.28'den beri yanlış; 0.1.38 ila 0.1.43 ile çalıştırıldı)
+
+- **Yanlış olan.** Başarısız bir `cargo check`, çıktısı "the file is a named pipe, a socket or a device and no file the compiler can read" cümlesini içerdiğinde 501 ile yanıtlanıyordu. Cümleyi yalnızca `compile_error!` ile alıntılayan bir crate, tanılamasının 500'ünü değil 501'i alıyordu. Sınıflar metinden uzaklaştırılırken bulundu. Kurulu 0.1.38 ila 0.1.43'ün hepsi bir dizin kaynağının crate'i için böyle yanıt verir (`research/2026-12-27-0.1.44/special/`); daha eski sürümler çalıştırılmadı.
+- **Düzeltme.** Derleyicinin sarmalayıcısı, böyle bir dosyayla karşılaştığında çağrının klasörüne bir not yazar, ve sınıf nottan gelir. Not, cargo'nun her çağrısından önce kaldırılır, yerinde bir klasör dursa da, ve yalnızca başarısız olan bir çağrıdan sonra okunur. Arayüzün arkasında kendine ait derleyici, notun yolunu sabit bir yerde, derleyicinin yolundan ve cargo'nun argümanlarından önce bir argüman olarak alır.
+
+### Projeyi adlandırmayan üstteki bir workspace
+
+Projenin üstündeki bir klasörde bulunan, bir workspace olan ve projeyi adlandırmayan bir `Cargo.toml`, cargo'nun native olarak da reddetmesine yol açar. Yanıt bir 500 olarak kalır. Cümlesi artık eksik bir `Cargo.lock` dosyasını ya da önbellek klasörünü değil, nedeni adlandırır: "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project." Bir workspace'in altında duran bir önbellek klasörü, kendi durumunun nedeni olarak hâlâ adlandırılır.
+
+### Durum kodunu ya da sınıfı denetleyen istemciler için
+
+HTTP yanıtı, `--api` ve MCP üzerinden aynı biçimde, `X-Rusterpret-Error` başlığında ve sınıfın alanında:
+
+| Durum | 0.1.43'e kadar | 0.1.44'ten itibaren |
+| --- | --- | --- |
+| `#![feature]` ile crates.io'dan bir crate, yanında başka bir hata yok | 500, `diagnostic` | 501, `unsupported` |
+| cargo'nun reddettiği, Rusterpret'in bulduğu `cargo-features` ya da bir `unstable` tablosu | 500, `diagnostic` | 501, `unsupported` |
+| mesajı özel bir dosya hakkındaki cümleyi alıntılayan bir crate | 501, `unsupported` | 500, `diagnostic` |
+
+500 için "kodu düzelt", 501 için "burada desteklenmiyor" öneren bir istemci artık her durumda ikisinden daha iyisini alır. Başka hiçbir şeyin sınıfı değişmez.
+
+### Bunun sınırları
+
+- **Bir registry'nin ya da bir dizin kaynağının crate'inin manifestindeki `cargo-features`** Rusterpret tarafından okunmaz: yanıt cargo'nun mesajıyla 500 olarak kalır (envanterin P37 maddesi).
+- **Yapılandırmanın kararsız bir tablosunun açacağı bir ayar,** örneğin `[unstable] codegen-backend = true` yanında bir profildeki `codegen-backend`, 500 olarak kalır: cargo orada engelinin sözlerini değil "feature … is required" der, oysa native olarak derlenirdi (P40).
+- **500'ün daha doğru olacağı yerde iki durum 501 ile yanıt verir:** bir manifest cargo'nun geçirdiği bir özelliği adlandırır, cargo başka bir nedenle başarısız olur ve mesajı engelin sözlerini taşıyan bir yolu, örneğin klasörün adını, alıntılar; ve `#![feature]` ile bir crate için diğer hataların sayımı bir mesajı metninin başlangıcına göre dışarıda bırakır (P38). Adı üstteki workspace hakkındaki cümleyi taşıyan ve gerçek bir workspace'in altında duran bir klasör, eksik bir `Cargo.lock` hakkındaki ipucunu kaybeder.
+- **cargo çalışırken önbellek klasörüne yazabilen** özel bir dosyanın notunu koyabilir, ve o projenin başarısız bir hazırlığı o zaman 500 yerine 501 ile yanıt verir. Arayüzün arkasında bir sayfa, sunulan klasörün dışındaki hiçbir dosyaya ulaşmaz (P39).
+
+### Release derlemesinin döngüleri (M16): Linux'ta neden, ve değişiklik yok
+
+- **Bulunan.** 0.1.43'ün neredeyse tek bir kaynağın on bir derlemesi arasında ölçtüğü yüzde 3.7'lik yayılım, x86_64 üzerinde Linux'ta, döngülerin makine kodunun nereye düştüğünden gelir: döngüler 64 bayta hizalandığında aynı on bir kaynak yüzde 0.5 ila 0.8 ayrı duruyordu (`BENCHMARKS.md`, 0.1.44).
+- **Aynı sabah inşa edildi ve geri alındı.** Kuran herkese ulaşmanın tek yolu, `Cargo.toml` dosyasının bir profilinde, `cargo-features = ["profile-rustflags"]` arkasında bir bayraktı. Onunla Rusterpret'in bir checkout'unun altındaki hiçbir proje hazırlanamıyordu, aralarında bir klondan sunulan README örnekleri de vardı, ve Apple Silicon'lu bir Mac'te bayrak yayılımı üç kat genişletti. 0.1.44'ün bir release derlemesi 0.1.43'ünki gibi derlenir.
+- **Yüzde 4'lük eşik yalnızca x86_64 üzerinde Linux için gösterilir** (M17).
+
+### Test denetimi
+
+- **Haftalık bir `full` çalıştırması `nightly` takvimini korur.** Haftalık çalıştırmanın gecesi önceden `nightly` için kaçırılmış bir gece sayılıyordu, ve rapor takvimi her pazar eskimiş diye adlandırıyordu. Bir `full` çalıştırması `nightly`'nin çalıştırdığını kapsar; ikisinin de olmadığı bir gece eskimiş kalır.
+- **Envanterde kapatılan ya da daraltılan:** P15 (`cargo config get`'i bekletmenin bir yolu bulunamadı; denenen üç yol adlandırılmıştır), P36 (APFS'nin büyük/küçük harf katlaması, kısmen ve Apple'ın hiçbir kaynağından okunmadan), M5 (M16 ile yanıtlandı), ve ölçümdeki beş boşluk için, her sonucun okunacağı kuralla birlikte, çalıştırmadan önce yazılmış bir plan.
+
+### Testler
+
+- `an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it`: bir sayfada, yerel bir kütüphanede ve bir crate'te bir özelliğin 16 durumu, her biri `cargo run` yanında.
+- `a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it`: arayüzle ve arayüz olmadan sekiz durum, aralarında projenin üstünde ve içinde `cargo-features`, boş bir liste ve kararlı bir özellik.
+- `a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason`, `an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic`, `a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501`, `a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs`, `a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile`.
+- `a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic`: arayüzle ve arayüz olmadan, yerel bir kütüphanede ve bir crate'te alıntılanan dört cümle.
+- `a_note_of_a_special_file_laid_before_the_call_decides_nothing`: çağrıdan önce konan bir not ve bir klasör; kaldırma olmadan kırmızı ve bir klasörün kaldırılması olmadan kırmızı.
+- `the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain`, `the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo`, `a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale`, `an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit`.
+- `cargo-features` ve yapılandırmaya dair beş eski test artık 501'i ve adlandırılan dosyayı bekler.
+
+### 0.1.44'teki hatalar ve öğrettikleri
+
+- **Rusterpret'in manifestindeki bir satır, bir isteğin yolunda bir değişiklikti.** Döngüler için bayrak `Cargo.toml` içinde duruyordu, ve kimse bir manifesti programın bir parçası saymadı. Cargo bir sayfanın projesinden yukarıya doğru bakar, onu buldu, ve 528 testin 246'sı kırmızıydı. İnceleme cargo'nun Rusterpret'in manifestini hiçbir zaman okumadığını söylemişti; bu çalıştırılmamıştı. *Ders:* bir proje checkout'un altında durabildiği anda manifestin bir değişikliği istek yolunun bir deltasıdır; ve "X, Y'yi hiçbir zaman okumaz" biçimindeki bir cümle bir çalıştırmaya ihtiyaç duyar.
+- **Hızlı takım incelemeden ve Mac'ten sonra çalıştı, önce değil.** Kırmızı testler, başka iki kişiden bakmaları istendikten saatler sonra, yüklü bir diskte çalışan bir arama çalıştırmasıyla bulundu. *Ders:* `quick`, bir durum incelemeye ya da bir Mac'e gitmeden önce çalışır, disk yüklüyken bir arama çalıştırması olarak; yüklü bir disk kanıtı yasaklar, aramayı değil.
+- **Kırmızı bir testi olan bir commit gönderildi,** çünkü komutlar testler karar vermeden zincirlenmişti. *Ders:* arama çalıştırması commit'ten önce gelir, ve sonucu bir sonraki komuttan önce okunur.
+- **Kararsız bir özellik için ilk sınıf, derleyicinin bir yoklamasına ve mesajının metnine dayanıyordu,** ve ikincisinin ilk biçimi, nesnenin son başarısızlığın ayarladığı bir durumuna. Koordinatör ikisini de okuyarak buldu. *Ders:* bir sınıf yapıdan, bir mesajın kodundan ya da kendimize ait bir nottan gelir; metin bir sınıfı engelleyebilir ve hiçbir zaman tek başına vermez; ve bir adımın bulduğu, döndürdüğünün içinde geri gelir.
+- **Yapılandırmanın okuyucusu, bir yapılandırmanın dahil ettiği adlandırılmış bir boruyu açtı,** ve sunucu 30 s bekledi. Aynı saat içinde arama çalıştırmasıyla bulundu. *Ders:* bir projenin dosyalarının yeni bir okuyucusu, yalnızca düzenli dosyaları alan tek işlev üzerinden okur.
+
 ## 0.1.43 (2026-12-26)
 
 0.1.43, macOS'ta yerel programdan hiçbir uyarı vermeden farklı olan iki yanıtı düzeltir: 32'den fazla sembolik bağlantı üzerinden giden bir yol izleniyordu ve `fs::copy` bir dosyanın genişletilmiş özniteliklerini, bayraklarını ve kaynak çatalını (resource fork) geride bırakıyordu. İkisi de 0.1.42'nin yayımlandığı gün bir Mac'te, README'nin macOS hakkında arkasında bir çalıştırma olmayan cümleleri çalıştırılarak bulundu. Linux'ta bir sayfanın yanıtladığı hiçbir şey değişmez.
