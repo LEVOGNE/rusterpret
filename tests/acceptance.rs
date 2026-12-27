@@ -17145,8 +17145,18 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
             "{}\n[profile.dev]\n{key} = {value}\n",
             Project::origin("Cargo.toml")
         ));
-        let reply = project.diagnosed(&live, key, expected);
-        assert!(!reply.body.contains(Above::ASKS), "{key}\n{}", reply.body);
+        let reply = project.answered(&live, key, expected, (501, "unsupported"));
+        assert!(
+            reply.body.starts_with(&format!(
+                "rusterpret: Cargo.toml sets `{key}` in a profile, which needs the unstable feature `{}` of cargo, and a configuration of cargo outside the served folder unlocks that feature, which Rusterpret does not allow",
+                match *key {
+                    "rustflags" => "profile-rustflags",
+                    other => other,
+                }
+            )),
+            "{key}\n{}",
+            reply.body
+        );
         project.loaded(key);
     }
 }
@@ -25299,6 +25309,129 @@ fn a_workspace_the_project_points_to_is_read_for_cargo_features() {
         "is not in the list of allowed features",
         "ws/Cargo.toml",
     );
+}
+
+#[test]
+fn a_setting_a_configuration_unlocks_is_answered_by_what_the_native_program_makes_of_it() {
+    const FLAGS: &str = "\n[profile.dev]\nrustflags = [\"--cfg\", \"probe\"]\n";
+    const OVERRIDE: &str = "\n[profile.dev.package.\"*\"]\nrustflags = [\"--cfg\", \"probe\"]\n";
+    const UNLOCKED: &str = "\n[unstable]\nprofile-rustflags = true\n";
+    let cases: [(&str, &str, &str, u16); 7] = [
+        ("used-and-unlocked", FLAGS, UNLOCKED, 501),
+        ("used-in-an-override-and-unlocked", OVERRIDE, UNLOCKED, 501),
+        ("unlocked-alone", "", UNLOCKED, 200),
+        ("used-alone", FLAGS, "", 500),
+        (
+            "used-and-another-unlocked",
+            FLAGS,
+            "\n[unstable]\ncodegen-backend = true\n",
+            500,
+        ),
+        (
+            "used-and-unlocked-as-false",
+            FLAGS,
+            "\n[unstable]\nprofile-rustflags = false\n",
+            500,
+        ),
+        (
+            "a-package-named-like-the-key",
+            "\n[profile.dev.package.rustflags]\nopt-level = 1\n",
+            UNLOCKED,
+            200,
+        ),
+    ];
+    for (case, profile, config, expected) in cases {
+        for interface in [false, true] {
+            let manifest = format!("{}{profile}", Above::PROJECT);
+            let project = Above::laid(&format!("unlocked-{case}-{interface}"), &manifest, None);
+            project.configured(config);
+            let (built, printed, said) = Above::native(&project);
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let shown = format!(
+                "{case} interface {interface}: natively {built} {printed:?} {said}\n{}",
+                reply.body
+            );
+            assert_eq!(reply.status, expected, "{shown}");
+            match expected {
+                200 => {
+                    assert!(built, "{shown}");
+                    assert_eq!(reply.body, printed, "{shown}");
+                }
+                501 => {
+                    assert!(built, "{shown}");
+                    assert!(
+                        reply.body.starts_with(
+                            "rusterpret: Cargo.toml sets `rustflags` in a profile, which needs the unstable feature `profile-rustflags` of cargo, and "
+                        ),
+                        "{shown}"
+                    );
+                    assert!(
+                        reply.body.contains("Take the setting out of the profile. "),
+                        "{shown}"
+                    );
+                    if interface {
+                        assert!(
+                            !reply.body.contains(&project.home.display().to_string()),
+                            "{shown}"
+                        );
+                    }
+                }
+                _ => {
+                    assert!(!built, "{shown}");
+                    assert!(
+                        said.contains("feature `profile-rustflags` is required"),
+                        "{shown}"
+                    );
+                    assert_eq!(
+                        reply.header("x-rusterpret-error-kind"),
+                        "diagnostic",
+                        "{shown}"
+                    );
+                    assert!(
+                        reply.body.contains("Kind: a manifest uses a setting that needs the unstable feature `profile-rustflags` of cargo, which Rusterpret does not allow. Take the setting out of the profile; natively cargo refuses the project as well as long as nothing unlocks that feature."),
+                        "{shown}"
+                    );
+                    assert!(!reply.body.contains("Remove cargo-features"), "{shown}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_project_that_points_to_its_workspace_is_refused_with_its_own_sentence() {
+    let own = Above::PROJECT.replace("publish = false\n", "publish = false\nworkspace = \"ws\"\n");
+    for interface in [false, true] {
+        let project = Above::laid(&format!("pointing-{interface}"), &own, None);
+        Live::put(
+            &project.site.join("ws/Cargo.toml"),
+            b"[workspace]\nmembers = [\"..\"]\nresolver = \"3\"\n",
+        );
+        let (built, printed, said) = Above::native(&project);
+        assert!(built, "{said}");
+        assert_eq!(printed, "42");
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (501, "unsupported"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("Cargo.toml names the workspace of the project with `package.workspace`, and a project that belongs to a workspace named so is not supported yet"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            !reply.body.contains("RUSTERPRET_CACHE"),
+            "interface {interface}: {}",
+            reply.body
+        );
+    }
 }
 
 #[test]
@@ -38604,7 +38737,7 @@ fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
 }
 
 #[test]
-fn an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic() {
+fn an_unstable_feature_of_cargo_in_the_manifest_of_a_crate_names_the_crate() {
     for interface in [false, true] {
         let project = Mistaken::project(&format!("unread-{interface}"));
         let manifest = project
@@ -38640,20 +38773,21 @@ fn an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diag
         let reply = live.get("/?x=9");
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error-kind")),
-            (500, "diagnostic"),
+            (501, "unsupported"),
             "interface {interface}: {}",
             reply.body
         );
         assert!(
-            !reply.body.contains(Above::ASKS),
+            reply.body.starts_with(&format!(
+                "rusterpret: the manifest of the crate `rusterpret-test-faulty`{}",
+                Above::ASKS
+            )),
             "interface {interface}: {}",
             reply.body
         );
-        if !interface {
+        if interface {
             assert!(
-                reply
-                    .body
-                    .contains("is not in the list of allowed features"),
+                !reply.body.contains(&project.home.display().to_string()),
                 "{}",
                 reply.body
             );

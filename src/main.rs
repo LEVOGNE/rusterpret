@@ -19533,6 +19533,14 @@ impl Crates {
     const LOCKED: &'static str = "E0725";
     const FEATURES: &'static str = "cargo-features";
     const BARRED: &'static str = "not in the list of allowed features";
+    const REQUIRED: &'static str = "` is required";
+    const NEEDING: [(&'static str, Option<&'static str>, &'static str); 3] = [
+        ("codegen-backend", None, "codegen-backend"),
+        ("rustflags", None, "profile-rustflags"),
+        ("panic", Some("immediate-abort"), "panic-immediate-abort"),
+    ];
+    const STORES: usize = 8;
+    const SHIPPED: usize = 4096;
     const UNSTABLE_TABLE: &'static str = "unstable";
     const UNSTABLE_SET: &'static str = "CARGO_UNSTABLE_";
     const UNNAMED: &'static str = "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well";
@@ -19581,7 +19589,7 @@ impl Crates {
                 Self::STALE,
                 "Run cargo generate-lockfile or cargo build in the folder of the project once.",
             )
-        } else if has(Self::BARRED) || has("` is required") {
+        } else if has(Self::BARRED) {
             (
                 Self::UNSTABLE,
                 "Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.",
@@ -19626,14 +19634,22 @@ impl Crates {
             true => self.asked(),
             false => None,
         };
-        let classed = |report: String| match &asked {
-            Some(found) => (
+        let required = Self::required(&error);
+        let needed = required.as_deref().and_then(|feature| self.needed(feature));
+        let classed = |report: String| match (&asked, &needed) {
+            (Some(found), _) => (
                 Trouble::Unsupported,
                 format!(
                     "rusterpret: {found} asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.\n\n{report}"
                 ),
             ),
-            None => (Trouble::Diagnostic, report),
+            (None, Some(found)) => (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {found}, which Rusterpret does not allow: cargo is started without the unstable settings of a configuration, and it refused. Take the setting out; whether the project builds natively is not said by this.\n\n{report}"
+                ),
+            ),
+            (None, None) => (Trouble::Diagnostic, report),
         };
         let message = format!("{rendered}{}", error.trim_end());
         let heading = |shown: &str| {
@@ -19650,6 +19666,18 @@ impl Crates {
             (None, None) if Self::outside(&error, place) => {
                 (String::from(Self::UNNAMED), Self::UNNAMED_ADVICE)
             }
+            (None, None) if required.is_some() => (
+                format!(
+                    "a manifest uses a setting that needs the unstable feature `{}` of cargo, which Rusterpret does not allow",
+                    required.as_deref().unwrap_or_default()
+                ),
+                match needed.is_some() {
+                    true => "Take the setting out of the profile.",
+                    false => {
+                        "Take the setting out of the profile; natively cargo refuses the project as well as long as nothing unlocks that feature."
+                    }
+                },
+            ),
             (None, None) => {
                 let (kind, advice) = Self::kind(&error);
                 (kind.to_owned(), advice)
@@ -20373,6 +20401,21 @@ impl Crates {
     }
 
     fn claim(&self, workspace: String) -> String {
+        let pointing = self.root.as_ref().is_some_and(|root| {
+            Self::regular(&root.join(Self::MANIFEST))
+                .ok()
+                .and_then(|bytes| Manifest::read(&bytes, true))
+                .is_some_and(|paths| {
+                    paths.iter().any(|path| {
+                        path.len() == 3 && path[0] == "package" && path[1] == "workspace"
+                    })
+                })
+        });
+        if pointing {
+            return Self::refusal(&[String::from(
+                "Cargo.toml names the workspace of the project with `package.workspace`, and a project that belongs to a workspace named so is not supported yet",
+            )]);
+        }
         let above = match self.bare {
             true => String::from("a folder above the cache folder"),
             false => workspace,
@@ -20459,13 +20502,7 @@ impl Crates {
             .collect()
     }
 
-    fn asked(&self) -> Option<String> {
-        let root = self.root.as_ref()?;
-        let features = |manifest: &Path| {
-            Self::regular(manifest)
-                .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
-        };
-        let rooted = Self::heading;
+    fn manifests(&self, root: &Path) -> Vec<PathBuf> {
         let mut read = vec![root.join(Self::MANIFEST)];
         let mut at = 0;
         while at < read.len() && read.len() < Self::INCLUDED {
@@ -20480,6 +20517,146 @@ impl Crates {
             }
             at += 1;
         }
+        read
+    }
+
+    fn tracked(&self, root: &Path) -> (Vec<(PathBuf, Vec<u8>)>, Vec<PathBuf>) {
+        let seeds: Vec<(PathBuf, Vec<u8>)> = self
+            .watched
+            .iter()
+            .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
+            .collect();
+        let included = self.reached(root, &seeds).files;
+        (seeds, included)
+    }
+
+    fn settings(seeds: &[(PathBuf, Vec<u8>)], included: &[PathBuf]) -> Vec<(PathBuf, Vec<String>)> {
+        let held = included
+            .iter()
+            .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)));
+        seeds
+            .iter()
+            .cloned()
+            .chain(held)
+            .flat_map(|(file, bytes)| {
+                Manifest::read(&bytes, true)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(move |path| (file.clone(), path))
+            })
+            .collect()
+    }
+
+    fn plain(name: &str) -> bool {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|sign| sign.is_ascii_alphanumeric() || sign == '-' || sign == '_')
+    }
+
+    fn shipped(
+        &self,
+        root: &Path,
+        seeds: &[(PathBuf, Vec<u8>)],
+        included: &[PathBuf],
+    ) -> Option<String> {
+        let locked = Manifest::read(&Self::regular(&root.join(Self::LOCK)).ok()?, true)?;
+        let valued = |key: &str| {
+            let key = key.to_owned();
+            move |path: &Vec<String>| {
+                (path.len() == 3 && path[0] == "package" && path[1] == key).then(|| path[2].clone())
+            }
+        };
+        let names = locked.iter().filter_map(valued("name"));
+        let versions = locked.iter().filter_map(valued("version"));
+        let mut stores: Vec<PathBuf> = fs::read_dir(self.home.join("registry/src"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .take(Self::STORES)
+            .collect();
+        for (file, path) in Self::settings(seeds, included) {
+            if path.len() == 4 && path[0] == "source" && path[2] == "directory" {
+                let folder = file.parent().unwrap_or(Path::new(""));
+                let base = match folder.ends_with(".cargo") {
+                    true => folder.parent().unwrap_or(folder),
+                    false => folder,
+                };
+                stores.push(base.join(&path[3]));
+            }
+        }
+        names
+            .zip(versions)
+            .take(Self::SHIPPED)
+            .filter(|(name, version)| {
+                Self::plain(name) && Self::plain(&version.replace(['.', '+'], "-"))
+            })
+            .find(|(name, version)| {
+                stores.iter().take(Self::STORES * 2).any(|store| {
+                    let manifest = store.join(format!("{name}-{version}")).join(Self::MANIFEST);
+                    fs::symlink_metadata(&manifest).is_ok_and(|found| found.is_file())
+                        && Self::regular(&manifest).is_ok_and(|bytes| {
+                            !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty()
+                        })
+                })
+            })
+            .map(|(name, _)| name)
+    }
+
+    fn needed(&self, feature: &str) -> Option<String> {
+        let root = self.root.as_ref()?;
+        let (key, value, _) = Self::NEEDING
+            .iter()
+            .find(|(_, _, needed)| *needed == feature)?;
+        let uses = |path: &Vec<String>| {
+            path.len() >= 4
+                && path[0] == "profile"
+                && value.is_none_or(|value| path.last().is_some_and(|last| last == value))
+                && (2..path.len() - 1).any(|at| path[at] == *key && path[at - 1] != "package")
+        };
+        let used = self.manifests(root).into_iter().find(|manifest| {
+            Self::regular(manifest)
+                .ok()
+                .and_then(|bytes| Manifest::read(&bytes, true))
+                .is_some_and(|paths| paths.iter().any(uses))
+        })?;
+        let (seeds, included) = self.tracked(root);
+        let (unlocking, _) = Self::settings(&seeds, &included)
+            .into_iter()
+            .find(|(_, path)| {
+                path.len() == 3
+                    && path[0] == Self::UNSTABLE_TABLE
+                    && path[1] == feature
+                    && path[2] == "true"
+            })?;
+        let shown = |path: &Path, outer: &str| match (path.strip_prefix(root), self.bare) {
+            (Ok(inner), _) => inner.display().to_string(),
+            (Err(_), true) => String::from(outer),
+            (Err(_), false) => path.display().to_string(),
+        };
+        Some(format!(
+            "{} sets `{key}` in a profile, which needs the unstable feature `{feature}` of cargo, and {} unlocks that feature",
+            shown(&used, "a Cargo.toml outside the served folder"),
+            shown(&unlocking, Self::OUTER_CONFIGURATION),
+        ))
+    }
+
+    fn required(error: &str) -> Option<String> {
+        let (before, _) = error.split_once(Self::REQUIRED)?;
+        let name = before.rsplit('`').next()?;
+        (Self::plain(name) && before.ends_with(&format!("feature `{name}")))
+            .then(|| name.to_owned())
+    }
+
+    fn asked(&self) -> Option<String> {
+        let root = self.root.as_ref()?;
+        let features = |manifest: &Path| {
+            Self::regular(manifest)
+                .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
+        };
+        let rooted = Self::heading;
+        let mut read = self.manifests(root);
         let pointed = Self::regular(&read[0])
             .ok()
             .and_then(|bytes| Manifest::read(&bytes, true))
@@ -20513,14 +20690,12 @@ impl Crates {
         }
         let found = read.iter().find(|manifest| features(manifest));
         let Some(found) = found else {
-            let seeds: Vec<(PathBuf, Vec<u8>)> = self
-                .watched
-                .iter()
-                .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
-                .collect();
-            let reach = self.reached(root, &seeds);
+            let (seeds, included) = self.tracked(root);
+            if let Some(name) = self.shipped(root, &seeds, &included) {
+                return Some(format!("the manifest of the crate `{name}`"));
+            }
             return self
-                .unlocked(root, &seeds, &reach.files)
+                .unlocked(root, &seeds, &included)
                 .first()
                 .map(|file| format!("{file}, with a table `{}`,", Self::UNSTABLE_TABLE));
         };
