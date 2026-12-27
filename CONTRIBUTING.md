@@ -2364,6 +2364,34 @@ and a fixed case as well.
     lies in the served folder. One text for all of them (`Snapshot::ABSOLUTE`), which names the
     relative path and the placeholder as the way. The loader of a crate is exempt, because cargo
     names the files of a crate absolutely.
+- **0.1.44: the loops of the release build are aligned, by a switch of cargo that is not stable**
+  (coordinator, 2026-12-27, after M16). One function without meaning, added anywhere in the source,
+  moved the time of the interpreter by 2 to 3 percent, and eleven such builds lay 3.7 percent apart
+  (0.1.43). The cause is where the machine code of the loops comes to lie: with the loops aligned to
+  64 bytes the same eleven sources lay 0.5 to 0.8 percent apart, with the functions alone aligned
+  0.8 to 1.0 percent, and an attribute on the hot function alone changed nothing
+  (`research/2026-12-27-0.1.44/alignment/`). There is no attribute for a loop, so the source stays
+  as it is and the build gets the flag of the compiler, `-C llvm-args=-align-loops`.
+  - **Why it stands in `Cargo.toml` and through `cargo-features`:** `cargo install` reads no
+    configuration of a crate, so a flag in `.cargo/config.toml` would reach nobody who installs. A
+    flag in a profile of the manifest reaches every build of that profile, and cargo takes it only
+    behind `cargo-features = ["profile-rustflags"]`, which is not stable. Rusterpret is built with
+    one pinned nightly anyway (`rust-toolchain.toml`, `install.sh`), and a stable cargo could not
+    build it before either.
+  - **What hangs on it:** the switch belongs to the pinned toolchain. With every change of the
+    toolchain it is checked again that cargo takes the manifest and that the flag still does what it
+    did: the eleven builds are measured again. The profile holds for every crate of the build;
+    Rusterpret has no dependency of its own, so the whole program is its one crate. The purpose is
+    the smaller spread, not speed: against the fixed version 0.1.40 the aligned builds lie where
+    0.1.40 lies. The test
+    `the_loops_of_the_release_build_are_aligned_and_the_reason_is_written_down` holds the two lines
+    of the manifest and this entry together.
+  - **Not shown when this was written:** that crates.io takes the manifest today (it took one with
+    the same line in 2024, and its source has no rule against it,
+    `research/2026-12-27-0.1.44/crates-io/`), so for this version the tag is pushed only after
+    `cargo publish` has succeeded, a departure from the order of the release procedure for this one
+    version; and what the flag does on `aarch64-apple-darwin`, which a run on a Mac decides:
+    everywhere or not at all, because a profile cannot be bound to a target.
 
 ## Release procedure
 

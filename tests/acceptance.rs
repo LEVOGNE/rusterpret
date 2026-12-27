@@ -12355,6 +12355,49 @@ fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
 }
 
 #[test]
+fn the_loops_of_the_release_build_are_aligned_and_the_reason_is_written_down() {
+    let read = |name: &str| {
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(name))
+            .unwrap_or_else(|error| panic!("{name}: {error}"))
+    };
+    let manifest = read("Cargo.toml");
+    assert!(
+        manifest.starts_with("cargo-features = [\"profile-rustflags\"]\n"),
+        "the manifest names the switch of cargo in its first line"
+    );
+    let profile = manifest
+        .split("\n[")
+        .find_map(|section| section.strip_prefix("profile.release]"))
+        .expect("Cargo.toml has [profile.release]");
+    let flags: Vec<&str> = profile
+        .lines()
+        .filter(|line| line.trim_start().starts_with("rustflags"))
+        .collect();
+    assert_eq!(flags.len(), 1, "{profile}");
+    let aligned = flags[0]
+        .split_once("llvm-args=-align-loops=")
+        .and_then(|(_, rest)| rest.split('"').next())
+        .expect("the flag that aligns the loops");
+    assert!(matches!(aligned, "32" | "64"), "{aligned}");
+    assert_eq!(
+        flags[0].trim(),
+        format!("rustflags = [\"-C\", \"llvm-args=-align-loops={aligned}\"]")
+    );
+    let reasons = read("CONTRIBUTING.md")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for said in [
+        "the loops of the release build are aligned, by a switch of cargo that is not stable",
+        "`cargo-features = [\"profile-rustflags\"]`",
+        "With every change of the toolchain it is checked again",
+        "the_loops_of_the_release_build_are_aligned_and_the_reason_is_written_down",
+    ] {
+        assert!(reasons.contains(said), "CONTRIBUTING.md says: {said}");
+    }
+}
+
+#[test]
 fn registry_entry_and_plugin_stay_in_step() {
     let version = env!("CARGO_PKG_VERSION");
     let package = env!("CARGO_PKG_NAME");
