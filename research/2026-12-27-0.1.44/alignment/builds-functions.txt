@@ -1,0 +1,5 @@
+functions-control	2758160 bytes	text 2327109	sha256 9bb4cb9406d8949d	built in 23.5 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6
+functions-small-before-machine	2758504 bytes	text 2327373	sha256 bc1c313c3ac8b655	built in 23.1 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6
+functions-large-before-workers	2760648 bytes	text 2329353	sha256 1298b6168c5fc1d0	built in 23.6 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6
+functions-small-before-cli	2758496 bytes	text 2327365	sha256 cefa961f92d6fd69	built in 24.0 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6
+functions-large-at-the-end	2760648 bytes	text 2329353	sha256 df5ac4d49c0b5a2e	built in 23.6 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6
