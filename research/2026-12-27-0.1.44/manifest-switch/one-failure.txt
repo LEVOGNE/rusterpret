@@ -1,0 +1,17 @@
+249
+thread 'a_cargo_home_inside_the_served_folder_is_refused_as_a_folder_of_the_project' (2997983) panicked at tests/acceptance.rs:3570:9:
+assertion `left == right` failed: interface false: rusterpret: cargo metadata ended with exit status: 101 for <tmp>/wt43/target/tmp/rusterpret-2997974-home-inside-false/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: failed searching for potential workspace
+package manifest: `<tmp>/wt43/target/tmp/rusterpret-2997974-home-inside-false/site/Cargo.toml`
+invalid potential workspace manifest: `<tmp>/wt43/Cargo.toml`
+
+help: to avoid searching for a non-existent workspace, add `[workspace]` to the package manifest
+
+Caused by:
+  failed to parse manifest at `<tmp>/wt43/Cargo.toml`
+
+Caused by:
+  the feature `profile-rustflags` is not in the list of allowed features: []
+
+test result: FAILED. 282 passed; 246 failed; 11 ignored; 0 measured; 0 filtered out; finished in 155.25s

@@ -1,0 +1,3 @@
+target-A/release/rusterpret:     Mach-O 64-bit executable arm64
+install-locked/bin/rusterpret:   Mach-O 64-bit executable arm64
+install-unlocked/bin/rusterpret: Mach-O 64-bit executable arm64

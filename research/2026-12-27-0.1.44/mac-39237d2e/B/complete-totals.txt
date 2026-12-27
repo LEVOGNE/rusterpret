@@ -1,0 +1,3 @@
+Selected test bodies: 13 passed, 0 failed, 0 ignored.
+Acceptance inventory: 536. Outside full execution: 523, including one gate canary.
+Initial run: 12 passed. Final run: 13 passed, plus a gated canary.

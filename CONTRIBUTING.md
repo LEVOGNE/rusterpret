@@ -2364,34 +2364,31 @@ and a fixed case as well.
     lies in the served folder. One text for all of them (`Snapshot::ABSOLUTE`), which names the
     relative path and the placeholder as the way. The loader of a crate is exempt, because cargo
     names the files of a crate absolutely.
-- **0.1.44: the loops of the release build are aligned, by a switch of cargo that is not stable**
-  (coordinator, 2026-12-27, after M16). One function without meaning, added anywhere in the source,
-  moved the time of the interpreter by 2 to 3 percent, and eleven such builds lay 3.7 percent apart
-  (0.1.43). The cause is where the machine code of the loops comes to lie: with the loops aligned to
-  64 bytes the same eleven sources lay 0.5 to 0.8 percent apart, with the functions alone aligned
-  0.8 to 1.0 percent, and an attribute on the hot function alone changed nothing
-  (`research/2026-12-27-0.1.44/alignment/`). There is no attribute for a loop, so the source stays
-  as it is and the build gets the flag of the compiler, `-C llvm-args=-align-loops`.
-  - **Why it stands in `Cargo.toml` and through `cargo-features`:** `cargo install` reads no
-    configuration of a crate, so a flag in `.cargo/config.toml` would reach nobody who installs. A
-    flag in a profile of the manifest reaches every build of that profile, and cargo takes it only
-    behind `cargo-features = ["profile-rustflags"]`, which is not stable. Rusterpret is built with
-    one pinned nightly anyway (`rust-toolchain.toml`, `install.sh`), and a stable cargo could not
-    build it before either.
-  - **What hangs on it:** the switch belongs to the pinned toolchain. With every change of the
-    toolchain it is checked again that cargo takes the manifest and that the flag still does what it
-    did: the eleven builds are measured again. The profile holds for every crate of the build;
-    Rusterpret has no dependency of its own, so the whole program is its one crate. The purpose is
-    the smaller spread, not speed: against the fixed version 0.1.40 the aligned builds lie where
-    0.1.40 lies. The test
-    `the_loops_of_the_release_build_are_aligned_and_the_reason_is_written_down` holds the two lines
-    of the manifest and this entry together.
-  - **Not shown when this was written:** that crates.io takes the manifest today (it took one with
-    the same line in 2024, and its source has no rule against it,
-    `research/2026-12-27-0.1.44/crates-io/`), so for this version the tag is pushed only after
-    `cargo publish` has succeeded, a departure from the order of the release procedure for this one
-    version; and what the flag does on `aarch64-apple-darwin`, which a run on a Mac decides:
-    everywhere or not at all, because a profile cannot be bound to a target.
+- **0.1.44: the loops of the release build are not aligned by the manifest, though that would have
+  ended the spread on Linux** (coordinator, 2026-12-27, after M16). One function without meaning,
+  added anywhere in the source, moved the time of the interpreter by 2 to 3 percent, and eleven such
+  builds lay 3.7 percent apart (0.1.43). On Linux the cause is where the machine code of the loops
+  comes to lie: with the loops aligned to 64 bytes (`-C llvm-args=-align-loops=64`) the same eleven
+  sources lay 0.5 to 0.8 percent apart, with 32 bytes three of them 0.4 to 0.6 percent, with the
+  functions alone aligned 0.8 to 1.0 percent, and an attribute on the hot function alone
+  (`#[rustc_align(64)]`) changed nothing (`research/2026-12-27-0.1.44/alignment/`). There is no
+  attribute for a loop, so the only way to everyone who installs was a flag in a profile of
+  `Cargo.toml`, which cargo takes behind `cargo-features = ["profile-rustflags"]`. It was built and
+  taken back the same morning, for two reasons, each of which is enough.
+  - **A project below a checkout of Rusterpret could no longer be prepared.** For the project of a
+    page cargo looks upward for a workspace, finds the manifest of Rusterpret, and Rusterpret allows
+    the cargo of a request no unstable feature: every such page answered 500, 246 of 528 tests were
+    red, and the examples of the README served from a clone would have been among them
+    (`research/2026-12-27-0.1.44/manifest-switch/`). The test
+    `the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo` holds the lesson.
+  - **On a Mac the flag makes both worse.** On `aarch64-apple-darwin` five of the sources lay 1.0 to
+    1.1 ms apart without the flag, 3.1 to 3.3 ms with 32 bytes and 2.7 to 3.0 ms with 64, and the
+    median rose by about 15 percent with 32 and by 3 percent with 64
+    (`research/2026-12-27-0.1.44/mac-39237d2e/`). A profile cannot be bound to a target, and the
+    rule was: everywhere or not at all.
+  - **What stays:** the finding, and the threshold of 4 percent with the fixed version 0.1.40. A
+    release build is as in 0.1.43. Whether a means in the source exists that holds on both systems
+    is open (M16).
 
 ## Release procedure
 

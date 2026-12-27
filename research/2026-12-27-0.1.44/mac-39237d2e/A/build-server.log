@@ -1,0 +1,5 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving [WORK]/sites/build/fib.rs
+http://127.0.0.1:25561/
+prepared [WORK]/sites/build/fib.rs version 1 in 138 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=27 -> 200 OK X-Rusterpret-Steps=6356684 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

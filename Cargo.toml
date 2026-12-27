@@ -1,5 +1,3 @@
-cargo-features = ["profile-rustflags"]
-
 [package]
 name = "rusterpret"
 version = "0.1.43"
@@ -36,4 +34,3 @@ include = [
 
 [profile.release]
 codegen-units = 1
-rustflags = ["-C", "llvm-args=-align-loops=32"]

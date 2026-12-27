@@ -1,0 +1,12 @@
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index a3f2a884..746427d6 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -12102,6 +12102,7 @@ fn an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_
+     });
+     assert_eq!(ended.status, 503, "{}", ended.body);
+     let unstarted = gate.waved(|| live.get("/ok?x=4"));
++    eprintln!("observed unstarted HTTP {}: {}", unstarted.status, unstarted.body);
+     assert_eq!(unstarted.status, 503, "{}", unstarted.body);
+     assert!(
+         !unstarted.body.contains("It may have reached its limit"),

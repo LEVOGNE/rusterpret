@@ -1,0 +1,21 @@
+127.0.0.1:25560 bind/listen OK
+127.0.0.1:25561 bind/listen OK
+127.0.0.1:25562 bind/listen OK
+127.0.0.1:25563 bind/listen OK
+127.0.0.1:25564 bind/listen OK
+127.0.0.1:25565 bind/listen OK
+127.0.0.1:25566 bind/listen OK
+127.0.0.1:25567 bind/listen OK
+127.0.0.1:25568 bind/listen OK
+127.0.0.1:25569 bind/listen OK
+127.0.0.1:25570 bind/listen OK
+127.0.0.1:25571 bind/listen OK
+127.0.0.1:25572 bind/listen OK
+127.0.0.1:25573 bind/listen OK
+127.0.0.1:25574 bind/listen OK
+127.0.0.1:25575 bind/listen OK
+127.0.0.1:25576 bind/listen OK
+127.0.0.1:25577 bind/listen OK
+127.0.0.1:25578 bind/listen OK
+127.0.0.1:25579 bind/listen OK
+lsof: no TCP listeners in assigned range

@@ -1,0 +1,1 @@
+the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others	process-control	the test not run: its kind process-control is switched off by RUSTERPRET_TEST_SKIP
