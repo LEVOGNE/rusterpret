@@ -872,7 +872,9 @@ A library compiled before and taken over brings its warnings at every preparatio
 the diagnostics hold for the page and its libraries together. Since 0.1.18 a local library can
 turn on an unstable feature with `#![feature]`, as a page can and as natively with the pinned
 nightly. For a crate from crates.io the compiler answers `E0725`, and since 0.1.44 the page answers
-501 and names the crate, whatever the feature is; before, it was the 500 of a diagnostic.
+501 and names the crate, whatever the feature is and whatever else that crate reports, and says
+nothing about whether it builds natively; an error of another crate beside it keeps the 500.
+Before, it was the 500 of a diagnostic.
 
 ## The idea
 

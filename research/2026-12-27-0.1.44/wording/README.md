@@ -53,10 +53,9 @@ Known limits, each 501 where 500 would be more exact:
 - a manifest names a feature cargo lets pass, cargo fails for another reason, and its message quotes
   a path that holds the words of the barrier, such as the name of the folder (test
   `a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501`);
-- for a crate with `#![feature]`, the count of other errors beside `E0725` leaves out a message that
-  begins with `aborting due to`, which is read from the text of the message; it can only work
-  beside a real `E0725`.
-
+- a crate that reports `E0725` is refused whatever else it reports, also when it does not build
+  natively either (`bumpalo` 3.16.0 with `allocator_api`). No text and no other code is read for
+  it: the errors are counted by unit, a package with its target and kind.
 - the sentence about a missing `Cargo.lock` is left out when the first line of the report names the
   workspace above that does not name the project and a real workspace lies above. The path of the
   project stands in that line, so a folder whose name holds the sentence, below a real workspace,

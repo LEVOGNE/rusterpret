@@ -65,3 +65,10 @@ JSON of `cargo check`), and the answer of the page plain and with `--api`. A nin
 What it shows: the errors that follow from a refused feature are not `E0658` alone. A crate that
 needs `specialization` gets `E0119` for the implementations that overlap without it, and such a
 crate, which runs natively, is answered with 500 by this state.
+
+## After the answer was decided by the unit
+
+`table-per-unit.txt`, the same eight crates with the candidate at `d98630ca`: a unit that reports
+`E0725` is refused whatever else it reports. `smallvec` with `specialization`, `hashbrown` and
+`bumpalo` are answered with 501 and their name now; the others as before. `bumpalo` does not build
+natively either, so its 501 is one where 500 would be more exact.
