@@ -1729,13 +1729,17 @@ bekommt die Antwort, die der Compiler gibt, mit seiner Diagnose, wo er eine hat 
 more memory than available to compiler“), und sonst eine 503 mit dem Satz, dass der Analyseprozess
 geendet hat und seine Grenze erreicht haben kann; die nächste Anfrage bedient ein neuer Prozess.
 Lehnt das System die Grenze ab, startet der Server nicht (Exit-Code 2). `about` der Schnittstelle
-zeigt sie als `analysis_memory_mib`. Drei Dinge tut sie nicht: Sie begrenzt den Adressraum, der
+zeigt sie als `analysis_memory_mib`. Vier Dinge tut sie nicht: Sie begrenzt den Adressraum, der
 mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gewöhnliche Analyse
-stoppen kann; sie begrenzt weder die Aufrufe von cargo für die Abhängigkeiten eines Projekts noch
-die Vorbereitung der Standardbibliothek; und unter macOS, das keine Grenze des Adressraums hat,
-die sich setzen ließe, wird die Option angenommen und begrenzt nichts, was der Start in einer Zeile
-sagt und `about` der Schnittstelle als `analysis_memory_enforced` (für 0.1.42 auf einem Mac
-ausgeführt, siehe den Changelog). In 0.1.41 war das versprochen
+stoppen kann; sie schützt vor einer Analyse, die riesig wächst, und nicht vor dem Speicher, den ein
+Analyseprozess über viele Vorbereitungen behält, der unter Linux für eine Seite von 196 Zeilen
+zwischen 37 und 113 MiB lag und von den Arenen des Speicherallokators abhängt (siehe
+[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); sie begrenzt weder die Aufrufe von cargo für die
+Abhängigkeiten eines Projekts noch die Vorbereitung der Standardbibliothek; und unter macOS, das
+keine Grenze des Adressraums hat, die sich setzen ließe, wird die Option angenommen und begrenzt
+nichts, was der Start in einer Zeile sagt und `about` der Schnittstelle als
+`analysis_memory_enforced` (für 0.1.42 auf einem Mac ausgeführt, siehe den Changelog). In 0.1.41
+war das versprochen
 und nicht so: Unter macOS endete der Server bei seinem Start mit Exit-Code 2, wenn die Option
 angegeben war (korrigiert in 0.1.42).
 

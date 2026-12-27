@@ -142,6 +142,56 @@ değişikliğinden sonra 6.82 ila 6.92 ms ve `Cargo.toml` değişikliğinden son
 verdi, başka bir günde ve sakin bir makinede. İkisi sırayla ölçülmedi, bu yüzden bu bir karşılaştırma
 değildir.
 
+### Analiz süreçlerinin belleği, 2026-12-27'de yeniden ölçüldü
+
+Bu dosyanın analiz süreçlerinin uzun çalıştırmadaki belleği hakkında söylediklerinin bir
+düzeltmesi. Dosya tek tek çalıştırmaları adlandırdı: 20,000 hazırlıktan sonra 0.1.42 ile 319.7 MiB
+ve 0.1.43 ile 338.9 MiB, 100,000'den sonra 353.3 MiB, ve sunucu da sayıma dahil olduğu halde
+bunlara analiz süreçlerinin belleği dedi. Bunlar bir dağılımın noktalarıydı, sürümler arasında bir
+fark değil.
+
+Donanım "Nasıl ölçülür" bölümündeki gibi; 196 satırlık dört sayfada dört istemci, her hazırlık bir
+düzenleme; sunucunun ve dört analiz sürecinin anonim belleği, her 4,000 hazırlıktan sonra okundu
+(aşağıdaki toplamların 19 ila 29 MiB'ini sunucu tutar); 0.1.42, 0.1.43 ve 0.1.44 kuruldukları
+haliyle. `measure.py` betiğinin `long` aşamasıyla 17:28'den 22:15'e kadar 36 çalıştırma
+(`research/2026-12-27-0.1.45/memory/`). Makine sakin değildi, bu yüzden bu çalıştırmaların hiçbir
+süresi verilmez.
+
+| Ne | Çalıştırma | Sunucu ve dört analiz süreci, MiB | Bir analiz süreci, MiB |
+| --- | ---: | --- | --- |
+| 20,000'den sonra 0.1.42 | 8 | 303.6 ila 344.1 | 65.8 ila 101.1 |
+| 20,000'den sonra 0.1.43 | 8 | 310.3 ila 375.1 | 65.2 ila 93.0 |
+| 20,000'den sonra 0.1.44 | 8 | 301.2 ila 387.1 | 53.8 ila 105.2 |
+| 100,000'den sonra 0.1.42 | 1 | 386.1 | 82.3 ila 95.2 |
+| 100,000'den sonra 0.1.43 | 1 | 358.6 | 73.6 ila 93.5 |
+| 100,000'den sonra 0.1.44 | 2 | 338.3 ve 441.2 | 74.2 ila 112.8 |
+| 500,000'den sonra 0.1.44 | 1 | 405.3 | 93.6 ila 94.9 |
+| `MALLOC_ARENA_MAX=1` ile 100,000'den sonra 0.1.44 | 2 | 169.5 ve 169.6 | 37.5 ila 37.6 |
+| `MALLOC_ARENA_MAX=2` ile 100,000'den sonra 0.1.44 | 1 | 226.4 | 38.3 ila 56.5 |
+| `MALLOC_ARENA_MAX=4` ile 100,000'den sonra 0.1.44 | 1 | 333.8 | 75.8 ila 78.4 |
+
+- **Sürümler arasında fark yok.** 20,000 hazırlıktan sonra her sürüm, çalıştırmadan çalıştırmaya
+  sürümlerin birbirinden uzak durduğu kadar dağılır. Çalıştırmaların beşinin yanında sabit bir derleme
+  vardı; yüksek değerler onsuz da geldi.
+- **Bellek basamaklar üzerinde durur.** Bir süreç 73 MiB, 93 veya 112 civarında durur ve basamağını
+  çalıştırmanın bir anında değiştirir, yukarı ve aşağı da; görülen en yüksek tek değer 113.3
+  MiB'dir. Bu yüzden 20,000'den sonraki sayı çok az şey söyler: ayarsız 100,000 üzerindeki dört
+  çalıştırmanın her birinde toplam yüzde 2 ila 27 daha arttı.
+- **Basamaklar glibc'nin bellek ayırıcısının arenalarıdır.** Bir arenayla her süreç 100,000 hazırlık
+  boyunca 37.5 MiB tutar, iki çalıştırmada da, basamaksız; iki arenayla basamaklar 38 ve 56 MiB'dir.
+  Bir arena fazlası yaklaşık 18 ila 19 MiB tutar, ve ayırıcı, derleyicinin iki iş parçacığı aynı anda
+  istediğinde bir arena oluşturur; yüksekliğin bir zamanlama meselesi olmasının nedeni budur.
+- **Hiçbir üst sınır görülmedi.** 500,000 hazırlık boyunca hiçbir süreç 95.4 MiB'nin üstüne çıkmadı,
+  ama biri basamağını ancak 400,000'den sonra değiştirdi, ve başka bir çalıştırma 24,000 içinde 112
+  MiB'ye ulaştı. Rusterpret bir analiz sürecini yaşı için asla yenilemez, ve `--analysis-memory`
+  adres alanını 1,024 MiB'den itibaren sınırlar, bu yüzden bunu durdurmaz.
+- **Bir işletmeci için:** programlar için arayüz olmadan sunucu ortamını aktarır, ve sunucu için
+  ayarlanan `MALLOC_ARENA_MAX` analiz süreçlerinin arenalarını sınırlar. Bunun zaman olarak neye mal
+  olduğu ölçülmedi: bir arenalı çalıştırmalar diğerlerinden yaklaşık yüzde 10 daha uzun sürdü, iki
+  arenalı çalıştırma ise sürmedi, sakin olmayan bir makinede. Arayüzün arkasında değişken analiz
+  sürecine ulaşmaz.
+- **glibc'li Linux'ta ölçüldü.** O değişkenin hiçbir anlamı olmadığı macOS'ta ölçülmedi.
+
 ### Bir Mac'te 0.1.44, 2026-12-27'de eklendi
 
 Yayımlanan 0.1.44'ün Apple Silicon'lu bir Mac'te (macOS 27.3, `aarch64-apple-darwin`) tek tek
@@ -328,7 +378,9 @@ okundu: medyanda son 10 s'nin yüzde 0.1'i, p95'te yüzde 32.5 ve en fazla yüzd
   0.1.42 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 338.9 MiB anonim bellek tutar,
   0.1.42 ise 319.7 MiB, ve 100,000'den sonra 353.3 MiB. 0.1.43'ün dördünden biri 20,000'den itibaren
   yaklaşık 93 MiB'lik üst basamakta durdu, diğerleri 0.1.42'nin dördü gibi 73 MiB civarında
-  (envanterin M1 maddesi).
+  (envanterin M1 maddesi). **2026-12-27'de düzeltildi:** bunlar bir dağılımdan tek tek
+  çalıştırmalardır ve sürümler arasında hiçbir fark göstermez; 0.1.44'teki "Analiz süreçlerinin
+  belleği, yeniden ölçüldü" bölümüne bakın.
 - **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
   medyanda 20.9 ila 21.1 ms sürer; bir oturumun iki süreci 200 kaydetmeden sonra 147.3 ila 147.9 MiB
   tutar.

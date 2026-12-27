@@ -150,6 +150,60 @@ pour les suivantes, 6.82 à 6.92 ms après une modification de la page et 131.7 
 modification de `Cargo.toml`, un autre jour et sur une machine calme. Les deux n'ont pas été
 mesurées à tour de rôle, ce n'est donc pas une comparaison.
 
+### La mémoire des processus d'analyse, mesurée à nouveau le 2026-12-27
+
+Une correction de ce que ce fichier disait de la mémoire des processus d'analyse sur la longue
+durée. Il nommait des exécutions isolées : 319.7 MiB avec la 0.1.42 et 338.9 MiB avec la 0.1.43
+après 20,000 préparations, 353.3 MiB après 100,000, et les appelait la mémoire des processus
+d'analyse, bien que le serveur y fût compté. C'étaient des points d'une dispersion, et aucune
+différence entre les versions.
+
+Matériel comme dans « Comment mesurer » ; quatre clients sur quatre pages de 196 lignes, chaque
+préparation une modification ; la mémoire anonyme du serveur et de ses quatre processus d'analyse,
+lue toutes les 4,000 préparations (le serveur tient 19 à 29 MiB des sommes ci-dessous) ; la 0.1.42,
+la 0.1.43 et la 0.1.44 telles qu'installées. 36 exécutions de 17:28 à 22:15 avec la phase `long` de
+`measure.py` (`research/2026-12-27-0.1.45/memory/`). La machine n'était pas calme, donc aucun temps
+de ces exécutions n'est donné.
+
+| Quoi | Exécutions | Le serveur et ses quatre processus d'analyse, MiB | Un processus d'analyse, MiB |
+| --- | ---: | --- | --- |
+| 0.1.42 après 20,000 | 8 | 303.6 à 344.1 | 65.8 à 101.1 |
+| 0.1.43 après 20,000 | 8 | 310.3 à 375.1 | 65.2 à 93.0 |
+| 0.1.44 après 20,000 | 8 | 301.2 à 387.1 | 53.8 à 105.2 |
+| 0.1.42 après 100,000 | 1 | 386.1 | 82.3 à 95.2 |
+| 0.1.43 après 100,000 | 1 | 358.6 | 73.6 à 93.5 |
+| 0.1.44 après 100,000 | 2 | 338.3 et 441.2 | 74.2 à 112.8 |
+| 0.1.44 après 500,000 | 1 | 405.3 | 93.6 à 94.9 |
+| 0.1.44 après 100,000 avec `MALLOC_ARENA_MAX=1` | 2 | 169.5 et 169.6 | 37.5 à 37.6 |
+| 0.1.44 après 100,000 avec `MALLOC_ARENA_MAX=2` | 1 | 226.4 | 38.3 à 56.5 |
+| 0.1.44 après 100,000 avec `MALLOC_ARENA_MAX=4` | 1 | 333.8 | 75.8 à 78.4 |
+
+- **Aucune différence entre les versions.** Après 20,000 préparations, chaque version se disperse
+  d'une exécution à l'autre autant que les versions sont éloignées l'une de l'autre. Cinq des
+  exécutions avaient une compilation fixe à côté d'elles ; les valeurs élevées sont venues aussi
+  sans elle.
+- **La mémoire se tient sur des paliers.** Un processus se tient près de 73 MiB, près de 93 ou près
+  de 112, et change de palier à un moment de l'exécution, vers le haut et aussi vers le bas ; la plus
+  haute valeur isolée observée est 113.3 MiB. Le nombre après 20,000 en dit donc trop peu : dans
+  chacune des quatre exécutions sur 100,000 sans réglage, la somme a encore augmenté, de 2 à 27 pour
+  cent.
+- **Les paliers sont des arènes de l'allocateur de mémoire de glibc.** Avec une arène, chaque
+  processus tient 37.5 MiB sur 100,000 préparations, dans les deux exécutions, sans palier ; avec
+  deux arènes, les paliers sont 38 et 56 MiB. Une arène de plus coûte environ 18 à 19 MiB, et
+  l'allocateur en crée une quand deux threads du compilateur demandent au même moment, c'est
+  pourquoi la hauteur est une question de moment.
+- **Aucune limite supérieure n'a été observée.** Sur 500,000 préparations, aucun processus n'est
+  monté au-dessus de 95.4 MiB, mais l'un a changé de palier aussi tard qu'après 400,000, et une
+  autre exécution a atteint 112 MiB en 24,000. Rusterpret ne renouvelle jamais un processus
+  d'analyse en raison de son âge, et `--analysis-memory` borne l'espace d'adressage à partir de
+  1,024 MiB, donc elle n'arrête pas cela.
+- **Pour un exploitant :** sans l'interface pour les programmes, le serveur transmet son
+  environnement, et `MALLOC_ARENA_MAX` fixée pour le serveur borne les arènes des processus
+  d'analyse. Ce que cela coûte en temps n'a pas été mesuré : les exécutions avec une arène ont pris
+  environ 10 pour cent de plus que les autres et l'exécution avec deux non, sur une machine qui
+  n'était pas calme. Derrière l'interface, la variable n'atteint pas le processus d'analyse.
+- **Mesuré sous Linux avec glibc.** Non mesuré sur macOS, où cette variable n'a pas de sens.
+
 ### La 0.1.44 sur un Mac, ajoutée le 2026-12-27
 
 Des exécutions isolées de la 0.1.44 publiée sur un Mac avec Apple Silicon (macOS 27.3,
@@ -346,7 +400,9 @@ hauts de trois exécutions à tour de rôle, en millisecondes.
   avec la 0.1.43 et 20,000 avec la 0.1.42 : après 20,000 les processus d'analyse tiennent 338.9 MiB
   de mémoire anonyme là où la 0.1.42 tient 319.7 MiB, et 353.3 MiB après 100,000. L'un des quatre
   de la 0.1.43 se trouvait au palier supérieur d'environ 93 MiB à partir de 20,000, les autres près
-  de 73 MiB, comme les quatre de la 0.1.42 (M1 de l'inventaire).
+  de 73 MiB, comme les quatre de la 0.1.42 (M1 de l'inventaire). **Corrigé le 2026-12-27 :** ce
+  sont des exécutions isolées tirées d'une dispersion, qui ne montrent aucune différence entre les
+  versions ; voir « La mémoire des processus d'analyse, mesurée à nouveau » dans la 0.1.44.
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
   montre prend 20.9 à 21.1 ms en médiane ; les deux processus d'une session tiennent 147.3 à 147.9
   MiB après 200 enregistrements.

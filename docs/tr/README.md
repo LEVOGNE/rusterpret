@@ -1667,8 +1667,11 @@ kaynak, derleyicinin yanıtladığı gibi yanıtlanır: bir tanısı varsa onunl
 memory than available to compiler"), yoksa 503 ve analiz sürecinin sona erdiği ve sınırına ulaşmış
 olabileceği cümlesiyle; sonraki isteğe yeni bir süreç yanıt verir. Sistem sınırı reddederse sunucu
 başlamaz (çıkış kodu 2). Arayüzün `about` çağrısı onu `analysis_memory_mib` olarak gösterir. Yapmadığı
-üç şey: kullanılan bellekten daha fazlası olan adres alanını sınırlar, bu yüzden yaklaşık 2048'in
-altındaki bir sınır sıradan bir analizi durdurabilir; bir projenin bağımlılıkları için cargo
+dört şey: kullanılan bellekten daha fazlası olan adres alanını sınırlar, bu yüzden yaklaşık 2048'in
+altındaki bir sınır sıradan bir analizi durdurabilir; devasa büyüyen tek bir analize karşı korur,
+bir analiz sürecinin birçok hazırlık boyunca tuttuğu belleğe karşı değil; bu bellek Linux'ta 196
+satırlık bir sayfa için 37 ile 113 MiB arasında durdu ve bellek ayırıcısının arenalarına bağlıdır
+([`BENCHMARKS.md`](BENCHMARKS.md) dosyasında 0.1.44'e bakın); bir projenin bağımlılıkları için cargo
 çağrılarını ve standart kütüphanenin hazırlığını sınırlamaz; ve ayarlanacak bir adres alanı sınırı
 olmayan macOS'ta seçenek kabul edilir ve hiçbir şeyi sınırlamaz; bunu başlangıç bir satırla,
 arayüzün `about` çağrısı da `analysis_memory_enforced` olarak söyler (0.1.42 için bir Mac'te

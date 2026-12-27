@@ -146,6 +146,57 @@ für die späteren, 6.82 bis 6.92 ms nach einer Änderung der Seite und 131.7 bi
 Änderung von `Cargo.toml`, an einem anderen Tag und auf einer ruhigen Maschine. Die beiden wurden
 nicht im Wechsel gemessen, also ist das kein Vergleich.
 
+### Der Speicher der Analyseprozesse, erneut gemessen am 2026-12-27
+
+Eine Korrektur dessen, was diese Datei über den Speicher der Analyseprozesse im langen Lauf sagte.
+Sie nannte einzelne Läufe: 319.7 MiB mit 0.1.42 und 338.9 MiB mit 0.1.43 nach 20,000
+Vorbereitungen, 353.3 MiB nach 100,000, und nannte sie den Speicher der Analyseprozesse, obwohl der
+Server mitgezählt war. Das waren Punkte einer Streuung und kein Unterschied zwischen Versionen.
+
+Hardware wie in „So wird gemessen“; vier Clients auf vier Seiten von 196 Zeilen, jede Vorbereitung
+eine Änderung; der anonyme Speicher des Servers und seiner vier Analyseprozesse, gelesen nach je
+4,000 Vorbereitungen (der Server hält 19 bis 29 MiB der Summen unten); 0.1.42, 0.1.43 und 0.1.44 wie
+installiert. 36 Läufe von 17:28 bis 22:15 mit der Phase `long` von `measure.py`
+(`research/2026-12-27-0.1.45/memory/`). Die Maschine war nicht ruhig, daher ist keine Zeit dieser
+Läufe angegeben.
+
+| Was | Läufe | Der Server und seine vier Analyseprozesse, MiB | Ein Analyseprozess, MiB |
+| --- | ---: | --- | --- |
+| 0.1.42 nach 20,000 | 8 | 303.6 bis 344.1 | 65.8 bis 101.1 |
+| 0.1.43 nach 20,000 | 8 | 310.3 bis 375.1 | 65.2 bis 93.0 |
+| 0.1.44 nach 20,000 | 8 | 301.2 bis 387.1 | 53.8 bis 105.2 |
+| 0.1.42 nach 100,000 | 1 | 386.1 | 82.3 bis 95.2 |
+| 0.1.43 nach 100,000 | 1 | 358.6 | 73.6 bis 93.5 |
+| 0.1.44 nach 100,000 | 2 | 338.3 und 441.2 | 74.2 bis 112.8 |
+| 0.1.44 nach 500,000 | 1 | 405.3 | 93.6 bis 94.9 |
+| 0.1.44 nach 100,000 mit `MALLOC_ARENA_MAX=1` | 2 | 169.5 und 169.6 | 37.5 bis 37.6 |
+| 0.1.44 nach 100,000 mit `MALLOC_ARENA_MAX=2` | 1 | 226.4 | 38.3 bis 56.5 |
+| 0.1.44 nach 100,000 mit `MALLOC_ARENA_MAX=4` | 1 | 333.8 | 75.8 bis 78.4 |
+
+- **Kein Unterschied zwischen den Versionen.** Nach 20,000 Vorbereitungen streut jede Version von
+  Lauf zu Lauf so weit, wie die Versionen auseinanderliegen. Fünf der Läufe hatten einen festen Build
+  neben sich; die hohen Werte kamen auch ohne ihn.
+- **Der Speicher steht auf Stufen.** Ein Prozess steht nahe 73 MiB, nahe 93 oder nahe 112 und
+  wechselt die Stufe zu irgendeinem Zeitpunkt des Laufs, nach oben und auch nach unten; der höchste
+  gesehene Einzelwert ist 113.3 MiB. Die Zahl nach 20,000 sagt also zu wenig: In jedem der vier Läufe
+  über 100,000 ohne Einstellung stieg die Summe weiter, um 2 bis 27 Prozent.
+- **Die Stufen sind Arenen des Speicherallokators von glibc.** Mit einer Arena hält jeder Prozess
+  37.5 MiB über 100,000 Vorbereitungen, in beiden Läufen, ohne Stufe; mit zwei Arenen sind die
+  Stufen 38 und 56 MiB. Eine Arena mehr kostet etwa 18 bis 19 MiB, und der Allokator legt eine an,
+  wenn zwei Threads des Compilers im selben Moment anfragen, weshalb die Höhe eine Frage des
+  Zeitpunkts ist.
+- **Keine Obergrenze wurde gesehen.** Über 500,000 Vorbereitungen ging kein Prozess über 95.4 MiB,
+  aber einer wechselte seine Stufe noch nach 400,000, und ein anderer Lauf erreichte 112 MiB
+  innerhalb von 24,000. Rusterpret erneuert einen Analyseprozess nie wegen seines Alters, und
+  `--analysis-memory` begrenzt Adressraum ab 1,024 MiB, verhindert das also nicht.
+- **Für einen Betreiber:** Ohne die Schnittstelle für Programme gibt der Server seine Umgebung
+  weiter, und `MALLOC_ARENA_MAX`, für den Server gesetzt, begrenzt die Arenen der Analyseprozesse.
+  Was das an Zeit kostet, wurde nicht gemessen: Die Läufe mit einer Arena dauerten etwa 10 Prozent
+  länger als die anderen, der Lauf mit zwei nicht, auf einer Maschine, die nicht ruhig war. Hinter
+  der Schnittstelle erreicht die Variable den Analyseprozess nicht.
+- **Gemessen unter Linux mit glibc.** Nicht gemessen unter macOS, wo diese Variable keine Bedeutung
+  hat.
+
 ### 0.1.44 auf einem Mac, ergänzt am 2026-12-27
 
 Einzelne Läufe des veröffentlichten 0.1.44 auf einem Mac mit Apple Silicon (macOS 27.3,
@@ -342,7 +393,9 @@ Wechsel, in Millisekunden.
   0.1.43 und 20,000 mit 0.1.42: Nach 20,000 halten die Analyseprozesse 338.9 MiB anonymen Speicher,
   wo 0.1.42 319.7 MiB hält, und 353.3 MiB nach 100,000. Einer der vier von 0.1.43 stand ab 20,000
   auf der höheren Stufe von etwa 93 MiB, die anderen nahe 73 MiB, wie die vier von 0.1.42 (M1 der
-  Bestandsaufnahme).
+  Bestandsaufnahme). **Korrigiert am 2026-12-27:** Das sind einzelne Läufe aus einer Streuung, und
+  sie zeigen keinen Unterschied zwischen den Versionen; siehe „Der Speicher der Analyseprozesse,
+  erneut gemessen“ in 0.1.44.
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
   im Median 20.9 bis 21.1 ms; beide Prozesse einer Sitzung halten 147.3 bis 147.9 MiB nach 200
   Speichervorgängen.

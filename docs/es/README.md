@@ -1692,9 +1692,12 @@ que el límite detiene recibe la respuesta que le da el compilador, con su diagn
 («tried to allocate more memory than available to compiler») y si no con 503 y la frase de que el
 proceso de análisis terminó y puede haber alcanzado su límite; la siguiente petición la atiende un
 proceso nuevo. Si el sistema rechaza el límite, el servidor no arranca (código de salida 2). `about`
-de la interfaz lo muestra como `analysis_memory_mib`. Tres cosas que no hace: limita el espacio de
+de la interfaz lo muestra como `analysis_memory_mib`. Cuatro cosas que no hace: limita el espacio de
 direcciones, que es más que la memoria en uso, así que un límite por debajo de unos 2048 puede
-detener un análisis corriente; no limita las llamadas de cargo para las dependencias de un
+detener un análisis corriente; protege contra un análisis que crece de forma enorme y no contra la
+memoria que un proceso de análisis retiene a lo largo de muchas preparaciones, que en Linux estuvo
+entre 37 y 113 MiB para una página de 196 líneas y depende de las arenas del asignador de memoria
+(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); no limita las llamadas de cargo para las dependencias de un
 proyecto, ni la preparación de la biblioteca estándar; y en macOS, que no tiene ningún límite de
 espacio de direcciones que fijar, la opción se acepta y no limita nada, lo que el arranque dice en
 una línea y `about` de la interfaz como `analysis_memory_enforced` (ejecutado en un Mac para la 0.1.42, véase el changelog). En la 0.1.41 eso se prometió y

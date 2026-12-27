@@ -1721,9 +1721,13 @@ shell. Une source que la limite arrête reçoit la réponse que lui donne le com
 diagnostic là où il en a un (« tried to allocate more memory than available to compiler ») et sinon
 avec 503 et la phrase que le processus d'analyse s'est terminé et a peut-être atteint sa limite ; la
 requête suivante est servie par un nouveau processus. Si le système refuse la limite, le serveur ne
-démarre pas (code de sortie 2). `about` de l'interface la montre comme `analysis_memory_mib`. Trois
+démarre pas (code de sortie 2). `about` de l'interface la montre comme `analysis_memory_mib`. Quatre
 choses qu'elle ne fait pas : elle borne l'espace d'adressage, qui est plus que la mémoire utilisée,
-si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordinaire ; elle ne borne
+si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordinaire ; elle protège
+contre une analyse qui devient énorme et non contre la mémoire qu'un processus d'analyse garde au
+fil de nombreuses préparations, qui sous Linux se situait entre 37 et 113 MiB pour une page de 196
+lignes et dépend des arènes de l'allocateur de mémoire (voir [`BENCHMARKS.md`](BENCHMARKS.md),
+0.1.44) ; elle ne borne
 pas les appels de cargo pour les dépendances d'un projet, ni la préparation de la bibliothèque
 standard ; et sur macOS, qui n'a pas de limite d'espace d'adressage à fixer, l'option est acceptée
 et ne borne rien, ce que le démarrage dit dans une ligne et `about` de l'interface comme
