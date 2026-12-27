@@ -18,3 +18,28 @@ tests `a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_o
 real compiler and are red when a word changes; the test
 `the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain` is red when the toolchain
 changes, until this file was read again for the new one.
+
+## The files cargo reads for an unstable feature, and the ones Rusterpret's reader reads
+
+Read from the same sources. An unstable feature of cargo reaches cargo in two ways: the key
+`cargo-features` of a manifest, and a key of the table `unstable` of a configuration (or a variable
+`CARGO_UNSTABLE_…`). Rusterpret starts cargo with `-Zallow-features=`, so cargo refuses the first
+and passes over the second, and a setting that needed it fails then.
+
+| What cargo reads | Where it is written | What the reader of Rusterpret reads |
+| --- | --- | --- |
+| the manifest of the project | `src/workspace/workspace.rs`, `find_root`, line 821 | the same |
+| the manifest `package.workspace` points to | `read_root_pointer`, line 2233 | the same; no folder above is searched then |
+| every `Cargo.toml` in a folder above the project, up to the first that is a workspace root, not beyond a folder that ends in `target/package`, and not above the home of cargo | `find_workspace_root_with_loader`, line 2192, and `find_root_iter`, line 2243; not searched when the manifest of the project has a table `workspace` | the same |
+| the manifest of every library named by `path` | `find_path_deps`, line 928 | the same, from the dependency tables of each manifest it read |
+| the folders above a library named by `path`, when the project is a workspace and the library lies outside its folder | `find_path_deps`, lines 941 to 944 | not read: Rusterpret refuses a library outside the served folder before cargo runs (run in the test `a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs`) |
+| the manifest of every crate of a registry or of a directory source | the packages of the resolved graph | not read: the answer stays 500 with the message of cargo (test `an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic`) |
+| the configuration files and the files they include | the configuration of cargo | the files Rusterpret already tracks for the project, for a table `unstable` with a key |
+| variables `CARGO_UNSTABLE_…` | the configuration of cargo | their names, without the interface; behind the interface a setting of cargo in the environment is refused before |
+
+The reader decides nothing alone. The status changes to 501 only when the reader found a place and
+cargo ended with an error in that preparation without a message of the compiler; an empty
+`cargo-features` and a feature that is stable by now let cargo succeed, and the page runs (cases
+`empty-list` and `stable-feature` of the table test). What remains: a project whose reader finds a
+place and whose cargo fails for another reason of its own, such as a manifest that cannot be read,
+is answered with 501 and the sentence about the feature, above the full message of cargo.

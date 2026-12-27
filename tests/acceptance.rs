@@ -16971,10 +16971,26 @@ impl Project {
     }
 
     fn diagnosed(&self, live: &Live, case: &str, expected: &str) -> Reply {
+        self.answered(live, case, expected, (500, "diagnostic"))
+    }
+
+    fn unstable(&self, live: &Live, case: &str, expected: &str, found: &str) -> Reply {
+        let reply = self.answered(live, case, expected, (501, "unsupported"));
+        assert!(
+            reply
+                .body
+                .starts_with(&format!("rusterpret: {found}{}", Above::ASKS)),
+            "{case}\n{}",
+            reply.body
+        );
+        reply
+    }
+
+    fn answered(&self, live: &Live, case: &str, expected: &str, told: (u16, &str)) -> Reply {
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
-            (500, "diagnostic"),
+            told,
             "{case}\n{}",
             reply.body
         );
@@ -17023,10 +17039,11 @@ fn cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs() {
     let live = project.serve(&["--api"], &Project::TOKEN);
     for spelling in spellings {
         project.manifest(&format!("{spelling}\n\n{tail}"));
-        project.diagnosed(
+        project.unstable(
             &live,
             spelling,
             "the feature `codegen-backend` is not in the list of allowed features: []",
+            "Cargo.toml",
         );
     }
     for spelling in spellings {
@@ -17065,7 +17082,12 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
             "{}\n[profile.dev]\n{key} = {value}\n",
             Project::origin("Cargo.toml")
         ));
-        project.diagnosed(&live, key, expected);
+        project.unstable(
+            &live,
+            key,
+            expected,
+            "a configuration of cargo outside the served folder, with a table `unstable`,",
+        );
         project.loaded(key);
     }
 }
@@ -17679,10 +17701,18 @@ fn a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built
     let reply = live.get("/");
     assert_eq!(
         (reply.status, reply.header("x-rusterpret-error")),
-        (500, "diagnostic"),
+        (501, "unsupported"),
         "{}\n{}",
         reply.body,
         live.told()
+    );
+    assert!(
+        reply.body.contains(&format!(
+            "config.toml, with a table `unstable`,{}",
+            Above::ASKS
+        )),
+        "{}",
+        reply.body
     );
     assert!(
         reply
@@ -21071,10 +21101,11 @@ fn a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refu
         .as_bytes(),
     );
     let live = project.serve(&["--api"], &Project::TOKEN);
-    project.diagnosed(
+    project.unstable(
         &live,
         "cargo-features in the manifest of a local library",
         "the feature `codegen-backend` is not in the list of allowed features: []",
+        "local/Cargo.toml",
     );
 }
 
@@ -23656,6 +23687,21 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
                 let reply = live.get("/");
                 let site = project.site.display().to_string();
                 let body = match reply.status {
+                    501 if reply.body.contains(Above::ASKS) => {
+                        let carrier = match config {
+                            None => ".cargo/config.toml",
+                            Some(_) => ".cargo/extra.toml",
+                        };
+                        assert!(
+                            reply.body.starts_with(&format!(
+                                "rusterpret: {carrier}, with a table `unstable`,{}",
+                                Above::ASKS
+                            )),
+                            "{rule} {way} {placement}: the file that carries the table is named\n{}",
+                            reply.body
+                        );
+                        String::from(Above::ASKS)
+                    }
                     501 => reply.body.replace(&site, "<site>"),
                     _ if reply.status == 200 => reply.body.clone(),
                     _ => String::new(),
@@ -23694,6 +23740,7 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
         ("patch interface", 501),
         ("paths plain", 501),
         ("paths interface", 501),
+        ("unstable plain", 501),
         ("unstable interface", 501),
     ] {
         assert!(
@@ -24866,6 +24913,7 @@ impl Above {
     const PACKAGE: &'static str =
         "[package]\nname = \"above\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
     const UNSTABLE: &'static str = "Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.";
+    const ASKS: &'static str = " asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it ended with an error. Take the feature out; whether the project builds natively is not said by this.";
     const UNNAMED: &'static str = "Kind: a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
 
     fn laid(name: &str, own: &str, above: Option<&str>) -> Project {
@@ -24932,8 +24980,12 @@ fn the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain() {
 fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it() {
     let featured = format!("{}{}{}", Above::FEATURED, Above::PACKAGE, Above::FLAGGED);
     let own = format!("{}{}{}", Above::FEATURED, Above::PROJECT, Above::FLAGGED);
-    let cases: [(&str, &str, Option<&str>); 6] = [
+    let empty = format!("cargo-features = []\n\n{}", Above::PROJECT);
+    let stable = format!("cargo-features = [\"edition2024\"]\n\n{}", Above::PROJECT);
+    let cases: [(&str, &str, Option<&str>); 8] = [
         ("nothing", Above::PROJECT, None),
+        ("empty-list", &empty, None),
+        ("stable-feature", &stable, None),
         ("unstable-above", Above::PROJECT, Some(&featured)),
         ("unstable-own", &own, None),
         ("package", Above::PROJECT, Some(Above::PACKAGE)),
@@ -24961,7 +25013,7 @@ fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it
                 reply.body
             );
             match case {
-                "nothing" | "package" => {
+                "nothing" | "package" | "empty-list" | "stable-feature" => {
                     assert!(built, "{shown}");
                     assert_eq!(
                         (reply.status, reply.body.as_str()),
@@ -24972,8 +25024,34 @@ fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it
                 "unstable-above" | "unstable-own" => {
                     assert!(built, "{shown}");
                     assert_eq!(printed, "42", "{shown}");
-                    assert_eq!(told, (500, "diagnostic"), "{shown}");
-                    assert!(reply.body.contains(Above::UNSTABLE), "{shown}");
+                    assert_eq!(told, (501, "unsupported"), "{shown}");
+                    let found = match (case, interface) {
+                        ("unstable-own", _) => String::from("Cargo.toml"),
+                        (_, true) => {
+                            String::from("a Cargo.toml in a folder above the served folder")
+                        }
+                        (_, false) => fs::canonicalize(&project.directory)
+                            .expect("the folder above")
+                            .join("Cargo.toml")
+                            .display()
+                            .to_string(),
+                    };
+                    assert!(
+                        reply
+                            .body
+                            .starts_with(&format!("rusterpret: {found}{}", Above::ASKS)),
+                        "{shown}"
+                    );
+                    if interface {
+                        assert!(
+                            !reply.body.contains(
+                                &project.directory.join("Cargo.toml").display().to_string()
+                            ),
+                            "{shown}"
+                        );
+                    } else {
+                        assert!(reply.body.contains(Above::UNSTABLE), "{shown}");
+                    }
                 }
                 "unnamed" => {
                     assert!(!built, "{shown}");
@@ -24998,6 +25076,62 @@ fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it
                     );
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs() {
+    for outside in [false, true] {
+        let shelf = match outside {
+            true => "../shelf",
+            false => "shelf",
+        };
+        let manifest = format!(
+            "[package]\nname = \"above-local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[workspace]\n\n[dependencies]\nlocal = {{ path = \"{shelf}/local\" }}\n"
+        );
+        let project = Project::lay(
+            &format!("above-local-{outside}"),
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                ("index.rs", "pub fn run() -> i32 {\n    local::value()\n}\n"),
+            ],
+        );
+        let shelf = project.site.join(shelf);
+        Live::put(
+            &shelf.join("Cargo.toml"),
+            b"cargo-features = [\"profile-rustflags\"]\n\n[workspace]\nmembers = [\"local\"]\nresolver = \"3\"\n",
+        );
+        Live::put(
+            &shelf.join("local/Cargo.toml"),
+            b"[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        );
+        Live::put(
+            &shelf.join("local/src/lib.rs"),
+            b"pub fn value() -> i32 {\n    1\n}\n",
+        );
+        project.locked();
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&["check", "--locked", "--offline", "--target-dir", &target]);
+        assert!(
+            native.status.success(),
+            "outside {outside}: {}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let live = project.serve(&[], &[]);
+        match outside {
+            false => {
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "1"),
+                    "cargo does not look above a library that lies below the project"
+                );
+            }
+            true => project.refused(
+                &live,
+                "a manifest names a workspace or a member outside the served folder",
+            ),
         }
     }
 }
@@ -37383,6 +37517,20 @@ impl Mistaken {
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
 
+    fn loosened(project: &Project) {
+        let sums = project
+            .home
+            .join(Self::VENDOR)
+            .join(Self::FAULTY)
+            .join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+        let package = listed
+            .split("\"package\":")
+            .nth(1)
+            .expect("the checksum of the package");
+        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    }
+
     fn project(name: &str) -> Project {
         let project = Project::lay(
             name,
@@ -37890,14 +38038,7 @@ fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_be
                 format!("{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"),
             )
             .expect("the include");
-            let sums = folder.join(".cargo-checksum.json");
-            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-            let package = listed
-                .split("\"package\":")
-                .nth(1)
-                .expect("the checksum of the package");
-            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                .expect("the checksums");
+            Mistaken::loosened(&project);
         }
         let live = project.serve(&["--api", "--cargo-limit", "60"], &Project::TOKEN);
         let began = Instant::now();
@@ -38095,7 +38236,8 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
 
 #[test]
 fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
-    const QUOTED: [&str; 3] = [
+    const QUOTED: [&str; 4] = [
+        "the feature `profile-rustflags` is not in the list of allowed features: []",
         "error[E0725]: the feature `rustc_attrs` is not in the list of allowed features",
         "the file is a named pipe, a socket or a device and no file the compiler can read",
         "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
@@ -38114,19 +38256,17 @@ fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
             let original = fs::read_to_string(&library).expect("the library");
             fs::write(&library, format!("compile_error!({quoted:?});\n{original}"))
                 .expect("the message in the library");
+            if index == 0 {
+                let manifest = project.site.join("Cargo.toml");
+                let named = fs::read_to_string(&manifest).expect("the manifest");
+                fs::write(
+                    &manifest,
+                    format!("cargo-features = [\"edition2024\"]\n\n{named}"),
+                )
+                .expect("a manifest with a feature of cargo that is stable");
+            }
             if vendored {
-                let sums = library
-                    .parent()
-                    .and_then(Path::parent)
-                    .expect("the crate")
-                    .join(".cargo-checksum.json");
-                let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-                let package = listed
-                    .split("\"package\":")
-                    .nth(1)
-                    .expect("the checksum of the package");
-                fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                    .expect("the checksums");
+                Mistaken::loosened(&project);
             }
             let target = project.directory.join("native").display().to_string();
             let native = project.cargo(&[
@@ -38149,6 +38289,148 @@ fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
                 "{quoted} interface {interface} vendored {vendored}: {}",
                 reply.body
             );
+        }
+    }
+}
+
+#[test]
+fn an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic() {
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("unread-{interface}"));
+        let manifest = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("Cargo.toml");
+        let named = fs::read_to_string(&manifest).expect("the manifest of the crate");
+        fs::write(
+            &manifest,
+            format!("cargo-features = [\"profile-rustflags\"]\n\n{named}"),
+        )
+        .expect("the manifest of the crate with a feature of cargo");
+        Mistaken::loosened(&project);
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            "9",
+        ]);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            !reply.body.contains(Above::ASKS),
+            "interface {interface}: {}",
+            reply.body
+        );
+        if !interface {
+            assert!(
+                reply
+                    .body
+                    .contains("is not in the list of allowed features"),
+                "{}",
+                reply.body
+            );
+        }
+    }
+}
+
+#[test]
+fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
+    for (interface, pipe) in [(false, false), (true, false), (true, true)] {
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let project = Mistaken::project(&format!("note-laid-{interface}-{pipe}"));
+        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+        let source = folder.join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        Mistaken::loosened(&project);
+        fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
+            .expect("a crate that does not build");
+        let made = Command::new("mkfifo")
+            .arg(folder.join("pipe.txt"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let live = project.serve(options, &Project::TOKEN);
+        let case = format!("interface {interface}, pipe {pipe}");
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "{case}\n{}",
+            reply.body
+        );
+        let own = live.child.id();
+        let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .flat_map(|entry| {
+                fs::read_dir(entry.path().join("crates"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+            })
+            .map(|place| place.path().join("calls"))
+            .filter(|calls| calls.join(format!("{own}.lock")).is_file())
+            .collect();
+        assert!(!calls.is_empty(), "{case}: the calls of this server");
+        for calls in &calls {
+            for serial in 2..=12 {
+                let note = calls.join(format!("{own}-{serial}")).join("special");
+                match pipe {
+                    true => fs::create_dir_all(note.join("kept"))
+                        .expect("a folder where the note belongs"),
+                    false => Live::put(&note, b"1\n"),
+                }
+            }
+        }
+        let next = match pipe {
+            true => "const _: &str = include_str!(\"../pipe.txt\");",
+            false => "compile_error!(\"plain again\");",
+        };
+        fs::write(&source, format!("{next}\n{original}")).expect("the crate, changed");
+        let manifest = project.site.join("Cargo.toml");
+        let named = fs::read_to_string(&manifest).expect("the manifest");
+        fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
+        let reply = live.get("/?x=9");
+        let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+        match pipe {
+            false => {
+                assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
+                if !interface {
+                    assert!(reply.body.contains("plain again"), "{case}\n{}", reply.body);
+                }
+            }
+            true => {
+                assert_eq!(told, (501, "unsupported"), "{case}\n{}", reply.body);
+                assert!(
+                    reply.body.contains(
+                        "Kind: a crate takes in a named pipe, a socket or a device and no file"
+                    ),
+                    "{case}\n{}",
+                    reply.body
+                );
+            }
         }
     }
 }

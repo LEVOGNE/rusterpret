@@ -17330,6 +17330,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    asking: Mutex<(bool, Vec<String>)>,
     claimed: Mutex<HashMap<PathBuf, fs::File>>,
     shared: Mutex<bool>,
     noticed: Mutex<Noticed>,
@@ -17513,6 +17514,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            asking: Mutex::default(),
             claimed: Mutex::default(),
             shared: Mutex::default(),
             noticed: Mutex::default(),
@@ -18191,7 +18193,9 @@ impl Crates {
         let records = self.calls(place, serial).join(Shim::RECORDS);
         let _ = fs::remove_dir_all(&records);
         let met = self.calls(place, serial).join(Shim::MET);
-        let _ = fs::remove_file(&met);
+        if fs::remove_file(&met).is_err() && fs::symlink_metadata(&met).is_ok() {
+            let _ = fs::remove_dir_all(&met);
+        }
         Gate::pass("checking", shown);
         let output = self
             .cargo(root, place, &Self::ALLOWED, &asked, serial)
@@ -18253,6 +18257,9 @@ impl Crates {
             let locked = featured.first().filter(|_| others == 0).map(String::as_str);
             let special = met.is_file();
             let report = self.failure("check", shown, place, &messages, &output, (locked, special));
+            if others != 0 || !featured.is_empty() {
+                self.asking.lock().unwrap_or_else(PoisonError::into_inner).0 = false;
+            }
             let trouble = match special || locked.is_some() {
                 true => Trouble::Unsupported,
                 false => Trouble::Diagnostic,
@@ -19510,6 +19517,9 @@ impl Crates {
 
     const LOCKED: &'static str = "E0725";
     const ABORTING: &'static str = "aborting due to";
+    const FEATURES: &'static str = "cargo-features";
+    const UNSTABLE_TABLE: &'static str = "unstable";
+    const UNSTABLE_SET: &'static str = "CARGO_UNSTABLE_";
     const UNNAMED: &'static str = "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well";
     const UNNAMED_ADVICE: &'static str = "Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
     const CURRENT: &'static str = "current:";
@@ -19584,6 +19594,7 @@ impl Crates {
         output: &std::process::Output,
         (featured, special): (Option<&str>, bool),
     ) -> String {
+        self.asking.lock().unwrap_or_else(PoisonError::into_inner).0 = true;
         let error = String::from_utf8_lossy(&output.stderr);
         let message = format!("{rendered}{}", error.trim_end());
         let heading = |shown: &str| {
@@ -20350,7 +20361,156 @@ impl Crates {
         }
     }
 
+    fn unlocked(
+        &self,
+        root: &Path,
+        seeds: &[(PathBuf, Vec<u8>)],
+        included: &[PathBuf],
+    ) -> Vec<String> {
+        let tabled = |bytes: &[u8]| {
+            Manifest::paths(bytes).is_some_and(|paths| {
+                paths
+                    .iter()
+                    .any(|path| path.len() >= 2 && path[0] == Self::UNSTABLE_TABLE)
+            })
+        };
+        let shown = |path: &Path| match (path.strip_prefix(root), self.bare) {
+            (Ok(inner), _) => inner.display().to_string(),
+            (Err(_), true) => String::from(Self::OUTER_CONFIGURATION),
+            (Err(_), false) => path.display().to_string(),
+        };
+        let mut found: Vec<String> = seeds
+            .iter()
+            .filter(|(_, bytes)| tabled(bytes))
+            .map(|(path, _)| shown(path))
+            .collect();
+        found.extend(
+            included
+                .iter()
+                .filter(|path| Self::regular(path).is_ok_and(|bytes| tabled(&bytes)))
+                .map(|path| shown(path)),
+        );
+        if !self.bare {
+            found.extend(
+                std::env::vars_os()
+                    .filter_map(|(name, _)| name.into_string().ok())
+                    .filter(|name| name.starts_with(Self::UNSTABLE_SET))
+                    .map(|name| format!("the variable {name} of {}", Self::SERVER)),
+            );
+        }
+        found
+    }
+
+    fn locals(manifest: &Path) -> Vec<PathBuf> {
+        let folder = manifest.parent().unwrap_or(Path::new(""));
+        Self::regular(manifest)
+            .ok()
+            .and_then(|bytes| Manifest::read(&bytes, true))
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|path| {
+                path.len() >= 4
+                    && path[path.len() - 2] == "path"
+                    && path[..path.len() - 2]
+                        .iter()
+                        .any(|key| key.ends_with("dependencies"))
+            })
+            .filter_map(|mut path| path.pop())
+            .map(|local| folder.join(local).join(Self::MANIFEST))
+            .collect()
+    }
+
+    fn asked(&self, root: &Path) -> Option<String> {
+        let features = |manifest: &Path| {
+            Self::regular(manifest)
+                .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
+        };
+        let rooted = |manifest: &Path| {
+            Self::regular(manifest).is_ok_and(|bytes| {
+                Manifest::paths(&bytes).is_some_and(|paths| {
+                    paths
+                        .iter()
+                        .any(|path| path.first().is_some_and(|table| table == "workspace"))
+                })
+            })
+        };
+        let mut read = vec![root.join(Self::MANIFEST)];
+        let mut at = 0;
+        while at < read.len() && read.len() < Self::INCLUDED {
+            for local in Self::locals(&read[at]) {
+                if !read.contains(&local) {
+                    read.push(local);
+                }
+            }
+            at += 1;
+        }
+        let pointed = Self::regular(&read[0])
+            .ok()
+            .and_then(|bytes| Manifest::read(&bytes, true))
+            .and_then(|paths| {
+                paths
+                    .into_iter()
+                    .find(|path| path.len() == 3 && path[0] == "package" && path[1] == "workspace")
+            })
+            .and_then(|mut path| path.pop())
+            .map(|pointer| root.join(pointer).join(Self::MANIFEST));
+        match pointed {
+            Some(pointed) => read.push(pointed),
+            None if rooted(&read[0]) => {}
+            None => {
+                for above in root.ancestors().skip(1) {
+                    if above.ends_with("target/package") {
+                        break;
+                    }
+                    let manifest = above.join(Self::MANIFEST);
+                    let last = above == self.home
+                        || (manifest.is_file() && {
+                            let last = rooted(&manifest);
+                            read.push(manifest);
+                            last
+                        });
+                    if last {
+                        break;
+                    }
+                }
+            }
+        }
+        let found = read.iter().find(|manifest| features(manifest))?;
+        Some(match (found.strip_prefix(root), self.bare) {
+            (Ok(inner), _) => inner.display().to_string(),
+            (Err(_), true) => String::from("a Cargo.toml in a folder above the served folder"),
+            (Err(_), false) => found.display().to_string(),
+        })
+    }
+
     fn build(&self, inputs: &Inputs, serial: u64) -> Built {
+        *self.asking.lock().unwrap_or_else(PoisonError::into_inner) = (false, Vec::new());
+        let mut built = self.prepared(inputs, serial);
+        let (ended, keys) =
+            std::mem::take(&mut *self.asking.lock().unwrap_or_else(PoisonError::into_inner));
+        let (Some(root), Some((Trouble::Diagnostic, report))) =
+            (self.root.as_ref(), &built.trouble)
+        else {
+            return built;
+        };
+        if !ended {
+            return built;
+        }
+        let configured = keys
+            .first()
+            .map(|file| format!("{file}, with a table `{}`,", Self::UNSTABLE_TABLE));
+        if let Some(found) = self.asked(root).or(configured) {
+            built.trouble = Some((
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {found} asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it ended with an error. Take the feature out; whether the project builds natively is not said by this.\n\n{report}"
+                ),
+            ));
+        }
+        built
+    }
+
+    fn prepared(&self, inputs: &Inputs, serial: u64) -> Built {
         let Some(root) = self.root.as_ref() else {
             return Built::plain();
         };
@@ -20364,6 +20524,8 @@ impl Crates {
             .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
             .collect();
         let reach = self.reached(root, &seeds);
+        self.asking.lock().unwrap_or_else(PoisonError::into_inner).1 =
+            self.unlocked(root, &seeds, &reach.files);
         let mut odd = self.odd(root);
         if self.bare {
             odd.extend(self.linked_configurations(root));
