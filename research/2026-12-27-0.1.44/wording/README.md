@@ -37,9 +37,25 @@ and passes over the second, and a setting that needed it fails then.
 | the configuration files and the files they include | the configuration of cargo | the files Rusterpret already tracks for the project, for a table `unstable` with a key |
 | variables `CARGO_UNSTABLE_…` | the configuration of cargo | their names, without the interface; behind the interface a setting of cargo in the environment is refused before |
 
-The reader decides nothing alone. The status changes to 501 only when the reader found a place and
-cargo ended with an error in that preparation without a message of the compiler; an empty
-`cargo-features` and a feature that is stable by now let cargo succeed, and the page runs (cases
-`empty-list` and `stable-feature` of the table test). What remains: a project whose reader finds a
-place and whose cargo fails for another reason of its own, such as a manifest that cannot be read,
-is answered with 501 and the sentence about the feature, above the full message of cargo.
+The reader decides nothing alone, and neither do the words of cargo. The status changes to 501
+only when both hold: the reader found a place, and the standard error of cargo carries the words of
+its barrier, `not in the list of allowed features`. The messages of the compiler come as JSON on
+standard output and are not searched. An empty `cargo-features` and a feature that is stable by now
+let cargo succeed, and the page runs (cases `empty-list` and `stable-feature` of the table test). A
+table `unstable` in the configuration of the user, a variable `CARGO_UNSTABLE_…` or a stable feature
+in the manifest beside an ordinary failure of cargo stay 500 (test
+`a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason`). A setting that
+needs a feature the configuration would unlock fails with `feature … is required`, which is not the
+barrier, and stays 500 as well.
+
+Known limits, each 501 where 500 would be more exact:
+
+- a manifest names a feature cargo lets pass, cargo fails for another reason, and its message quotes
+  a path that holds the words of the barrier, such as the name of the folder (test
+  `a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501`);
+- for a crate with `#![feature]`, the count of other errors beside `E0725` leaves out a message that
+  begins with `aborting due to`, which is read from the text of the message; it can only work
+  beside a real `E0725`.
+
+The origin of the class is carried in what the step returns, not in a state of the object: the
+function that writes the report of a failed cargo returns the class with it.

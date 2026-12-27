@@ -17330,7 +17330,6 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
-    asking: Mutex<(bool, Vec<String>)>,
     claimed: Mutex<HashMap<PathBuf, fs::File>>,
     shared: Mutex<bool>,
     noticed: Mutex<Noticed>,
@@ -17514,7 +17513,6 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
-            asking: Mutex::default(),
             claimed: Mutex::default(),
             shared: Mutex::default(),
             noticed: Mutex::default(),
@@ -18256,13 +18254,11 @@ impl Crates {
         if !output.status.success() {
             let locked = featured.first().filter(|_| others == 0).map(String::as_str);
             let special = met.is_file();
-            let report = self.failure("check", shown, place, &messages, &output, (locked, special));
-            if others != 0 || !featured.is_empty() {
-                self.asking.lock().unwrap_or_else(PoisonError::into_inner).0 = false;
-            }
+            let (trouble, report) =
+                self.failure("check", shown, place, &messages, &output, (locked, special));
             let trouble = match special || locked.is_some() {
                 true => Trouble::Unsupported,
-                false => Trouble::Diagnostic,
+                false => trouble,
             };
             return Err((trouble, report));
         }
@@ -18793,7 +18789,7 @@ impl Crates {
         if !output.status.success() {
             let shown = root.display().to_string();
             let report = self.failure("config get", &shown, place, "", &output, (None, false));
-            return Err((Trouble::Diagnostic, report));
+            return Err(report);
         }
         let bare = self.bare;
         let given = move |name: &str| !bare && std::env::var_os(name).is_some();
@@ -18855,7 +18851,7 @@ impl Crates {
         if !output.status.success() {
             let shown = root.display().to_string();
             let report = self.failure("config get", &shown, place, "", &output, (None, false));
-            return Err((Trouble::Diagnostic, report));
+            return Err(report);
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -19424,7 +19420,7 @@ impl Crates {
                 &output,
                 (None, false),
             );
-            return Err((Trouble::Diagnostic, report));
+            return Err(report);
         }
         let Some(plan) = std::str::from_utf8(&output.stdout)
             .ok()
@@ -19510,14 +19506,23 @@ impl Crates {
     }
 
     fn featured(name: &str) -> String {
+        let plain = !name.is_empty()
+            && name
+                .chars()
+                .all(|sign| sign.is_ascii_alphanumeric() || sign == '-' || sign == '_');
         format!(
-            "the crate `{name}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow"
+            "{} asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow",
+            match plain {
+                true => format!("the crate `{name}`"),
+                false => String::from("a crate"),
+            }
         )
     }
 
     const LOCKED: &'static str = "E0725";
     const ABORTING: &'static str = "aborting due to";
     const FEATURES: &'static str = "cargo-features";
+    const BARRED: &'static str = "not in the list of allowed features";
     const UNSTABLE_TABLE: &'static str = "unstable";
     const UNSTABLE_SET: &'static str = "CARGO_UNSTABLE_";
     const UNNAMED: &'static str = "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well";
@@ -19534,14 +19539,26 @@ impl Crates {
             && current.is_some_and(|current| !real(current).starts_with(real(place)))
     }
 
-    fn beneath(root: &Path) -> bool {
-        root.ancestors().skip(1).any(|above| {
-            Self::bounded(&above.join(Self::MANIFEST)).is_ok_and(|bytes| {
-                String::from_utf8_lossy(&bytes)
-                    .lines()
-                    .any(|line| line.trim_start().starts_with("[workspace"))
+    fn heading(manifest: &Path) -> bool {
+        Self::regular(manifest).is_ok_and(|bytes| {
+            Manifest::paths(&bytes).is_some_and(|paths| {
+                paths
+                    .iter()
+                    .any(|path| path.first().is_some_and(|table| table == "workspace"))
             })
         })
+    }
+
+    fn beneath(root: &Path, report: &str) -> bool {
+        let unnamed = report
+            .lines()
+            .next()
+            .is_some_and(|head| head.contains(&format!(" Kind: {}.", Self::UNNAMED)));
+        unnamed
+            && root
+                .ancestors()
+                .skip(1)
+                .any(|above| Self::heading(&above.join(Self::MANIFEST)))
     }
 
     const UNSTABLE: &'static str =
@@ -19554,7 +19571,7 @@ impl Crates {
                 Self::STALE,
                 "Run cargo generate-lockfile or cargo build in the folder of the project once.",
             )
-        } else if has("not in the list of allowed features") || has("` is required") {
+        } else if has(Self::BARRED) || has("` is required") {
             (
                 Self::UNSTABLE,
                 "Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.",
@@ -19593,9 +19610,21 @@ impl Crates {
         rendered: &str,
         output: &std::process::Output,
         (featured, special): (Option<&str>, bool),
-    ) -> String {
-        self.asking.lock().unwrap_or_else(PoisonError::into_inner).0 = true;
+    ) -> (Trouble, String) {
         let error = String::from_utf8_lossy(&output.stderr);
+        let asked = match error.contains(Self::BARRED) {
+            true => self.asked(),
+            false => None,
+        };
+        let classed = |report: String| match &asked {
+            Some(found) => (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {found} asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.\n\n{report}"
+                ),
+            ),
+            None => (Trouble::Diagnostic, report),
+        };
         let message = format!("{rendered}{}", error.trim_end());
         let heading = |shown: &str| {
             format!(
@@ -19617,10 +19646,10 @@ impl Crates {
             }
         };
         if !self.bare {
-            return format!(
+            return classed(format!(
                 "{head} Kind: {kind}. {advice} {}\n\n{message}\n",
                 Self::AGAIN
-            );
+            ));
         }
         let file = place.join(Self::MESSAGE);
         let kept = fs::create_dir_all(place)
@@ -19644,10 +19673,10 @@ impl Crates {
             &noted(&hidden, &whereabouts.1),
         );
         let (head, whereabouts) = (hidden, whereabouts.1);
-        format!(
+        classed(format!(
             "{head} Kind: {kind}. {advice} While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is {whereabouts}. {}\n",
             Self::AGAIN
-        )
+        ))
     }
 
     fn metadata(
@@ -19677,7 +19706,7 @@ impl Crates {
             })?;
         if !output.status.success() {
             let report = self.failure("metadata", &shown, place, "", &output, (None, false));
-            return Err((Trouble::Diagnostic, report));
+            return Err(report);
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -19964,8 +19993,8 @@ impl Crates {
                 if message.contains(Self::MEMBER) {
                     let mut report =
                         self.failure("metadata", &named, place, "", &output, (None, false));
-                    self.above(&inner, &mut report);
-                    return Err((Trouble::Diagnostic, report));
+                    self.above(&inner, &mut report.1);
+                    return Err(report);
                 }
                 if let Some(above) = Self::claimed(&message, &inner) {
                     return Err((Trouble::Unsupported, self.claim(above)));
@@ -19975,7 +20004,7 @@ impl Crates {
                     output.stderr = message.replace(&copy, &ground.display().to_string()).into();
                     let report =
                         self.failure("metadata", &shown, place, "", &output, (None, false));
-                    return Err((Trouble::Diagnostic, report));
+                    return Err(report);
                 }
             } else {
                 let described = std::str::from_utf8(&output.stdout)
@@ -20064,7 +20093,7 @@ impl Crates {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 output.stderr = message.replace(&copy, &ground.display().to_string()).into();
                 let report = self.failure("metadata", &shown, place, "", &output, (None, false));
-                return Err((Trouble::Diagnostic, report));
+                return Err(report);
             }
             if failed && findings.len() > before.1 {
                 break;
@@ -20194,7 +20223,7 @@ impl Crates {
             })?;
         if !output.status.success() {
             let report = self.failure("metadata", &shown, place, "", &output, (None, false));
-            return Err((Trouble::Diagnostic, report));
+            return Err(report);
         }
         Ok(std::str::from_utf8(&output.stdout)
             .ok()
@@ -20276,7 +20305,7 @@ impl Crates {
                     .replace(&inner.display().to_string(), &ground.display().to_string())
                     .into();
                 let report = self.failure("metadata", &shown, place, "", &output, (None, false));
-                Some((Trouble::Diagnostic, report))
+                Some(report)
             }
         };
         let fresh = match (Self::regular(&inner.join(Self::LOCK)), failure.clone()) {
@@ -20420,25 +20449,22 @@ impl Crates {
             .collect()
     }
 
-    fn asked(&self, root: &Path) -> Option<String> {
+    fn asked(&self) -> Option<String> {
+        let root = self.root.as_ref()?;
         let features = |manifest: &Path| {
             Self::regular(manifest)
                 .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
         };
-        let rooted = |manifest: &Path| {
-            Self::regular(manifest).is_ok_and(|bytes| {
-                Manifest::paths(&bytes).is_some_and(|paths| {
-                    paths
-                        .iter()
-                        .any(|path| path.first().is_some_and(|table| table == "workspace"))
-                })
-            })
-        };
+        let rooted = Self::heading;
         let mut read = vec![root.join(Self::MANIFEST)];
         let mut at = 0;
         while at < read.len() && read.len() < Self::INCLUDED {
             for local in Self::locals(&read[at]) {
-                if !read.contains(&local) {
+                let reached = !self.bare
+                    || fs::canonicalize(&local).is_ok_and(|real| {
+                        fs::canonicalize(root).is_ok_and(|ground| real.starts_with(ground))
+                    });
+                if reached && !read.contains(&local) {
                     read.push(local);
                 }
             }
@@ -20475,7 +20501,19 @@ impl Crates {
                 }
             }
         }
-        let found = read.iter().find(|manifest| features(manifest))?;
+        let found = read.iter().find(|manifest| features(manifest));
+        let Some(found) = found else {
+            let seeds: Vec<(PathBuf, Vec<u8>)> = self
+                .watched
+                .iter()
+                .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
+                .collect();
+            let reach = self.reached(root, &seeds);
+            return self
+                .unlocked(root, &seeds, &reach.files)
+                .first()
+                .map(|file| format!("{file}, with a table `{}`,", Self::UNSTABLE_TABLE));
+        };
         Some(match (found.strip_prefix(root), self.bare) {
             (Ok(inner), _) => inner.display().to_string(),
             (Err(_), true) => String::from("a Cargo.toml in a folder above the served folder"),
@@ -20484,33 +20522,6 @@ impl Crates {
     }
 
     fn build(&self, inputs: &Inputs, serial: u64) -> Built {
-        *self.asking.lock().unwrap_or_else(PoisonError::into_inner) = (false, Vec::new());
-        let mut built = self.prepared(inputs, serial);
-        let (ended, keys) =
-            std::mem::take(&mut *self.asking.lock().unwrap_or_else(PoisonError::into_inner));
-        let (Some(root), Some((Trouble::Diagnostic, report))) =
-            (self.root.as_ref(), &built.trouble)
-        else {
-            return built;
-        };
-        if !ended {
-            return built;
-        }
-        let configured = keys
-            .first()
-            .map(|file| format!("{file}, with a table `{}`,", Self::UNSTABLE_TABLE));
-        if let Some(found) = self.asked(root).or(configured) {
-            built.trouble = Some((
-                Trouble::Unsupported,
-                format!(
-                    "rusterpret: {found} asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it ended with an error. Take the feature out; whether the project builds natively is not said by this.\n\n{report}"
-                ),
-            ));
-        }
-        built
-    }
-
-    fn prepared(&self, inputs: &Inputs, serial: u64) -> Built {
         let Some(root) = self.root.as_ref() else {
             return Built::plain();
         };
@@ -20524,8 +20535,6 @@ impl Crates {
             .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
             .collect();
         let reach = self.reached(root, &seeds);
-        self.asking.lock().unwrap_or_else(PoisonError::into_inner).1 =
-            self.unlocked(root, &seeds, &reach.files);
         let mut odd = self.odd(root);
         if self.bare {
             odd.extend(self.linked_configurations(root));
@@ -20622,7 +20631,7 @@ impl Crates {
                 Err((trouble, report)) if root.join(Self::LOCK).is_file() => {
                     return failed(trouble, report);
                 }
-                Err((trouble, report)) if Self::beneath(root) => {
+                Err((trouble, report)) if Self::beneath(root, &report) => {
                     return failed(trouble, report);
                 }
                 Err((trouble, report)) => {

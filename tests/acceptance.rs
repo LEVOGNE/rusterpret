@@ -17082,12 +17082,8 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
             "{}\n[profile.dev]\n{key} = {value}\n",
             Project::origin("Cargo.toml")
         ));
-        project.unstable(
-            &live,
-            key,
-            expected,
-            "a configuration of cargo outside the served folder, with a table `unstable`,",
-        );
+        let reply = project.diagnosed(&live, key, expected);
+        assert!(!reply.body.contains(Above::ASKS), "{key}\n{}", reply.body);
         project.loaded(key);
     }
 }
@@ -24913,7 +24909,7 @@ impl Above {
     const PACKAGE: &'static str =
         "[package]\nname = \"above\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
     const UNSTABLE: &'static str = "Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.";
-    const ASKS: &'static str = " asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it ended with an error. Take the feature out; whether the project builds natively is not said by this.";
+    const ASKS: &'static str = " asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.";
     const UNNAMED: &'static str = "Kind: a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
 
     fn laid(name: &str, own: &str, above: Option<&str>) -> Project {
@@ -25082,7 +25078,7 @@ fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it
 
 #[test]
 fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs() {
-    for outside in [false, true] {
+    for (outside, interface) in [(false, false), (true, false), (true, true)] {
         let shelf = match outside {
             true => "../shelf",
             false => "shelf",
@@ -25091,7 +25087,7 @@ fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_befo
             "[package]\nname = \"above-local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[workspace]\n\n[dependencies]\nlocal = {{ path = \"{shelf}/local\" }}\n"
         );
         let project = Project::lay(
-            &format!("above-local-{outside}"),
+            &format!("above-local-{outside}-{interface}"),
             &[
                 ("Cargo.toml", manifest.as_str()),
                 ("index.rs", "pub fn run() -> i32 {\n    local::value()\n}\n"),
@@ -25118,7 +25114,8 @@ fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_befo
             "outside {outside}: {}",
             String::from_utf8_lossy(&native.stderr)
         );
-        let live = project.serve(&[], &[]);
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
         match outside {
             false => {
                 let reply = live.get("/");
@@ -25134,6 +25131,111 @@ fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_befo
             ),
         }
     }
+}
+
+#[test]
+fn a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason() {
+    let missing = "\n[dependencies]\nrusterpret-test-nowhere = \"=9.9.9\"\n";
+    let configured = Above::laid(
+        "found-configured",
+        &format!("{}{missing}", Above::PROJECT),
+        None,
+    );
+    configured.configured("\n[unstable]\nbuild-std-features = [\"panic-unwind\"]\n");
+    let live = configured.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "a table unstable in the configuration and a crate that is missing\n{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(Above::ASKS), "{}", reply.body);
+    assert!(
+        reply.body.contains("rusterpret-test-nowhere"),
+        "{}",
+        reply.body
+    );
+    drop(live);
+
+    let set = Above::laid("found-set", &format!("{}{missing}", Above::PROJECT), None);
+    let live = set.serve(&[], &[("CARGO_UNSTABLE_GC", "true")]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "a variable of an unstable setting and a crate that is missing\n{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(Above::ASKS), "{}", reply.body);
+    drop(live);
+
+    let stable = format!("cargo-features = [\"edition2024\"]\n\n{}", Above::PROJECT);
+    let unnamed = Above::laid(
+        "found-unnamed",
+        &stable,
+        Some("[workspace]\nmembers = [\"other\"]\nresolver = \"3\"\n"),
+    );
+    let live = unnamed.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "a stable feature in the manifest and a workspace above that does not name the project\n{}",
+        reply.body
+    );
+    assert!(reply.body.contains(Above::UNNAMED), "{}", reply.body);
+    assert!(!reply.body.contains(Above::ASKS), "{}", reply.body);
+}
+
+#[test]
+fn a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501() {
+    let manifest = format!(
+        "cargo-features = [\"edition2024\"]\n\n{}\n[dependencies]\nrusterpret-test-nowhere = \"=9.9.9\"\n",
+        Above::PROJECT
+    );
+    let project = Above::laid("is not in the list of allowed features", &manifest, None);
+    let live = project.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (501, "unsupported"),
+        "the known limit: cargo quotes the folder, whose name holds its words, and the manifest names a feature cargo lets pass; 500 would be more exact\n{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("rusterpret-test-nowhere"),
+        "the message of cargo stands below the sentence\n{}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile() {
+    let missing = format!(
+        "{}\n[dependencies]\nrusterpret-test-nowhere = \"=9.9.9\"\n",
+        Above::PROJECT
+    );
+    let project = Above::laid(
+        "excluded-above",
+        &missing,
+        Some("[workspace]\nmembers = [\"other\"]\nexclude = [\"site\"]\nresolver = \"3\"\n"),
+    );
+    let _ = fs::remove_file(project.site.join("Cargo.lock"));
+    let live = project.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("has no Cargo.lock beside it"),
+        "{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(Above::UNNAMED), "{}", reply.body);
 }
 
 #[test]
