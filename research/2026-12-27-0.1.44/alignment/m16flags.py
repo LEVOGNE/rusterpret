@@ -11,7 +11,10 @@ class Flagged:
         "aligned": "-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64",
         "functions": "-C llvm-args=-align-all-functions=6",
         "loops": "-C llvm-args=-align-loops=64",
+        "hot": "",
     }
+    HOT = "    fn execute(&mut self) -> Result<(), Fault> {\n"
+    GATE = "#![feature(rustc_private)]\n"
 
     def __init__(self, source, work, flags, names):
         self.source, self.work = Path(source), Path(work)
@@ -25,6 +28,15 @@ class Flagged:
         subprocess.run(["git", "checkout", "--", "src/main.rs"], cwd=self.source, check=True)
         if name != "control":
             subprocess.run(["git", "apply", str(self.work / f"{name}.diff")], cwd=self.source, check=True)
+        if self.flags == "hot":
+            main = self.source / "src/main.rs"
+            text = main.read_text()
+            if text.count(self.HOT) != 1 or text.count(self.GATE) != 1:
+                raise SystemExit(f"{name}: the place of the attribute is not unique")
+            text = text.replace(self.GATE, self.GATE + "#![feature(fn_align)]\n")
+            main.write_text(text.replace(self.HOT, "    #[rustc_align(64)]\n" + self.HOT))
+            diff = subprocess.run(["git", "diff", "--", "src/main.rs"], cwd=self.source, capture_output=True, text=True).stdout
+            (self.work / f"hot-{name}.diff").write_text(diff)
         began = time.time()
         done = subprocess.run(
             ["cargo", "install", "--locked", "--path", ".", "--root", str(root)],
