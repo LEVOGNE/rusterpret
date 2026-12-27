@@ -1,0 +1,3 @@
+loops32-control	2752336 bytes	text 2321325	sha256 d99e0ffdc17ccdd2	built in 24.5 s	RUSTFLAGS=-C llvm-args=-align-loops=32
+loops32-small-before-machine	2752712 bytes	text 2321621	sha256 df73575461d9101f	built in 24.3 s	RUSTFLAGS=-C llvm-args=-align-loops=32
+loops32-large-at-the-end	2754824 bytes	text 2323569	sha256 8ab3454c2f206ee6	built in 24.3 s	RUSTFLAGS=-C llvm-args=-align-loops=32

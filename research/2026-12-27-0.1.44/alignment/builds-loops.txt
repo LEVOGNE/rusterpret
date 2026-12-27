@@ -3,3 +3,9 @@ loops-small-before-machine	2832776 bytes	text 2401665	sha256 8c6e8f3c8e8cb50d	bu
 loops-large-before-workers	2835112 bytes	text 2403837	sha256 8f6fbd21956f45c8	built in 23.3 s	RUSTFLAGS=-C llvm-args=-align-loops=64
 loops-small-before-cli	2832768 bytes	text 2401657	sha256 3941407e55dbd3be	built in 23.3 s	RUSTFLAGS=-C llvm-args=-align-loops=64
 loops-large-at-the-end	2835048 bytes	text 2403773	sha256 8ef1c2b449d8db2a	built in 23.4 s	RUSTFLAGS=-C llvm-args=-align-loops=64
+loops-large-before-machine	2835056 bytes	text 2403781	sha256 42dc4cb53e9f1a39	built in 24.1 s	RUSTFLAGS=-C llvm-args=-align-loops=64
+loops-small-before-workers	2832832 bytes	text 2401721	sha256 67e7f7ad735b6052	built in 24.4 s	RUSTFLAGS=-C llvm-args=-align-loops=64
+loops-small-before-crates	2832896 bytes	text 2401785	sha256 26b75411652e1b98	built in 24.3 s	RUSTFLAGS=-C llvm-args=-align-loops=64
+loops-large-before-crates	2835112 bytes	text 2403837	sha256 2855d47ca49034ee	built in 24.1 s	RUSTFLAGS=-C llvm-args=-align-loops=64
+loops-large-before-cli	2835048 bytes	text 2403773	sha256 6919fa50da576c79	built in 23.3 s	RUSTFLAGS=-C llvm-args=-align-loops=64
+loops-small-at-the-end	2832768 bytes	text 2401657	sha256 9c881ca4dbee2ae4	built in 23.3 s	RUSTFLAGS=-C llvm-args=-align-loops=64

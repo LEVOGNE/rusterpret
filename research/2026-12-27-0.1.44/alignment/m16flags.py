@@ -12,6 +12,8 @@ class Flagged:
         "functions": "-C llvm-args=-align-all-functions=6",
         "loops": "-C llvm-args=-align-loops=64",
         "hot": "",
+        "loops32": "-C llvm-args=-align-loops=32",
+        "loops16": "-C llvm-args=-align-loops=16",
     }
     HOT = "    fn execute(&mut self) -> Result<(), Fault> {\n"
     GATE = "#![feature(rustc_private)]\n"
