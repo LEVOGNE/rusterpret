@@ -64,3 +64,13 @@ Known limits, each 501 where 500 would be more exact:
 
 The origin of the class is carried in what the step returns, not in a state of the object: the
 function that writes the report of a failed cargo returns the class with it.
+
+## A limit of the reader that no case reaches
+
+Behind the interface the reader takes the manifest of a local library only when it lies inside the
+served folder. No case reaches that limit today: a library outside the served folder, or reached
+through a link, is refused before cargo runs, with and without the interface (test
+`a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs`). The
+limit stands as a second barrier, in case that refusal is ever loosened: without it the reader would
+read files outside the served folder behind the interface. A mutation that removes it survives
+every test, and that is known (coordinator, 2026-12-27).
