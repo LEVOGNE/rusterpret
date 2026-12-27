@@ -793,7 +793,7 @@ impl Live {
     }
 
     fn server() -> Command {
-        let mut command = match std::env::var_os("RUSTERPRET_BINARY") {
+        let command = match std::env::var_os("RUSTERPRET_BINARY") {
             Some(other) => Command::new(other),
             None => {
                 let changed = |path: &str| fs::metadata(path).and_then(|data| data.modified()).ok();
@@ -804,6 +804,10 @@ impl Live {
                 Command::new(Self::BINARY)
             }
         };
+        Self::plain_of(command)
+    }
+
+    fn plain_of(mut command: Command) -> Command {
         for (name, _) in std::env::vars_os() {
             let inherited = name.to_str().is_some_and(|name| {
                 (name == "CARGO" || name.starts_with("CARGO_")) && name != "CARGO_HOME"
@@ -1110,11 +1114,15 @@ impl Live {
         fs::write(&self.file, source).expect("source file");
     }
 
-    fn send(&self, raw: &[u8]) -> Reply {
-        let reply = Self::exchange(&self.address, raw);
+    fn answered(&self, reply: Reply) -> Reply {
         if reply.status != 0 {
             *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
         }
+        reply
+    }
+
+    fn send(&self, raw: &[u8]) -> Reply {
+        let reply = self.answered(Self::exchange(&self.address, raw));
         let heads: Vec<String> = reply
             .headers
             .iter()
@@ -3920,13 +3928,7 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
         ),
     )
     .expect("the include");
-    let sums = folder.join(".cargo-checksum.json");
-    let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-    let package = listed
-        .split("\"package\":")
-        .nth(1)
-        .expect("the checksum of the package");
-    fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    Project::unsummed(&folder);
     Live::stocked();
     let live = project.serve(&["--cargo-limit", "3"], &[]);
     let began = Instant::now();
@@ -7444,7 +7446,8 @@ fn slow_client_gets_a_timeout() {
     assert_eq!(live.run(7).body, "14");
     let mut bytes = Vec::new();
     let _ = stream.read_to_end(&mut bytes);
-    assert_eq!(Reply::parse(&bytes).status, 408);
+    assert_eq!(live.answered(Reply::parse(&bytes)).status, 408);
+    assert!(live.told().contains(" 408 "), "{}", live.told());
 }
 
 #[test]
@@ -9586,7 +9589,7 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
     waiting.write_all(b"{}").expect("body");
     let mut answer = Vec::new();
     let _ = waiting.read_to_end(&mut answer);
-    assert_eq!(Reply::parse(&answer).status, 200);
+    assert_eq!(live.answered(Reply::parse(&answer)).status, 200);
     let tabbed = live.send(
         format!(
             "GET /.rusterpret/api/about HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nOrigin: http://example.com\tx\r\n\r\n",
@@ -12056,6 +12059,60 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
 }
 
 #[test]
+fn an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let directory = Live::directory("memory-unstarted");
+    let site = directory.join("site");
+    Live::put(&site.join("index.rs"), Live::DOUBLED.as_bytes());
+    Live::put(
+        &site.join("ok.rs"),
+        b"pub fn run(x: i32) -> i32 {\n    x * 2\n}\n",
+    );
+    let own = directory.join("own").join("rusterpret");
+    fs::create_dir_all(own.parent().expect("the folder of the copy")).expect("that folder");
+    fs::copy(Live::server().get_program(), &own).expect("a copy of the program");
+    let mut command = Live::plain_of(Command::new(&own));
+    command
+        .current_dir(&site)
+        .args(["--analysis-memory", "4096", "--port", "0"])
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_TOKEN", Live::TOKEN);
+    let live = Live::launch(command, directory, site.join("index.rs"));
+    let served = live.through(&gate, "/ok?x=4", "ok.rs");
+    assert_eq!((served.status, served.body.as_str()), (200, "8"));
+    fs::remove_file(&own).expect("the program is gone");
+    fs::write(
+        live.site("ok.rs"),
+        "pub fn run(x: i32) -> i32 {\n    x * 3\n}\n",
+    )
+    .expect("edit");
+    let ended = thread::scope(|scope| {
+        let reply = scope.spawn(|| live.get("/ok?x=4"));
+        gate.next("ok.rs").answer("abort");
+        reply.join().expect("request")
+    });
+    assert_eq!(ended.status, 503, "{}", ended.body);
+    let unstarted = gate.waved(|| live.get("/ok?x=4"));
+    assert_eq!(unstarted.status, 503, "{}", unstarted.body);
+    assert!(
+        !unstarted.body.contains("It may have reached its limit"),
+        "{}",
+        unstarted.body
+    );
+    assert!(
+        unstarted.body.contains("(exit status: 127)")
+            || unstarted
+                .body
+                .contains("the analysis process cannot be started"),
+        "{}",
+        unstarted.body
+    );
+}
+
+#[test]
 fn the_limit_of_memory_of_an_analysis_is_shown_through_the_interface() {
     if !Ground::runs("the test", &["process-control"]) {
         return;
@@ -12351,6 +12408,19 @@ fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
             .lines()
             .any(|line| line.trim() == "codegen-units = 1"),
         "{profile}"
+    );
+}
+
+#[test]
+fn the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo() {
+    let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        .expect("Cargo.toml must be readable");
+    assert!(
+        !manifest.lines().any(|line| {
+            let line = line.trim_start();
+            line.starts_with("cargo-features") || line.starts_with("rustflags")
+        }),
+        "a project below a checkout must be prepared: cargo looks upward for a workspace, finds this manifest, and the cargo of a request is allowed no unstable feature"
     );
 }
 
@@ -16875,6 +16945,75 @@ impl Project {
         fs::write(self.site.join("Cargo.toml"), text).expect("the manifest");
     }
 
+    fn sum(file: &Path) -> String {
+        let told = Command::new("sha256sum")
+            .arg(file)
+            .output()
+            .or_else(|_| {
+                Command::new("shasum")
+                    .args(["-a", "256"])
+                    .arg(file)
+                    .output()
+            })
+            .expect("sha256sum or shasum");
+        assert!(told.status.success(), "the checksum of {}", file.display());
+        String::from_utf8_lossy(&told.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_owned()
+    }
+
+    fn listed(folder: &Path, below: &Path, found: &mut Vec<String>) {
+        let mut entries: Vec<PathBuf> = fs::read_dir(below)
+            .expect("a folder of the crate")
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            let kind = fs::symlink_metadata(&path).expect("an entry of the crate");
+            let name = path
+                .strip_prefix(folder)
+                .expect("below the crate")
+                .display()
+                .to_string();
+            if kind.is_dir() {
+                Self::listed(folder, &path, found);
+            } else if kind.is_file() && name != ".cargo-checksum.json" {
+                found.push(name);
+            }
+        }
+    }
+
+    fn unsummed(folder: &Path) {
+        Self::sums(folder, &[]);
+    }
+
+    fn summed(folder: &Path) {
+        let mut names = Vec::new();
+        Self::listed(folder, folder, &mut names);
+        Self::sums(folder, &names);
+    }
+
+    fn sums(folder: &Path, names: &[String]) {
+        let sums = folder.join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+        let package = listed
+            .split("\"package\":")
+            .nth(1)
+            .expect("the checksum of the package");
+        let files: Vec<String> = names
+            .iter()
+            .map(|name| format!("{name:?}:{:?}", Self::sum(&folder.join(name))))
+            .collect();
+        fs::write(
+            &sums,
+            format!("{{\"files\":{{{}}},\"package\":{package}", files.join(",")),
+        )
+        .expect("the checksums");
+    }
+
     fn said(&self) -> String {
         let site = self.site.display().to_string();
         let mut found: Vec<(SystemTime, String)> = fs::read_dir(Live::CACHE)
@@ -16895,10 +17034,26 @@ impl Project {
     }
 
     fn diagnosed(&self, live: &Live, case: &str, expected: &str) -> Reply {
+        self.answered(live, case, expected, (500, "diagnostic"))
+    }
+
+    fn unstable(&self, live: &Live, case: &str, expected: &str, found: &str) -> Reply {
+        let reply = self.answered(live, case, expected, (501, "unsupported"));
+        assert!(
+            reply
+                .body
+                .starts_with(&format!("rusterpret: {found}{}", Above::ASKS)),
+            "{case}\n{}",
+            reply.body
+        );
+        reply
+    }
+
+    fn answered(&self, live: &Live, case: &str, expected: &str, told: (u16, &str)) -> Reply {
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
-            (500, "diagnostic"),
+            told,
             "{case}\n{}",
             reply.body
         );
@@ -16947,10 +17102,11 @@ fn cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs() {
     let live = project.serve(&["--api"], &Project::TOKEN);
     for spelling in spellings {
         project.manifest(&format!("{spelling}\n\n{tail}"));
-        project.diagnosed(
+        project.unstable(
             &live,
             spelling,
             "the feature `codegen-backend` is not in the list of allowed features: []",
+            "Cargo.toml",
         );
     }
     for spelling in spellings {
@@ -16989,7 +17145,8 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
             "{}\n[profile.dev]\n{key} = {value}\n",
             Project::origin("Cargo.toml")
         ));
-        project.diagnosed(&live, key, expected);
+        let reply = project.diagnosed(&live, key, expected);
+        assert!(!reply.body.contains(Above::ASKS), "{key}\n{}", reply.body);
         project.loaded(key);
     }
 }
@@ -17603,10 +17760,18 @@ fn a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built
     let reply = live.get("/");
     assert_eq!(
         (reply.status, reply.header("x-rusterpret-error")),
-        (500, "diagnostic"),
+        (501, "unsupported"),
         "{}\n{}",
         reply.body,
         live.told()
+    );
+    assert!(
+        reply.body.contains(&format!(
+            "config.toml, with a table `unstable`,{}",
+            Above::ASKS
+        )),
+        "{}",
+        reply.body
     );
     assert!(
         reply
@@ -20995,10 +21160,11 @@ fn a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refu
         .as_bytes(),
     );
     let live = project.serve(&["--api"], &Project::TOKEN);
-    project.diagnosed(
+    project.unstable(
         &live,
         "cargo-features in the manifest of a local library",
         "the feature `codegen-backend` is not in the list of allowed features: []",
+        "local/Cargo.toml",
     );
 }
 
@@ -23580,6 +23746,21 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
                 let reply = live.get("/");
                 let site = project.site.display().to_string();
                 let body = match reply.status {
+                    501 if reply.body.contains(Above::ASKS) => {
+                        let carrier = match config {
+                            None => ".cargo/config.toml",
+                            Some(_) => ".cargo/extra.toml",
+                        };
+                        assert!(
+                            reply.body.starts_with(&format!(
+                                "rusterpret: {carrier}, with a table `unstable`,{}",
+                                Above::ASKS
+                            )),
+                            "{rule} {way} {placement}: the file that carries the table is named\n{}",
+                            reply.body
+                        );
+                        String::from(Above::ASKS)
+                    }
                     501 => reply.body.replace(&site, "<site>"),
                     _ if reply.status == 200 => reply.body.clone(),
                     _ => String::new(),
@@ -23618,6 +23799,7 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
         ("patch interface", 501),
         ("paths plain", 501),
         ("paths interface", 501),
+        ("unstable plain", 501),
         ("unstable interface", 501),
     ] {
         assert!(
@@ -24778,6 +24960,421 @@ fn a_missing_lockfile_is_written_as_cargo_run_writes_it_and_the_same_server_answ
     }
 }
 
+struct Above;
+
+impl Above {
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    6 * 7\n}\n";
+    const MAIN: &'static str = "fn main() {\n    print!(\"{}\", above_page::run());\n}\n";
+    const PROJECT: &'static str = "[package]\nname = \"above-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n";
+    const FEATURED: &'static str = "cargo-features = [\"profile-rustflags\"]\n\n";
+    const FLAGGED: &'static str =
+        "\n[profile.release]\nrustflags = [\"-C\", \"llvm-args=-align-loops=32\"]\n";
+    const PACKAGE: &'static str =
+        "[package]\nname = \"above\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
+    const UNSTABLE: &'static str = "Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.";
+    const ASKS: &'static str = " asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.";
+    const UNNAMED: &'static str = "Kind: a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
+
+    fn laid(name: &str, own: &str, above: Option<&str>) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", own),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        if let Some(above) = above {
+            Live::put(&project.directory.join("Cargo.toml"), above.as_bytes());
+            Live::put(&project.directory.join("src/lib.rs"), b"");
+            Live::put(
+                &project.directory.join("other/Cargo.toml"),
+                Self::PACKAGE.replace("above", "other").as_bytes(),
+            );
+            Live::put(&project.directory.join("other/src/lib.rs"), b"");
+        }
+        project
+    }
+
+    fn native(project: &Project) -> (bool, String, String) {
+        let target = project.directory.join("native").display().to_string();
+        let ran = project.cargo(&["run", "--offline", "-q", "--target-dir", &target]);
+        (
+            ran.status.success(),
+            String::from_utf8_lossy(&ran.stdout).into_owned(),
+            String::from_utf8_lossy(&ran.stderr).into_owned(),
+        )
+    }
+}
+
+#[test]
+fn the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain() {
+    const READ_FOR: &str = "nightly-2026-11-14";
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let pinned = fs::read_to_string(root.join("rust-toolchain.toml")).expect("the toolchain file");
+    assert!(
+        pinned.contains(&format!("channel = \"{READ_FOR}\"")),
+        "the toolchain changed: read the words of cargo and of the compiler again (research/2026-12-27-0.1.44/wording/README.md), then name the new toolchain here"
+    );
+    let read = fs::read_to_string(root.join("research/2026-12-27-0.1.44/wording/README.md"))
+        .expect("the record of the words");
+    let program = fs::read_to_string(root.join("src/main.rs")).expect("the program");
+    for word in [
+        "not in the list of allowed features",
+        "believes it's in a workspace",
+        "failed searching for potential workspace",
+        "E0725",
+    ] {
+        assert!(read.contains(word), "the record names {word}");
+        assert!(program.contains(word), "the program looks for {word}");
+    }
+    assert!(
+        read.contains(READ_FOR),
+        "the record names the toolchain it was read for"
+    );
+}
+
+#[test]
+fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it() {
+    let featured = format!("{}{}{}", Above::FEATURED, Above::PACKAGE, Above::FLAGGED);
+    let own = format!("{}{}{}", Above::FEATURED, Above::PROJECT, Above::FLAGGED);
+    let empty = format!("cargo-features = []\n\n{}", Above::PROJECT);
+    let stable = format!("cargo-features = [\"edition2024\"]\n\n{}", Above::PROJECT);
+    let cases: [(&str, &str, Option<&str>); 8] = [
+        ("nothing", Above::PROJECT, None),
+        ("empty-list", &empty, None),
+        ("stable-feature", &stable, None),
+        ("unstable-above", Above::PROJECT, Some(&featured)),
+        ("unstable-own", &own, None),
+        ("package", Above::PROJECT, Some(Above::PACKAGE)),
+        (
+            "unnamed",
+            Above::PROJECT,
+            Some("[workspace]\nmembers = [\"other\"]\nresolver = \"3\"\n"),
+        ),
+        (
+            "named",
+            Above::PROJECT,
+            Some("[workspace]\nmembers = [\"site\"]\nresolver = \"3\"\n"),
+        ),
+    ];
+    for (case, manifest, above) in cases {
+        for interface in [false, true] {
+            let project = Above::laid(&format!("above-{case}-{interface}"), manifest, above);
+            let (built, printed, said) = Above::native(&project);
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+            let shown = format!(
+                "{case} interface {interface}: natively {built} {printed:?} {said}\n{}",
+                reply.body
+            );
+            match case {
+                "nothing" | "package" | "empty-list" | "stable-feature" => {
+                    assert!(built, "{shown}");
+                    assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, printed.as_str()),
+                        "{shown}"
+                    );
+                }
+                "unstable-above" | "unstable-own" => {
+                    assert!(built, "{shown}");
+                    assert_eq!(printed, "42", "{shown}");
+                    assert_eq!(told, (501, "unsupported"), "{shown}");
+                    let found = match (case, interface) {
+                        ("unstable-own", _) => String::from("Cargo.toml"),
+                        (_, true) => {
+                            String::from("a Cargo.toml in a folder above the served folder")
+                        }
+                        (_, false) => fs::canonicalize(&project.directory)
+                            .expect("the folder above")
+                            .join("Cargo.toml")
+                            .display()
+                            .to_string(),
+                    };
+                    assert!(
+                        reply
+                            .body
+                            .starts_with(&format!("rusterpret: {found}{}", Above::ASKS)),
+                        "{shown}"
+                    );
+                    if interface {
+                        assert!(
+                            !reply.body.contains(
+                                &project.directory.join("Cargo.toml").display().to_string()
+                            ),
+                            "{shown}"
+                        );
+                    } else {
+                        assert!(reply.body.contains(Above::UNSTABLE), "{shown}");
+                    }
+                }
+                "unnamed" => {
+                    assert!(!built, "{shown}");
+                    assert!(
+                        said.contains("current package believes it's in a workspace when it's not"),
+                        "{shown}"
+                    );
+                    assert_eq!(told, (500, "diagnostic"), "{shown}");
+                    assert!(reply.body.contains(Above::UNNAMED), "{shown}");
+                    for wrong in ["has no Cargo.lock beside it", "Set RUSTERPRET_CACHE"] {
+                        assert!(!reply.body.contains(wrong), "{wrong}\n{shown}");
+                    }
+                }
+                _ => {
+                    assert!(built, "{shown}");
+                    assert_eq!(told, (501, "unsupported"), "{shown}");
+                    assert!(
+                        reply.body.contains(
+                            "a project inside the workspace of a folder above is not supported yet"
+                        ),
+                        "{shown}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs() {
+    for (outside, interface) in [(false, false), (true, false), (true, true)] {
+        let shelf = match outside {
+            true => "../shelf",
+            false => "shelf",
+        };
+        let manifest = format!(
+            "[package]\nname = \"above-local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[workspace]\n\n[dependencies]\nlocal = {{ path = \"{shelf}/local\" }}\n"
+        );
+        let project = Project::lay(
+            &format!("above-local-{outside}-{interface}"),
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                ("index.rs", "pub fn run() -> i32 {\n    local::value()\n}\n"),
+            ],
+        );
+        let shelf = project.site.join(shelf);
+        Live::put(
+            &shelf.join("Cargo.toml"),
+            b"cargo-features = [\"profile-rustflags\"]\n\n[workspace]\nmembers = [\"local\"]\nresolver = \"3\"\n",
+        );
+        Live::put(
+            &shelf.join("local/Cargo.toml"),
+            match outside {
+                true => "cargo-features = [\"profile-rustflags\"]\n\n[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+                false => "[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            }
+            .as_bytes(),
+        );
+        Live::put(
+            &shelf.join("local/src/lib.rs"),
+            b"pub fn value() -> i32 {\n    1\n}\n",
+        );
+        project.locked();
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&["check", "--locked", "--offline", "--target-dir", &target]);
+        assert!(
+            native.status.success(),
+            "outside {outside}: {}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        match outside {
+            false => {
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "1"),
+                    "cargo does not look above a library that lies below the project"
+                );
+            }
+            true => project.refused(
+                &live,
+                "a manifest names a workspace or a member outside the served folder",
+            ),
+        }
+    }
+}
+
+#[test]
+fn a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason() {
+    let missing = "\n[dependencies]\nrusterpret-test-nowhere = \"=9.9.9\"\n";
+    let configured = Above::laid(
+        "found-configured",
+        &format!("{}{missing}", Above::PROJECT),
+        None,
+    );
+    configured.configured("\n[unstable]\nbuild-std-features = [\"panic-unwind\"]\n");
+    let live = configured.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "a table unstable in the configuration and a crate that is missing\n{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(Above::ASKS), "{}", reply.body);
+    assert!(
+        reply.body.contains("rusterpret-test-nowhere"),
+        "{}",
+        reply.body
+    );
+    drop(live);
+
+    let set = Above::laid("found-set", &format!("{}{missing}", Above::PROJECT), None);
+    let live = set.serve(&[], &[("CARGO_UNSTABLE_GC", "true")]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "a variable of an unstable setting and a crate that is missing\n{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(Above::ASKS), "{}", reply.body);
+    drop(live);
+
+    let stable = format!("cargo-features = [\"edition2024\"]\n\n{}", Above::PROJECT);
+    let unnamed = Above::laid(
+        "found-unnamed",
+        &stable,
+        Some("[workspace]\nmembers = [\"other\"]\nresolver = \"3\"\n"),
+    );
+    let live = unnamed.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "a stable feature in the manifest and a workspace above that does not name the project\n{}",
+        reply.body
+    );
+    assert!(reply.body.contains(Above::UNNAMED), "{}", reply.body);
+    assert!(!reply.body.contains(Above::ASKS), "{}", reply.body);
+}
+
+#[test]
+fn a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501() {
+    let manifest = format!(
+        "cargo-features = [\"edition2024\"]\n\n{}\n[dependencies]\nrusterpret-test-nowhere = \"=9.9.9\"\n",
+        Above::PROJECT
+    );
+    let project = Above::laid("is not in the list of allowed features", &manifest, None);
+    let live = project.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (501, "unsupported"),
+        "the known limit: cargo quotes the folder, whose name holds its words, and the manifest names a feature cargo lets pass; 500 would be more exact\n{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("rusterpret-test-nowhere"),
+        "the message of cargo stands below the sentence\n{}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_workspace_the_project_points_to_is_read_for_cargo_features() {
+    let own = Above::PROJECT.replace("publish = false\n", "publish = false\nworkspace = \"ws\"\n");
+    let project = Above::laid("pointer", &own, None);
+    Live::put(
+        &project.site.join("ws/Cargo.toml"),
+        format!(
+            "{}[workspace]\nmembers = [\"..\"]\nresolver = \"3\"\n",
+            Above::FEATURED
+        )
+        .as_bytes(),
+    );
+    let (built, printed, said) = Above::native(&project);
+    assert!(built, "{said}");
+    assert_eq!(printed, "42");
+    let live = project.serve(&[], &Project::TOKEN);
+    project.unstable(
+        &live,
+        "the workspace `package.workspace` points to",
+        "is not in the list of allowed features",
+        "ws/Cargo.toml",
+    );
+}
+
+#[test]
+fn a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile() {
+    let missing = format!(
+        "{}\n[dependencies]\nrusterpret-test-nowhere = \"=9.9.9\"\n",
+        Above::PROJECT
+    );
+    let project = Above::laid(
+        "excluded-above",
+        &missing,
+        Some("[workspace]\nmembers = [\"other\"]\nexclude = [\"site\"]\nresolver = \"3\"\n"),
+    );
+    let _ = fs::remove_file(project.site.join("Cargo.lock"));
+    let live = project.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("has no Cargo.lock beside it"),
+        "{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(Above::UNNAMED), "{}", reply.body);
+}
+
+#[test]
+fn a_cache_folder_below_a_workspace_is_still_named_as_the_cause_of_its_own_case() {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
+    for linked in [false, true] {
+        let project = Above::laid(&format!("above-cache-{linked}"), Above::PROJECT, None);
+        project.locked();
+        let around = project.directory.join("around");
+        Live::put(
+            &around.join("Cargo.toml"),
+            b"[workspace]\nmembers = []\nresolver = \"3\"\n",
+        );
+        fs::create_dir_all(around.join("cache")).expect("the cache folder");
+        let through = project.directory.join("through");
+        std::os::unix::fs::symlink(around.join("cache"), &through).expect("a link to the cache");
+        let cache = match linked {
+            true => through.display().to_string(),
+            false => around.join("cache").display().to_string(),
+        };
+        let live = project.serve(&[], &[("RUSTERPRET_CACHE", cache.as_str())]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "linked {linked}: {}",
+            reply.body
+        );
+        for part in [
+            "Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.",
+            "the private copy of Cargo.toml lies in the cache folder",
+        ] {
+            assert!(
+                reply.body.contains(part),
+                "linked {linked}: {part}\n{}",
+                reply.body
+            );
+        }
+        assert!(
+            !reply.body.contains(Above::UNNAMED),
+            "linked {linked}: {}",
+            reply.body
+        );
+    }
+}
+
 #[test]
 fn a_missing_lockfile_that_needs_the_network_is_not_written_and_the_answer_says_why() {
     let project = Local::project("lock-missing-network");
@@ -24926,15 +25523,7 @@ impl Cold {
     }
 
     fn sum(file: &Path) -> String {
-        let told = Command::new("sha256sum")
-            .arg(file)
-            .output()
-            .expect("sha256sum");
-        String::from_utf8_lossy(&told.stdout)
-            .split_whitespace()
-            .next()
-            .unwrap_or("")
-            .to_owned()
+        Project::sum(file)
     }
 
     fn moved(&self) -> (PathBuf, PathBuf) {
@@ -37111,7 +37700,12 @@ impl Mistaken {
     const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        7 => rusterpret_test_faulty::thrown(),\n        8 => {\n            static PLACE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());\n            std::panic::set_hook(Box::new(|info| {\n                if let Some(place) = info.location() {\n                    *PLACE.lock().unwrap() = place.file().to_owned();\n                }\n            }));\n            let caught = std::panic::catch_unwind(|| rusterpret_test_faulty::third(&[1])).is_err();\n            drop(std::panic::take_hook());\n            let place = PLACE.lock().unwrap().clone();\n            println!(\"{}\", place.replace('/', \"|\"));\n            place.len() as i32 + i32::from(caught)\n        }\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
+    const GATED: &'static str = "pub struct Held<T>(pub T);\n\nunsafe impl<#[may_dangle] T> Drop for Held<T> {\n    fn drop(&mut self) {}\n}\n";
     const VENDOR: &'static str = "vendor";
+
+    fn summed(project: &Project) {
+        Project::summed(&project.home.join(Self::VENDOR).join(Self::FAULTY));
+    }
 
     fn project(name: &str) -> Project {
         let project = Project::lay(
@@ -37433,18 +38027,7 @@ fn a_local_library_and_a_crate_name_the_library_as_the_page_does() {
                 .join("src/lib.rs"),
         };
         if place == "crate" {
-            let sums = source
-                .parent()
-                .and_then(Path::parent)
-                .expect("the crate")
-                .join(".cargo-checksum.json");
-            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-            let package = listed
-                .split("\"package\":")
-                .nth(1)
-                .expect("the checksum of the package");
-            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                .expect("the checksums");
+            Project::unsummed(source.parent().and_then(Path::parent).expect("the crate"));
         }
         let original = fs::read_to_string(&source).expect("the source");
         fs::write(&source, format!("{original}{grown}")).expect("the function");
@@ -37620,14 +38203,7 @@ fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_be
                 format!("{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"),
             )
             .expect("the include");
-            let sums = folder.join(".cargo-checksum.json");
-            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-            let package = listed
-                .split("\"package\":")
-                .nth(1)
-                .expect("the checksum of the package");
-            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                .expect("the checksums");
+            Mistaken::summed(&project);
         }
         let live = project.serve(&["--api", "--cargo-limit", "60"], &Project::TOKEN);
         let began = Instant::now();
@@ -37655,33 +38231,57 @@ fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_be
 
 #[test]
 fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
-    for interface in [false, true] {
-        let project = Mistaken::project(&format!("featured-crate-{interface}"));
+    for (interface, beside) in [
+        (false, ""),
+        (true, ""),
+        (false, "compile_error!(\"another error beside it\");\n"),
+        (true, "compile_error!(\"another error beside it\");\n"),
+        (false, Mistaken::GATED),
+        (true, Mistaken::GATED),
+    ] {
+        let project = Mistaken::project(&format!("featured-crate-{interface}-{}", beside.len()));
         let source = project
             .home
             .join(Mistaken::VENDOR)
             .join(Mistaken::FAULTY)
             .join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
-        fs::write(&source, format!("#![feature(rustc_attrs)]\n{original}")).expect("the feature");
-        let sums = source
-            .parent()
-            .and_then(Path::parent)
-            .expect("the crate")
-            .join(".cargo-checksum.json");
-        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-        let package = listed
-            .split("\"package\":")
-            .nth(1)
-            .expect("the checksum of the package");
-        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+        let feature = match beside == Mistaken::GATED {
+            true => "dropck_eyepatch",
+            false => "rustc_attrs",
+        };
+        fs::write(
+            &source,
+            format!("#![feature({feature})]\n{beside}{original}"),
+        )
+        .expect("the feature");
+        Project::summed(source.parent().and_then(Path::parent).expect("the crate"));
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/?x=9");
-        assert_eq!(reply.status, 500, "{}", reply.body);
+        if beside == Mistaken::GATED {
+            let target = project.directory.join("native").display().to_string();
+            let native = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
+            assert!(
+                native.status.success(),
+                "natively the crate uses its feature: {}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+        }
+        assert_eq!(reply.status, 501, "{}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error-kind"), "unsupported");
         assert!(
             reply.body.contains(
-                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
+                "Kind: the crate `rusterpret_test_faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
             ),
             "interface {interface}: {}",
             reply.body
@@ -37691,6 +38291,471 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
             "interface {interface}: {}",
             reply.body
         );
+    }
+}
+
+#[test]
+fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
+    const PLACES: [&str; 4] = ["page", "module", "library", "crate"];
+    const FEATURES: [&str; 2] = ["rustc_attrs", "no_such_feature_of_this_compiler"];
+    let mut table = Vec::new();
+    for place in PLACES {
+        for feature in FEATURES {
+            for interface in [false, true] {
+                let project =
+                    Mistaken::project(&format!("featured-{place}-{}-{interface}", feature.len()));
+                let turned = format!("#![feature({feature})]\n");
+                let prepended = |path: PathBuf| {
+                    let original = fs::read_to_string(&path).expect("the source");
+                    fs::write(&path, format!("{turned}{original}")).expect("the feature");
+                };
+                match place {
+                    "page" => prepended(project.site.join("index.rs")),
+                    "module" => {
+                        let page = project.site.join("index.rs");
+                        let original = fs::read_to_string(&page).expect("the page");
+                        fs::write(&page, format!("mod part;\n{original}")).expect("the page");
+                        Live::put(
+                            &project.site.join("part.rs"),
+                            format!("{turned}pub fn nothing() {{}}\n").as_bytes(),
+                        );
+                    }
+                    "library" => prepended(project.site.join("mylib/src/lib.rs")),
+                    _ => {
+                        let source = project
+                            .home
+                            .join(Mistaken::VENDOR)
+                            .join(Mistaken::FAULTY)
+                            .join("src/lib.rs");
+                        prepended(source.clone());
+                        Project::summed(source.parent().and_then(Path::parent).expect("the crate"));
+                    }
+                }
+                let target = project.directory.join("native").display().to_string();
+                let native = project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    &target,
+                    "--",
+                    "9",
+                ]);
+                let said = String::from_utf8_lossy(&native.stderr);
+                let codes: Vec<&str> = said
+                    .lines()
+                    .filter(|line| line.starts_with("error"))
+                    .map(|line| line.split(':').next().unwrap_or(line))
+                    .collect();
+                let options: &[&str] = if interface { &["--api"] } else { &[] };
+                let live = project.serve(options, &Project::TOKEN);
+                let reply = live.get("/?x=9");
+                let built = native.status.success();
+                let printed = String::from_utf8_lossy(&native.stdout).trim().to_owned();
+                let case = format!("{place} {feature} interface {interface}: natively {codes:?}");
+                let kind = reply.header("x-rusterpret-error-kind");
+                match (built, place) {
+                    (_, "crate") => {
+                        assert_eq!(
+                            (reply.status, kind),
+                            (501, "unsupported"),
+                            "{case}: {}",
+                            reply.body
+                        );
+                        assert!(
+                            reply.body.contains(
+                                "Kind: the crate `rusterpret_test_faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow. Use a version of the crate that builds without `#![feature]`, or another crate."
+                            ),
+                            "{case}: {}",
+                            reply.body
+                        );
+                        if !built {
+                            assert_eq!(codes.first(), Some(&"error[E0635]"), "{case}");
+                        }
+                    }
+                    (true, _) => {
+                        assert_eq!(
+                            (reply.status, reply.body.as_str()),
+                            (200, printed.as_str()),
+                            "{case}"
+                        );
+                    }
+                    (false, _) => {
+                        assert_eq!(codes.first(), Some(&"error[E0635]"), "{case}");
+                        assert_eq!(
+                            (reply.status, kind),
+                            (500, "diagnostic"),
+                            "{case}: {}",
+                            reply.body
+                        );
+                        assert!(
+                            reply.body.contains("no_such_feature_of_this_compiler"),
+                            "{case}: {}",
+                            reply.body
+                        );
+                    }
+                }
+                table.push((place, feature, built));
+            }
+        }
+    }
+    let built: Vec<bool> = table.iter().map(|(_, _, built)| *built).collect();
+    assert_eq!(
+        built,
+        [
+            true, true, false, false, true, true, true, true, true, true, false, false, true, true,
+            false, false
+        ],
+        "{table:?}"
+    );
+}
+
+struct Units;
+
+impl Units {
+    const FEATURED: &'static str = "#![feature(rustc_attrs)]\n";
+    const BROKEN: &'static str = "compile_error!(\"an ordinary error of this crate\");\n";
+    const OUTER: &'static str = "rusterpret-test-outer-0.1.0";
+    const OLDER: &'static str = "rusterpret-test-inner-0.1.0";
+    const NEWER: &'static str = "rusterpret-test-inner-0.2.0";
+    const MANIFEST: &'static str = "[package]\nname = \"units-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-faulty = \"=0.1.0\"\nrusterpret-test-inner = \"=0.2.0\"\nrusterpret-test-outer = \"=0.1.0\"\n";
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_faulty::third(&[1, 2, 3]) + rusterpret_test_inner::level() + rusterpret_test_outer::outer()\n}\n";
+
+    fn project(name: &str, heads: &[(&str, &str)]) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        let vendor = project.home.join(Mistaken::VENDOR);
+        for name in [Mistaken::FAULTY, Self::OUTER, Self::OLDER, Self::NEWER] {
+            for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+                let content = fs::read(Path::new(Project::CRATES).join(name).join(file))
+                    .expect("a file of the crate");
+                Live::put(&vendor.join(name).join(file), &content);
+            }
+            let source = vendor.join(name).join("src/lib.rs");
+            let original = fs::read_to_string(&source).expect("the source of the crate");
+            let head: String = heads
+                .iter()
+                .filter(|(named, _)| *named == name)
+                .map(|(_, head)| *head)
+                .collect();
+            fs::write(&source, format!("{head}{original}")).expect("the head of the crate");
+            Project::summed(&vendor.join(name));
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn heads(case: &str) -> [(&'static str, &'static str); 2] {
+        match case {
+            "alone-with-more" => [
+                (Mistaken::FAULTY, Units::FEATURED),
+                (Mistaken::FAULTY, Units::BROKEN),
+            ],
+            "beside-an-error" => [
+                (Mistaken::FAULTY, Units::FEATURED),
+                (Units::NEWER, Units::BROKEN),
+            ],
+            "beside-an-error-turned" => [
+                (Units::NEWER, Units::FEATURED),
+                (Mistaken::FAULTY, Units::BROKEN),
+            ],
+            "two-versions" => [
+                (Units::OLDER, Units::FEATURED),
+                (Units::NEWER, Units::BROKEN),
+            ],
+            "two-versions-turned" => [
+                (Units::NEWER, Units::FEATURED),
+                (Units::OLDER, Units::BROKEN),
+            ],
+            "two-refused" => [
+                (Units::NEWER, Units::FEATURED),
+                (Mistaken::FAULTY, Units::FEATURED),
+            ],
+            _ => panic!("no such case: {case}"),
+        }
+    }
+
+    fn answered(name: &str, heads: &[(&str, &str)], interface: bool) -> (u16, String, String) {
+        let project = Self::project(name, heads);
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        (
+            reply.status,
+            reply.header("x-rusterpret-error-kind").to_owned(),
+            reply.body,
+        )
+    }
+}
+
+#[test]
+fn a_crate_refused_for_its_feature_is_judged_by_itself_and_an_error_of_another_crate_stays_one() {
+    let (status, _, body) = Units::answered("units-plain", &[], false);
+    assert_eq!(status, 200, "the control: {body}");
+    let named = |unit: &str| {
+        format!(
+            "Kind: the crate `{unit}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
+        )
+    };
+    let cases: [(&str, u16, &str); 6] = [
+        ("alone-with-more", 501, "rusterpret_test_faulty"),
+        ("beside-an-error", 500, ""),
+        ("beside-an-error-turned", 500, ""),
+        ("two-versions", 500, ""),
+        ("two-versions-turned", 500, ""),
+        ("two-refused", 501, "rusterpret_test_faulty"),
+    ];
+    for (case, expected, unit) in cases {
+        let heads = Units::heads(case);
+        for interface in [false, true] {
+            let rounds = if case == "beside-an-error" && !interface {
+                10
+            } else {
+                1
+            };
+            for round in 0..rounds {
+                let (status, kind, body) =
+                    Units::answered(&format!("units-{case}-{interface}"), &heads, interface);
+                let told = format!("{case}, interface {interface}, round {round}\n{body}");
+                assert_eq!(status, expected, "{told}");
+                match expected {
+                    501 => {
+                        assert_eq!(kind, "unsupported", "{told}");
+                        assert!(body.contains(&named(unit)), "{told}");
+                    }
+                    _ => assert_eq!(kind, "diagnostic", "{told}"),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
+    const QUOTED: [&str; 4] = [
+        "the feature `profile-rustflags` is not in the list of allowed features: []",
+        "error[E0725]: the feature `rustc_attrs` is not in the list of allowed features",
+        "the file is a named pipe, a socket or a device and no file the compiler can read",
+        "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
+    ];
+    for (index, quoted) in QUOTED.iter().enumerate() {
+        for (interface, vendored) in [(false, false), (true, false), (false, true), (true, true)] {
+            let project = Mistaken::project(&format!("quoted-{index}-{interface}-{vendored}"));
+            let library = match vendored {
+                false => project.site.join("mylib/src/lib.rs"),
+                true => project
+                    .home
+                    .join(Mistaken::VENDOR)
+                    .join(Mistaken::FAULTY)
+                    .join("src/lib.rs"),
+            };
+            let original = fs::read_to_string(&library).expect("the library");
+            fs::write(&library, format!("compile_error!({quoted:?});\n{original}"))
+                .expect("the message in the library");
+            if index == 0 {
+                let manifest = project.site.join("Cargo.toml");
+                let named = fs::read_to_string(&manifest).expect("the manifest");
+                fs::write(
+                    &manifest,
+                    format!("cargo-features = [\"edition2024\"]\n\n{named}"),
+                )
+                .expect("a manifest with a feature of cargo that is stable");
+            }
+            if vendored {
+                Mistaken::summed(&project);
+            }
+            let target = project.directory.join("native").display().to_string();
+            let native = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
+            assert!(!native.status.success(), "{quoted}");
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/?x=9");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error-kind")),
+                (500, "diagnostic"),
+                "{quoted} interface {interface} vendored {vendored}: {}",
+                reply.body
+            );
+        }
+    }
+}
+
+#[test]
+fn an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic() {
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("unread-{interface}"));
+        let manifest = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("Cargo.toml");
+        let named = fs::read_to_string(&manifest).expect("the manifest of the crate");
+        fs::write(
+            &manifest,
+            format!("cargo-features = [\"profile-rustflags\"]\n\n{named}"),
+        )
+        .expect("the manifest of the crate with a feature of cargo");
+        Mistaken::summed(&project);
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            "9",
+        ]);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            !reply.body.contains(Above::ASKS),
+            "interface {interface}: {}",
+            reply.body
+        );
+        if !interface {
+            assert!(
+                reply
+                    .body
+                    .contains("is not in the list of allowed features"),
+                "{}",
+                reply.body
+            );
+        }
+    }
+}
+
+#[test]
+fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
+    for (interface, pipe) in [(false, false), (true, false), (true, true)] {
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let project = Mistaken::project(&format!("note-laid-{interface}-{pipe}"));
+        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+        let source = folder.join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
+            .expect("a crate that does not build");
+        Mistaken::summed(&project);
+        let made = Command::new("mkfifo")
+            .arg(folder.join("pipe.txt"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let live = project.serve(options, &Project::TOKEN);
+        let case = format!("interface {interface}, pipe {pipe}");
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "{case}\n{}",
+            reply.body
+        );
+        let own = live.child.id();
+        let beyond = project.directory.join("beyond.txt");
+        Live::put(&beyond, b"1\n");
+        let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .flat_map(|entry| {
+                fs::read_dir(entry.path().join("crates"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+            })
+            .map(|place| place.path().join("calls"))
+            .filter(|calls| calls.join(format!("{own}.lock")).is_file())
+            .collect();
+        assert!(!calls.is_empty(), "{case}: the calls of this server");
+        for calls in &calls {
+            for serial in 2..=12 {
+                let note = calls.join(format!("{own}-{serial}")).join("special");
+                match (pipe, interface) {
+                    (true, _) => fs::create_dir_all(note.join("kept"))
+                        .expect("a folder where the note belongs"),
+                    (false, false) => Live::put(&note, b"1\n"),
+                    (false, true) => {
+                        fs::create_dir_all(note.parent().expect("the folder of the call"))
+                            .expect("the folder of the call");
+                        std::os::unix::fs::symlink(&beyond, &note)
+                            .expect("a link where the note belongs");
+                    }
+                }
+            }
+        }
+        let next = match pipe {
+            true => "const _: &str = include_str!(\"../pipe.txt\");",
+            false => "compile_error!(\"plain again\");",
+        };
+        fs::write(&source, format!("{next}\n{original}")).expect("the crate, changed");
+        Mistaken::summed(&project);
+        let manifest = project.site.join("Cargo.toml");
+        let named = fs::read_to_string(&manifest).expect("the manifest");
+        fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
+        let reply = live.get("/?x=9");
+        let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+        assert_eq!(
+            fs::read(&beyond).ok().as_deref(),
+            Some(&b"1\n"[..]),
+            "{case}: the file a link in the place of the note leads to"
+        );
+        match pipe {
+            false => {
+                assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
+                if !interface {
+                    assert!(reply.body.contains("plain again"), "{case}\n{}", reply.body);
+                }
+            }
+            true => {
+                assert_eq!(told, (501, "unsupported"), "{case}\n{}", reply.body);
+                assert!(
+                    reply.body.contains(
+                        "Kind: a crate takes in a named pipe, a socket or a device and no file"
+                    ),
+                    "{case}\n{}",
+                    reply.body
+                );
+            }
+        }
     }
 }
 
@@ -37774,14 +38839,7 @@ impl Recompiled {
                     .expect("a file of the crate");
                 Live::put(&vendor.join(name).join(file), &content);
             }
-            let sums = vendor.join(name).join(".cargo-checksum.json");
-            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-            let package = listed
-                .split("\"package\":")
-                .nth(1)
-                .expect("the checksum of the package");
-            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                .expect("the checksums");
+            Project::unsummed(&vendor.join(name));
         }
         let source = vendor.join(Mistaken::FAULTY).join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
@@ -38828,6 +39886,37 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
     assert!(
         control.contains("if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):\n                updated[\"calm_duration_seconds\"] = duration"),
         "only a run that began at a calm load is a measure for the budget"
+    );
+}
+
+#[test]
+fn a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nfrom datetime import datetime, timezone\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nTestControl.now = staticmethod(lambda: datetime(2026, 12, 28, 1, 30, tzinfo=timezone.utc))\ncontrol = TestControl.__new__(TestControl)\nran = lambda day: {{'last_run': f'2026-12-{{day}}T00:30:00+00:00'}}\nfor recorded in [{{}}, {{'full': ran(27)}}, {{'nightly': ran(25)}}, {{'nightly': ran(25), 'full': ran(27)}}, {{'nightly': ran(27), 'full': ran(20)}}, {{'nightly': ran(20), 'full': ran(20)}}]:\n    print(control.kept('nightly', 1, recorded), '|', control.kept('full', 7, recorded))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "not set up: no automatic run is recorded | not set up: no automatic run is recorded\nnot set up: no automatic run is recorded | active: last automatic run 2026-12-27T00:30:00+00:00\nstale: last automatic run 2026-12-25T00:30:00+00:00, expected every 1 day(s) | not set up: no automatic run is recorded\nactive: last automatic run 2026-12-27T00:30:00+00:00, a run of full, which has the areas of nightly | active: last automatic run 2026-12-27T00:30:00+00:00\nactive: last automatic run 2026-12-27T00:30:00+00:00 | active: last automatic run 2026-12-20T00:30:00+00:00\nstale: last automatic run 2026-12-20T00:30:00+00:00, expected every 1 day(s) | active: last automatic run 2026-12-20T00:30:00+00:00\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let covered = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nprint(sorted(area.name for area in TestControl.AREAS if 'nightly' in area.profiles and 'full' not in area.profiles))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &covered])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "[]\n",
+        "every area of nightly is one of full, or a run of full does not stand for a night: {}",
+        String::from_utf8_lossy(&output.stderr)
     );
 }
 

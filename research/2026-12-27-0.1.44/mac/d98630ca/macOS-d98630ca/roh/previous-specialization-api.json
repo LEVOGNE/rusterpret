@@ -1,0 +1,13 @@
+{
+  "command": [
+    "<PRUEFORDNER>/previous-target/release/rusterpret",
+    "serve",
+    ".",
+    "--port",
+    "25647",
+    "--api"
+  ],
+  "listen_seconds": 0.115,
+  "curl": "500 8.000632",
+  "server_exit": -15
+}

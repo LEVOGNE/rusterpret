@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <PRUEFORDNER>/projects/traitobject with cargo ...
+prepared the dependencies of <PRUEFORDNER>/projects/traitobject in 324 ms (unsupported)
+rusterpret 0.1.43 serving <PRUEFORDNER>/projects/traitobject
+http://127.0.0.1:28164/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <PRUEFVERZEICHNIS>/clean-http/project-feature with cargo ...
+prepared the dependencies of <PRUEFVERZEICHNIS>/clean-http/project-feature in 190 ms (unsupported)
+rusterpret 0.1.44 serving <PRUEFVERZEICHNIS>/clean-http/project-feature
+http://127.0.0.1:25230/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

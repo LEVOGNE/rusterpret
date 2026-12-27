@@ -1,0 +1,10 @@
+rusterpret: cargo metadata ended with exit status: 101 for <WORK>/product/k4/workspace/cache/0.1.43-2-nightly-2026-11-14-aarch64-apple-darwin/crates/52f4a7509bf6c1fd/manifests/8c60eafaa215c973-93913-1-paths/Cargo.toml, so the dependencies are not prepared. Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: current package believes it's in a workspace when it's not:
+current:   <WORK>/product/k4/workspace/cache/0.1.43-2-nightly-2026-11-14-aarch64-apple-darwin/crates/52f4a7509bf6c1fd/manifests/8c60eafaa215c973-93913-1-paths/Cargo.toml
+workspace: <WORK>/product/k4/workspace/Cargo.toml
+
+this may be fixable by adding `cache/0.1.43-2-nightly-2026-11-14-aarch64-apple-darwin/crates/52f4a7509bf6c1fd/manifests/8c60eafaa215c973-93913-1-paths` to the `workspace.members` array of the manifest located at: <WORK>/product/k4/workspace/Cargo.toml
+Alternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest.
+
+rusterpret: the private copy of Cargo.toml lies in the cache folder, below <WORK>/product/k4/workspace/Cargo.toml, and cargo may take the copy as a member of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.

@@ -90,6 +90,114 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
+## 0.1.44
+
+La 0.1.44 change ce que répond une page d'un projet dans quelques cas d'une fonctionnalité instable
+et rien de l'interpréteur. Avant le tag, elle a été mesurée en tours à tour de rôle de programmes
+installés et avec la phase `crates` de `measure.py` ; l'exécution complète de `measure.py` suit et
+sera ajoutée à cette section.
+
+### Les programmes installés à tour de rôle dans la 0.1.44
+
+| | |
+| --- | --- |
+| Date | 2026-12-27, de 16:07 à 16:14 |
+| Matériel | la machine de test Linux, voir « Comment mesurer » |
+| Programmes | la 0.1.40 et la 0.1.43 telles qu'installées depuis crates.io (0.1.43 : 2,732,456 octets), la 0.1.44 installée depuis sa crate empaquetée de `751b8159` hors du checkout, 2,762,512 octets, les mêmes octets qu'une compilation installée depuis le checkout |
+| Charge | `fib(27)`, 30 requêtes après 3 d'échauffement, et 5 requêtes que la limite de pas termine ; chaque programme redémarré à chaque tour |
+| Exécutions | 15 tours à tour de rôle, deux fois, la deuxième fois dans l'ordre inverse ; la médiane des médianes des tours |
+| La machine | disque calme (pression de 0 à 3 pour cent) ; **pas calme par ailleurs :** une exécution de Miri d'un autre utilisateur a pris un des 32 processeurs pendant tout le temps, charge de 2.0 à 2.1 |
+
+| Programme | fib(27), premier passage, ms | ordre inverse, ms | limite de pas, premier passage, ms | ordre inverse, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 32.179 (31.981 à 32.681) | 32.084 (31.801 à 32.394) | 486.597 | 485.713 |
+| 0.1.43 | 32.039 (31.595 à 32.323) | 31.978 (31.671 à 32.180) | 485.783 | 484.918 |
+| 0.1.44 | 32.317 (32.061 à 32.749) | 32.331 (32.001 à 33.186) | 489.880 | 488.997 |
+
+- **fib(27) :** la 0.1.44 se trouve 0.9 et 1.1 pour cent au-dessus de la 0.1.43 et 0.4 et 0.8 pour
+  cent au-dessus de la version fixe 0.1.40 ; la requête arrêtée par la limite de pas 0.8 pour cent
+  au-dessus de la 0.1.43 dans les deux passages. Tout se trouve sous le seuil de 4 pour cent : aucune
+  différence que cette mesure puisse distinguer.
+- **Les trois programmes** ont pris environ 1.6 pour cent de plus que sur la machine calme de la
+  veille (0.1.40 : 31.619 et 31.647 ms alors). C'est le processeur qu'un autre utilisateur tenait,
+  ou le jour ; cela n'a pas été recherché.
+  Les nombres absolus ne peuvent pas être comparés avec ceux de la veille ; les écarts à l'intérieur
+  des tours le peuvent, parce que les programmes ont tourné à tour de rôle sous la même charge.
+- **Dans les quatre passages, la 0.1.44 se trouve 0.4 à 1.1 pour cent au-dessus des versions avec
+  lesquelles elle est comparée.** C'est nommé et non lu comme une perte : rien de l'interpréteur n'a
+  changé, et c'est de la taille que M16 montre pour l'endroit où le code vient se placer.
+- Aucun p95 n'est donné pour ces lignes : un tour est la médiane de 30 requêtes, et l'étendue des 15
+  tours figure entre parenthèses.
+
+### Un projet avec un crate dans la 0.1.44
+
+Une seule mesure du candidat, pas des tours à tour de rôle : la phase `crates` de `measure.py`, trois exécutions de la 0.1.44 seule, de 16:20 à 16:22 le même
+jour, le même programme, à une charge de 1.0 à 1.3 venant de la même exécution d'un autre
+utilisateur ; aucune des trois attentes d'une charge inférieure à 0.9 ne l'a atteinte.
+
+| Mesure | Nombre par exécution | Médiane, trois exécutions, ms | p95, trois exécutions, ms |
+| --- | ---: | ---: | ---: |
+| premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 424.58 à 426.86 | la même |
+| sa préparation des dépendances, selon le journal | 1 | 416 à 418 | la même |
+| démarrages suivants sur le même projet | 4 | 132.63 à 135.04 | 134.53 à 136.31 |
+| leur préparation des dépendances, selon le journal | 4 | 124 à 125 | 124 à 127 |
+| une requête inchangée | 2,000 | 0.42 à 0.43 | 0.51 à 0.56 |
+| la première requête après une modification de la page | 200 | 6.50 à 6.66 | 7.27 à 9.76 |
+| la première requête après une modification de `Cargo.toml` | 20 | 132.14 à 133.81 | 134.51 à 136.13 |
+
+La mesure complète de la 0.1.43 a donné 392 à 412 ms pour la première préparation, 125 à 129 ms
+pour les suivantes, 6.82 à 6.92 ms après une modification de la page et 131.7 à 133.4 ms après une
+modification de `Cargo.toml`, un autre jour et sur une machine calme. Les deux n'ont pas été
+mesurées à tour de rôle, ce n'est donc pas une comparaison.
+
+### L'alignement des boucles (M16) : trouvé sous Linux, non retenu
+
+Pas la mesure d'une release : une recherche de la cause de l'écart que la 0.1.43 a trouvé, avec des
+programmes compilés à partir de la source de la 0.1.42. Matériel et méthode comme dans « Une
+fonction sans signification » de la 0.1.43 : la machine de test Linux, `fib(27)`, les programmes
+interrogés à tour de rôle avec `ab.py`, 15 tours, chaque exécution répétée une fois dans l'ordre
+inverse ; la sortie brute dans `research/2026-12-27-0.1.44/alignment/`.
+
+| Compilation des onze sources (une inchangée, dix avec une fonction sans signification) | Écart des médianes | Taille du programme |
+| --- | ---: | ---: |
+| telle que publiée | 3.7 pour cent (0.1.43) | telle que publiée |
+| boucles alignées sur 64 octets (`-C llvm-args=-align-loops=64`) | 0.5 à 0.8 pour cent | 119 KB de plus |
+| boucles alignées sur 32 octets, trois des sources | 0.4 à 0.6 pour cent | 39 KB de plus |
+| fonctions seules alignées sur 64 octets, cinq des sources | 0.8 à 1.0 pour cent | non notée ici, voir les fichiers |
+| la fonction chaude seule alignée par un attribut, cinq des sources | comme sans lui | telle que publiée |
+
+- **Ce que cela dit :** sur cette machine, le temps de l'interpréteur bouge avec l'endroit où se
+  trouve le code machine de ses boucles, et une fonction ajoutée n'importe où déplace cet endroit.
+  Avec 16 octets, les compilations sont octet pour octet les compilations habituelles.
+- **Dans quelles conditions :** les exécutions des onze sources avec les deux options, des fonctions
+  et des boucles séparément et de l'attribut ont tourné sur une machine calme entre 02:48 et 04:19
+  le 2026-12-27. L'exécution des onze sources avec les boucles seules et l'exécution des pas 32 et
+  64 ont tourné de 04:27 à 05:24 pendant que la vérification quotidienne du système chargeait le
+  disque ; ce sont des recherches, et les nombres de 32 octets plus haut viennent d'une telle
+  exécution.
+- **Sur un Mac, la même option aggrave les choses.** Cinq des sources, compilées sur un Mac avec
+  Apple Silicon (`aarch64-apple-darwin`) par l'agent « Rusterpret Debugger », 15 tours, dans l'ordre
+  et dans l'ordre inverse, sur une machine qui n'était pas calme (charge médiane 3.5 et 2.1) :
+
+| Boucles alignées sur | Écart des cinq médianes, dans l'ordre et dans l'ordre inverse | Médiane, dans l'ordre et dans l'ordre inverse |
+| --- | ---: | ---: |
+| pas du tout | 0.983 et 1.108 ms (5.5 et 6.4 pour cent) | 18.240 et 17.471 ms |
+| 32 octets | 3.250 et 3.083 ms | 20.923 et 20.489 ms |
+| 64 octets | 3.030 et 2.697 ms | 18.719 et 18.125 ms |
+
+- **Aucune compilation n'a donc été changée.** Une option dans un profil vaut pour chaque cible, et
+  un manifeste qui la porte arrête chaque projet situé sous un checkout de Rusterpret (voir le
+  journal des modifications). Une compilation de release de la 0.1.44 est faite comme celle de la
+  0.1.43.
+
+### Le seuil ne vaut que pour Linux sur x86_64
+
+Le seuil de 4 pour cent repose sur onze compilations sur la machine de test Linux. Sur le Mac, les
+cinq compilations sans option étaient à 5.5 et 6.4 pour cent les unes des autres, sur une machine
+qui n'était pas calme. Tant qu'un essai sur un Mac calme ne donne pas son propre nombre, ce fichier
+ne compare la vitesse de l'interpréteur entre deux versions sur macOS dans aucune affirmation en
+dessous de cet écart (M17 de l'inventaire).
+
 ## 0.1.43
 
 Mesuré le 2026-12-26 sur la machine Linux décrite sous 0.0.3, avec la même toolchain. **Pas la
@@ -170,6 +278,8 @@ médiane des tours, en millisecondes (`research/2026-12-26-0.1.43/one-function/`
   dit pas qu'il n'y a rien en dessous.
 - **Non recherché :** quelle propriété du code machine fait bouger le temps. Les pistes pour cela,
   l'alignement de la boucle et des fonctions et l'ordre des fonctions, sont ouvertes (M16).
+  **Recherché dans la 0.1.44 :** sous Linux, c'est l'endroit où se trouvent les boucles, voir
+  « L'alignement des boucles » dans la 0.1.44, et le seuil n'est montré que pour Linux sur x86_64.
 
 ### La mesure complète de la 0.1.43, ajoutée le 2026-12-27
 

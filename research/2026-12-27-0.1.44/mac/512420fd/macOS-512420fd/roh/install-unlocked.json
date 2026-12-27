@@ -1,0 +1,13 @@
+{
+  "exit": 0,
+  "seconds": 16.405,
+  "command": [
+    "cargo",
+    "+nightly-2026-11-14",
+    "install",
+    "--path",
+    ".",
+    "--root",
+    "<PRUEFORDNER>/install-unlocked"
+  ]
+}

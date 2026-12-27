@@ -1,0 +1,4 @@
+   Unpacking nachlauf-special v0.1.0 (registry `<PRIVATER-PRUEFORDNER>/fixture-registry`)
+   Vendoring nachlauf-special v0.1.0 (<PRIVATER-PRUEFORDNER>/run-home/registry/src/-963c97815e2ff175/nachlauf-special-0.1.0) to vendor/nachlauf-special
+To use vendored sources, add this to your .cargo/config.toml for this project:
+

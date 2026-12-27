@@ -1,0 +1,9 @@
+{
+  "exit": 101,
+  "errors": [
+    {
+      "code": null,
+      "message": "the file is a named pipe, a socket or a device and no file the compiler can read"
+    }
+  ]
+}

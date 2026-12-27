@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<WORK>/product.py", line 106, in <module>
+    assert status==200 and body.strip()=="42", (status,kind,body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (501, 'unsupported', 'rusterpret: the project asks for what this version does not prepare:\n\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n')

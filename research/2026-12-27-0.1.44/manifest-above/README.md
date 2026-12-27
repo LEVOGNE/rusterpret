@@ -1,0 +1,1 @@
+What stands above a project, and what the native program and the installed 0.1.43 make of it: `table.txt`, made by `above.py` on 2026-12-27 on Linux, outside every checkout. Native is `cargo +nightly-2026-11-14 run --quiet --offline` in the project.

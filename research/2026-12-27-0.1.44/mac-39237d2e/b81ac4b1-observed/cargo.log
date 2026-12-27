@@ -1,0 +1,11 @@
+   Compiling rusterpret v0.1.43 ([WORK]/followup-observed)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.49s
+     Running tests/acceptance.rs ([WORK]/target-followup-observed/debug/build/rusterpret/991bd5f8c77fd77b/out/acceptance-991bd5f8c77fd77b)
+
+running 1 test
+AZ5-bind pid=35608 requested=0 port=25564
+observed unstarted HTTP 503: rusterpret: the analysis process cannot be started: No such file or directory (os error 2)
+test an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 536 filtered out; finished in 8.57s
+

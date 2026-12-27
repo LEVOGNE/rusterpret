@@ -1,0 +1,31 @@
+rusterpret 0.1.43; native: cargo +nightly-2026-11-14 run --quiet --offline in the project
+
+== nothing above
+native: exit 0, prints '42'
+page: 200: 42
+page with --api: 200: 42
+
+== a package above with cargo-features
+native: exit 0, prints '42'
+page: 500 diagnostic diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <tmp>/above/a-package-above-with-cargo-features/project/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. The dependencies are prepared again 
+page with --api: 500 diagnostic diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <tmp>/above/a-package-above-with-cargo-features/project/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is 
+
+== a package above without a workspace
+native: exit 0, prints '42'
+page: 200: 42
+page with --api: 200: 42
+
+== a workspace above that does not name the project
+native: exit 101, prints '', says: error: current package believes it's in a workspace when it's not: | current:   <tmp>/above/a-workspace-above-that-does-not-name-the-project/project/Cargo.toml | workspace: <tmp>/above/a-workspace-above-that-does-not-name-the-project/Cargo.toml | 
+page: 500 diagnostic diagnostic: rusterpret: <tmp>/above/a-workspace-above-that-does-not-name-the-project/project/Cargo.toml has no Cargo.lock beside it, and it cannot be written as cargo run writes it without the network. Run cargo generate-lockfile or cargo build once in <tmp>/above/a-workspace-above-that-does-not-name-the-project/
+page with --api: 500 diagnostic diagnostic: rusterpret: <tmp>/above/a-workspace-above-that-does-not-name-the-project/project/Cargo.toml has no Cargo.lock beside it, and it cannot be written as cargo run writes it without the network. Run cargo generate-lockfile or cargo build once in <tmp>/above/a-workspace-above-that-does-not-name-the-project/
+
+== a workspace above that names the project
+native: exit 0, prints '42'
+page: 501 unsupported unsupported: rusterpret: the project asks for what this version does not prepare: Cargo.toml belongs to the workspace of <tmp>/above/a-workspace-above-that-names-the-project, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of 
+page with --api: 501 unsupported unsupported: rusterpret: the project asks for what this version does not prepare: Cargo.toml belongs to the workspace of a folder above the served folder, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+
+== the project itself with cargo-features, nothing above
+native: exit 0, prints '42'
+page: 500 diagnostic diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <tmp>/above/the-project-itself-with-cargo-features,-nothing-above/project/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. The dependencies a
+page with --api: 500 diagnostic diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <tmp>/above/the-project-itself-with-cargo-features,-nothing-above/project/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interfac

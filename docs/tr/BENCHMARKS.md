@@ -83,6 +83,109 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.44
+
+0.1.44, kararsız bir özelliğin birkaç durumunda bir projenin sayfasının ne yanıtladığını değiştirir,
+yorumlayıcıdan ise hiçbir şeyi. Etiketten önce kurulu programların sırayla turları olarak ve
+`measure.py` betiğinin `crates` aşamasıyla ölçüldü; `measure.py` betiğinin tam çalıştırması ardından
+gelir ve bu bölüme eklenir.
+
+### 0.1.44'te sırayla kurulu programlar
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-27, 16:07'den 16:14'e kadar |
+| Donanım | Linux test makinesi, bkz. "Nasıl ölçülür" |
+| Programlar | crates.io'dan kuruldukları haliyle 0.1.40 ve 0.1.43 (0.1.43: 2,732,456 bayt), 0.1.44 ise `751b8159` commit'inin paketlenmiş crate'inden checkout'un dışına kuruldu, 2,762,512 bayt, checkout'tan kurulan bir derlemeyle aynı baytlar |
+| Yük | `fib(27)`, ısınmak için 3 istekten sonra 30 istek, ve adım sınırının sona erdirdiği 5 istek; her program her turda yeniden başlatıldı |
+| Çalıştırmalar | sırayla 15 tur, iki kez, ikincisi ters sırayla; turların medyanlarının medyanı |
+| Makine | disk sakin (baskı yüzde 0 ila 3); **bunun dışında sakin değil:** başka bir kullanıcının bir Miri çalıştırması 32 işlemciden birini tüm süre boyunca kullandı, yük 2.0 ila 2.1 |
+
+| Program | fib(27), ilk geçiş, ms | ters, ms | adım sınırı, ilk geçiş, ms | ters, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 32.179 (31.981 ila 32.681) | 32.084 (31.801 ila 32.394) | 486.597 | 485.713 |
+| 0.1.43 | 32.039 (31.595 ila 32.323) | 31.978 (31.671 ila 32.180) | 485.783 | 484.918 |
+| 0.1.44 | 32.317 (32.061 ila 32.749) | 32.331 (32.001 ila 33.186) | 489.880 | 488.997 |
+
+- **fib(27):** 0.1.44, 0.1.43'ün yüzde 0.9 ve 1.1, sabit sürüm 0.1.40'ın yüzde 0.4 ve 0.8
+  üzerindedir; adım sınırının durdurduğu istek iki çalıştırmada da 0.1.43'ün yüzde 0.8 üzerinde.
+  Hepsi yüzde 4'lük eşiğin altında: bu ölçümün söyleyebileceği bir fark yok.
+- **Üç programın üçü de** bir gün önceki sakin makinede olduğundan yaklaşık yüzde 1.6 daha uzun
+  sürdü (o zaman 0.1.40: 31.619 ve 31.647 ms). Bu, başka bir kullanıcının tuttuğu işlemcidir ya da
+  gündür; araştırılmadı.
+  Mutlak sayılar bir gün öncekilerle karşılaştırılamaz; turların içindeki mesafeler
+  karşılaştırılabilir, çünkü programlar aynı yük altında sırayla çalıştı.
+- **Dört çalıştırmanın dördünde de 0.1.44, karşılaştırıldığı sürümlerin yüzde 0.4 ila 1.1
+  üzerindedir.** Bu adlandırılır ve bir kayıp olarak okunmaz: yorumlayıcının hiçbir şeyi değişmedi,
+  ve M16'nın kodun nereye düştüğü için gösterdiği büyüklüktedir.
+- Bu satırlar için p95 verilmez: bir tur 30 isteğin medyanıdır, ve 15 turun aralığı parantez içinde
+  durur.
+
+### 0.1.44'te bir crate'li bir proje
+
+Adayın tek bir ölçümü, sırayla turlar değil: `measure.py` betiğinin `crates` aşaması, yalnız 0.1.44'ün üç çalıştırması, aynı gün 16:20'den
+16:22'ye kadar, aynı program, aynı başka kullanıcının aynı çalıştırmasından 1.0 ila 1.3'lük bir yük;
+0.9'un altında bir yük için üç beklemenin hiçbiri ona ulaşmadı.
+
+| Ölçüm | Çalıştırma başına sayı | Medyan, üç çalıştırma, ms | p95, üç çalıştırma, ms |
+| --- | ---: | ---: | ---: |
+| projede ilk başlatma, adres yazdırılana kadar | 1 | 424.58 ila 426.86 | aynı |
+| onun bağımlılıkları hazırlaması, günlüğe yazıldığı gibi | 1 | 416 ila 418 | aynı |
+| aynı projede sonraki başlatmalar | 4 | 132.63 ila 135.04 | 134.53 ila 136.31 |
+| onların bağımlılıkları hazırlaması, günlüğe yazıldığı gibi | 4 | 124 ila 125 | 124 ila 127 |
+| değişmemiş bir istek | 2,000 | 0.42 ila 0.43 | 0.51 ila 0.56 |
+| sayfanın bir değişikliğinden sonraki ilk istek | 200 | 6.50 ila 6.66 | 7.27 ila 9.76 |
+| `Cargo.toml` değişikliğinden sonraki ilk istek | 20 | 132.14 ila 133.81 | 134.51 ila 136.13 |
+
+0.1.43'ün tam ölçümü ilk hazırlama için 392 ila 412 ms, sonrakiler için 125 ila 129 ms, sayfanın bir
+değişikliğinden sonra 6.82 ila 6.92 ms ve `Cargo.toml` değişikliğinden sonra 131.7 ila 133.4 ms
+verdi, başka bir günde ve sakin bir makinede. İkisi sırayla ölçülmedi, bu yüzden bu bir karşılaştırma
+değildir.
+
+### Döngülerin hizalaması (M16): Linux'ta bulundu, alınmadı
+
+Bir release'in ölçümü değil: 0.1.43'ün bulduğu yayılımın nedeninin araştırılması, 0.1.42'nin
+kaynağından derlenen programlarla. Donanım ve yöntem 0.1.43'ün "Anlamsız bir işlev" bölümündeki
+gibi: Linux test makinesi, `fib(27)`, programlar `ab.py` ile sırayla soruldu, 15 tur, her çalıştırma
+bir kez ters sırayla tekrarlandı; ham çıktı `research/2026-12-27-0.1.44/alignment/` içinde.
+
+| On bir kaynağın derlemesi (biri değiştirilmemiş, onu anlamsız bir işlevle) | Medyanların yayılımı | Programın boyutu |
+| --- | ---: | ---: |
+| yayımlandığı haliyle | yüzde 3.7 (0.1.43) | yayımlandığı haliyle |
+| döngüler 64 bayta hizalı (`-C llvm-args=-align-loops=64`) | yüzde 0.5 ila 0.8 | 119 KB daha fazla |
+| döngüler 32 bayta hizalı, kaynakların üçü | yüzde 0.4 ila 0.6 | 39 KB daha fazla |
+| yalnızca işlevler 64 bayta hizalı, kaynakların beşi | yüzde 0.8 ila 1.0 | burada not edilmedi, dosyalara bakın |
+| yalnızca sıcak işlev bir öznitelikle hizalı, kaynakların beşi | o olmadan olduğu gibi | yayımlandığı haliyle |
+
+- **Ne söylüyor:** bu makinede yorumlayıcının zamanı, döngülerinin makine kodunun nereye düştüğüyle
+  birlikte kayar, ve herhangi bir yere eklenen bir işlev bunu kaydırır. 16 baytla derlemeler bayt
+  bayt olağan derlemelerdir.
+- **Hangi koşullarda:** on bir kaynağın iki bayrakla, işlevlerin ve döngülerin ayrı ayrı ve
+  özniteliğin çalıştırmaları, 2026-12-27'de 02:48 ile 04:19 arasında sakin bir makinede çalıştı. On
+  bir kaynağın yalnızca döngülerle çalıştırması ve 32 ile 64 adımlarının çalıştırması, sistemin
+  günlük denetimi diski yüklerken 04:27'den 05:24'e kadar çalıştı; bunlar aramadır, ve yukarıdaki
+  32 baytın sayıları böyle bir çalıştırmadan gelir.
+- **Bir Mac'te aynı bayrak durumu kötüleştirir.** Kaynakların beşi, Apple Silicon'lu bir Mac'te
+  (`aarch64-apple-darwin`) "Rusterpret Debugger" ajanı tarafından derlendi, 15 tur, ilk geçiş ve
+  ters, sakin olmayan bir makinede (medyan yük 3.5 ve 2.1):
+
+| Döngüler şuna hizalı | Beş medyanın yayılımı, ilk geçiş ve ters | Medyan, ilk geçiş ve ters |
+| --- | ---: | ---: |
+| hiç | 0.983 ve 1.108 ms (yüzde 5.5 ve 6.4) | 18.240 ve 17.471 ms |
+| 32 bayt | 3.250 ve 3.083 ms | 20.923 ve 20.489 ms |
+| 64 bayt | 3.030 ve 2.697 ms | 18.719 ve 18.125 ms |
+
+- **Bu yüzden hiçbir derleme değiştirilmedi.** Bir profildeki bayrak her hedef için geçerlidir, ve
+  onu taşıyan bir manifest, Rusterpret'in bir checkout'unun altındaki her projeyi durdurur
+  (değişiklik günlüğüne bakın). 0.1.44'ün bir release derlemesi 0.1.43'ünki gibi derlenir.
+
+### Eşik yalnızca x86_64 üzerinde Linux için geçerlidir
+
+Yüzde 4'lük eşik, Linux test makinesindeki on bir derlemeye dayanır. Mac'te bayraksız beş derleme,
+sakin olmayan bir makinede, yüzde 5.5 ve 6.4 ayrı duruyordu. Sakin bir Mac'te bir deneme kendi
+sayısını verene kadar, bu dosya macOS'ta iki sürüm arasında yorumlayıcının hızını o yayılımın
+altındaki hiçbir ifadede karşılaştırmaz (envanterin M17 maddesi).
+
 ## 0.1.43
 
 2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, aynı toolchain'le ölçüldü. **Bir release'in
@@ -157,7 +260,9 @@ milisaniye (`research/2026-12-26-0.1.43/one-function/`).
   haliyle 0.1.40'a karşı da çalışır; ona olan uzaklık için de aynı eşik geçerlidir. Kural, bu
   ölçümün neyi ayırt edemediğini söyler; altında hiçbir şeyin olmadığını söylemez.
 - **Aranmayan:** makine kodunun hangi özelliğinin zamanı kaydırdığı. Bunun kolları, döngünün ve
-  işlevlerin hizalaması ve işlevlerin sırası, açıktır (M16).
+  işlevlerin hizalaması ve işlevlerin sırası, açıktır (M16). **0.1.44'te aranan:** Linux'ta bu,
+  döngülerin nereye düştüğüdür, 0.1.44'teki "Döngülerin hizalaması" bölümüne bakın, ve eşik yalnızca
+  x86_64 üzerinde Linux için gösterilir.
 
 ### 0.1.43'ün tam ölçümü, 2026-12-27'de eklendi
 

@@ -1,0 +1,3 @@
+From the archive macOS-f22d5ece.tar.gz (sha256 3620a2d44578bb8310e5a36fb1497abd274675e355a4c754c074f3342f5c1be9), 42 files were taken over.
+Left out:
+- nothing

@@ -1,0 +1,30 @@
+diff --git a/src/main.rs b/src/main.rs
+index b7a8aba0..7da4586a 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -27314,5 +27314,25 @@ impl Cli {
+ }
+ 
+ fn main() -> ExitCode {
++    std::hint::black_box(Ballast::weigh(std::env::args_os().count()));
+     Cli::run()
+ }
++
++struct Ballast;
++
++impl Ballast {
++    #[inline(never)]
++    fn weigh(seed: usize) -> usize {
++        let mut kept = String::new();
++        for round in 0..seed.min(8) {
++            match round % 5 {
++                0 => kept.push_str(&format!("{round:08x}")),
++                1 => kept.extend(std::iter::repeat_n('m', round)),
++                2 => kept.push_str(&format!("{:?}", kept.len().checked_div(round))),
++                3 => kept = kept.chars().rev().collect(),
++                _ => kept.push_str(&format!("{seed}/{round}")),
++            }
++        }
++        kept.len() ^ seed
++    }
++}

@@ -1,0 +1,12 @@
+{
+  "command": [
+    "cargo",
+    "run",
+    "--locked",
+    "--offline",
+    "--bin",
+    "native-reference"
+  ],
+  "exit": 0,
+  "seconds": 0.504
+}

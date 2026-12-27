@@ -11535,6 +11535,7 @@ impl Snapshot {
             && Sources::special(error)
         {
             self.sources.specially(&real);
+            Shim::met();
             return Err(io::Error::other(Self::SPECIAL));
         }
         let mark = match &found {
@@ -13342,6 +13343,7 @@ impl Shim {
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
     const REFUSED: &'static str = "refused";
+    const MET: &'static str = "special";
     const EMPTY: &'static str = "empty.rs";
     const VERSION: &'static str = "-vV";
     const OURS: [&'static str; 1] = ["-Zalways-encode-mir"];
@@ -13373,6 +13375,26 @@ impl Shim {
             marks: Gate::on(Self::MARKS).map(PathBuf::from),
             seen: Gate::on(Self::SEEN).map(PathBuf::from),
         })
+    }
+
+    fn note() -> &'static std::sync::OnceLock<PathBuf> {
+        static NOTE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        &NOTE
+    }
+
+    fn met() {
+        let given = Self::note().get().cloned();
+        let named = given
+            .or_else(|| Gate::on(Self::SETTING).map(|folder| Path::new(&folder).join(Self::MET)));
+        if let Some(note) = named {
+            use std::os::unix::fs::OpenOptionsExt;
+            let _ = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .custom_flags(Platform::HOST.nofollow)
+                .open(note)
+                .and_then(|mut file| writeln!(file, "1"));
+        }
     }
 
     fn refuse(&self, what: &str) -> ExitCode {
@@ -13649,6 +13671,7 @@ impl Shim {
                     .arg(Enclosed::FLAG)
                     .arg(std::env::var_os(Taken::PLACED).unwrap_or_default())
                     .arg(std::env::var_os(Self::HOMES).unwrap_or_default())
+                    .arg(self.folder.join(Self::MET))
                     .arg(&rustc);
                 command
             }
@@ -13680,9 +13703,10 @@ impl Enclosed {
     const FLAG: &'static str = "--enclosed";
 
     fn work(given: &[String]) -> ExitCode {
-        let [folder, homes, arguments @ ..] = given else {
+        let [folder, homes, note, arguments @ ..] = given else {
             return ExitCode::from(2);
         };
+        let _ = Shim::note().set(PathBuf::from(note));
         let mut homes: Vec<String> = std::env::split_paths(homes)
             .filter_map(|home| home.to_str().map(str::to_owned))
             .collect();
@@ -18168,6 +18192,10 @@ impl Crates {
         }
         let records = self.calls(place, serial).join(Shim::RECORDS);
         let _ = fs::remove_dir_all(&records);
+        let met = self.calls(place, serial).join(Shim::MET);
+        if fs::remove_file(&met).is_err() && fs::symlink_metadata(&met).is_ok() {
+            let _ = fs::remove_dir_all(&met);
+        }
         Gate::pass("checking", shown);
         let output = self
             .cargo(root, place, &Self::ALLOWED, &asked, serial)
@@ -18176,6 +18204,8 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         let (mut artifacts, mut messages) = (Vec::new(), String::new());
+        let mut faulted: std::collections::BTreeMap<(String, String, String), bool> =
+            std::collections::BTreeMap::new();
         for line in String::from_utf8_lossy(&output.stdout).lines() {
             let Some(message) = Json::parse(line) else {
                 continue;
@@ -18191,11 +18221,36 @@ impl Crates {
                     }
                 }
                 Some("compiler-message") => {
-                    let rendered = message
-                        .get("message")
-                        .and_then(|inner| inner.get("rendered"))
+                    let told = message.get("message");
+                    let text = |name: &str| {
+                        told.and_then(|inner| inner.get(name))
+                            .and_then(Json::as_text)
+                    };
+                    let code = told
+                        .and_then(|inner| inner.get("code"))
+                        .and_then(|code| code.get("code"))
                         .and_then(Json::as_text);
-                    messages.push_str(rendered.unwrap_or_default());
+                    if text("level") == Some("error") {
+                        let target = message.get("target");
+                        let named = |name: &str| {
+                            target
+                                .and_then(|target| target.get(name))
+                                .and_then(Json::as_text)
+                                .unwrap_or_default()
+                                .to_owned()
+                        };
+                        let kinds: Vec<&str> = Graph::items(target, "kind")
+                            .iter()
+                            .filter_map(Json::as_text)
+                            .collect();
+                        let unit = (
+                            Graph::text(message.get("package_id")),
+                            named("name"),
+                            kinds.join(","),
+                        );
+                        *faulted.entry(unit).or_default() |= code == Some(Self::LOCKED);
+                    }
+                    messages.push_str(text("rendered").unwrap_or_default());
                 }
                 _ => {}
             }
@@ -18204,11 +18259,17 @@ impl Crates {
             return Err(refusal);
         }
         if !output.status.success() {
-            let report = self.failure("check", shown, place, &messages, &output);
-            let said = format!("{messages}{}", String::from_utf8_lossy(&output.stderr));
-            let trouble = match said.contains(Snapshot::SPECIAL) {
+            let locked = faulted
+                .iter()
+                .find(|(_, locked)| **locked)
+                .filter(|_| faulted.values().all(|locked| *locked))
+                .map(|((_, name, _), _)| name.as_str());
+            let special = fs::symlink_metadata(&met).is_ok_and(|found| found.is_file());
+            let (trouble, report) =
+                self.failure("check", shown, place, &messages, &output, (locked, special));
+            let trouble = match special || locked.is_some() {
                 true => Trouble::Unsupported,
-                false => Trouble::Diagnostic,
+                false => trouble,
             };
             return Err((trouble, report));
         }
@@ -18738,10 +18799,8 @@ impl Crates {
             .map_err(unwritten)?;
         if !output.status.success() {
             let shown = root.display().to_string();
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("config get", &shown, place, "", &output),
-            ));
+            let report = self.failure("config get", &shown, place, "", &output, (None, false));
+            return Err(report);
         }
         let bare = self.bare;
         let given = move |name: &str| !bare && std::env::var_os(name).is_some();
@@ -18802,10 +18861,8 @@ impl Crates {
             })?;
         if !output.status.success() {
             let shown = root.display().to_string();
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("config get", &shown, place, "", &output),
-            ));
+            let report = self.failure("config get", &shown, place, "", &output, (None, false));
+            return Err(report);
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -19366,10 +19423,15 @@ impl Crates {
             return Err(refusal);
         }
         if !output.status.success() {
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("check --unit-graph", copied, place, "", &output),
-            ));
+            let report = self.failure(
+                "check --unit-graph",
+                copied,
+                place,
+                "",
+                &output,
+                (None, false),
+            );
+            return Err(report);
         }
         let Some(plan) = std::str::from_utf8(&output.stdout)
             .ok()
@@ -19454,29 +19516,63 @@ impl Crates {
         }
     }
 
-    fn featured(message: &str) -> Option<String> {
-        if !message.contains("error[E0725]") {
-            return None;
-        }
-        let named = message
-            .split("could not compile `")
-            .nth(1)
-            .and_then(|rest| rest.split('`').next())
-            .filter(|name| {
-                !name.is_empty()
-                    && name.chars().all(|letter| {
-                        letter.is_ascii_alphanumeric() || letter == '-' || letter == '_'
-                    })
-            });
-        Some(match named {
-            Some(name) => format!(
-                "the crate `{name}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow"
-            ),
-            None => String::from(
-                "a crate asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow",
-            ),
+    fn featured(name: &str) -> String {
+        let plain = !name.is_empty()
+            && name
+                .chars()
+                .all(|sign| sign.is_ascii_alphanumeric() || sign == '-' || sign == '_');
+        format!(
+            "{} asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow",
+            match plain {
+                true => format!("the crate `{name}`"),
+                false => String::from("a crate"),
+            }
+        )
+    }
+
+    const LOCKED: &'static str = "E0725";
+    const FEATURES: &'static str = "cargo-features";
+    const BARRED: &'static str = "not in the list of allowed features";
+    const UNSTABLE_TABLE: &'static str = "unstable";
+    const UNSTABLE_SET: &'static str = "CARGO_UNSTABLE_";
+    const UNNAMED: &'static str = "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well";
+    const UNNAMED_ADVICE: &'static str = "Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
+    const CURRENT: &'static str = "current:";
+
+    fn outside(message: &str, place: &Path) -> bool {
+        let current = message
+            .lines()
+            .find_map(|line| line.strip_prefix(Self::CURRENT))
+            .map(|path| Path::new(path.trim()));
+        let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        message.contains(Self::MEMBER)
+            && current.is_some_and(|current| !real(current).starts_with(real(place)))
+    }
+
+    fn heading(manifest: &Path) -> bool {
+        Self::regular(manifest).is_ok_and(|bytes| {
+            Manifest::paths(&bytes).is_some_and(|paths| {
+                paths
+                    .iter()
+                    .any(|path| path.first().is_some_and(|table| table == "workspace"))
+            })
         })
     }
+
+    fn beneath(root: &Path, report: &str) -> bool {
+        let unnamed = report
+            .lines()
+            .next()
+            .is_some_and(|head| head.contains(&format!(" Kind: {}.", Self::UNNAMED)));
+        unnamed
+            && root
+                .ancestors()
+                .skip(1)
+                .any(|above| Self::heading(&above.join(Self::MANIFEST)))
+    }
+
+    const UNSTABLE: &'static str =
+        "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow";
 
     fn kind(message: &str) -> (&'static str, &'static str) {
         let has = |part: &str| message.contains(part);
@@ -19485,10 +19581,10 @@ impl Crates {
                 Self::STALE,
                 "Run cargo generate-lockfile or cargo build in the folder of the project once.",
             )
-        } else if has("not in the list of allowed features") || has("` is required") {
+        } else if has(Self::BARRED) || has("` is required") {
             (
-                "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
-                "Remove cargo-features and the settings that need them from Cargo.toml.",
+                Self::UNSTABLE,
+                "Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.",
             )
         } else if has("--frozen") || has("--offline") || has("attempting to make an HTTP request") {
             (
@@ -19523,8 +19619,22 @@ impl Crates {
         place: &Path,
         rendered: &str,
         output: &std::process::Output,
-    ) -> String {
+        (featured, special): (Option<&str>, bool),
+    ) -> (Trouble, String) {
         let error = String::from_utf8_lossy(&output.stderr);
+        let asked = match error.contains(Self::BARRED) {
+            true => self.asked(),
+            false => None,
+        };
+        let classed = |report: String| match &asked {
+            Some(found) => (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {found} asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.\n\n{report}"
+                ),
+            ),
+            None => (Trouble::Diagnostic, report),
+        };
         let message = format!("{rendered}{}", error.trim_end());
         let heading = |shown: &str| {
             format!(
@@ -19533,22 +19643,23 @@ impl Crates {
             )
         };
         let head = heading(shown);
-        let special = message
-            .contains(Snapshot::SPECIAL)
-            .then(|| String::from(Self::SPECIAL_KIND));
-        let (kind, advice) = match (Self::featured(&message), special) {
-            (Some(kind), _) => (kind, Self::FEATURED),
+        let special = special.then(|| String::from(Self::SPECIAL_KIND));
+        let (kind, advice) = match (featured, special) {
+            (Some(name), _) => (Self::featured(name), Self::FEATURED),
             (None, Some(kind)) => (kind, Self::SPECIAL_ADVICE),
+            (None, None) if Self::outside(&error, place) => {
+                (String::from(Self::UNNAMED), Self::UNNAMED_ADVICE)
+            }
             (None, None) => {
-                let (kind, advice) = Self::kind(&message);
+                let (kind, advice) = Self::kind(&error);
                 (kind.to_owned(), advice)
             }
         };
         if !self.bare {
-            return format!(
+            return classed(format!(
                 "{head} Kind: {kind}. {advice} {}\n\n{message}\n",
                 Self::AGAIN
-            );
+            ));
         }
         let file = place.join(Self::MESSAGE);
         let kept = fs::create_dir_all(place)
@@ -19572,10 +19683,10 @@ impl Crates {
             &noted(&hidden, &whereabouts.1),
         );
         let (head, whereabouts) = (hidden, whereabouts.1);
-        format!(
+        classed(format!(
             "{head} Kind: {kind}. {advice} While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is {whereabouts}. {}\n",
             Self::AGAIN
-        )
+        ))
     }
 
     fn metadata(
@@ -19604,10 +19715,8 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         if !output.status.success() {
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("metadata", &shown, place, "", &output),
-            ));
+            let report = self.failure("metadata", &shown, place, "", &output, (None, false));
+            return Err(report);
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -19892,9 +20001,10 @@ impl Crates {
             if failed {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 if message.contains(Self::MEMBER) {
-                    let mut report = self.failure("metadata", &named, place, "", &output);
-                    self.above(&inner, &mut report);
-                    return Err((Trouble::Diagnostic, report));
+                    let mut report =
+                        self.failure("metadata", &named, place, "", &output, (None, false));
+                    self.above(&inner, &mut report.1);
+                    return Err(report);
                 }
                 if let Some(above) = Self::claimed(&message, &inner) {
                     return Err((Trouble::Unsupported, self.claim(above)));
@@ -19902,8 +20012,9 @@ impl Crates {
                 paths = Self::quoted(&message);
                 if paths.is_empty() {
                     output.stderr = message.replace(&copy, &ground.display().to_string()).into();
-                    let report = self.failure("metadata", &shown, place, "", &output);
-                    return Err((Trouble::Diagnostic, report));
+                    let report =
+                        self.failure("metadata", &shown, place, "", &output, (None, false));
+                    return Err(report);
                 }
             } else {
                 let described = std::str::from_utf8(&output.stdout)
@@ -19991,8 +20102,8 @@ impl Crates {
             if failed && before == (folders.len(), findings.len()) {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 output.stderr = message.replace(&copy, &ground.display().to_string()).into();
-                let report = self.failure("metadata", &shown, place, "", &output);
-                return Err((Trouble::Diagnostic, report));
+                let report = self.failure("metadata", &shown, place, "", &output, (None, false));
+                return Err(report);
             }
             if failed && findings.len() > before.1 {
                 break;
@@ -20121,10 +20232,8 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         if !output.status.success() {
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("metadata", &shown, place, "", &output),
-            ));
+            let report = self.failure("metadata", &shown, place, "", &output, (None, false));
+            return Err(report);
         }
         Ok(std::str::from_utf8(&output.stdout)
             .ok()
@@ -20205,8 +20314,8 @@ impl Crates {
                 output.stderr = message
                     .replace(&inner.display().to_string(), &ground.display().to_string())
                     .into();
-                let report = self.failure("metadata", &shown, place, "", &output);
-                Some((Trouble::Diagnostic, report))
+                let report = self.failure("metadata", &shown, place, "", &output, (None, false));
+                Some(report)
             }
         };
         let fresh = match (Self::regular(&inner.join(Self::LOCK)), failure.clone()) {
@@ -20289,6 +20398,137 @@ impl Crates {
                 }
             );
         }
+    }
+
+    fn unlocked(
+        &self,
+        root: &Path,
+        seeds: &[(PathBuf, Vec<u8>)],
+        included: &[PathBuf],
+    ) -> Vec<String> {
+        let tabled = |bytes: &[u8]| {
+            Manifest::paths(bytes).is_some_and(|paths| {
+                paths
+                    .iter()
+                    .any(|path| path.len() >= 2 && path[0] == Self::UNSTABLE_TABLE)
+            })
+        };
+        let shown = |path: &Path| match (path.strip_prefix(root), self.bare) {
+            (Ok(inner), _) => inner.display().to_string(),
+            (Err(_), true) => String::from(Self::OUTER_CONFIGURATION),
+            (Err(_), false) => path.display().to_string(),
+        };
+        let mut found: Vec<String> = seeds
+            .iter()
+            .filter(|(_, bytes)| tabled(bytes))
+            .map(|(path, _)| shown(path))
+            .collect();
+        found.extend(
+            included
+                .iter()
+                .filter(|path| Self::regular(path).is_ok_and(|bytes| tabled(&bytes)))
+                .map(|path| shown(path)),
+        );
+        if !self.bare {
+            found.extend(
+                std::env::vars_os()
+                    .filter_map(|(name, _)| name.into_string().ok())
+                    .filter(|name| name.starts_with(Self::UNSTABLE_SET))
+                    .map(|name| format!("the variable {name} of {}", Self::SERVER)),
+            );
+        }
+        found
+    }
+
+    fn locals(manifest: &Path) -> Vec<PathBuf> {
+        let folder = manifest.parent().unwrap_or(Path::new(""));
+        Self::regular(manifest)
+            .ok()
+            .and_then(|bytes| Manifest::read(&bytes, true))
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|path| {
+                path.len() >= 4
+                    && path[path.len() - 2] == "path"
+                    && path[..path.len() - 2]
+                        .iter()
+                        .any(|key| key.ends_with("dependencies"))
+            })
+            .filter_map(|mut path| path.pop())
+            .map(|local| folder.join(local).join(Self::MANIFEST))
+            .collect()
+    }
+
+    fn asked(&self) -> Option<String> {
+        let root = self.root.as_ref()?;
+        let features = |manifest: &Path| {
+            Self::regular(manifest)
+                .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
+        };
+        let rooted = Self::heading;
+        let mut read = vec![root.join(Self::MANIFEST)];
+        let mut at = 0;
+        while at < read.len() && read.len() < Self::INCLUDED {
+            for local in Self::locals(&read[at]) {
+                let reached = !self.bare
+                    || fs::canonicalize(&local).is_ok_and(|real| {
+                        fs::canonicalize(root).is_ok_and(|ground| real.starts_with(ground))
+                    });
+                if reached && !read.contains(&local) {
+                    read.push(local);
+                }
+            }
+            at += 1;
+        }
+        let pointed = Self::regular(&read[0])
+            .ok()
+            .and_then(|bytes| Manifest::read(&bytes, true))
+            .and_then(|paths| {
+                paths
+                    .into_iter()
+                    .find(|path| path.len() == 3 && path[0] == "package" && path[1] == "workspace")
+            })
+            .and_then(|mut path| path.pop())
+            .map(|pointer| root.join(pointer).join(Self::MANIFEST));
+        match pointed {
+            Some(pointed) => read.push(pointed),
+            None if rooted(&read[0]) => {}
+            None => {
+                for above in root.ancestors().skip(1) {
+                    if above.ends_with("target/package") {
+                        break;
+                    }
+                    let manifest = above.join(Self::MANIFEST);
+                    let last = above == self.home
+                        || (manifest.is_file() && {
+                            let last = rooted(&manifest);
+                            read.push(manifest);
+                            last
+                        });
+                    if last {
+                        break;
+                    }
+                }
+            }
+        }
+        let found = read.iter().find(|manifest| features(manifest));
+        let Some(found) = found else {
+            let seeds: Vec<(PathBuf, Vec<u8>)> = self
+                .watched
+                .iter()
+                .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
+                .collect();
+            let reach = self.reached(root, &seeds);
+            return self
+                .unlocked(root, &seeds, &reach.files)
+                .first()
+                .map(|file| format!("{file}, with a table `{}`,", Self::UNSTABLE_TABLE));
+        };
+        Some(match (found.strip_prefix(root), self.bare) {
+            (Ok(inner), _) => inner.display().to_string(),
+            (Err(_), true) => String::from("a Cargo.toml in a folder above the served folder"),
+            (Err(_), false) => found.display().to_string(),
+        })
     }
 
     fn build(&self, inputs: &Inputs, serial: u64) -> Built {
@@ -20399,6 +20639,9 @@ impl Crates {
                     return failed(Trouble::Unsupported, report);
                 }
                 Err((trouble, report)) if root.join(Self::LOCK).is_file() => {
+                    return failed(trouble, report);
+                }
+                Err((trouble, report)) if Self::beneath(root, &report) => {
                     return failed(trouble, report);
                 }
                 Err((trouble, report)) => {

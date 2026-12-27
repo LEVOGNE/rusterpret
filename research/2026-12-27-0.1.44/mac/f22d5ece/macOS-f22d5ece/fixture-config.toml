@@ -1,0 +1,9 @@
+[registries.fixture]
+index = "file://<PRUEFVERZEICHNIS>/clean-http/fixture-registry"
+[source.crates-io]
+replace-with = "vendored"
+[source.fixture]
+registry = "file://<PRUEFVERZEICHNIS>/clean-http/fixture-registry"
+replace-with = "vendored"
+[source.vendored]
+directory = "<PRUEFVERZEICHNIS>/clean-http/probe-cargo/vendor"

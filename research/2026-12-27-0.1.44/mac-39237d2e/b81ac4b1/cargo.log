@@ -1,0 +1,10 @@
+   Compiling rusterpret v0.1.43 ([WORK]/followup)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.77s
+     Running tests/acceptance.rs ([WORK]/target-followup/debug/build/rusterpret/991bd5f8c77fd77b/out/acceptance-991bd5f8c77fd77b)
+
+running 1 test
+AZ5-bind pid=34136 requested=0 port=25564
+test an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 536 filtered out; finished in 8.46s
+

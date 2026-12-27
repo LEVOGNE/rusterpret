@@ -1,0 +1,5 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving <WORK>/proof.rs
+http://127.0.0.1:23920/
+COMMAND     PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+rusterpre 89851 <USER>    3u  IPv4 0x60d6f01a2345fe60      0t0  TCP 127.0.0.1:23920 (LISTEN)

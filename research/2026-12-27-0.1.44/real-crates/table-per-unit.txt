@@ -1,0 +1,41 @@
+== smallvec-may_dangle: smallvec = { version = "=1.13.2", features = ["may_dangle"] }
+native: exit 0, prints '42'
+codes under -Zallow-features=: smallvec:E0658 x1, smallvec:E0725 x1
+page: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+page with --api: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+== smallvec-specialization: smallvec = { version = "=1.13.2", features = ["specialization"] }
+native: exit 0, prints '42'
+codes under -Zallow-features=: smallvec:E0119 x1, smallvec:E0658 x1, smallvec:E0725 x1
+page: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+page with --api: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+== smallvec-union: smallvec = { version = "=1.13.2", features = ["union"] }
+native: exit 0, prints '42'
+codes under -Zallow-features=: none
+page: 200: 42
+page with --api: 200: 42
+== hashbrown-nightly: hashbrown = { version = "=0.14.5", default-features = false, features = ["nightly"] }
+native: exit 101, prints '', error: cannot specialize on trait `Copy` | error: could not compile `hashbrown` (lib) due to 1 previous error
+codes under -Zallow-features=: hashbrown:E0119 x1, hashbrown:E0658 x33, hashbrown:E0725 x9
+page: 501 unsupported: the crate `hashbrown` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+page with --api: 501 unsupported: the crate `hashbrown` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+== bumpalo-allocator_api: bumpalo = { version = "=3.16.0", features = ["allocator_api"] }
+native: exit 101, prints '', error[E0308]: mismatched types | error[E0308]: mismatched types
+codes under -Zallow-features=: bumpalo:E0308 x2, bumpalo:E0725 x1
+page: 501 unsupported: the crate `bumpalo` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+page with --api: 501 unsupported: the crate `bumpalo` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+== parking_lot-nightly: parking_lot = { version = "=0.12.3", features = ["nightly"] }
+native: exit 0, prints '42'
+codes under -Zallow-features=: none
+page: 501 unsupported: rusterpret: the project asks for what this version does not prepare: parking_lot_core 0.9.12 has a build script, which cargo would run natively libc 0
+page with --api: 501 unsupported: rusterpret: the project asks for what this version does not prepare: parking_lot_core 0.9.12 has a build script, which cargo would run natively libc 0
+== bytemuck-portable_simd: bytemuck = { version = "=1.16.0", features = ["nightly_portable_simd"] }
+== nodrop-use_union: nodrop = { version = "=0.1.14", features = ["use_union"] }
+native: exit 101, prints '', error[E0557]: feature has been removed | error[E0740]: field must implement `Copy` or be wrapped in `ManuallyDrop<...>` to be used in a union
+codes under -Zallow-features=: nodrop_union:E0557 x1, nodrop_union:E0740 x1
+page: 500 diagnostic: cargo ended with an error
+page with --api: 500 diagnostic: cargo ended with an error
+== graphviz-nll: rustc-ap-rustc_graphviz = "=727.0.0"
+native: exit 0, prints '42'
+codes under -Zallow-features=: none
+page: 200: 42
+page with --api: 200: 42

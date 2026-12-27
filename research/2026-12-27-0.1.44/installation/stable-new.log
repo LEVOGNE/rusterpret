@@ -1,0 +1,6 @@
+error: failed to parse manifest at `<tmp>/inst044/packed/rusterpret-0.1.43/Cargo.toml`
+
+Caused by:
+  the cargo feature `profile-rustflags` requires a nightly version of Cargo, but this is the `stable` channel
+  See https://doc.rust-lang.org/book/appendix-07-nightly-rust.html for more information about Rust release channels.
+  See https://doc.rust-lang.org/cargo/reference/unstable.html#profile-rustflags-option for more information about using this feature.

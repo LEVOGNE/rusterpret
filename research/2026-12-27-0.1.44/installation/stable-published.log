@@ -1,0 +1,40 @@
+  Installing rusterpret v0.1.43 (<tmp>/inst043/packed/rusterpret-0.1.43)
+   Compiling rusterpret v0.1.43 (<tmp>/inst043/packed/rusterpret-0.1.43)
+error[E0463]: can't find crate for `rustc_abi`
+ --> src/main.rs:6:1
+  |
+6 | extern crate rustc_abi;
+  | ^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+  |
+  = help: maybe you need to install the missing components with: `rustup component add rust-src rustc-dev llvm-tools-preview`
+
+error[E0463]: can't find crate for `rustc_ast`
+ --> src/main.rs:7:1
+  |
+7 | extern crate rustc_ast;
+  | ^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+  |
+  = help: maybe you need to install the missing components with: `rustup component add rust-src rustc-dev llvm-tools-preview`
+
+error[E0463]: can't find crate for `rustc_attr_ir`
+ --> src/main.rs:8:1
+  |
+8 | extern crate rustc_attr_ir;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+  |
+  = help: maybe you need to install the missing components with: `rustup component add rust-src rustc-dev llvm-tools-preview`
+
+error[E0463]: can't find crate for `rustc_driver`
+ --> src/main.rs:9:1
+  |
+9 | extern crate rustc_driver;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+  |
+  = help: maybe you need to install the missing components with: `rustup component add rust-src rustc-dev llvm-tools-preview`
+
+error[E0463]: can't find crate for `rustc_errors`
+  --> src/main.rs:10:1
+   |
+10 | extern crate rustc_errors;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+   |

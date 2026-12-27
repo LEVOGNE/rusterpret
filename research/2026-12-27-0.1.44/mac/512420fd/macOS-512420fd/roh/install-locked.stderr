@@ -1,0 +1,6 @@
+  Installing rusterpret v0.1.44 (<PRUEFORDNER>/unpacked/rusterpret-0.1.44)
+   Compiling rusterpret v0.1.44 (<PRUEFORDNER>/unpacked/rusterpret-0.1.44)
+    Finished `release` profile [optimized] target(s) in 15.52s
+  Installing <PRUEFORDNER>/install-locked/bin/rusterpret
+   Installed package `rusterpret v0.1.44 (<PRUEFORDNER>/unpacked/rusterpret-0.1.44)` (executable `rusterpret`)
+warning: be sure to add `<PRUEFORDNER>/install-locked/bin` to your PATH to be able to run the installed binaries

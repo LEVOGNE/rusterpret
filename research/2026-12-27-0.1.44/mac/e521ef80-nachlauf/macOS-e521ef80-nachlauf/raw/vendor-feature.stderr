@@ -1,0 +1,4 @@
+   Unpacking nachlauf-feature v0.1.0 (registry `<PRIVATER-PRUEFORDNER>/fixture-registry`)
+   Vendoring nachlauf-feature v0.1.0 (<PRIVATER-PRUEFORDNER>/run-home/registry/src/-963c97815e2ff175/nachlauf-feature-0.1.0) to vendor/nachlauf-feature
+To use vendored sources, add this to your .cargo/config.toml for this project:
+

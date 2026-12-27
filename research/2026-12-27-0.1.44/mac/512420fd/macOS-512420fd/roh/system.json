@@ -1,0 +1,7 @@
+{
+  "exit": 0,
+  "seconds": 0.007,
+  "command": [
+    "sw_vers"
+  ]
+}

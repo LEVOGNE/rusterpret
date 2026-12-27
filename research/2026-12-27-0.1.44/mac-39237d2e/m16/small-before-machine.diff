@@ -1,0 +1,27 @@
+diff --git a/src/main.rs b/src/main.rs
+index b7a8aba0..d938928f 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -3636,6 +3636,15 @@ impl Files {
+     }
+ }
+ 
++struct Ballast;
++
++impl Ballast {
++    #[inline(never)]
++    fn weigh(seed: usize) -> usize {
++        seed.wrapping_mul(31).rotate_left(7) ^ 0x5bd1_e995
++    }
++}
++
+ struct Machine<'p> {
+     program: &'p Program,
+     entry: &'p Entry,
+@@ -27314,5 +27323,6 @@ impl Cli {
+ }
+ 
+ fn main() -> ExitCode {
++    std::hint::black_box(Ballast::weigh(std::env::args_os().count()));
+     Cli::run()
+ }

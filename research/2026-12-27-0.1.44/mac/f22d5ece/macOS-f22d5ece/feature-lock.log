@@ -1,0 +1,5 @@
+
+--- stderr ---
+     Locking 1 package to highest Rust 1.102.0-nightly compatible version
+
+exit=0 seconds=0.017

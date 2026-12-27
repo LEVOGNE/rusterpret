@@ -1,0 +1,19 @@
+04:27:13
+load 3.00, 15 rounds in turn, median of 30 requests fib(27) and of 5 requests ended by the step limit, ms
+installed-0.1.40	fib(27) 31.035 to 32.313, median of the rounds 31.628	step limit (500) 467.907 to 485.140, median of the rounds 474.808
+installed-0.1.41	fib(27) 31.148 to 38.766, median of the rounds 31.844	step limit (500) 468.318 to 575.619, median of the rounds 481.057
+installed-0.1.42	fib(27) 31.065 to 32.565, median of the rounds 31.863	step limit (500) 467.720 to 489.928, median of the rounds 479.596
+installed-0.1.43	fib(27) 31.088 to 32.425, median of the rounds 31.813	step limit (500) 466.067 to 509.192, median of the rounds 484.468
+usual-unchanged	fib(27) 31.801 to 33.179, median of the rounds 32.145	step limit (500) 469.810 to 504.265, median of the rounds 488.812
+loops-control	fib(27) 31.024 to 32.060, median of the rounds 31.764	step limit (500) 462.658 to 488.400, median of the rounds 481.151
+loops-small-before-machine	fib(27) 31.370 to 32.380, median of the rounds 31.655	step limit (500) 464.420 to 488.367, median of the rounds 480.341
+loops-large-before-machine	fib(27) 31.147 to 32.187, median of the rounds 31.518	step limit (500) 467.860 to 491.737, median of the rounds 483.747
+loops-small-before-workers	fib(27) 31.193 to 32.239, median of the rounds 31.538	step limit (500) 461.838 to 488.507, median of the rounds 477.554
+loops-large-before-workers	fib(27) 30.861 to 31.920, median of the rounds 31.614	step limit (500) 461.746 to 491.940, median of the rounds 476.725
+loops-small-before-crates	fib(27) 31.334 to 34.681, median of the rounds 31.653	step limit (500) 461.441 to 486.606, median of the rounds 480.762
+loops-large-before-crates	fib(27) 31.294 to 32.148, median of the rounds 31.607	step limit (500) 465.999 to 491.084, median of the rounds 474.495
+loops-small-before-cli	fib(27) 30.845 to 32.415, median of the rounds 31.617	step limit (500) 464.707 to 486.982, median of the rounds 475.481
+loops-large-before-cli	fib(27) 30.830 to 32.131, median of the rounds 31.661	step limit (500) 466.736 to 488.778, median of the rounds 481.880
+loops-small-at-the-end	fib(27) 31.071 to 32.461, median of the rounds 31.533	step limit (500) 465.692 to 491.934, median of the rounds 480.283
+loops-large-at-the-end	fib(27) 31.066 to 32.299, median of the rounds 31.774	step limit (500) 466.058 to 491.710, median of the rounds 481.833
+04:45:50

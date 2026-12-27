@@ -1,0 +1,3 @@
+From the archive macOS-512420fd.tar.gz (sha256 b08e7e6d8f1f979c39d7cf1d5511cfe61e407f4fec65538cd6afd540a78c980a), 116 files were taken over.
+Left out:
+- nothing

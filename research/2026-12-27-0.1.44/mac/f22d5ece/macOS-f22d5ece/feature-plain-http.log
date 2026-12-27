@@ -1,0 +1,18 @@
+HTTP 501
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 436
+X-Rusterpret-Error: unsupported
+X-Rusterpret-Error-Kind: unsupported
+X-Rusterpret-Version: 0
+X-Rusterpret-Prepared: fresh
+
+rusterpret: the project asks for what this version does not prepare:
+
+  rusterpret-qa-local-feature 0.1.0 comes from registry+file://<PRUEFVERZEICHNIS>/clean-http/fixture-registry, and only dependencies from crates.io are prepared
+
+Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.

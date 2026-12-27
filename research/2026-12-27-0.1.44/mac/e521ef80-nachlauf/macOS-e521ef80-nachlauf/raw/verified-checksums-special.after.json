@@ -1,0 +1,8 @@
+{
+  "package": "a3651d78f35d35872ce5699373bda51f5d3daf16b088c69475bf0afb2a722796",
+  "lock": "a3651d78f35d35872ce5699373bda51f5d3daf16b088c69475bf0afb2a722796",
+  "file_digests": {
+    "Cargo.toml": "9a2034f2864825db0d67b4ccc4aaa54b3e26c6367fa086b3f8012fbf0573c47b",
+    "src/lib.rs": "4adc595a20ffd0970c420d1a48d86a449320a09592dd4dcdeaec4c4afe8d52ff"
+  }
+}

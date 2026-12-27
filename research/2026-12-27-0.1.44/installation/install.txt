@@ -1,0 +1,4 @@
+locked: exit 0 in 24.76 s;    Installed package `rusterpret v0.1.43 (<tmp>/inst044/packed/rusterpret-0.1.43)` (executable `rusterpret`) warning: be sure to add `<tmp>/inst044/root-locked/bin` to your PATH to be able to run the installed binaries 
+unlocked: exit 0 in 24.91 s;    Installed package `rusterpret v0.1.43 (<tmp>/inst044/packed/rusterpret-0.1.43)` (executable `rusterpret`) warning: be sure to add `<tmp>/inst044/root-unlocked/bin` to your PATH to be able to run the installed binaries 
+stable-new: exit 101 in .9954 s; error: failed to parse manifest at `<tmp>/inst044/packed/rusterpret-0.1.43/Cargo.toml`  Caused by: 
+stable-published: exit 101 in 7.912 s; error[E0463]: can't find crate for `rustc_abi`  --> src/main.rs:6:1   | -- 

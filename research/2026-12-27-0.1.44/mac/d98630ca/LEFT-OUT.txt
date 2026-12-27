@@ -1,0 +1,3 @@
+From the archive macOS-d98630ca.tar.gz (sha256 b1b17d53aaff49aeecc8123fe0b15e8bc9a5f21e853122470f357780f047aa18), 181 files were taken over.
+Left out:
+- nothing

@@ -497,6 +497,7 @@ class TestControl:
     CALM = 4.0
     ISOLATED = ("nightly", "full")
     SCHEDULES = {"nightly": 1, "full": 7}
+    COVERING = {"nightly": ("nightly", "full"), "full": ("full",)}
     ALWAYS = ("quick", "nightly", "full")
     DEEP = ("nightly", "full")
     AREAS = (
@@ -804,14 +805,17 @@ class TestControl:
         if self.scheduled:
             recorded[self.profile] = {"last_run": self.now().isoformat(), "tested": self.tested()}
         for profile, days in self.SCHEDULES.items():
-            last = recorded.get(profile, {}).get("last_run", "")
-            if not last:
-                detail = "not set up: no automatic run is recorded"
-            elif last > (self.now() - timedelta(days=2 * days)).isoformat():
-                detail = f"active: last automatic run {last}"
-            else:
-                detail = f"stale: last automatic run {last}, expected every {days} day(s)"
-            self.outcomes.append(Outcome("schedule", profile, detail))
+            self.outcomes.append(Outcome("schedule", profile, self.kept(profile, days, recorded)))
+
+    def kept(self, profile, days, recorded):
+        runs = [(recorded.get(by, {}).get("last_run", ""), by) for by in self.COVERING[profile]]
+        if not recorded.get(profile, {}).get("last_run", ""):
+            return "not set up: no automatic run is recorded"
+        last, by = max(runs)
+        through = "" if by == profile else f", a run of {by}, which has the areas of {profile}"
+        if last > (self.now() - timedelta(days=2 * days)).isoformat():
+            return f"active: last automatic run {last}{through}"
+        return f"stale: last automatic run {last}{through}, expected every {days} day(s)"
 
     def run(self):
         self.LOGS.mkdir(exist_ok=True)

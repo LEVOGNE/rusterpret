@@ -1,0 +1,5 @@
+hot-control	2713392 bytes	text 2282389	sha256 9102ec89085572aa	built in 24.4 s	RUSTFLAGS=
+hot-small-before-machine	2713736 bytes	text 2282653	sha256 ba1b8c8316179aa1	built in 24.2 s	RUSTFLAGS=
+hot-large-before-workers	2715832 bytes	text 2284585	sha256 5fd3415621a1b5ef	built in 23.3 s	RUSTFLAGS=
+hot-small-before-cli	2713744 bytes	text 2282661	sha256 8a875b99eb7e0dcd	built in 23.4 s	RUSTFLAGS=
+hot-large-at-the-end	2715832 bytes	text 2284585	sha256 5b5de64781aaea2d	built in 24.0 s	RUSTFLAGS=

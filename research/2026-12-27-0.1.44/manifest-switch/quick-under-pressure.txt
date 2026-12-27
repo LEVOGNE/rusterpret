@@ -1,0 +1,30 @@
+profile quick, state 1ab1ff398846, commit b81ac4b18b3f37e531bee3c8b5e9eac100be6789
+budget 476 s, load at the start 2.08
+pressure of the disk at the start 62.22 percent, above 25: a red test of time under this pressure says nothing about the code
+executed   cache-prune     freed 0 MB, 12.6 s, outside the budget, .teststatus/logs/cache-prune-20261227T045205Z.log
+executed   format          passed, 0.8 s, .teststatus/logs/format-20261227T045227Z.log
+executed   lint            passed, 6.7 s, .teststatus/logs/lint-20261227T045228Z.log
+executed   fuzz-format     passed, 1.4 s, .teststatus/logs/fuzz-format-20261227T045235Z.log
+executed   fuzz-lint       passed, 5.4 s, .teststatus/logs/fuzz-lint-20261227T045236Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261227T045242Z.log
+executed   guest-lint      passed, 1.7 s, .teststatus/logs/guest-lint-20261227T045242Z.log
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261227T045537Z.log, Node v24.20.0
+executed   mcp-client      passed, 3.7 s, .teststatus/logs/mcp-client-20261227T045545Z.log, TypeScript SDK 1.32.2
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      in all: 8 parts of 3 tests in 1 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      failed (exit 101), 173.5 s, .teststatus/logs/acceptance-20261227T045244Z.log, 8 parts of tests not run, listed in .teststatus/logs/acceptance-20261227T045244Z.skips
+incomplete foreign-new     failed (exit 101), 212 tests new or changed since v0.1.43 run under aarch64-apple-darwin, 148.5 s, .teststatus/logs/foreign-new-20261227T045549Z.log; an early warning, never a proof for foreign-target, which full runs
+exit 1 05:58:18

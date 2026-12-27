@@ -1,0 +1,8 @@
+{
+  "command": [
+    "<PRUEFORDNER>/build-target/release/rusterpret",
+    "--version"
+  ],
+  "exit": 0,
+  "seconds": 0.35
+}

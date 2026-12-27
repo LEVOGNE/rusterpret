@@ -1,0 +1,7 @@
+rusterpret: the environment of the server sets CARGO_NET_OFFLINE, and while the interface for programs is on cargo runs without the environment of the server, so the project is refused
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <WORK>/product/control/site with cargo ...
+prepared the dependencies of <WORK>/product/control/site in 26 ms (unsupported)
+rusterpret 0.1.43 serving <WORK>/product/control/site
+http://127.0.0.1:23921/
+api http://127.0.0.1:23921/.rusterpret/api and mcp http://127.0.0.1:23921/.rusterpret/mcp, token from RUSTERPRET_TOKEN

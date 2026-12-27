@@ -1,0 +1,1 @@
+sh -n and both inert runs exit=0

@@ -1,0 +1,25 @@
+16:15:32 load 2.31 <tmp>/pub043/inst-line/bin/rusterpret is version 0.1.43, started in 15.15 s
+16:15:32 load 2.31 <tmp>/inst044c/bin/rusterpret is version 0.1.44, started in 0.01 s
+16:15:32 load 2.31 <tmp>/pub043/inst-line/bin/rusterpret has 2732456 bytes, sha256 c74a8284efca9feb
+16:15:32 load 2.31 <tmp>/inst044c/bin/rusterpret has 2762512 bytes, sha256 1e4017134426e29a
+16:15:32 load 2.31 built alike: both programs are installed ones, and the newer one is the program a user installs
+16:15:32 load 2.31 crates-1: waiting up to 300 s for a load average below 0.90, now 2.31
+16:20:32 load 1.01 crates-1: waited 300 s, load 1.01, threshold 0.90 not reached, measuring anyway
+16:20:32 load 1.01 start crates-1
+16:20:38 load 1.09 end crates-1, other processes used 1.02 processors on average
+16:20:38 load 1.09 crates-2: waiting up to 60 s for a load average below 0.90, now 1.09
+16:21:38 load 1.07 crates-2: waited 60 s, load 1.07, threshold 0.90 not reached, measuring anyway
+16:21:38 load 1.07 start crates-2
+16:21:44 load 1.29 end crates-2, other processes used 1.02 processors on average
+16:21:44 load 1.29 crates-3: waiting up to 60 s for a load average below 0.90, now 1.29
+16:22:44 load 1.10 crates-3: waited 60 s, load 1.10, threshold 0.90 not reached, measuring anyway
+16:22:44 load 1.10 start crates-3
+16:22:50 load 1.18 end crates-3, other processes used 1.01 processors on average
+
+waits for a quiet machine (3 waits, threshold 0.90)
+| waits | threshold reached | not reached | waited in all s | longest wait s |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 0 | 3 | 420 | 300 |
+not reached: crates-1 at 2026-12-27 16:20:32, waited 300 s, load 1.01
+not reached: crates-2 at 2026-12-27 16:21:38, waited 60 s, load 1.07
+not reached: crates-3 at 2026-12-27 16:22:44, waited 60 s, load 1.10

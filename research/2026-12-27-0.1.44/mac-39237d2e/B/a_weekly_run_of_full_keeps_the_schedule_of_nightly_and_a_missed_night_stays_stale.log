@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs ([WORK]/target-B/debug/build/rusterpret/991bd5f8c77fd77b/out/acceptance-991bd5f8c77fd77b)
+
+running 1 test
+test a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 535 filtered out; finished in 0.07s
+

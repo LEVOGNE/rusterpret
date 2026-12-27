@@ -115,13 +115,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.43
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.44
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.43`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.44`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.43, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.44, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -243,7 +243,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.43 serving hello.rs
+rusterpret 0.1.44 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -678,7 +678,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.43 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.44 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -729,7 +729,15 @@ Bir manifestte `cargo-features` ile istenen her kararsız özelliği, nasıl yaz
 cargo'nun kendisi reddeder, çünkü Rusterpret onu `-Zallow-features=` ile başlatır: böyle bir feature
 aracılığıyla bir profil, derleyicinin yalnızca denetlerken native kod içeren bir kütüphane
 yüklemesine yol açabilirdi. Cargo'nun kararlı hâle getirdiği bir özelliği, örneğin `edition2024`'ü,
-native olarak olduğu gibi kabul eder. Cargo'nun aynı şeyi yapabilecek ya da bağlayıcıyı değiştirebilecek kararsız ayarları,
+native olarak olduğu gibi kabul eder, boş bir listeyi de. 0.1.44'ten beri cargo'nun böyle reddettiği
+bir proje, bir tanılamanın 500'üyle değil 501 ile yanıtlanır ve yanıt dosyanın adını verir. Bunun
+için iki şeyin tutması gerekir: Rusterpret, cargo'nun proje için okuduğu manifestleri (projenin
+kendisininkini, yerel kütüphanelerininkileri, `package.workspace`'in gösterdiğini ya da ilk
+workspace'e kadar üstteki klasörlerinkileri) `cargo-features` için ve yapılandırma dosyalarını bir
+`unstable` tablosu için okuyarak yeri kendisi bulur; ve cargo, özelliğin izin verilen özellikler
+listesinde olmadığını söyler. Böyle bir satırı olan ve cargo'su başka bir nedenle başarısız olan bir
+proje 500'ünü ve mesajını korur. Kendi manifesti cargo'nun kararsız bir özelliğini isteyen bir
+registry crate'i bunun için okunmaz ve cargo'nun mesajıyla bir 500 olarak kalır. Cargo'nun aynı şeyi yapabilecek ya da bağlayıcıyı değiştirebilecek kararsız ayarları,
 ister bir yapılandırmadan ister ortamdan gelsin, her çağrıda kapatılır. Cargo, Rusterpret'in okuduğu
 `Cargo.toml` ve `Cargo.lock` dosyalarının birebir özel bir kopyasını okur; böylece cargo çalışırken
 yazılan bir dosya, cargo'nun denetlediği şey olmaz. Son katman olarak build script'lerin ve
@@ -889,7 +897,10 @@ Daha önce derlenip yeniden kullanılan bir kütüphane, uyarılarını her haz�
 içinde ve sunucunun günlüğünde getirir, `cargo run`'ın her seferinde gösterdiği gibi; tanılamaların
 sınırları sayfa ve kütüphaneleri için birlikte geçerlidir. 0.1.18'den beri yerel bir kütüphane,
 bir sayfanın yapabildiği gibi ve sabitlenmiş nightly ile native olarak olduğu gibi, kararsız bir
-özelliği `#![feature]` ile açabilir. crates.io'dan bir crate için derleyici `E0725` ile yanıt verir.
+özelliği `#![feature]` ile açabilir. crates.io'dan bir crate için derleyici `E0725` ile yanıt verir,
+ve 0.1.44'ten beri sayfa, özellik ne olursa olsun ve o crate başka ne bildirirse bildirsin, 501 ile
+yanıt verir ve crate'in adını verir, ve native olarak derlenip derlenmediği hakkında hiçbir şey
+söylemez; yanında başka bir crate'in hatası 500'ü korur. Önceden bu bir tanılamanın 500'üydü.
 
 ## Fikir
 
@@ -903,7 +914,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.43 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.44 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -953,12 +964,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.43 neleri çalıştırabilir
+## 0.1.44 neleri çalıştırabilir
 
-Rusterpret 0.1.43 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.44 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.43'de desteklenenler |
+| Alan | 0.1.44'te desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -1086,6 +1097,7 @@ Altı yanıt başlığı bunu görünür kılar:
 | Hiçbir şeyin yakalamadığı bir panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
 | Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
+| crates.io'dan bir crate `#![feature]` açıyor ya da projenin derlendiği bir manifest veya yapılandırma cargo'nun kararsız bir özelliğini istiyor ve cargo başarısız oluyor (0.1.44'ten beri; önceden bir 500) | 501 | crate ya da isteyen dosya |
 | Bir sayfa, bir modül ya da bir kütüphane adlandırılmış bir boruyu, bir soketi ya da bir aygıtı içine alıyor (0.1.28'den beri) | 501 | dosya. Derleyici onda bekler ya da onu sonsuza kadar okurdu |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
@@ -1356,7 +1368,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.43 serving /home/you/site
+rusterpret 0.1.44 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1537,7 +1549,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.43 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.44 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1587,7 +1599,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.43 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.44 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1710,7 +1722,7 @@ başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.43-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1749,7 +1761,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB, hem arayüzsüz sunucu hem de programlar için arayüz kullanıldığında 200 MB (0.1.29'dan beri) |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.43: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.44: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1883,7 +1895,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.43 sürümünün bilinen sınırları
+## 0.1.44 sürümünün bilinen sınırları
 
 - **macOS'te `fs::copy` 0.1.43'ten beri sistemin kendisi tarafından, kendine ait bir klasör
   üzerinden yapılır;** böylece bir dosyanın genişletilmiş öznitelikleri, bayrakları ve kaynak çatalı
@@ -2016,7 +2028,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   sürer. Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Bir proje yalnızca crates.io'dan crate'lere ve kendi klasörünün altındaki kendi kütüphanelerine,
   build script'i ve prosedürel makro olmadan bağımlı olabilir. crates.io'dan bir crate
-  `#![feature]` açamaz, çünkü Rusterpret cargo'yu `-Zallow-features=` ile başlatır. Bir bağlantı
+  `#![feature]` açamaz, çünkü Rusterpret cargo'yu `-Zallow-features=` ile başlatır; yanıt
+  0.1.44'ten beri 501'dir ve crate'in adını verir. Bir bağlantı
   üzerinden ulaşılan yerel bir kütüphane, git'ten ya da başka bir registry'den bir crate ve kökünde paket olmayan bir workspace reddedilir, arayüz açıkken ayrıca
   `members = ["crates/*"]` da; orada `crates/[a-z]*` çalışır. Cargo çevrimdışı çalışır: cargo
   klasöründe olmayanı `cargo fetch` ile sen indirirsin. Başarısız olan bir hazırlık, `Cargo.toml`,

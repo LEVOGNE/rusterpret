@@ -1,0 +1,50 @@
+[
+  {
+    "case": "neutral",
+    "native_exit": 0
+  },
+  {
+    "case": "neutral",
+    "api": false,
+    "status": 501,
+    "kind": "unsupported"
+  },
+  {
+    "case": "neutral",
+    "api": true,
+    "status": 501,
+    "kind": "unsupported"
+  },
+  {
+    "case": "feature",
+    "native_exit": 0
+  },
+  {
+    "case": "feature",
+    "api": false,
+    "status": 501,
+    "kind": "unsupported"
+  },
+  {
+    "case": "feature",
+    "api": true,
+    "status": 501,
+    "kind": "unsupported"
+  },
+  {
+    "case": "special",
+    "native_exit": 101
+  },
+  {
+    "case": "special",
+    "api": false,
+    "status": 501,
+    "kind": "unsupported"
+  },
+  {
+    "case": "special",
+    "api": true,
+    "status": 501,
+    "kind": "unsupported"
+  }
+]

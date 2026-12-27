@@ -80,6 +80,109 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.44
+
+0.1.44 changes what a page of a project answers in a few cases of an unstable feature and nothing
+of the interpreter. Before the tag it was measured as rounds in turn of installed programs and with
+the phase `crates` of `measure.py`; the full run of `measure.py` follows and is added to this
+section.
+
+### The installed programs in turn in 0.1.44
+
+| | |
+| --- | --- |
+| Date | 2026-12-27, 16:07 to 16:14 |
+| Hardware | the Linux test machine, see "How to measure" |
+| Programs | 0.1.40 and 0.1.43 as installed from crates.io (0.1.43: 2,732,456 bytes), 0.1.44 installed from its packaged crate of `751b8159` outside the checkout, 2,762,512 bytes, the same bytes as a build installed from the checkout |
+| Load | `fib(27)`, 30 requests after 3 to warm up, and 5 requests that the step limit ends; each program started anew in every round |
+| Runs | 15 rounds in turn, twice, the second time in reverse order; the median of the medians of the rounds |
+| The machine | disk quiet (pressure 0 to 3 percent); **not quiet otherwise:** a run of Miri of another user took one of 32 processors the whole time, load 2.0 to 2.1 |
+
+| Program | fib(27), first run, ms | reversed, ms | step limit, first run, ms | reversed, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 32.179 (31.981 to 32.681) | 32.084 (31.801 to 32.394) | 486.597 | 485.713 |
+| 0.1.43 | 32.039 (31.595 to 32.323) | 31.978 (31.671 to 32.180) | 485.783 | 484.918 |
+| 0.1.44 | 32.317 (32.061 to 32.749) | 32.331 (32.001 to 33.186) | 489.880 | 488.997 |
+
+- **fib(27):** 0.1.44 lies 0.9 and 1.1 percent above 0.1.43 and 0.4 and 0.8 percent above the fixed
+  version 0.1.40; the request stopped by the step limit 0.8 percent above 0.1.43 in both runs. All
+  below the threshold of 4 percent: no difference this measurement can tell.
+- **All three programs** took about 1.6 percent longer than on the quiet machine of the day before
+  (0.1.40: 31.619 and 31.647 ms then). That is the processor another user held, or the day; it
+  was not looked for.
+  The absolute numbers cannot be compared with those of the day before; the distances inside the
+  rounds can, because the programs ran in turn under the same load.
+- **In all four runs 0.1.44 lies 0.4 to 1.1 percent above the versions it is compared with.** That
+  is named and not read as a loss: nothing of the interpreter changed, and it is of the size M16
+  shows for where the code comes to lie.
+- No p95 is given for these rows: a round is the median of 30 requests, and the range of the 15
+  rounds stands in brackets.
+
+### A project with a crate in 0.1.44
+
+A single measurement of the candidate, not rounds in turn: the phase `crates` of `measure.py`, three runs of 0.1.44 alone, 16:20 to 16:22 the same day, the
+same program, load 1.0 to 1.3 from the same run of another user; none of the three waits for a load
+below 0.9 reached it.
+
+| Measurement | Count per run | Median, three runs, ms | p95, three runs, ms |
+| --- | ---: | ---: | ---: |
+| first start on the project, until the address is printed | 1 | 424.58 to 426.86 | the same |
+| its preparation of the dependencies, as logged | 1 | 416 to 418 | the same |
+| later starts on the same project | 4 | 132.63 to 135.04 | 134.53 to 136.31 |
+| their preparation of the dependencies, as logged | 4 | 124 to 125 | 124 to 127 |
+| an unchanged request | 2,000 | 0.42 to 0.43 | 0.51 to 0.56 |
+| the first request after a change of the page | 200 | 6.50 to 6.66 | 7.27 to 9.76 |
+| the first request after a change of `Cargo.toml` | 20 | 132.14 to 133.81 | 134.51 to 136.13 |
+
+The full measurement of 0.1.43 gave 392 to 412 ms for the first preparation, 125 to 129 ms for the
+later ones, 6.82 to 6.92 ms after a change of the page and 131.7 to 133.4 ms after a change of
+`Cargo.toml`, on another day and on a quiet machine. The two were not measured in turn, so this is
+no comparison.
+
+### The alignment of the loops (M16): found on Linux, not taken
+
+Not a measurement of a release: a search for the cause of the spread that 0.1.43 found, with
+programs built from the source of 0.1.42. Hardware and method as in "One function without meaning"
+of 0.1.43: the Linux test machine, `fib(27)`, the programs asked in turn with `ab.py`, 15 rounds,
+each run repeated once in reverse order; raw output in `research/2026-12-27-0.1.44/alignment/`.
+
+| Build of the eleven sources (one unchanged, ten with one function without meaning) | Spread of the medians | Size of the program |
+| --- | ---: | ---: |
+| as released | 3.7 percent (0.1.43) | as released |
+| loops aligned to 64 bytes (`-C llvm-args=-align-loops=64`) | 0.5 to 0.8 percent | 119 KB more |
+| loops aligned to 32 bytes, three of the sources | 0.4 to 0.6 percent | 39 KB more |
+| functions alone aligned to 64 bytes, five of the sources | 0.8 to 1.0 percent | not noted here, see the files |
+| the hot function alone aligned by an attribute, five of the sources | as without it | as released |
+
+- **What it says:** on this machine the time of the interpreter moves with where the machine code
+  of its loops comes to lie, and a function added anywhere moves that. With 16 bytes the builds are
+  byte for byte the usual ones.
+- **Under which conditions:** the runs of the eleven sources with both flags, of functions and loops
+  apart and of the attribute ran on a quiet machine between 02:48 and 04:19 on 2026-12-27. The run
+  of the eleven sources with the loops alone and the run of the steps 32 and 64 ran from 04:27 to
+  05:24 while the daily check of the system loaded the disk; they are searches, and the numbers of
+  32 bytes above come from such a run.
+- **On a Mac the same flag makes it worse.** Five of the sources, built on a Mac with Apple Silicon
+  (`aarch64-apple-darwin`) by the agent "Rusterpret Debugger", 15 rounds, forward and reversed, on a
+  machine that was not quiet (median load 3.5 and 2.1):
+
+| Loops aligned to | Spread of the five medians, forward and reversed | Median, forward and reversed |
+| --- | ---: | ---: |
+| not at all | 0.983 and 1.108 ms (5.5 and 6.4 percent) | 18.240 and 17.471 ms |
+| 32 bytes | 3.250 and 3.083 ms | 20.923 and 20.489 ms |
+| 64 bytes | 3.030 and 2.697 ms | 18.719 and 18.125 ms |
+
+- **So no build was changed.** A flag in a profile holds for every target, and a manifest that
+  carries it stops every project below a checkout of Rusterpret (see the changelog). A release
+  build of 0.1.44 is built as the one of 0.1.43.
+
+### The threshold holds for Linux on x86_64 alone
+
+The threshold of 4 percent rests on eleven builds on the Linux test machine. On the Mac the five
+builds without a flag lay 5.5 and 6.4 percent apart, on a machine that was not quiet. Until a trial
+on a quiet Mac gives its own number, this file compares the speed of the interpreter between two
+versions on macOS in no statement below that spread (M17 of the inventory).
+
 ## 0.1.43
 
 Measured on 2026-12-26 on the Linux machine described under 0.0.3, with the same toolchain. **Not
@@ -156,7 +259,9 @@ programs of a round. 15 rounds in turn, twice, the second time in reverse order,
   fixed version, 0.1.40 as installed, with the same threshold for the distance to it. The rule
   says what this measurement cannot tell apart; it does not say that nothing is there below it.
 - **Not looked for:** which property of the machine code moves the time. The arms for it, the
-  alignment of the loop and of functions and the order of the functions, are open (M16).
+  alignment of the loop and of functions and the order of the functions, are open (M16). **Looked
+  for in 0.1.44:** on Linux it is where the loops come to lie, see "The alignment of the loops" in
+  0.1.44, and the threshold is shown for Linux on x86_64 alone.
 
 ### The full measurement of 0.1.43, added on 2026-12-27
 

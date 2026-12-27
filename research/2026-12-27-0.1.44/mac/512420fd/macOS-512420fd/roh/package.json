@@ -1,0 +1,10 @@
+{
+  "exit": 0,
+  "seconds": 6.949,
+  "command": [
+    "cargo",
+    "+nightly-2026-11-14",
+    "package",
+    "--locked"
+  ]
+}

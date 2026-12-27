@@ -1,0 +1,8 @@
+{
+  "command": [
+    "cargo",
+    "generate-lockfile"
+  ],
+  "exit": 0,
+  "seconds": 0.222
+}
