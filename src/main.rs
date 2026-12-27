@@ -13387,9 +13387,11 @@ impl Shim {
         let named = given
             .or_else(|| Gate::on(Self::SETTING).map(|folder| Path::new(&folder).join(Self::MET)));
         if let Some(note) = named {
+            use std::os::unix::fs::OpenOptionsExt;
             let _ = fs::OpenOptions::new()
                 .create(true)
                 .append(true)
+                .custom_flags(Platform::HOST.nofollow)
                 .open(note)
                 .and_then(|mut file| writeln!(file, "1"));
         }
@@ -18253,7 +18255,7 @@ impl Crates {
         }
         if !output.status.success() {
             let locked = featured.first().filter(|_| others == 0).map(String::as_str);
-            let special = met.is_file();
+            let special = fs::symlink_metadata(&met).is_ok_and(|found| found.is_file());
             let (trouble, report) =
                 self.failure("check", shown, place, &messages, &output, (locked, special));
             let trouble = match special || locked.is_some() {

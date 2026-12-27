@@ -3928,7 +3928,7 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
         ),
     )
     .expect("the include");
-    Project::summed(&folder);
+    Project::unsummed(&folder);
     Live::stocked();
     let live = project.serve(&["--cargo-limit", "3"], &[]);
     let began = Instant::now();
@@ -25163,7 +25163,11 @@ fn a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_befo
         );
         Live::put(
             &shelf.join("local/Cargo.toml"),
-            b"[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            match outside {
+                true => "cargo-features = [\"profile-rustflags\"]\n\n[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+                false => "[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            }
+            .as_bytes(),
         );
         Live::put(
             &shelf.join("local/src/lib.rs"),
@@ -25270,6 +25274,30 @@ fn a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_a
         reply.body.contains("rusterpret-test-nowhere"),
         "the message of cargo stands below the sentence\n{}",
         reply.body
+    );
+}
+
+#[test]
+fn a_workspace_the_project_points_to_is_read_for_cargo_features() {
+    let own = Above::PROJECT.replace("publish = false\n", "publish = false\nworkspace = \"ws\"\n");
+    let project = Above::laid("pointer", &own, None);
+    Live::put(
+        &project.site.join("ws/Cargo.toml"),
+        format!(
+            "{}[workspace]\nmembers = [\"..\"]\nresolver = \"3\"\n",
+            Above::FEATURED
+        )
+        .as_bytes(),
+    );
+    let (built, printed, said) = Above::native(&project);
+    assert!(built, "{said}");
+    assert_eq!(printed, "42");
+    let live = project.serve(&[], &Project::TOKEN);
+    project.unstable(
+        &live,
+        "the workspace `package.workspace` points to",
+        "is not in the list of allowed features",
+        "ws/Cargo.toml",
     );
 }
 
@@ -38202,19 +38230,36 @@ fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_be
 
 #[test]
 fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
-    for interface in [false, true] {
-        let project = Mistaken::project(&format!("featured-crate-{interface}"));
+    for (interface, beside) in [(false, false), (true, false), (false, true), (true, true)] {
+        let project = Mistaken::project(&format!("featured-crate-{interface}-{beside}"));
         let source = project
             .home
             .join(Mistaken::VENDOR)
             .join(Mistaken::FAULTY)
             .join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
-        fs::write(&source, format!("#![feature(rustc_attrs)]\n{original}")).expect("the feature");
+        let second = match beside {
+            true => "compile_error!(\"another error beside it\");\n",
+            false => "",
+        };
+        fs::write(
+            &source,
+            format!("#![feature(rustc_attrs)]\n{second}{original}"),
+        )
+        .expect("the feature");
         Project::summed(source.parent().and_then(Path::parent).expect("the crate"));
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/?x=9");
+        if beside {
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error-kind")),
+                (500, "diagnostic"),
+                "interface {interface}: another error beside the refused feature\n{}",
+                reply.body
+            );
+            continue;
+        }
         assert_eq!(reply.status, 501, "{}", reply.body);
         assert_eq!(reply.header("x-rusterpret-error-kind"), "unsupported");
         assert!(
@@ -38495,6 +38540,8 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
             reply.body
         );
         let own = live.child.id();
+        let beyond = project.directory.join("beyond.txt");
+        Live::put(&beyond, b"1\n");
         let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
             .into_iter()
             .flatten()
@@ -38512,10 +38559,16 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
         for calls in &calls {
             for serial in 2..=12 {
                 let note = calls.join(format!("{own}-{serial}")).join("special");
-                match pipe {
-                    true => fs::create_dir_all(note.join("kept"))
+                match (pipe, interface) {
+                    (true, _) => fs::create_dir_all(note.join("kept"))
                         .expect("a folder where the note belongs"),
-                    false => Live::put(&note, b"1\n"),
+                    (false, false) => Live::put(&note, b"1\n"),
+                    (false, true) => {
+                        fs::create_dir_all(note.parent().expect("the folder of the call"))
+                            .expect("the folder of the call");
+                        std::os::unix::fs::symlink(&beyond, &note)
+                            .expect("a link where the note belongs");
+                    }
                 }
             }
         }
@@ -38530,6 +38583,11 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
         fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
         let reply = live.get("/?x=9");
         let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+        assert_eq!(
+            fs::read(&beyond).ok().as_deref(),
+            Some(&b"1\n"[..]),
+            "{case}: the file a link in the place of the note leads to"
+        );
         match pipe {
             false => {
                 assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
