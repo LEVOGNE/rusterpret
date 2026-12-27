@@ -1,0 +1,30 @@
+== rusterpret 0.1.38
+test a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic ... FAILED
+assertion `left == right` failed: the file is a named pipe, a socket or a device and no file the compiler can read interface false vendored true: rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eae
+  left: (501, "unsupported")
+ right: (500, "diagnostic")
+== rusterpret 0.1.39
+test a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic ... FAILED
+assertion `left == right` failed: the file is a named pipe, a socket or a device and no file the compiler can read interface false vendored true: rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eae
+  left: (501, "unsupported")
+ right: (500, "diagnostic")
+== rusterpret 0.1.40
+test a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic ... FAILED
+assertion `left == right` failed: the file is a named pipe, a socket or a device and no file the compiler can read interface false vendored true: rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eae
+  left: (501, "unsupported")
+ right: (500, "diagnostic")
+== rusterpret 0.1.41
+test a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic ... FAILED
+assertion `left == right` failed: the file is a named pipe, a socket or a device and no file the compiler can read interface false vendored true: rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eae
+  left: (501, "unsupported")
+ right: (500, "diagnostic")
+== rusterpret 0.1.42
+test a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic ... FAILED
+assertion `left == right` failed: the file is a named pipe, a socket or a device and no file the compiler can read interface false vendored true: rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eae
+  left: (501, "unsupported")
+ right: (500, "diagnostic")
+== rusterpret 0.1.43
+test a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic ... FAILED
+assertion `left == right` failed: the file is a named pipe, a socket or a device and no file the compiler can read interface false vendored true: rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eae
+  left: (501, "unsupported")
+ right: (500, "diagnostic")
