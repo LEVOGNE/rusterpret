@@ -1,0 +1,10 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.44
+  Installing rusterpret v0.1.44
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.44
+    Finished `release` profile [optimized] target(s) in 18.85s
+  Installing <PRUEFORDNER>/registry-install/cargo/bin/rusterpret
+   Installed package `rusterpret v0.1.44` (executable `rusterpret`)

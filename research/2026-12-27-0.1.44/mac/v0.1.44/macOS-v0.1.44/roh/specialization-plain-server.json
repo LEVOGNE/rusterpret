@@ -1,0 +1,13 @@
+{
+  "args": [
+    "<PRUEFORDNER>/registry-install/cargo/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/specialization",
+    "--port",
+    "24163"
+  ],
+  "pid": 90841,
+  "cache_empty_at_start": true,
+  "address_seconds": 7.9,
+  "server_exit": -15
+}

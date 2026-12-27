@@ -1,0 +1,38 @@
+{
+  "version": [
+    "rustup 1.29.3 (edbc831ce 2026-11-02)\n",
+    "info: This is the version for the rustup toolchain manager, not the rustc compiler.\ninfo: the currently active `rustc` version is `rustc 1.100.1 (20ddd0171 2026-11-25)`\n"
+  ],
+  "rustup_sha256": "63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f",
+  "toolchains": [
+    "stable-aarch64-apple-darwin (active, default)\nnightly-aarch64-apple-darwin\nnightly-2026-11-14-aarch64-apple-darwin\n1.89.0-aarch64-apple-darwin\n1.92.0-aarch64-apple-darwin\n",
+    ""
+  ],
+  "components": {
+    "stable-aarch64-apple-darwin": [
+      "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-analyzer-aarch64-apple-darwin\nrust-docs-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrust-std-aarch64-pc-windows-msvc\nrust-std-aarch64-unknown-freebsd\nrust-std-aarch64-unknown-linux-gnu\nrust-std-aarch64-unknown-linux-musl\nrust-std-i686-pc-windows-msvc\nrust-std-wasm32-unknown-unknown\nrust-std-x86_64-pc-windows-msvc\nrust-std-x86_64-unknown-freebsd\nrust-std-x86_64-unknown-linux-gnu\nrustc-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n",
+      ""
+    ],
+    "nightly-aarch64-apple-darwin": [
+      "cargo-aarch64-apple-darwin\nmiri-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrustc-aarch64-apple-darwin\n",
+      ""
+    ],
+    "nightly-2026-11-14-aarch64-apple-darwin": [
+      "cargo-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\nllvm-tools-aarch64-apple-darwin\nrust-src\nrust-std-aarch64-apple-darwin\nrustc-aarch64-apple-darwin\nrustc-dev-aarch64-apple-darwin\nrustfmt-aarch64-apple-darwin\n",
+      ""
+    ],
+    "1.89.0-aarch64-apple-darwin": [
+      "cargo-aarch64-apple-darwin\nrust-std-aarch64-apple-darwin\nrustc-aarch64-apple-darwin\n",
+      ""
+    ],
+    "1.92.0-aarch64-apple-darwin": [
+      "cargo-aarch64-apple-darwin\nrust-std-aarch64-apple-darwin\nrustc-aarch64-apple-darwin\n",
+      ""
+    ]
+  },
+  "settings_sha256": "6e498e531090a72487d943bb075e69d820fa144bd6ee858e92b34950901c87ea",
+  "show": [
+    "Default host: aarch64-apple-darwin\nrustup home:  <BENUTZERORDNER>/.rustup\n\ninstalled toolchains\n--------------------\nstable-aarch64-apple-darwin (active, default)\nnightly-aarch64-apple-darwin\nnightly-2026-11-14-aarch64-apple-darwin\n1.89.0-aarch64-apple-darwin\n1.92.0-aarch64-apple-darwin\n\nactive toolchain\n----------------\nname: stable-aarch64-apple-darwin\nactive because: it's the default toolchain\ninstalled targets:\n  aarch64-apple-darwin\n  aarch64-pc-windows-msvc\n  aarch64-unknown-freebsd\n  aarch64-unknown-linux-gnu\n  aarch64-unknown-linux-musl\n  i686-pc-windows-msvc\n  wasm32-unknown-unknown\n  x86_64-pc-windows-msvc\n  x86_64-unknown-freebsd\n  x86_64-unknown-linux-gnu\n",
+    ""
+  ]
+}

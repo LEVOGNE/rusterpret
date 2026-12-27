@@ -1,0 +1,7 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.44 serving <PRUEFORDNER>/projects/success/page.rs
+http://127.0.0.1:24160/
+prepared <PRUEFORDNER>/projects/success/page.rs version 1 in 130 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared <PRUEFORDNER>/projects/success/page.rs version 2 in 4 ms (ready, 1080 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh

@@ -1,0 +1,10 @@
+ Downloading crates ...
+  Downloaded rusterpret v0.1.44
+    Updating crates.io index
+  Installing rusterpret v0.1.44
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.44
+    Finished `release` profile [optimized] target(s) in 17.11s
+   Replacing <PRUEFORDNER>/update/cargo/bin/rusterpret
+    Replaced package `rusterpret v0.1.43` with `rusterpret v0.1.44` (executable `rusterpret`)

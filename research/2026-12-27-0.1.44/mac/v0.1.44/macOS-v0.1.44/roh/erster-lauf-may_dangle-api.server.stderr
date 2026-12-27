@@ -1,0 +1,1 @@
+rusterpret: the environment of the server sets CARGO_BUILD_JOBS, and while the interface for programs is on cargo runs without the environment of the server, so the project is refused

@@ -1,0 +1,13 @@
+{
+  "args": [
+    "<PRUEFORDNER>/update/cargo/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/success/page.rs",
+    "--port",
+    "24167"
+  ],
+  "pid": 92431,
+  "cache_empty_at_start": true,
+  "address_seconds": 8.094,
+  "server_exit": -15
+}

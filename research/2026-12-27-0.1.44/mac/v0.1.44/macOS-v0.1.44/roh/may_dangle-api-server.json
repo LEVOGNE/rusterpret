@@ -1,0 +1,14 @@
+{
+  "args": [
+    "<PRUEFORDNER>/registry-install/cargo/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/may_dangle",
+    "--port",
+    "24162",
+    "--api"
+  ],
+  "pid": 90563,
+  "cache_empty_at_start": true,
+  "address_seconds": 8.061,
+  "server_exit": -15
+}

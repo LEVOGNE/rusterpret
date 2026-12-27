@@ -1,0 +1,15 @@
+== smallvec 1.13.2 with may_dangle: natively exit 0, prints '42'
+rusterpret 0.1.43 plain: 500 diagnostic: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+rusterpret 0.1.43 --api: 500 diagnostic: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+rusterpret 0.1.44 plain: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+rusterpret 0.1.44 --api: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+== smallvec 1.13.2 with specialization: natively exit 0, prints '42'
+rusterpret 0.1.43 plain: 500 diagnostic: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+rusterpret 0.1.43 --api: 500 diagnostic: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+rusterpret 0.1.44 plain: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+rusterpret 0.1.44 --api: 501 unsupported: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow
+== traitobject 0.1.0 in a cargo home named like the sentence about a special file: natively exit 101, prints ''
+rusterpret 0.1.43 plain: 501 unsupported: a crate takes in a named pipe, a socket or a device and no file, at which the compiler would wait
+rusterpret 0.1.43 --api: 500 diagnostic: cargo ended with an error
+rusterpret 0.1.44 plain: 500 diagnostic: cargo ended with an error
+rusterpret 0.1.44 --api: 500 diagnostic: cargo ended with an error

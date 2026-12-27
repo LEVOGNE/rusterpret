@@ -139,6 +139,21 @@ later ones, 6.82 to 6.92 ms after a change of the page and 131.7 to 133.4 ms aft
 `Cargo.toml`, on another day and on a quiet machine. The two were not measured in turn, so this is
 no comparison.
 
+### 0.1.44 on a Mac, added on 2026-12-27
+
+Single runs of the published 0.1.44 on a Mac with Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), taken by the agent "Rusterpret Debugger" in the acceptance of the tag, not
+by `measure.py` and not on a machine known to be quiet
+(`research/2026-12-27-0.1.44/mac/v0.1.44/`).
+
+| What | Seconds |
+| --- | ---: |
+| installer of the tag, into an empty place | 25.90 |
+| `cargo install rusterpret@0.1.44 --locked` | 18.87 |
+| the one line of the README | 19.10 |
+| first start with an empty cache folder, until the address is printed | 7.872 |
+| the same start, until the first answer is complete | 8.015 |
+
 ### The alignment of the loops (M16): found on Linux, not taken
 
 Not a measurement of a release: a search for the cause of the spread that 0.1.43 found, with
