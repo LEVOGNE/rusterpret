@@ -918,7 +918,9 @@ limites des diagnostics valent pour la page et ses bibliothèques ensemble. Depu
 bibliothèque locale peut activer une fonctionnalité instable avec `#![feature]`, comme le peut une
 page et comme en natif avec la nightly épinglée. Pour une crate de crates.io, le compilateur répond
 `E0725`, et depuis la 0.1.44 la page répond 501 et nomme la crate, quelle que soit la
-fonctionnalité ; auparavant, c'était le 500 d'un diagnostic.
+fonctionnalité et quoi que cette crate signale d'autre, et ne dit pas si elle se construit en
+natif ; une erreur d'une autre crate à côté garde le 500. Auparavant, c'était le 500 d'un
+diagnostic.
 
 ## L'idée
 

@@ -924,7 +924,9 @@ in `diagnostics` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zei
 der Diagnosen gelten für die Seite und ihre Bibliotheken zusammen. Seit 0.1.18 kann eine lokale
 Bibliothek ein instabiles Merkmal mit `#![feature]` einschalten, wie eine Seite es kann und wie
 nativ mit der festgelegten nightly. Bei einer Crate von crates.io antwortet der Compiler `E0725`, und seit 0.1.44
-antwortet die Seite mit 501 und nennt die Crate, welches Merkmal es auch ist; vorher war es die 500 einer Diagnose.
+antwortet die Seite mit 501 und nennt die Crate, welches Merkmal es auch ist und was diese Crate sonst
+meldet, und sagt nichts darüber, ob sie nativ baut; ein Fehler einer anderen Crate daneben behält die 500.
+Vorher war es die 500 einer Diagnose.
 
 ## Die Idee
 

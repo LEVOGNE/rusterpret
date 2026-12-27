@@ -905,8 +905,9 @@ Una biblioteca compilada antes y reutilizada trae sus advertencias en cada prepa
 los diagnósticos valen para la página y sus bibliotecas juntas. Desde la 0.1.18 una biblioteca
 local puede activar una característica inestable con `#![feature]`, como puede una página y como
 de forma nativa con la nightly fijada. Para un crate de crates.io el compilador responde `E0725`,
-y desde la 0.1.44 la página responde 501 y nombra el crate, sea cual sea la característica; antes era
-el 500 de un diagnóstico.
+y desde la 0.1.44 la página responde 501 y nombra el crate, sea cual sea la característica y lo
+que ese crate informe además, y no dice nada sobre si compila de forma nativa; un error de otro crate
+junto a él conserva el 500. Antes era el 500 de un diagnóstico.
 
 ## La idea
 

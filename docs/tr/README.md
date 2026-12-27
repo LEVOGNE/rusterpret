@@ -898,8 +898,9 @@ içinde ve sunucunun günlüğünde getirir, `cargo run`'ın her seferinde göst
 sınırları sayfa ve kütüphaneleri için birlikte geçerlidir. 0.1.18'den beri yerel bir kütüphane,
 bir sayfanın yapabildiği gibi ve sabitlenmiş nightly ile native olarak olduğu gibi, kararsız bir
 özelliği `#![feature]` ile açabilir. crates.io'dan bir crate için derleyici `E0725` ile yanıt verir,
-ve 0.1.44'ten beri sayfa, özellik ne olursa olsun, 501 ile yanıt verir ve crate'in adını verir;
-önceden bu bir tanılamanın 500'üydü.
+ve 0.1.44'ten beri sayfa, özellik ne olursa olsun ve o crate başka ne bildirirse bildirsin, 501 ile
+yanıt verir ve crate'in adını verir, ve native olarak derlenip derlenmediği hakkında hiçbir şey
+söylemez; yanında başka bir crate'in hatası 500'ü korur. Önceden bu bir tanılamanın 500'üydü.
 
 ## Fikir
 
