@@ -37700,6 +37700,7 @@ impl Mistaken {
     const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        7 => rusterpret_test_faulty::thrown(),\n        8 => {\n            static PLACE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());\n            std::panic::set_hook(Box::new(|info| {\n                if let Some(place) = info.location() {\n                    *PLACE.lock().unwrap() = place.file().to_owned();\n                }\n            }));\n            let caught = std::panic::catch_unwind(|| rusterpret_test_faulty::third(&[1])).is_err();\n            drop(std::panic::take_hook());\n            let place = PLACE.lock().unwrap().clone();\n            println!(\"{}\", place.replace('/', \"|\"));\n            place.len() as i32 + i32::from(caught)\n        }\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
+    const GATED: &'static str = "pub struct Held<T>(pub T);\n\nunsafe impl<#[may_dangle] T> Drop for Held<T> {\n    fn drop(&mut self) {}\n}\n";
     const VENDOR: &'static str = "vendor";
 
     fn summed(project: &Project) {
@@ -38230,28 +38231,53 @@ fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_be
 
 #[test]
 fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
-    for (interface, beside) in [(false, false), (true, false), (false, true), (true, true)] {
-        let project = Mistaken::project(&format!("featured-crate-{interface}-{beside}"));
+    for (interface, beside) in [
+        (false, ""),
+        (true, ""),
+        (false, "compile_error!(\"another error beside it\");\n"),
+        (true, "compile_error!(\"another error beside it\");\n"),
+        (false, Mistaken::GATED),
+        (true, Mistaken::GATED),
+    ] {
+        let project = Mistaken::project(&format!("featured-crate-{interface}-{}", beside.len()));
         let source = project
             .home
             .join(Mistaken::VENDOR)
             .join(Mistaken::FAULTY)
             .join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
-        let second = match beside {
-            true => "compile_error!(\"another error beside it\");\n",
-            false => "",
+        let feature = match beside == Mistaken::GATED {
+            true => "dropck_eyepatch",
+            false => "rustc_attrs",
         };
         fs::write(
             &source,
-            format!("#![feature(rustc_attrs)]\n{second}{original}"),
+            format!("#![feature({feature})]\n{beside}{original}"),
         )
         .expect("the feature");
         Project::summed(source.parent().and_then(Path::parent).expect("the crate"));
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/?x=9");
-        if beside {
+        if beside == Mistaken::GATED {
+            let target = project.directory.join("native").display().to_string();
+            let native = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
+            assert!(
+                native.status.success(),
+                "natively the crate uses its feature: {}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+        }
+        if beside.starts_with("compile_error") {
             assert_eq!(
                 (reply.status, reply.header("x-rusterpret-error-kind")),
                 (500, "diagnostic"),

@@ -18237,6 +18237,7 @@ impl Crates {
                         (Some("error"), Some(Self::LOCKED)) => {
                             featured.push(unit.unwrap_or_default().to_owned());
                         }
+                        (Some("error"), Some(Self::GATED)) => {}
                         (Some("error"), _)
                             if !text("message")
                                 .is_some_and(|said| said.starts_with(Self::ABORTING)) =>
@@ -19522,6 +19523,7 @@ impl Crates {
     }
 
     const LOCKED: &'static str = "E0725";
+    const GATED: &'static str = "E0658";
     const ABORTING: &'static str = "aborting due to";
     const FEATURES: &'static str = "cargo-features";
     const BARRED: &'static str = "not in the list of allowed features";
@@ -19639,11 +19641,11 @@ impl Crates {
         let (kind, advice) = match (featured, special) {
             (Some(name), _) => (Self::featured(name), Self::FEATURED),
             (None, Some(kind)) => (kind, Self::SPECIAL_ADVICE),
-            (None, None) if Self::outside(&message, place) => {
+            (None, None) if Self::outside(&error, place) => {
                 (String::from(Self::UNNAMED), Self::UNNAMED_ADVICE)
             }
             (None, None) => {
-                let (kind, advice) = Self::kind(&message);
+                let (kind, advice) = Self::kind(&error);
                 (kind.to_owned(), advice)
             }
         };
