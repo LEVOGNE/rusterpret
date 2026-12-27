@@ -38832,6 +38832,37 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
 }
 
 #[test]
+fn a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nfrom datetime import datetime, timezone\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nTestControl.now = staticmethod(lambda: datetime(2026, 12, 28, 1, 30, tzinfo=timezone.utc))\ncontrol = TestControl.__new__(TestControl)\nran = lambda day: {{'last_run': f'2026-12-{{day}}T00:30:00+00:00'}}\nfor recorded in [{{}}, {{'full': ran(27)}}, {{'nightly': ran(25)}}, {{'nightly': ran(25), 'full': ran(27)}}, {{'nightly': ran(27), 'full': ran(20)}}, {{'nightly': ran(20), 'full': ran(20)}}]:\n    print(control.kept('nightly', 1, recorded), '|', control.kept('full', 7, recorded))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "not set up: no automatic run is recorded | not set up: no automatic run is recorded\nnot set up: no automatic run is recorded | active: last automatic run 2026-12-27T00:30:00+00:00\nstale: last automatic run 2026-12-25T00:30:00+00:00, expected every 1 day(s) | not set up: no automatic run is recorded\nactive: last automatic run 2026-12-27T00:30:00+00:00, a run of full, which has the areas of nightly | active: last automatic run 2026-12-27T00:30:00+00:00\nactive: last automatic run 2026-12-27T00:30:00+00:00 | active: last automatic run 2026-12-20T00:30:00+00:00\nstale: last automatic run 2026-12-20T00:30:00+00:00, expected every 1 day(s) | active: last automatic run 2026-12-20T00:30:00+00:00\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let covered = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nprint(sorted(area.name for area in TestControl.AREAS if 'nightly' in area.profiles and 'full' not in area.profiles))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &covered])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "[]\n",
+        "every area of nightly is one of full, or a run of full does not stand for a night: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn a_prune_leaves_the_folder_another_prune_is_removing() {
     let directory = Tangle::project("prune-working", "", None).directory;
     let cache = directory.join("cache");

@@ -496,12 +496,17 @@ A schedule is active for `nightly` since 2026-12-24: the routine "Rusterpret: ni
 coordinating agent starts `testctl.py nightly --scheduled` on `main` from Monday to Saturday at
 01:30. Its first run, on 2026-12-23, was red, by a guard test of the repository; its second, on
 2026-12-24 from 01:30 to 02:31 on `26836989`, ended green with nothing taken over and nothing
-incomplete, and reported `schedule nightly active`. For `full` nothing is active yet: the routine
-"Rusterpret: full wöchentlich" runs for the first time on Sunday, 2026-12-27, at 01:30, and until
-that run `full` reports `not set up`. There is no CI, and macOS has no automatic run. Every run
-reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that was started
-with `--scheduled` counts for it, and a schedule is active after the first such run, not when it is
-written down. The tests change no project files.
+incomplete, and reported `schedule nightly active`. For `full` the routine "Rusterpret: full
+wöchentlich" ran for the first time on Sunday, 2026-12-27, from 01:30 to 02:41 on `6fea62d4`, green,
+with nothing taken over and nothing incomplete. There is no CI, and macOS has no automatic run.
+Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that was
+started with `--scheduled` counts for it, and a schedule is active after the first such run, not
+when it is written down. Since 0.1.44 an automatic run of `full` counts for the schedule of
+`nightly` as well, and the report says so: `full` has every area of `nightly`, and on a Sunday it
+runs in its place, so the night after it `nightly` was reported `stale` without cause. A night in
+which no automatic run started stays `stale`, whatever the reason was; the test
+`a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale` holds both and
+that no area of `nightly` is missing from `full`. The tests change no project files.
 
 ### Checking a Mac by hand
 
