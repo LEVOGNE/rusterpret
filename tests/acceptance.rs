@@ -25004,29 +25004,48 @@ fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it
 
 #[test]
 fn a_cache_folder_below_a_workspace_is_still_named_as_the_cause_of_its_own_case() {
-    let project = Above::laid("above-cache", Above::PROJECT, None);
-    project.locked();
-    let around = project.directory.join("around");
-    Live::put(
-        &around.join("Cargo.toml"),
-        b"[workspace]\nmembers = []\nresolver = \"3\"\n",
-    );
-    let cache = around.join("cache").display().to_string();
-    let live = project.serve(&[], &[("RUSTERPRET_CACHE", cache.as_str())]);
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error-kind")),
-        (500, "diagnostic"),
-        "{}",
-        reply.body
-    );
-    for part in [
-        "Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.",
-        "the private copy of Cargo.toml lies in the cache folder",
-    ] {
-        assert!(reply.body.contains(part), "{part}\n{}", reply.body);
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
     }
-    assert!(!reply.body.contains(Above::UNNAMED), "{}", reply.body);
+    for linked in [false, true] {
+        let project = Above::laid(&format!("above-cache-{linked}"), Above::PROJECT, None);
+        project.locked();
+        let around = project.directory.join("around");
+        Live::put(
+            &around.join("Cargo.toml"),
+            b"[workspace]\nmembers = []\nresolver = \"3\"\n",
+        );
+        fs::create_dir_all(around.join("cache")).expect("the cache folder");
+        let through = project.directory.join("through");
+        std::os::unix::fs::symlink(around.join("cache"), &through).expect("a link to the cache");
+        let cache = match linked {
+            true => through.display().to_string(),
+            false => around.join("cache").display().to_string(),
+        };
+        let live = project.serve(&[], &[("RUSTERPRET_CACHE", cache.as_str())]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "linked {linked}: {}",
+            reply.body
+        );
+        for part in [
+            "Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.",
+            "the private copy of Cargo.toml lies in the cache folder",
+        ] {
+            assert!(
+                reply.body.contains(part),
+                "linked {linked}: {part}\n{}",
+                reply.body
+            );
+        }
+        assert!(
+            !reply.body.contains(Above::UNNAMED),
+            "linked {linked}: {}",
+            reply.body
+        );
+    }
 }
 
 #[test]
