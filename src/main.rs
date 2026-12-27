@@ -18738,10 +18738,8 @@ impl Crates {
             .map_err(unwritten)?;
         if !output.status.success() {
             let shown = root.display().to_string();
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("config get", &shown, place, "", &output),
-            ));
+            let report = self.failure("config get", &shown, place, "", &output);
+            return Err((Self::class(&report), report));
         }
         let bare = self.bare;
         let given = move |name: &str| !bare && std::env::var_os(name).is_some();
@@ -18802,10 +18800,8 @@ impl Crates {
             })?;
         if !output.status.success() {
             let shown = root.display().to_string();
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("config get", &shown, place, "", &output),
-            ));
+            let report = self.failure("config get", &shown, place, "", &output);
+            return Err((Self::class(&report), report));
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -19366,10 +19362,8 @@ impl Crates {
             return Err(refusal);
         }
         if !output.status.success() {
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("check --unit-graph", copied, place, "", &output),
-            ));
+            let report = self.failure("check --unit-graph", copied, place, "", &output);
+            return Err((Self::class(&report), report));
         }
         let Some(plan) = std::str::from_utf8(&output.stdout)
             .ok()
@@ -19478,6 +19472,16 @@ impl Crates {
         })
     }
 
+    const UNSTABLE: &'static str =
+        "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow";
+
+    fn class(report: &str) -> Trouble {
+        match report.contains(Self::UNSTABLE) {
+            true => Trouble::Unsupported,
+            false => Trouble::Diagnostic,
+        }
+    }
+
     fn kind(message: &str) -> (&'static str, &'static str) {
         let has = |part: &str| message.contains(part);
         if has("cannot update the lock file") {
@@ -19487,8 +19491,8 @@ impl Crates {
             )
         } else if has("not in the list of allowed features") || has("` is required") {
             (
-                "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
-                "Remove cargo-features and the settings that need them from Cargo.toml.",
+                Self::UNSTABLE,
+                "Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.",
             )
         } else if has("--frozen") || has("--offline") || has("attempting to make an HTTP request") {
             (
@@ -19604,10 +19608,8 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         if !output.status.success() {
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("metadata", &shown, place, "", &output),
-            ));
+            let report = self.failure("metadata", &shown, place, "", &output);
+            return Err((Self::class(&report), report));
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -19894,7 +19896,7 @@ impl Crates {
                 if message.contains(Self::MEMBER) {
                     let mut report = self.failure("metadata", &named, place, "", &output);
                     self.above(&inner, &mut report);
-                    return Err((Trouble::Diagnostic, report));
+                    return Err((Self::class(&report), report));
                 }
                 if let Some(above) = Self::claimed(&message, &inner) {
                     return Err((Trouble::Unsupported, self.claim(above)));
@@ -19903,7 +19905,7 @@ impl Crates {
                 if paths.is_empty() {
                     output.stderr = message.replace(&copy, &ground.display().to_string()).into();
                     let report = self.failure("metadata", &shown, place, "", &output);
-                    return Err((Trouble::Diagnostic, report));
+                    return Err((Self::class(&report), report));
                 }
             } else {
                 let described = std::str::from_utf8(&output.stdout)
@@ -19992,7 +19994,7 @@ impl Crates {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 output.stderr = message.replace(&copy, &ground.display().to_string()).into();
                 let report = self.failure("metadata", &shown, place, "", &output);
-                return Err((Trouble::Diagnostic, report));
+                return Err((Self::class(&report), report));
             }
             if failed && findings.len() > before.1 {
                 break;
@@ -20121,10 +20123,8 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         if !output.status.success() {
-            return Err((
-                Trouble::Diagnostic,
-                self.failure("metadata", &shown, place, "", &output),
-            ));
+            let report = self.failure("metadata", &shown, place, "", &output);
+            return Err((Self::class(&report), report));
         }
         Ok(std::str::from_utf8(&output.stdout)
             .ok()
@@ -20206,7 +20206,7 @@ impl Crates {
                     .replace(&inner.display().to_string(), &ground.display().to_string())
                     .into();
                 let report = self.failure("metadata", &shown, place, "", &output);
-                Some((Trouble::Diagnostic, report))
+                Some((Self::class(&report), report))
             }
         };
         let fresh = match (Self::regular(&inner.join(Self::LOCK)), failure.clone()) {
