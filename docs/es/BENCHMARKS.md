@@ -154,6 +154,13 @@ tras 20,000 preparaciones, 353.3 MiB tras 100,000, y las llamaba la memoria de l
 análisis, aunque el servidor estaba incluido. Eran puntos de una dispersión, y ninguna diferencia
 entre versiones.
 
+**Esto vale para cada suma de la ejecución larga de este archivo hasta la medición completa de la
+0.1.43:** donde una frase dice que los procesos de análisis retienen un número de MiB tras 20,000 o
+100,000 preparaciones, el número es la columna «anonymous sum» de `measure.py`, que desde la 0.1.1
+suma la memoria anónima del servidor, de 19 a 29 MiB en las ejecuciones del 2026-12-27, a la de los
+procesos de análisis. Cada una de esas frases remite aquí. Los números no se calcularon de nuevo;
+las tablas de las ejecuciones bajo `research/` tienen el valor de cada proceso.
+
 Hardware como en «Cómo medir»; cuatro clientes en cuatro páginas de 196 líneas, cada preparación una
 edición; la memoria anónima del servidor y de sus cuatro procesos de análisis, leída tras cada 4,000
 preparaciones (el servidor retiene de 19 a 29 MiB de las sumas de abajo); la 0.1.42, la 0.1.43 y la
@@ -390,7 +397,7 @@ turnos, milisegundos.
   0.1.43 y 135.1 MiB con la 0.1.42.
 - **La ejecución larga de `measure.py`, cuatro clientes en cuatro páginas,** 100,000 preparaciones
   con la 0.1.43 y 20,000 con la 0.1.42: tras 20,000 los procesos de análisis retienen 338.9 MiB de
-  memoria anónima donde la 0.1.42 retiene 319.7 MiB, y 353.3 MiB tras 100,000. Uno de los cuatro de
+  memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.42 retiene 319.7 MiB, y 353.3 MiB tras 100,000. Uno de los cuatro de
   la 0.1.43 estuvo en el escalón más alto de unos 93 MiB desde 20,000, los demás cerca de 73 MiB,
   como los cuatro de la 0.1.42 (M1 del inventario). **Corregido el 2026-12-27:** son ejecuciones
   sueltas de una dispersión y no muestran ninguna diferencia entre las versiones; véase «La memoria
@@ -655,7 +662,7 @@ estas cifras sustituyen a las de arriba para una comparación, que se tomaron ba
   0.1.41 y 132.3 MiB con la 0.1.40.
 - **La ejecución larga de `measure.py`, cuatro clientes en cuatro páginas,** 100,000 preparaciones
   con la 0.1.41 y 20,000 con la 0.1.40: tras 20,000 los procesos de análisis retienen 321.1 MiB de
-  memoria anónima donde la 0.1.40 retiene 331.9 MiB, y 364.1 MiB tras 100,000 (M1 del inventario).
+  memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.40 retiene 331.9 MiB, y 364.1 MiB tras 100,000 (M1 del inventario).
 - **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
   muestra tarda 21.8 a 21.9 ms de mediana; ambos procesos de una sesión retienen 148.3 a 163.3 MiB
   tras 200 guardados.
@@ -1066,7 +1073,7 @@ estas cifras están junto a las de arriba, que también se tomaron en una máqui
   0.1.38 y 130.7 MiB con la 0.1.37.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.38 y 20,000 con la 0.1.37: tras 20,000 los procesos de análisis retienen
-  345.5 MiB de memoria anónima donde la 0.1.37 retiene 303.8 MiB, y 358.4 MiB tras 100,000, donde la
+  345.5 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.37 retiene 303.8 MiB, y 358.4 MiB tras 100,000, donde la
   0.1.37 retenía 383.2 MiB el 2026-12-24. La memoria anónima de un proceso de análisis se mueve en
   escalones de unos 19 MiB, la mayoría de las lecturas cerca de 53, 73 y 92 MiB y algunas sueltas entre dos escalones: tras 20,000 los cuatro de la 0.1.37 estaban en
   73.2, 72.8, 59.8 y 72.4 MiB y los cuatro de la 0.1.38 en 72.8, 83.2, 73.9 y 92.1 MiB, uno de ellos
@@ -1222,7 +1229,7 @@ las de arriba, que se tomaron bajo la carga del disco.
   0.1.37 y 131.7 MiB con la 0.1.36.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.37 y 20,000 con la 0.1.36: tras 20,000 los procesos de análisis retienen
-  304.6 MiB de memoria anónima donde la 0.1.36 retiene 315.5 MiB, y 383.2 MiB tras 100,000, donde la
+  304.6 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.36 retiene 315.5 MiB, y 383.2 MiB tras 100,000, donde la
   0.1.36 retenía 339.5 MiB el 2026-12-23. En esta ejecución tres de los cuatro procesos de análisis
   de la 0.1.37 retenían al final unos 20 MiB más que el cuarto, el escalón de M1 del inventario.
 - **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
@@ -1352,7 +1359,7 @@ la carga del disco.
   0.1.36 y 134.2 MiB con la 0.1.35.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.36 y 20,000 con la 0.1.35: tras 20,000 los procesos de análisis retienen
-  317.7 MiB de memoria anónima donde la 0.1.35 retiene 319.3 MiB, y 339.5 MiB tras 100,000.
+  317.7 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.35 retiene 319.3 MiB, y 339.5 MiB tras 100,000.
 - **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
   muestra tarda 20.9 a 21.1 ms en la mediana; los dos procesos de una sesión retienen 147.4 a 147.9
   MiB tras 200 guardados.
@@ -1483,7 +1490,7 @@ bajos y más altos de tres ejecuciones por turnos, milisegundos.
   0.1.35 y 134.3 MiB con la 0.1.34.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.35 y 20,000 con la 0.1.34: tras 20,000 los procesos de análisis retienen
-  327.5 MiB de memoria anónima donde la 0.1.34 retiene 317.1 MiB, y 361.8 MiB tras 100,000. En esta
+  327.5 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.34 retiene 317.1 MiB, y 361.8 MiB tras 100,000. En esta
   ejecución dos de los cuatro procesos de análisis de la 0.1.35 retenían unos 20 MiB más que los
   otros; en la ejecución de la 0.1.36 lo hacía uno, tras 88,000 preparaciones (M1 del inventario).
 - **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
@@ -1789,7 +1796,7 @@ tres ejecuciones, milisegundos.
   0.1.31 y 137.2 MiB con la 0.1.30.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.31 y 20,000 con la 0.1.30: tras 20,000 los procesos de análisis retienen
-  311.3 MiB de memoria anónima donde la 0.1.30 retiene 337.6 MiB, y 343.5 MiB tras 100,000. Lo que
+  311.3 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.30 retiene 337.6 MiB, y 343.5 MiB tras 100,000. Lo que
   los procesos retienen de más desde la 0.1.27 no ha cambiado y no está explicado (M1 del
   inventario).
 - **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
@@ -1894,7 +1901,7 @@ programa de `dba962d`), por turnos con la 0.1.29 tal como se instala, tres ejecu
   los dos programas.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.30 y 20,000 con la 0.1.29: tras 20,000 los procesos de análisis retienen
-  339.5 MiB de memoria anónima donde la 0.1.29 retiene 308.3 MiB, y 361.6 MiB tras 100,000 (la
+  339.5 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.29 retiene 308.3 MiB, y 361.6 MiB tras 100,000 (la
   0.1.29 en su propia medición: 335.9 y 379.1 MiB). Dos de los cuatro procesos están en unos 93 MiB
   y dos en 74 MiB; lo que los procesos retienen de más desde la 0.1.27 no ha cambiado y no está
   explicado (M1 del inventario).
@@ -2026,7 +2033,7 @@ la mediana para una escritura y una ejecución por la API HTTP de 8 líneas.
   138.0 MiB.
 - **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
   preparaciones con la 0.1.29 y 20,000 con la 0.1.28: tras 20,000 los procesos de análisis retienen
-  335.9 MiB de memoria anónima donde la 0.1.28 retiene 319.1 MiB, y 379.1 MiB tras 100,000, con tres
+  335.9 MiB de memoria anónima (con el servidor incluido, véase la corrección del 2026-12-27 en la 0.1.44) donde la 0.1.28 retiene 319.1 MiB, y 379.1 MiB tras 100,000, con tres
   de los cuatro procesos en unos 93 MiB; la cuarta arena del asignador de memoria de la 0.1.27 sigue
   ahí.
 - **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo

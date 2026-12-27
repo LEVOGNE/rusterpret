@@ -153,6 +153,13 @@ Sie nannte einzelne Läufe: 319.7 MiB mit 0.1.42 und 338.9 MiB mit 0.1.43 nach 2
 Vorbereitungen, 353.3 MiB nach 100,000, und nannte sie den Speicher der Analyseprozesse, obwohl der
 Server mitgezählt war. Das waren Punkte einer Streuung und kein Unterschied zwischen Versionen.
 
+**Das gilt für jede Summe des langen Laufs in dieser Datei bis zur vollständigen Messung von 0.1.43:**
+Wo ein Satz sagt, dass die Analyseprozesse nach 20,000 oder 100,000 Vorbereitungen eine Zahl von MiB
+halten, ist die Zahl die Spalte „anonymous sum“ von `measure.py`, die seit 0.1.1 den anonymen
+Speicher des Servers, 19 bis 29 MiB in den Läufen vom 2026-12-27, zu dem der Analyseprozesse
+addiert. Jeder solche Satz verweist hierher. Die Zahlen wurden nicht neu berechnet; die Tabellen der
+Läufe unter `research/` enthalten den Wert jedes Prozesses.
+
 Hardware wie in „So wird gemessen“; vier Clients auf vier Seiten von 196 Zeilen, jede Vorbereitung
 eine Änderung; der anonyme Speicher des Servers und seiner vier Analyseprozesse, gelesen nach je
 4,000 Vorbereitungen (der Server hält 19 bis 29 MiB der Summen unten); 0.1.42, 0.1.43 und 0.1.44 wie
@@ -390,7 +397,7 @@ Wechsel, in Millisekunden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 132.2 MiB mit 0.1.43
   und 135.1 MiB mit 0.1.42.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.43 und 20,000 mit 0.1.42: Nach 20,000 halten die Analyseprozesse 338.9 MiB anonymen Speicher,
+  0.1.43 und 20,000 mit 0.1.42: Nach 20,000 halten die Analyseprozesse 338.9 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.42 319.7 MiB hält, und 353.3 MiB nach 100,000. Einer der vier von 0.1.43 stand ab 20,000
   auf der höheren Stufe von etwa 93 MiB, die anderen nahe 73 MiB, wie die vier von 0.1.42 (M1 der
   Bestandsaufnahme). **Korrigiert am 2026-12-27:** Das sind einzelne Läufe aus einer Streuung, und
@@ -653,7 +660,7 @@ für einen Vergleich die obigen, die unter Druck aufgenommen wurden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 134.9 MiB mit 0.1.41
   und 132.3 MiB mit 0.1.40.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.41 und 20,000 mit 0.1.40: Nach 20,000 halten die Analyseprozesse 321.1 MiB anonymen Speicher,
+  0.1.41 und 20,000 mit 0.1.40: Nach 20,000 halten die Analyseprozesse 321.1 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.40 331.9 MiB hält, und 364.1 MiB nach 100,000 (M1 der Bestandsaufnahme).
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
   im Median 21.8 bis 21.9 ms; beide Prozesse einer Sitzung halten 148.3 bis 163.3 MiB nach 200
@@ -1060,7 +1067,7 @@ Maschine aufgenommen wurden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 131.3 MiB mit 0.1.38
   und 130.7 MiB mit 0.1.37.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.38 und 20,000 mit 0.1.37: Nach 20,000 halten die Analyseprozesse 345.5 MiB anonymen Speicher,
+  0.1.38 und 20,000 mit 0.1.37: Nach 20,000 halten die Analyseprozesse 345.5 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.37 303.8 MiB hält, und 358.4 MiB nach 100,000, wo 0.1.37 am 2026-12-24 383.2 MiB hielt. Der
   anonyme Speicher eines Analyseprozesses bewegt sich in Stufen von etwa 19 MiB, die meisten
   Ablesungen nahe 53, 73 und 92 MiB und einzelne zwischen zwei Stufen: Nach 20,000 standen die vier von 0.1.37 bei 73.2, 72.8, 59.8 und 72.4 MiB und die vier von
@@ -1217,7 +1224,7 @@ wurden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 127.8 MiB mit 0.1.37
   und 131.7 MiB mit 0.1.36.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.37 und 20,000 mit 0.1.36: Nach 20,000 halten die Analyseprozesse 304.6 MiB anonymen Speicher,
+  0.1.37 und 20,000 mit 0.1.36: Nach 20,000 halten die Analyseprozesse 304.6 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.36 315.5 MiB hält, und 383.2 MiB nach 100,000, wo 0.1.36 339.5 MiB hielt, am 2026-12-23. In
   diesem Lauf hielten drei der vier Analyseprozesse von 0.1.37 am Ende etwa 20 MiB mehr als der
   vierte, der Sprung aus M1 der Bestandsaufnahme.
@@ -1346,7 +1353,7 @@ auf der Platte aufgenommen wurden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 133.9 MiB mit 0.1.36
   und 134.2 MiB mit 0.1.35.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.36 und 20,000 mit 0.1.35: Nach 20,000 halten die Analyseprozesse 317.7 MiB anonymen Speicher,
+  0.1.36 und 20,000 mit 0.1.35: Nach 20,000 halten die Analyseprozesse 317.7 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.35 319.3 MiB hält, und 339.5 MiB nach 100,000.
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
   im Median 20.9 bis 21.1 ms; beide Prozesse einer Sitzung halten 147.4 bis 147.9 MiB nach 200
@@ -1477,7 +1484,7 @@ Median und p95 von drei Läufen im Wechsel, in Millisekunden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 136.0 MiB mit 0.1.35
   und 134.3 MiB mit 0.1.34.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.35 und 20,000 mit 0.1.34: Nach 20,000 halten die Analyseprozesse 327.5 MiB anonymen Speicher,
+  0.1.35 und 20,000 mit 0.1.34: Nach 20,000 halten die Analyseprozesse 327.5 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.34 317.1 MiB hält, und 361.8 MiB nach 100,000. In diesem Lauf hielten zwei der vier
   Analyseprozesse von 0.1.35 etwa 20 MiB mehr als die anderen; im Lauf von 0.1.36 tat das einer,
   nach 88,000 Vorbereitungen (M1 der Bestandsaufnahme).
@@ -1780,7 +1787,7 @@ Millisekunden.
   am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 134.6 MiB mit 0.1.31
   und 137.2 MiB mit 0.1.30.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.31 und 20,000 mit 0.1.30: Nach 20,000 halten die Analyseprozesse 311.3 MiB anonymen Speicher,
+  0.1.31 und 20,000 mit 0.1.30: Nach 20,000 halten die Analyseprozesse 311.3 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.30 337.6 MiB hält, und 343.5 MiB nach 100,000. Was die Prozesse seit 0.1.27 mehr halten,
   ist unverändert und nicht erklärt (M1 der Bestandsaufnahme).
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
@@ -1885,7 +1892,7 @@ Die Phase `benchmarks` lief noch zweimal auf dem endgültigen Code (`2415a1f`, d
   hielt: Diese Zahl schwankt zwischen Läufen desselben Programms um mehr, als sich die beiden
   Programme unterscheiden.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.30 und 20,000 mit 0.1.29: Nach 20,000 halten die Analyseprozesse 339.5 MiB anonymen Speicher,
+  0.1.30 und 20,000 mit 0.1.29: Nach 20,000 halten die Analyseprozesse 339.5 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.29 308.3 MiB hält, und 361.6 MiB nach 100,000 (0.1.29 in seiner eigenen Messung: 335.9
   und 379.1 MiB). Zwei der vier Prozesse stehen bei etwa 93 MiB und zwei bei 74 MiB; was die
   Prozesse seit 0.1.27 mehr halten, ist unverändert und nicht erklärt (M1 der Bestandsaufnahme).
@@ -2015,7 +2022,7 @@ ms für ein Schreiben und einen Lauf über die HTTP-API von 8 Zeilen.
 - **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
   am Ende 43.4 MiB anonymen Speicher, wie 0.1.28; der Analyseprozess 134.8 MiB neben 138.0 MiB.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
-  0.1.29 und 20,000 mit 0.1.28: Nach 20,000 halten die Analyseprozesse 335.9 MiB anonymen Speicher,
+  0.1.29 und 20,000 mit 0.1.28: Nach 20,000 halten die Analyseprozesse 335.9 MiB anonymen Speicher (der Server mitgezählt, siehe die Korrektur vom 2026-12-27 in 0.1.44),
   wo 0.1.28 319.1 MiB hält, und 379.1 MiB nach 100,000, mit drei der vier Prozesse bei etwa 93 MiB;
   die vierte Arena des Allokators von 0.1.27 ist noch da.
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert

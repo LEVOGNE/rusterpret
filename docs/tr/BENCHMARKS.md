@@ -150,6 +150,13 @@ ve 0.1.43 ile 338.9 MiB, 100,000'den sonra 353.3 MiB, ve sunucu da sayıma dahil
 bunlara analiz süreçlerinin belleği dedi. Bunlar bir dağılımın noktalarıydı, sürümler arasında bir
 fark değil.
 
+**Bu, bu dosyada 0.1.43'ün tam ölçümüne kadar uzun çalıştırmanın her toplamı için geçerlidir:** bir
+cümlenin 20,000 ya da 100,000 hazırlıktan sonra analiz süreçlerinin bir miktar MiB tuttuğunu
+söylediği yerde, sayı `measure.py` betiğinin "anonymous sum" sütunudur; bu sütun 0.1.1'den beri
+sunucunun anonim belleğini, 2026-12-27 çalıştırmalarında 19 ila 29 MiB, analiz süreçlerininkine
+ekler. Bu tür her cümle buraya işaret eder. Sayılar yeniden hesaplanmadı; `research/` altındaki
+çalıştırmaların tabloları her sürecin değerini içerir.
+
 Donanım "Nasıl ölçülür" bölümündeki gibi; 196 satırlık dört sayfada dört istemci, her hazırlık bir
 düzenleme; sunucunun ve dört analiz sürecinin anonim belleği, her 4,000 hazırlıktan sonra okundu
 (aşağıdaki toplamların 19 ila 29 MiB'ini sunucu tutar); 0.1.42, 0.1.43 ve 0.1.44 kuruldukları
@@ -375,7 +382,7 @@ okundu: medyanda son 10 s'nin yüzde 0.1'i, p95'te yüzde 32.5 ve en fazla yüzd
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.43 ile 132.2 MiB, 0.1.42 ile 135.1
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.43 ile 100,000 ve
-  0.1.42 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 338.9 MiB anonim bellek tutar,
+  0.1.42 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 338.9 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.42 ise 319.7 MiB, ve 100,000'den sonra 353.3 MiB. 0.1.43'ün dördünden biri 20,000'den itibaren
   yaklaşık 93 MiB'lik üst basamakta durdu, diğerleri 0.1.42'nin dördü gibi 73 MiB civarında
   (envanterin M1 maddesi). **2026-12-27'de düzeltildi:** bunlar bir dağılımdan tek tek
@@ -632,7 +639,7 @@ alır.
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.41 ile 134.9 MiB, 0.1.40 ile 132.3
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.41 ile 100,000 ve
-  0.1.40 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 321.1 MiB anonim bellek tutar,
+  0.1.40 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 321.1 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.40 ise 331.9 MiB, ve 100,000'den sonra 364.1 MiB (envanterin M1 maddesi).
 - **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
   medyanda 21.8 ila 21.9 ms sürer; bir oturumun iki süreci 200 kaydetmeden sonra 148.3 ila 163.3 MiB
@@ -1034,7 +1041,7 @@ değeri, milisaniye; bu sayılar, yine sakin bir makinede alınan yukarıdakiler
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.38 ile 131.3 MiB, 0.1.37 ile 130.7
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.38 ile 100,000 ve
-  0.1.37 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 345.5 MiB anonim bellek tutar,
+  0.1.37 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 345.5 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.37 ise 303.8 MiB, ve 100,000'den sonra 358.4 MiB; 0.1.37 ise 383.2 MiB tutmuştu,
   2026-12-24'te. Bir analiz sürecinin anonim belleği yaklaşık 19 MiB'lık basamaklarla
   hareket eder, okumaların çoğu 53, 73 ve 92 MiB civarında, tek tük okumalar iki basamak arasında: 20,000'den sonra 0.1.37'nin dördü 73.2, 72.8, 59.8 ve 72.4 MiB'da,
@@ -1185,7 +1192,7 @@ p95 değeri, milisaniye; bu sayılar, diskin yükü altında alınan yukarıdaki
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.37 ile 127.8 MiB, 0.1.36 ile 131.7
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.37 ile 100,000 ve
-  0.1.36 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 304.6 MiB anonim bellek tutar,
+  0.1.36 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 304.6 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.36 ise 315.5 MiB, ve 100,000'den sonra 383.2 MiB; 0.1.36 ise 339.5 MiB tutmuştu,
   2026-12-23'te. Bu çalıştırmada 0.1.37'nin dört analiz sürecinden üçü sonunda dördüncüsünden
   yaklaşık 20 MiB fazla tutuyordu; bu, envanterin M1 maddesindeki basamaktır.
@@ -1310,7 +1317,7 @@ alır.
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.36 ile 133.9 MiB, 0.1.35 ile 134.2
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.36 ile 100,000 ve
-  0.1.35 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 317.7 MiB anonim bellek tutar,
+  0.1.35 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 317.7 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.35 ise 319.3 MiB, ve 100,000'den sonra 339.5 MiB.
 - **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
   medyanda 20.9 ila 21.1 ms sürer; bir oturumun iki süreci 200 kaydetmeden sonra 147.4 ila 147.9
@@ -1440,7 +1447,7 @@ değeri, milisaniye.
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.35 ile 136.0 MiB, 0.1.34 ile 134.3
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.35 ile 100,000 ve
-  0.1.34 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 327.5 MiB anonim bellek tutar,
+  0.1.34 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 327.5 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.34 ise 317.1 MiB, ve 100,000'den sonra 361.8 MiB. Bu çalıştırmada 0.1.35'in dört analiz
   sürecinden ikisi diğerlerinden yaklaşık 20 MiB fazla tuttu; 0.1.36'nın çalıştırmasında ise biri,
   88,000 hazırlıktan sonra (envanterin M1'i).
@@ -1738,7 +1745,7 @@ milisaniye.
   programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.31 ile 134.6 MiB, 0.1.30 ile 137.2
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.31 ile 100,000 ve
-  0.1.30 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 311.3 MiB anonim bellek tutar,
+  0.1.30 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 311.3 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.30 ise 337.6 MiB, ve 100,000'den sonra 343.5 MiB. Süreçlerin 0.1.27'den beri fazladan
   tuttukları değişmedi ve açıklanmadı (envanterin M1'i).
 - **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
@@ -1841,7 +1848,7 @@ programı) iki kez daha, kurulduğu haliyle 0.1.29 ile sırayla, her biri üç �
   0.1.29 ile 170.9 MiB tutar; 0.1.29 kendi ölçümünde 134.8 MiB tutuyordu: bu sayı aynı programın
   çalıştırmaları arasında, iki programın birbirinden farkından daha fazla değişir.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.30 ile 100,000 ve
-  0.1.29 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 339.5 MiB anonim bellek tutar,
+  0.1.29 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 339.5 MiB anonim bellek tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme),
   0.1.29 ise 308.3 MiB, ve 100,000'den sonra 361.6 MiB (0.1.29 kendi ölçümünde: 335.9 ve 379.1
   MiB). Dört süreçten ikisi yaklaşık 93 MiB'de, ikisi 74 MiB'de durur; süreçlerin 0.1.27'den beri
   fazladan tuttukları değişmedi ve açıklanmadı (envanterin M1'i).
@@ -1969,7 +1976,7 @@ satırlık bir yazma ve bir çalıştırma için medyanda 6.484 ila 6.591 ms ver
   43.4 MiB anonim bellek tutar; analiz süreci 134.8 MiB, 138.0 MiB'nin yanında.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 100,000 hazırlık 0.1.29
   ile ve 20,000 hazırlık 0.1.28 ile: 20,000'den sonra analiz süreçleri 335.9 MiB anonim bellek
-  tutar, 0.1.28 ise 319.1 MiB; 100,000'den sonra 379.1 MiB, dört süreçten üçü yaklaşık 93 MiB'de;
+  tutar (sunucu sayıma dahil, bkz. 0.1.44'teki 2026-12-27 tarihli düzeltme), 0.1.28 ise 319.1 MiB; 100,000'den sonra 379.1 MiB, dört süreçten üçü yaklaşık 93 MiB'de;
   0.1.27'nin bellek ayırıcısının dördüncü arenası hâlâ oradadır.
 - **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
   medyanda 21.7 ila 22.1 ms sürer; bir oturumun iki süreci ilk önizlemeden sonra 130.6 MiB tutar.

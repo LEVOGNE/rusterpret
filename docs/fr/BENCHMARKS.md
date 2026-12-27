@@ -158,6 +158,13 @@ après 20,000 préparations, 353.3 MiB après 100,000, et les appelait la mémoi
 d'analyse, bien que le serveur y fût compté. C'étaient des points d'une dispersion, et aucune
 différence entre les versions.
 
+**Cela vaut pour chaque somme de la longue exécution dans ce fichier jusqu'à la mesure complète de la
+0.1.43 :** là où une phrase dit que les processus d'analyse tiennent un nombre de MiB après 20,000 ou
+100,000 préparations, le nombre est la colonne « anonymous sum » de `measure.py`, qui depuis la 0.1.1
+ajoute la mémoire anonyme du serveur, 19 à 29 MiB dans les exécutions du 2026-12-27, à celle des
+processus d'analyse. Chacune de ces phrases renvoie ici. Les nombres n'ont pas été recalculés ; les
+tableaux des exécutions sous `research/` ont la valeur de chaque processus.
+
 Matériel comme dans « Comment mesurer » ; quatre clients sur quatre pages de 196 lignes, chaque
 préparation une modification ; la mémoire anonyme du serveur et de ses quatre processus d'analyse,
 lue toutes les 4,000 préparations (le serveur tient 19 à 29 MiB des sommes ci-dessous) ; la 0.1.42,
@@ -398,7 +405,7 @@ hauts de trois exécutions à tour de rôle, en millisecondes.
   avec la 0.1.43 et 135.1 MiB avec la 0.1.42.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.43 et 20,000 avec la 0.1.42 : après 20,000 les processus d'analyse tiennent 338.9 MiB
-  de mémoire anonyme là où la 0.1.42 tient 319.7 MiB, et 353.3 MiB après 100,000. L'un des quatre
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.42 tient 319.7 MiB, et 353.3 MiB après 100,000. L'un des quatre
   de la 0.1.43 se trouvait au palier supérieur d'environ 93 MiB à partir de 20,000, les autres près
   de 73 MiB, comme les quatre de la 0.1.42 (M1 de l'inventaire). **Corrigé le 2026-12-27 :** ce
   sont des exécutions isolées tirées d'une dispersion, qui ne montrent aucune différence entre les
@@ -665,7 +672,7 @@ pression.
   avec la 0.1.41 et 132.3 MiB avec la 0.1.40.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.41 et 20,000 avec la 0.1.40 : après 20,000 les processus d'analyse tiennent 321.1 MiB
-  de mémoire anonyme là où la 0.1.40 tient 331.9 MiB, et 364.1 MiB après 100,000 (M1 de
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.40 tient 331.9 MiB, et 364.1 MiB après 100,000 (M1 de
   l'inventaire).
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
   montre prend 21.8 à 21.9 ms en médiane ; les deux processus d'une session tiennent 148.3 à 163.3
@@ -1081,7 +1088,7 @@ pris sur une machine calme.
   avec la 0.1.38 et 130.7 MiB avec la 0.1.37.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.38 et 20,000 avec la 0.1.37 : après 20,000 les processus d'analyse tiennent 345.5 MiB
-  de mémoire anonyme là où la 0.1.37 tient 303.8 MiB, et 358.4 MiB après 100,000, là où la 0.1.37
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.37 tient 303.8 MiB, et 358.4 MiB après 100,000, là où la 0.1.37
   tenait 383.2 MiB le 2026-12-24. La mémoire anonyme d'un processus d'analyse évolue par marches
   d'environ 19 MiB, la plupart des lectures vers 53, 73 et 92 MiB et quelques-unes entre deux
   marches : après 20,000 les quatre de la 0.1.37 se trouvaient à
@@ -1241,7 +1248,7 @@ plus haut, qui ont été pris sous la charge du disque.
   avec la 0.1.37 et 131.7 MiB avec la 0.1.36.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.37 et 20,000 avec la 0.1.36 : après 20,000 les processus d'analyse tiennent 304.6 MiB
-  de mémoire anonyme là où la 0.1.36 tient 315.5 MiB, et 383.2 MiB après 100,000, là où la 0.1.36
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.36 tient 315.5 MiB, et 383.2 MiB après 100,000, là où la 0.1.36
   tenait 339.5 MiB le 2026-12-23. Dans cette exécution, trois des quatre processus d'analyse de la
   0.1.37 tenaient à la fin environ 20 MiB de plus que le quatrième, la marche de M1 de l'inventaire.
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
@@ -1373,7 +1380,7 @@ qui ont été pris sous la charge du disque.
   avec la 0.1.36 et 134.2 MiB avec la 0.1.35.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.36 et 20,000 avec la 0.1.35 : après 20,000 les processus d'analyse tiennent 317.7 MiB
-  de mémoire anonyme là où la 0.1.35 tient 319.3 MiB, et 339.5 MiB après 100,000.
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.35 tient 319.3 MiB, et 339.5 MiB après 100,000.
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
   montre prend 20.9 à 21.1 ms en médiane ; les deux processus d'une session tiennent 147.4 à 147.9
   MiB après 200 enregistrements.
@@ -1506,7 +1513,7 @@ millisecondes.
   avec la 0.1.35 et 134.3 MiB avec la 0.1.34.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.35 et 20,000 avec la 0.1.34 : après 20,000 les processus d'analyse tiennent 327.5 MiB
-  de mémoire anonyme là où la 0.1.34 tient 317.1 MiB, et 361.8 MiB après 100,000. Dans cette
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.34 tient 317.1 MiB, et 361.8 MiB après 100,000. Dans cette
   exécution, deux des quatre processus d'analyse de la 0.1.35 tenaient environ 20 MiB de plus que
   les autres ; dans l'exécution de la 0.1.36, un seul, après 88,000 préparations (M1 de
   l'inventaire).
@@ -1815,7 +1822,7 @@ hauts des trois exécutions, en millisecondes.
   avec la 0.1.31 et 137.2 MiB avec la 0.1.30.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.31 et 20,000 avec la 0.1.30 : après 20,000 les processus d'analyse tiennent 311.3 MiB
-  de mémoire anonyme là où la 0.1.30 tient 337.6 MiB, et 343.5 MiB après 100,000. Ce que les
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.30 tient 337.6 MiB, et 343.5 MiB après 100,000. Ce que les
   processus tiennent en plus depuis la 0.1.27 est inchangé et pas expliqué (M1 de l'inventaire).
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
   montre prend 21.7 à 22.2 ms en médiane ; les deux processus d'une session tiennent 130.5 à 130.6
@@ -1923,7 +1930,7 @@ programme de `dba962d`), à tour de rôle avec la 0.1.29 telle qu'installée, tr
   qui sépare les deux programmes.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.30 et 20,000 avec la 0.1.29 : après 20,000 les processus d'analyse tiennent 339.5 MiB
-  de mémoire anonyme là où la 0.1.29 tient 308.3 MiB, et 361.6 MiB après 100,000 (la 0.1.29 dans sa
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.29 tient 308.3 MiB, et 361.6 MiB après 100,000 (la 0.1.29 dans sa
   propre mesure : 335.9 et 379.1 MiB). Deux des quatre processus se tiennent à environ 93 MiB et
   deux à 74 MiB ; ce que les processus tiennent en plus depuis la 0.1.27 est inchangé et pas
   expliqué (M1 de l'inventaire).
@@ -2056,7 +2063,7 @@ en médiane pour une écriture et une exécution par l'API HTTP de 8 lignes.
   138.0 MiB.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.29 et 20,000 avec la 0.1.28 : après 20,000 les processus d'analyse tiennent 335.9 MiB
-  de mémoire anonyme là où la 0.1.28 tient 319.1 MiB, et 379.1 MiB après 100,000, avec trois des
+  de mémoire anonyme (le serveur compris, voir la correction du 2026-12-27 dans la 0.1.44) là où la 0.1.28 tient 319.1 MiB, et 379.1 MiB après 100,000, avec trois des
   quatre processus à environ 93 MiB ; la quatrième arène de l'allocateur de la 0.1.27 est toujours
   là.
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
