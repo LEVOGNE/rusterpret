@@ -10,6 +10,75 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.44 (2026-12-27)
+
+0.1.44 changes the status of three answers of a project with dependencies, so that each says what happened: a crate from crates.io that turns on `#![feature]`, and a manifest or a configuration that asks for an unstable feature of cargo, are answered with 501 "unsupported" and no longer with the 500 of a diagnostic; a crate whose message only quotes a sentence of Rusterpret is a 500 again and no longer a 501. None of the three is decided by the text of a message any more. Nothing changes for a page that ran. A program that checks the status or the class of an answer through `--api` or MCP reads the section for clients below.
+
+### An unstable feature answers 501 (a 500 before)
+
+- **Why.** Rusterpret starts cargo with `-Zallow-features=`, so that no profile can make the compiler load native code. A project that builds natively with the pinned nightly can so fail here, and the answer was the 500 of a diagnostic, as if the code of the project were wrong. It is Rusterpret that does not allow the feature, and 501 says that.
+- **A crate from crates.io with `#![feature]`.** The compiler refuses with `E0725`, for a feature that exists and for one that does not, before it checks the feature. Rusterpret reads the code of the message from the JSON cargo passes on, not its text, and answers 501 with the name of the crate: "the crate `…` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow. Use a version of the crate that builds without `#![feature]`, or another crate." When another error stands beside it, the answer stays the 500 with all messages. A page and a local library turn on a feature as before.
+- **An unstable feature of cargo.** Two things must hold for the 501. Rusterpret itself finds the place: `cargo-features` with an entry in the manifest of the project, of a local library, in the manifest `package.workspace` points to or in a `Cargo.toml` of a folder above up to the first workspace, or a table `unstable` with a key in a configuration file it tracks, or, without the interface, a variable `CARGO_UNSTABLE_…`. And the standard error of cargo carries the words of its barrier, "not in the list of allowed features". The answer names the file: "… asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this." The message as before stands below it. Behind the interface a file outside the served folder is named without its path.
+- **What keeps its answer.** An empty `cargo-features` and a feature cargo has stabilized, such as `edition2024`, run as natively. A place the reader finds beside a failure of cargo for another reason, such as a crate that is missing, stays 500 with the usual message; so does a table `unstable` of the user, which many who use nightly have.
+- **Read from the sources of the pinned toolchain:** which files cargo reads for a project, the words of its barrier and the code of the compiler, with lines (`research/2026-12-27-0.1.44/wording/README.md`). A test is red when the toolchain changes, until they were read again.
+
+### A crate that only quotes the sentence about a special file (wrong since 0.1.28 by the changelog; run with 0.1.38 to 0.1.43)
+
+- **What was wrong.** A failed `cargo check` was answered with 501 when its output held the sentence "the file is a named pipe, a socket or a device and no file the compiler can read". A crate that only quotes the sentence, with `compile_error!`, got the 501 and not the 500 of its diagnostic. Found while the classes were moved away from text. The installed 0.1.38 to 0.1.43 all answer so for a crate of a directory source (`research/2026-12-27-0.1.44/special/`); older versions were not run.
+- **The correction.** The wrapper of the compiler writes a note into the folder of the call when it meets such a file, and the class follows the note. The note is removed before every call of cargo, also when a folder lies in its place, and read only after a call that failed. Behind the interface the compiler of its own gets the path of the note as an argument at a fixed place, before the path of the compiler and the arguments of cargo.
+
+### A workspace above that does not name the project
+
+A `Cargo.toml` in a folder above the project that is a workspace and does not name the project makes cargo refuse, natively as well. The answer stays a 500. Its sentence names the cause now and no longer a missing `Cargo.lock` or the cache folder: "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project." A cache folder that lies below a workspace is still named as the cause of its own case.
+
+### For clients that check the status or the class
+
+Through the HTTP answer, `--api` and MCP alike, in the header `X-Rusterpret-Error` and in the field of the class:
+
+| Case | Up to 0.1.43 | From 0.1.44 |
+| --- | --- | --- |
+| a crate from crates.io with `#![feature]`, no other error beside it | 500, `diagnostic` | 501, `unsupported` |
+| `cargo-features` or a table `unstable` that cargo refuses, found by Rusterpret | 500, `diagnostic` | 501, `unsupported` |
+| a crate whose message quotes the sentence about a special file | 501, `unsupported` | 500, `diagnostic` |
+
+A client that offered "fix the code" for 500 and "not supported here" for 501 gets the better of the two now in each case. Nothing else changes its class.
+
+### The limits of it
+
+- **`cargo-features` in the manifest of a crate of a registry or of a directory source** is not read by Rusterpret: the answer stays 500 with the message of cargo (P37 of the inventory).
+- **A setting that an unstable table of the configuration would unlock,** such as `codegen-backend` in a profile beside `[unstable] codegen-backend = true`, stays 500: cargo says "feature … is required" there and not the words of its barrier, though natively it would build (P40).
+- **Two cases answer 501 where 500 would be more exact:** a manifest names a feature cargo lets pass, cargo fails for another reason, and its message quotes a path that holds the words of the barrier, such as the name of the folder; and for a crate with `#![feature]` the count of other errors leaves out a message by the beginning of its text (P38). A folder whose name holds the sentence about the workspace above, below a real workspace, loses the hint about a missing `Cargo.lock`.
+- **Who can write into the cache folder while cargo runs** can lay the note of a special file, and a failed preparation of that project then answers 501 instead of 500. Behind the interface a page reaches no file outside the served folder (P39).
+
+### The loops of the release build (M16): the cause on Linux, and no change
+
+- **Found.** The spread of 3.7 percent that 0.1.43 measured between eleven builds of nearly one source comes, on Linux on x86_64, from where the machine code of the loops comes to lie: with the loops aligned to 64 bytes the same eleven sources lay 0.5 to 0.8 percent apart (`BENCHMARKS.md`, 0.1.44).
+- **Built and taken back the same morning.** The only way to everyone who installs was a flag in a profile of `Cargo.toml` behind `cargo-features = ["profile-rustflags"]`. With it no project below a checkout of Rusterpret could be prepared, the examples of the README served from a clone among them, and on a Mac with Apple Silicon the flag made the spread three times as wide. A release build of 0.1.44 is built as the one of 0.1.43.
+- **The threshold of 4 percent is shown for Linux on x86_64 alone** (M17).
+
+### The test control
+
+- **A weekly run of `full` keeps the schedule of `nightly`.** The night of the weekly run counted as a missed night of `nightly` before, and the report called the schedule stale every Sunday. A run of `full` covers what `nightly` runs; a night without either stays stale.
+- **Closed or narrowed in the inventory:** P15 (no way found to make `cargo config get` wait; the three ways tried are named), P36 (the case folding of APFS, read in part and from no source of Apple), M5 (answered by M16), and a plan for five gaps in measurement with the rule each result is read by, written before the run.
+
+### Tests
+
+- `an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it`: 16 cases of a feature in a page, a local library and a crate, each beside `cargo run`.
+- `a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it`: eight cases with and without the interface, among them `cargo-features` above the project and in it, an empty list and a stable feature.
+- `a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason`, `an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diagnostic`, `a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501`, `a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs`, `a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile`.
+- `a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic`: four quoted sentences, with and without the interface, in a local library and in a crate.
+- `a_note_of_a_special_file_laid_before_the_call_decides_nothing`: a note and a folder laid before the call; red without the removal and red without the removal of a folder.
+- `the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain`, `the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo`, `a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale`, `an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit`.
+- Five older tests of `cargo-features` and of the configuration expect the 501 and the named file now.
+
+### Mistakes and what they taught in 0.1.44
+
+- **A line in the manifest of Rusterpret was a change in the path of a request.** The flag for the loops stood in `Cargo.toml`, and nobody took a manifest for part of the program. Cargo looks upward from the project of a page, found it, and 246 of 528 tests were red. The review had said that cargo never reads the manifest of Rusterpret; that was not run. *Lesson:* a change of the manifest is a delta of the request path as soon as a project can lie below the checkout; and a sentence of the form "X never reads Y" needs a run.
+- **The quick suite ran after the review and the Mac, not before.** The red tests were found by a search run under a loaded disk, hours after two others had been asked to look. *Lesson:* `quick` runs before a state goes to the review or to a Mac, as a search run when the disk is loaded; a loaded disk forbids the proof, not the search.
+- **A commit with a red test was pushed,** because the commands were chained without the tests deciding. *Lesson:* the search run comes before the commit, and its result is read before the next command.
+- **The first class for an unstable feature rested on a probe of the compiler and on the text of its message,** and the first form of the second on a state of the object that the last failure had set. The coordinator found both by reading. *Lesson:* a class comes from structure, the code of a message or a note of our own; text may prevent a class and never grant it alone; and what a step found comes back in what it returns.
+- **The reader of the configuration opened a named pipe** that a configuration included, and the server waited 30 s. Found by the search run the same hour. *Lesson:* a new reader of files of a project reads through the one function that takes regular files alone.
+
 ## 0.1.43 (2026-12-26)
 
 0.1.43 corrects two answers that differed from the native program on macOS without a word: a path over more than 32 symbolic links was followed, and `fs::copy` left the extended attributes, the flags and the resource fork of a file behind. Both were found on a Mac on the day 0.1.42 was published, by running the sentences of the README about macOS that had no run behind them. On Linux nothing a page answers changes.

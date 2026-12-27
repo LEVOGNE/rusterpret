@@ -80,6 +80,56 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.44
+
+0.1.44 changes what a page of a project answers in a few cases of an unstable feature and nothing
+of the interpreter. Its measurement is not here yet: it follows the release procedure, as rounds in
+turn of installed programs and the full run of `measure.py`, and is added to this section.
+
+### The alignment of the loops (M16): found on Linux, not taken
+
+Not a measurement of a release: a search for the cause of the spread that 0.1.43 found, with
+programs built from the source of 0.1.42. Hardware and method as in "One function without meaning"
+of 0.1.43: the Linux test machine, `fib(27)`, the programs asked in turn with `ab.py`, 15 rounds,
+each run repeated once in reverse order; raw output in `research/2026-12-27-0.1.44/alignment/`.
+
+| Build of the eleven sources (one unchanged, ten with one function without meaning) | Spread of the medians | Size of the program |
+| --- | ---: | ---: |
+| as released | 3.7 percent (0.1.43) | as released |
+| loops aligned to 64 bytes (`-C llvm-args=-align-loops=64`) | 0.5 to 0.8 percent | 119 KB more |
+| loops aligned to 32 bytes, three of the sources | 0.4 to 0.6 percent | 39 KB more |
+| functions alone aligned to 64 bytes, five of the sources | 0.8 to 1.0 percent | not noted here, see the files |
+| the hot function alone aligned by an attribute, five of the sources | as without it | as released |
+
+- **What it says:** on this machine the time of the interpreter moves with where the machine code
+  of its loops comes to lie, and a function added anywhere moves that. With 16 bytes the builds are
+  byte for byte the usual ones.
+- **Under which conditions:** the runs of the eleven sources with both flags, of functions and loops
+  apart and of the attribute ran on a quiet machine between 02:48 and 04:19 on 2026-12-27. The run
+  of the eleven sources with the loops alone and the run of the steps 32 and 64 ran from 04:27 to
+  05:24 while the daily check of the system loaded the disk; they are searches, and the numbers of
+  32 bytes above come from such a run.
+- **On a Mac the same flag makes it worse.** Five of the sources, built on a Mac with Apple Silicon
+  (`aarch64-apple-darwin`) by the agent "Rusterpret Debugger", 15 rounds, forward and reversed, on a
+  machine that was not quiet (median load 3.5 and 2.1):
+
+| Loops aligned to | Spread of the five medians, forward and reversed | Median, forward and reversed |
+| --- | ---: | ---: |
+| not at all | 0.983 and 1.108 ms (5.5 and 6.4 percent) | 18.240 and 17.471 ms |
+| 32 bytes | 3.250 and 3.083 ms | 20.923 and 20.489 ms |
+| 64 bytes | 3.030 and 2.697 ms | 18.719 and 18.125 ms |
+
+- **So no build was changed.** A flag in a profile holds for every target, and a manifest that
+  carries it stops every project below a checkout of Rusterpret (see the changelog). A release
+  build of 0.1.44 is built as the one of 0.1.43.
+
+### The threshold holds for Linux on x86_64 alone
+
+The threshold of 4 percent rests on eleven builds on the Linux test machine. On the Mac the five
+builds without a flag lay 5.5 and 6.4 percent apart, on a machine that was not quiet. Until a trial
+on a quiet Mac gives its own number, this file compares the speed of the interpreter between two
+versions on macOS in no statement below that spread (M17 of the inventory).
+
 ## 0.1.43
 
 Measured on 2026-12-26 on the Linux machine described under 0.0.3, with the same toolchain. **Not
@@ -156,7 +206,9 @@ programs of a round. 15 rounds in turn, twice, the second time in reverse order,
   fixed version, 0.1.40 as installed, with the same threshold for the distance to it. The rule
   says what this measurement cannot tell apart; it does not say that nothing is there below it.
 - **Not looked for:** which property of the machine code moves the time. The arms for it, the
-  alignment of the loop and of functions and the order of the functions, are open (M16).
+  alignment of the loop and of functions and the order of the functions, are open (M16). **Looked
+  for in 0.1.44:** on Linux it is where the loops come to lie, see "The alignment of the loops" in
+  0.1.44, and the threshold is shown for Linux on x86_64 alone.
 
 ### The full measurement of 0.1.43, added on 2026-12-27
 

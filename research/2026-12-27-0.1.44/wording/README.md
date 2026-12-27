@@ -57,5 +57,10 @@ Known limits, each 501 where 500 would be more exact:
   begins with `aborting due to`, which is read from the text of the message; it can only work
   beside a real `E0725`.
 
+- the sentence about a missing `Cargo.lock` is left out when the first line of the report names the
+  workspace above that does not name the project and a real workspace lies above. The path of the
+  project stands in that line, so a folder whose name holds the sentence, below a real workspace,
+  loses the hint about the lockfile. It chooses a sentence, never a status.
+
 The origin of the class is carried in what the step returns, not in a state of the object: the
 function that writes the report of a failed cargo returns the class with it.
