@@ -1626,8 +1626,11 @@ the compiler answers it, with its diagnostic where it has one ("tried to allocat
 available to compiler") and otherwise with 503 and the sentence that the analysis process ended
 and may have reached its limit; the next request is served by a new process. If the system
 refuses the limit, the server does not start (exit 2). `about` of the interface shows it as
-`analysis_memory_mib`. Three things it does not do: it bounds address space, which is more than
-the memory in use, so a limit below about 2048 can stop an ordinary analysis; it does not bound
+`analysis_memory_mib`. Four things it does not do: it bounds address space, which is more than
+the memory in use, so a limit below about 2048 can stop an ordinary analysis; it guards against one
+analysis that grows huge and not against the memory an analysis process keeps over many
+preparations, which on Linux stood between 37 and 113 MiB for a page of 196 lines and depends on
+the arenas of the memory allocator (see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); it does not bound
 the calls of cargo for the dependencies of a project, nor the preparation of the standard library;
 and on macOS, which has no limit of address space to set, the option is taken and bounds
 nothing, which the start says in a line and `about` of the interface as

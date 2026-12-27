@@ -139,6 +139,55 @@ later ones, 6.82 to 6.92 ms after a change of the page and 131.7 to 133.4 ms aft
 `Cargo.toml`, on another day and on a quiet machine. The two were not measured in turn, so this is
 no comparison.
 
+### The memory of the analysis processes, measured again on 2026-12-27
+
+A correction of what this file said about the memory of the analysis processes in the long run. It
+named single runs: 319.7 MiB with 0.1.42 and 338.9 MiB with 0.1.43 after 20,000 preparations, 353.3
+MiB after 100,000, and called them the memory of the analysis processes, though the server was
+counted in. Those were points of a spread, and no difference between versions.
+
+Hardware as in "How to measure"; four clients on four pages of 196 lines, each preparation an edit;
+the anonymous memory of the server and of its four analysis processes, read after every 4,000
+preparations (the server holds 19 to 29 MiB of the sums below); 0.1.42,
+0.1.43 and 0.1.44 as installed. 36 runs from 17:28 to 22:15 with the phase `long` of `measure.py`
+(`research/2026-12-27-0.1.45/memory/`). The machine was not quiet, so no time of these runs is
+given.
+
+| What | Runs | The server and its four analysis processes, MiB | One analysis process, MiB |
+| --- | ---: | --- | --- |
+| 0.1.42 after 20,000 | 8 | 303.6 to 344.1 | 65.8 to 101.1 |
+| 0.1.43 after 20,000 | 8 | 310.3 to 375.1 | 65.2 to 93.0 |
+| 0.1.44 after 20,000 | 8 | 301.2 to 387.1 | 53.8 to 105.2 |
+| 0.1.42 after 100,000 | 1 | 386.1 | 82.3 to 95.2 |
+| 0.1.43 after 100,000 | 1 | 358.6 | 73.6 to 93.5 |
+| 0.1.44 after 100,000 | 2 | 338.3 and 441.2 | 74.2 to 112.8 |
+| 0.1.44 after 500,000 | 1 | 405.3 | 93.6 to 94.9 |
+| 0.1.44 after 100,000 with `MALLOC_ARENA_MAX=1` | 2 | 169.5 and 169.6 | 37.5 to 37.6 |
+| 0.1.44 after 100,000 with `MALLOC_ARENA_MAX=2` | 1 | 226.4 | 38.3 to 56.5 |
+| 0.1.44 after 100,000 with `MALLOC_ARENA_MAX=4` | 1 | 333.8 | 75.8 to 78.4 |
+
+- **No difference between the versions.** After 20,000 preparations each version spreads as far
+  from run to run as the versions lie apart. Five of the runs had one fixed build beside them;
+  the high values came without it as well.
+- **The memory stands on steps.** A process stands near 73 MiB, near 93 or near 112, and changes
+  the step at some time of the run, upward and also downward; the highest single value seen is
+  113.3 MiB. So the number after 20,000 says too little: in each of the four runs over 100,000
+  without a setting the sum rose further, by 2 to 27 percent.
+- **The steps are arenas of the memory allocator of glibc.** With one arena each process holds 37.5
+  MiB over 100,000 preparations, in both runs, without a step; with two arenas the steps are 38 and
+  56 MiB. One arena more costs about 18 to 19 MiB, and the allocator makes one when two threads of
+  the compiler ask at the same moment, which is why the height is a matter of timing.
+- **No upper limit was seen.** Over 500,000 preparations no process went above 95.4 MiB, but one
+  changed its step as late as after 400,000, and another run reached 112 MiB within 24,000.
+  Rusterpret never renews an analysis process for its age, and `--analysis-memory` bounds address
+  space from 1,024 MiB on, so it does not stop this.
+- **For an operator:** without the interface for programs the server hands its environment on, and
+  `MALLOC_ARENA_MAX` set for the server bounds the arenas of the analysis processes. What that
+  costs in time was not measured: the runs with one arena took about 10 percent longer than the
+  others and the run with two did not, on a machine that was not quiet. Behind the interface the
+  variable does not reach the analysis process.
+- **Measured on Linux with glibc.** Not measured on macOS, where that variable has no meaning.
+
 ### 0.1.44 on a Mac, added on 2026-12-27
 
 Single runs of the published 0.1.44 on a Mac with Apple Silicon (macOS 27.3,
@@ -327,7 +376,9 @@ median and p95 of three runs in turn, milliseconds.
   20,000 with 0.1.42: after 20,000 the analysis processes hold 338.9 MiB of anonymous memory where
   0.1.42 holds 319.7 MiB, and 353.3 MiB after 100,000. One of the four of 0.1.43 stood at the higher
   step of about 93 MiB from 20,000 on, the others near 73 MiB, as the four of 0.1.42 (M1 of the
-  inventory).
+  inventory). **Corrected on 2026-12-27:** these are single runs out of a spread and show no
+  difference between the versions; see "The memory of the analysis processes, measured again" in
+  0.1.44.
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.9 to
   21.1 ms in median; both processes of a session hold 147.3 to 147.9 MiB after 200 saves.
 - **A project with a crate, three runs:** the first start prepares the dependencies in 392 to 412
