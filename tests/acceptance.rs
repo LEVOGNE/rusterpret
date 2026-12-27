@@ -43178,3 +43178,23 @@ fn the_names_this_volume_folds_to_the_beginning_of_the_folder_of_a_copy_are_refu
     assert_eq!((plain.status, plain.body.as_str()), (200, "written"));
     assert!(open.is_empty(), "{open:?}");
 }
+
+#[test]
+fn the_long_run_of_the_measurement_names_what_each_sum_of_memory_counts() {
+    let script = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("measure.py"))
+        .expect("the script of the measurement");
+    for column in [
+        "anonymous MiB of each analysis process",
+        "anonymous MiB of the analysis processes together",
+        "anonymous MiB of the server and the analysis processes",
+    ] {
+        assert!(
+            script.contains(&format!("| {column} |")),
+            "the column {column}"
+        );
+    }
+    assert!(
+        !script.contains("anonymous sum"),
+        "a sum is named by what it counts: the server is in one column and not in the other"
+    );
+}
