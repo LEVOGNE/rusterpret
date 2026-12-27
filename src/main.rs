@@ -18204,7 +18204,8 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         let (mut artifacts, mut messages) = (Vec::new(), String::new());
-        let (mut featured, mut others) = (Vec::new(), 0);
+        let mut faulted: std::collections::BTreeMap<(String, String, String), bool> =
+            std::collections::BTreeMap::new();
         for line in String::from_utf8_lossy(&output.stdout).lines() {
             let Some(message) = Json::parse(line) else {
                 continue;
@@ -18229,22 +18230,25 @@ impl Crates {
                         .and_then(|inner| inner.get("code"))
                         .and_then(|code| code.get("code"))
                         .and_then(Json::as_text);
-                    let unit = message
-                        .get("target")
-                        .and_then(|target| target.get("name"))
-                        .and_then(Json::as_text);
-                    match (text("level"), code) {
-                        (Some("error"), Some(Self::LOCKED)) => {
-                            featured.push(unit.unwrap_or_default().to_owned());
-                        }
-                        (Some("error"), Some(Self::GATED)) => {}
-                        (Some("error"), _)
-                            if !text("message")
-                                .is_some_and(|said| said.starts_with(Self::ABORTING)) =>
-                        {
-                            others += 1;
-                        }
-                        _ => {}
+                    if text("level") == Some("error") {
+                        let target = message.get("target");
+                        let named = |name: &str| {
+                            target
+                                .and_then(|target| target.get(name))
+                                .and_then(Json::as_text)
+                                .unwrap_or_default()
+                                .to_owned()
+                        };
+                        let kinds: Vec<&str> = Graph::items(target, "kind")
+                            .iter()
+                            .filter_map(Json::as_text)
+                            .collect();
+                        let unit = (
+                            Graph::text(message.get("package_id")),
+                            named("name"),
+                            kinds.join(","),
+                        );
+                        *faulted.entry(unit).or_default() |= code == Some(Self::LOCKED);
                     }
                     messages.push_str(text("rendered").unwrap_or_default());
                 }
@@ -18255,7 +18259,11 @@ impl Crates {
             return Err(refusal);
         }
         if !output.status.success() {
-            let locked = featured.first().filter(|_| others == 0).map(String::as_str);
+            let locked = faulted
+                .iter()
+                .find(|(_, locked)| **locked)
+                .filter(|_| faulted.values().all(|locked| *locked))
+                .map(|((_, name, _), _)| name.as_str());
             let special = fs::symlink_metadata(&met).is_ok_and(|found| found.is_file());
             let (trouble, report) =
                 self.failure("check", shown, place, &messages, &output, (locked, special));
@@ -19523,8 +19531,6 @@ impl Crates {
     }
 
     const LOCKED: &'static str = "E0725";
-    const GATED: &'static str = "E0658";
-    const ABORTING: &'static str = "aborting due to";
     const FEATURES: &'static str = "cargo-features";
     const BARRED: &'static str = "not in the list of allowed features";
     const UNSTABLE_TABLE: &'static str = "unstable";

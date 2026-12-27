@@ -38277,15 +38277,6 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
                 String::from_utf8_lossy(&native.stderr)
             );
         }
-        if beside.starts_with("compile_error") {
-            assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error-kind")),
-                (500, "diagnostic"),
-                "interface {interface}: another error beside the refused feature\n{}",
-                reply.body
-            );
-            continue;
-        }
         assert_eq!(reply.status, 501, "{}", reply.body);
         assert_eq!(reply.header("x-rusterpret-error-kind"), "unsupported");
         assert!(
@@ -38418,6 +38409,139 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
         ],
         "{table:?}"
     );
+}
+
+struct Units;
+
+impl Units {
+    const FEATURED: &'static str = "#![feature(rustc_attrs)]\n";
+    const BROKEN: &'static str = "compile_error!(\"an ordinary error of this crate\");\n";
+    const OUTER: &'static str = "rusterpret-test-outer-0.1.0";
+    const OLDER: &'static str = "rusterpret-test-inner-0.1.0";
+    const NEWER: &'static str = "rusterpret-test-inner-0.2.0";
+    const MANIFEST: &'static str = "[package]\nname = \"units-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-faulty = \"=0.1.0\"\nrusterpret-test-inner = \"=0.2.0\"\nrusterpret-test-outer = \"=0.1.0\"\n";
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_faulty::third(&[1, 2, 3]) + rusterpret_test_inner::level() + rusterpret_test_outer::outer()\n}\n";
+
+    fn project(name: &str, heads: &[(&str, &str)]) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        let vendor = project.home.join(Mistaken::VENDOR);
+        for name in [Mistaken::FAULTY, Self::OUTER, Self::OLDER, Self::NEWER] {
+            for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+                let content = fs::read(Path::new(Project::CRATES).join(name).join(file))
+                    .expect("a file of the crate");
+                Live::put(&vendor.join(name).join(file), &content);
+            }
+            let source = vendor.join(name).join("src/lib.rs");
+            let original = fs::read_to_string(&source).expect("the source of the crate");
+            let head: String = heads
+                .iter()
+                .filter(|(named, _)| *named == name)
+                .map(|(_, head)| *head)
+                .collect();
+            fs::write(&source, format!("{head}{original}")).expect("the head of the crate");
+            Project::summed(&vendor.join(name));
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn heads(case: &str) -> [(&'static str, &'static str); 2] {
+        match case {
+            "alone-with-more" => [
+                (Mistaken::FAULTY, Units::FEATURED),
+                (Mistaken::FAULTY, Units::BROKEN),
+            ],
+            "beside-an-error" => [
+                (Mistaken::FAULTY, Units::FEATURED),
+                (Units::NEWER, Units::BROKEN),
+            ],
+            "beside-an-error-turned" => [
+                (Units::NEWER, Units::FEATURED),
+                (Mistaken::FAULTY, Units::BROKEN),
+            ],
+            "two-versions" => [
+                (Units::OLDER, Units::FEATURED),
+                (Units::NEWER, Units::BROKEN),
+            ],
+            "two-versions-turned" => [
+                (Units::NEWER, Units::FEATURED),
+                (Units::OLDER, Units::BROKEN),
+            ],
+            "two-refused" => [
+                (Units::NEWER, Units::FEATURED),
+                (Mistaken::FAULTY, Units::FEATURED),
+            ],
+            _ => panic!("no such case: {case}"),
+        }
+    }
+
+    fn answered(name: &str, heads: &[(&str, &str)], interface: bool) -> (u16, String, String) {
+        let project = Self::project(name, heads);
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        (
+            reply.status,
+            reply.header("x-rusterpret-error-kind").to_owned(),
+            reply.body,
+        )
+    }
+}
+
+#[test]
+fn a_crate_refused_for_its_feature_is_judged_by_itself_and_an_error_of_another_crate_stays_one() {
+    let (status, _, body) = Units::answered("units-plain", &[], false);
+    assert_eq!(status, 200, "the control: {body}");
+    let named = |unit: &str| {
+        format!(
+            "Kind: the crate `{unit}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
+        )
+    };
+    let cases: [(&str, u16, &str); 6] = [
+        ("alone-with-more", 501, "rusterpret_test_faulty"),
+        ("beside-an-error", 500, ""),
+        ("beside-an-error-turned", 500, ""),
+        ("two-versions", 500, ""),
+        ("two-versions-turned", 500, ""),
+        ("two-refused", 501, "rusterpret_test_faulty"),
+    ];
+    for (case, expected, unit) in cases {
+        let heads = Units::heads(case);
+        for interface in [false, true] {
+            let rounds = if case == "beside-an-error" && !interface {
+                10
+            } else {
+                1
+            };
+            for round in 0..rounds {
+                let (status, kind, body) =
+                    Units::answered(&format!("units-{case}-{interface}"), &heads, interface);
+                let told = format!("{case}, interface {interface}, round {round}\n{body}");
+                assert_eq!(status, expected, "{told}");
+                match expected {
+                    501 => {
+                        assert_eq!(kind, "unsupported", "{told}");
+                        assert!(body.contains(&named(unit)), "{told}");
+                    }
+                    _ => assert_eq!(kind, "diagnostic", "{told}"),
+                }
+            }
+        }
+    }
 }
 
 #[test]
