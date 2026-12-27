@@ -3928,13 +3928,7 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
         ),
     )
     .expect("the include");
-    let sums = folder.join(".cargo-checksum.json");
-    let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-    let package = listed
-        .split("\"package\":")
-        .nth(1)
-        .expect("the checksum of the package");
-    fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    Project::summed(&folder);
     Live::stocked();
     let live = project.serve(&["--cargo-limit", "3"], &[]);
     let began = Instant::now();
@@ -16951,6 +16945,75 @@ impl Project {
         fs::write(self.site.join("Cargo.toml"), text).expect("the manifest");
     }
 
+    fn sum(file: &Path) -> String {
+        let told = Command::new("sha256sum")
+            .arg(file)
+            .output()
+            .or_else(|_| {
+                Command::new("shasum")
+                    .args(["-a", "256"])
+                    .arg(file)
+                    .output()
+            })
+            .expect("sha256sum or shasum");
+        assert!(told.status.success(), "the checksum of {}", file.display());
+        String::from_utf8_lossy(&told.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_owned()
+    }
+
+    fn listed(folder: &Path, below: &Path, found: &mut Vec<String>) {
+        let mut entries: Vec<PathBuf> = fs::read_dir(below)
+            .expect("a folder of the crate")
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            let kind = fs::symlink_metadata(&path).expect("an entry of the crate");
+            let name = path
+                .strip_prefix(folder)
+                .expect("below the crate")
+                .display()
+                .to_string();
+            if kind.is_dir() {
+                Self::listed(folder, &path, found);
+            } else if kind.is_file() && name != ".cargo-checksum.json" {
+                found.push(name);
+            }
+        }
+    }
+
+    fn unsummed(folder: &Path) {
+        Self::sums(folder, &[]);
+    }
+
+    fn summed(folder: &Path) {
+        let mut names = Vec::new();
+        Self::listed(folder, folder, &mut names);
+        Self::sums(folder, &names);
+    }
+
+    fn sums(folder: &Path, names: &[String]) {
+        let sums = folder.join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+        let package = listed
+            .split("\"package\":")
+            .nth(1)
+            .expect("the checksum of the package");
+        let files: Vec<String> = names
+            .iter()
+            .map(|name| format!("{name:?}:{:?}", Self::sum(&folder.join(name))))
+            .collect();
+        fs::write(
+            &sums,
+            format!("{{\"files\":{{{}}},\"package\":{package}", files.join(",")),
+        )
+        .expect("the checksums");
+    }
+
     fn said(&self) -> String {
         let site = self.site.display().to_string();
         let mut found: Vec<(SystemTime, String)> = fs::read_dir(Live::CACHE)
@@ -25432,15 +25495,7 @@ impl Cold {
     }
 
     fn sum(file: &Path) -> String {
-        let told = Command::new("sha256sum")
-            .arg(file)
-            .output()
-            .expect("sha256sum");
-        String::from_utf8_lossy(&told.stdout)
-            .split_whitespace()
-            .next()
-            .unwrap_or("")
-            .to_owned()
+        Project::sum(file)
     }
 
     fn moved(&self) -> (PathBuf, PathBuf) {
@@ -37619,18 +37674,8 @@ impl Mistaken {
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
 
-    fn loosened(project: &Project) {
-        let sums = project
-            .home
-            .join(Self::VENDOR)
-            .join(Self::FAULTY)
-            .join(".cargo-checksum.json");
-        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-        let package = listed
-            .split("\"package\":")
-            .nth(1)
-            .expect("the checksum of the package");
-        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    fn summed(project: &Project) {
+        Project::summed(&project.home.join(Self::VENDOR).join(Self::FAULTY));
     }
 
     fn project(name: &str) -> Project {
@@ -37953,18 +37998,7 @@ fn a_local_library_and_a_crate_name_the_library_as_the_page_does() {
                 .join("src/lib.rs"),
         };
         if place == "crate" {
-            let sums = source
-                .parent()
-                .and_then(Path::parent)
-                .expect("the crate")
-                .join(".cargo-checksum.json");
-            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-            let package = listed
-                .split("\"package\":")
-                .nth(1)
-                .expect("the checksum of the package");
-            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                .expect("the checksums");
+            Project::unsummed(source.parent().and_then(Path::parent).expect("the crate"));
         }
         let original = fs::read_to_string(&source).expect("the source");
         fs::write(&source, format!("{original}{grown}")).expect("the function");
@@ -38140,7 +38174,7 @@ fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_be
                 format!("{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"),
             )
             .expect("the include");
-            Mistaken::loosened(&project);
+            Mistaken::summed(&project);
         }
         let live = project.serve(&["--api", "--cargo-limit", "60"], &Project::TOKEN);
         let began = Instant::now();
@@ -38177,17 +38211,7 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
             .join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
         fs::write(&source, format!("#![feature(rustc_attrs)]\n{original}")).expect("the feature");
-        let sums = source
-            .parent()
-            .and_then(Path::parent)
-            .expect("the crate")
-            .join(".cargo-checksum.json");
-        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-        let package = listed
-            .split("\"package\":")
-            .nth(1)
-            .expect("the checksum of the package");
-        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+        Project::summed(source.parent().and_then(Path::parent).expect("the crate"));
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/?x=9");
@@ -38242,18 +38266,7 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
                             .join(Mistaken::FAULTY)
                             .join("src/lib.rs");
                         prepended(source.clone());
-                        let sums = source
-                            .parent()
-                            .and_then(Path::parent)
-                            .expect("the crate")
-                            .join(".cargo-checksum.json");
-                        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-                        let package = listed
-                            .split("\"package\":")
-                            .nth(1)
-                            .expect("the checksum of the package");
-                        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                            .expect("the checksums");
+                        Project::summed(source.parent().and_then(Path::parent).expect("the crate"));
                     }
                 }
                 let target = project.directory.join("native").display().to_string();
@@ -38368,7 +38381,7 @@ fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
                 .expect("a manifest with a feature of cargo that is stable");
             }
             if vendored {
-                Mistaken::loosened(&project);
+                Mistaken::summed(&project);
             }
             let target = project.directory.join("native").display().to_string();
             let native = project.cargo(&[
@@ -38410,7 +38423,7 @@ fn an_unstable_feature_of_cargo_in_a_place_the_reader_does_not_read_stays_a_diag
             format!("cargo-features = [\"profile-rustflags\"]\n\n{named}"),
         )
         .expect("the manifest of the crate with a feature of cargo");
-        Mistaken::loosened(&project);
+        Mistaken::summed(&project);
         let target = project.directory.join("native").display().to_string();
         let native = project.cargo(&[
             "run",
@@ -38464,9 +38477,9 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
         let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
         let source = folder.join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the crate");
-        Mistaken::loosened(&project);
         fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
             .expect("a crate that does not build");
+        Mistaken::summed(&project);
         let made = Command::new("mkfifo")
             .arg(folder.join("pipe.txt"))
             .status()
@@ -38511,6 +38524,7 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
             false => "compile_error!(\"plain again\");",
         };
         fs::write(&source, format!("{next}\n{original}")).expect("the crate, changed");
+        Mistaken::summed(&project);
         let manifest = project.site.join("Cargo.toml");
         let named = fs::read_to_string(&manifest).expect("the manifest");
         fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
@@ -38617,14 +38631,7 @@ impl Recompiled {
                     .expect("a file of the crate");
                 Live::put(&vendor.join(name).join(file), &content);
             }
-            let sums = vendor.join(name).join(".cargo-checksum.json");
-            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-            let package = listed
-                .split("\"package\":")
-                .nth(1)
-                .expect("the checksum of the package");
-            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
-                .expect("the checksums");
+            Project::unsummed(&vendor.join(name));
         }
         let source = vendor.join(Mistaken::FAULTY).join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
