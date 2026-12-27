@@ -18208,7 +18208,7 @@ impl Crates {
             let said = format!("{messages}{}", String::from_utf8_lossy(&output.stderr));
             let trouble = match said.contains(Snapshot::SPECIAL) {
                 true => Trouble::Unsupported,
-                false => Trouble::Diagnostic,
+                false => Self::class(&report),
             };
             return Err((trouble, report));
         }
@@ -19448,6 +19448,52 @@ impl Crates {
         }
     }
 
+    const TURNED: &'static str = "error[E0725]: the feature `";
+    const NATIVE: &'static str =
+        "which Rusterpret does not allow, where the compiler of the toolchain takes it";
+
+    fn turned(message: &str) -> Vec<&str> {
+        let mut names: Vec<&str> = message
+            .split(Self::TURNED)
+            .skip(1)
+            .filter_map(|rest| rest.split('`').next())
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
+    fn compiles(name: &str) -> Option<bool> {
+        let plain = !name.is_empty()
+            && name
+                .chars()
+                .all(|letter| letter.is_ascii_alphanumeric() || letter == '_');
+        if !plain {
+            return None;
+        }
+        let mut probe = Command::new(Path::new(Library::TOOLCHAIN).join("bin/rustc"))
+            .args(["--crate-type", "lib", "-Zno-codegen", "--target"])
+            .arg(Library::target())
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .ok()?;
+        let source = format!("#![feature({name})]\n");
+        probe.stdin.take()?.write_all(source.as_bytes()).ok()?;
+        let ended = probe.wait_with_output().ok()?;
+        let said = String::from_utf8_lossy(&ended.stderr);
+        match (
+            ended.status.success(),
+            said.contains("error[E0635]") || said.contains("error[E0557]"),
+        ) {
+            (true, _) => Some(true),
+            (false, true) => Some(false),
+            (false, false) => None,
+        }
+    }
+
     fn featured(message: &str) -> Option<String> {
         if !message.contains("error[E0725]") {
             return None;
@@ -19462,12 +19508,28 @@ impl Crates {
                         letter.is_ascii_alphanumeric() || letter == '-' || letter == '_'
                     })
             });
-        Some(match named {
-            Some(name) => format!(
-                "the crate `{name}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow"
+        let asking = match named {
+            Some(name) => format!("the crate `{name}` asks"),
+            None => String::from("a crate asks"),
+        };
+        let names = Self::turned(message);
+        let answers: Vec<Option<bool>> = names.iter().map(|name| Self::compiles(name)).collect();
+        let refused = names
+            .iter()
+            .zip(&answers)
+            .find(|(_, answer)| **answer == Some(false));
+        Some(match refused {
+            Some((feature, _)) => format!(
+                "{asking} with `#![feature]` for `{feature}`, which the compiler of the toolchain does not know or has removed, so natively it does not compile either"
             ),
-            None => String::from(
-                "a crate asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow",
+            None if !answers.is_empty() && answers.iter().all(|answer| *answer == Some(true)) => {
+                format!(
+                    "{asking} for an unstable feature of the compiler with `#![feature]`, {}",
+                    Self::NATIVE
+                )
+            }
+            None => format!(
+                "{asking} for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow"
             ),
         })
     }
@@ -19476,7 +19538,7 @@ impl Crates {
         "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow";
 
     fn class(report: &str) -> Trouble {
-        match report.contains(Self::UNSTABLE) {
+        match report.contains(Self::UNSTABLE) || report.contains(Self::NATIVE) {
             true => Trouble::Unsupported,
             false => Trouble::Diagnostic,
         }

@@ -37754,10 +37754,11 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/?x=9");
-        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert_eq!(reply.status, 501, "{}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error-kind"), "unsupported");
         assert!(
             reply.body.contains(
-                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
+                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow, where the compiler of the toolchain takes it."
             ),
             "interface {interface}: {}",
             reply.body
@@ -37768,6 +37769,140 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
             reply.body
         );
     }
+}
+
+#[test]
+fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
+    const PLACES: [&str; 4] = ["page", "module", "library", "crate"];
+    const FEATURES: [&str; 2] = ["rustc_attrs", "no_such_feature_of_this_compiler"];
+    let mut table = Vec::new();
+    for place in PLACES {
+        for feature in FEATURES {
+            for interface in [false, true] {
+                let project =
+                    Mistaken::project(&format!("featured-{place}-{}-{interface}", feature.len()));
+                let turned = format!("#![feature({feature})]\n");
+                let prepended = |path: PathBuf| {
+                    let original = fs::read_to_string(&path).expect("the source");
+                    fs::write(&path, format!("{turned}{original}")).expect("the feature");
+                };
+                match place {
+                    "page" => prepended(project.site.join("index.rs")),
+                    "module" => {
+                        let page = project.site.join("index.rs");
+                        let original = fs::read_to_string(&page).expect("the page");
+                        fs::write(&page, format!("mod part;\n{original}")).expect("the page");
+                        Live::put(
+                            &project.site.join("part.rs"),
+                            format!("{turned}pub fn nothing() {{}}\n").as_bytes(),
+                        );
+                    }
+                    "library" => prepended(project.site.join("mylib/src/lib.rs")),
+                    _ => {
+                        let source = project
+                            .home
+                            .join(Mistaken::VENDOR)
+                            .join(Mistaken::FAULTY)
+                            .join("src/lib.rs");
+                        prepended(source.clone());
+                        let sums = source
+                            .parent()
+                            .and_then(Path::parent)
+                            .expect("the crate")
+                            .join(".cargo-checksum.json");
+                        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+                        let package = listed
+                            .split("\"package\":")
+                            .nth(1)
+                            .expect("the checksum of the package");
+                        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
+                            .expect("the checksums");
+                    }
+                }
+                let target = project.directory.join("native").display().to_string();
+                let native = project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    &target,
+                    "--",
+                    "9",
+                ]);
+                let said = String::from_utf8_lossy(&native.stderr);
+                let codes: Vec<&str> = said
+                    .lines()
+                    .filter(|line| line.starts_with("error"))
+                    .map(|line| line.split(':').next().unwrap_or(line))
+                    .collect();
+                let options: &[&str] = if interface { &["--api"] } else { &[] };
+                let live = project.serve(options, &Project::TOKEN);
+                let reply = live.get("/?x=9");
+                let built = native.status.success();
+                let printed = String::from_utf8_lossy(&native.stdout).trim().to_owned();
+                let case = format!("{place} {feature} interface {interface}: natively {codes:?}");
+                let kind = reply.header("x-rusterpret-error-kind");
+                match (built, place) {
+                    (true, "crate") => {
+                        assert_eq!(
+                            (reply.status, kind),
+                            (501, "unsupported"),
+                            "{case}: {}",
+                            reply.body
+                        );
+                        assert!(
+                            reply.body.contains(
+                                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow, where the compiler of the toolchain takes it."
+                            ),
+                            "{case}: {}",
+                            reply.body
+                        );
+                    }
+                    (true, _) => {
+                        assert_eq!(
+                            (reply.status, reply.body.as_str()),
+                            (200, printed.as_str()),
+                            "{case}"
+                        );
+                    }
+                    (false, _) => {
+                        assert_eq!(codes.first(), Some(&"error[E0635]"), "{case}");
+                        assert_eq!(
+                            (reply.status, kind),
+                            (500, "diagnostic"),
+                            "{case}: {}",
+                            reply.body
+                        );
+                        assert!(
+                            reply.body.contains("no_such_feature_of_this_compiler"),
+                            "{case}: {}",
+                            reply.body
+                        );
+                        if place == "crate" {
+                            assert!(
+                                reply.body.contains(
+                                    "asks with `#![feature]` for `no_such_feature_of_this_compiler`, which the compiler of the toolchain does not know or has removed, so natively it does not compile either"
+                                ),
+                                "{case}: {}",
+                                reply.body
+                            );
+                        }
+                    }
+                }
+                table.push((place, feature, built));
+            }
+        }
+    }
+    let built: Vec<bool> = table.iter().map(|(_, _, built)| *built).collect();
+    assert_eq!(
+        built,
+        [
+            true, true, false, false, true, true, true, true, true, true, false, false, true, true,
+            false, false
+        ],
+        "{table:?}"
+    );
 }
 
 #[test]
