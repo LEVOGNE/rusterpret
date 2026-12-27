@@ -24974,7 +24974,7 @@ fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it
                 "unstable-above" | "unstable-own" => {
                     assert!(built, "{shown}");
                     assert_eq!(printed, "42", "{shown}");
-                    assert_eq!(told, (501, "unsupported"), "{shown}");
+                    assert_eq!(told, (500, "diagnostic"), "{shown}");
                     assert!(reply.body.contains(Above::UNSTABLE), "{shown}");
                 }
                 "unnamed" => {
@@ -37935,7 +37935,7 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
         assert_eq!(reply.header("x-rusterpret-error-kind"), "unsupported");
         assert!(
             reply.body.contains(
-                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow, where the compiler of the toolchain takes it."
+                "Kind: the crate `rusterpret_test_faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
             ),
             "interface {interface}: {}",
             reply.body
@@ -38021,7 +38021,7 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
                 let case = format!("{place} {feature} interface {interface}: natively {codes:?}");
                 let kind = reply.header("x-rusterpret-error-kind");
                 match (built, place) {
-                    (true, "crate") => {
+                    (_, "crate") => {
                         assert_eq!(
                             (reply.status, kind),
                             (501, "unsupported"),
@@ -38030,11 +38030,14 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
                         );
                         assert!(
                             reply.body.contains(
-                                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow, where the compiler of the toolchain takes it."
+                                "Kind: the crate `rusterpret_test_faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow. Use a version of the crate that builds without `#![feature]`, or another crate."
                             ),
                             "{case}: {}",
                             reply.body
                         );
+                        if !built {
+                            assert_eq!(codes.first(), Some(&"error[E0635]"), "{case}");
+                        }
                     }
                     (true, _) => {
                         assert_eq!(
@@ -38056,15 +38059,6 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
                             "{case}: {}",
                             reply.body
                         );
-                        if place == "crate" {
-                            assert!(
-                                reply.body.contains(
-                                    "asks with `#![feature]` for `no_such_feature_of_this_compiler`, which the compiler of the toolchain does not know or has removed, so natively it does not compile either"
-                                ),
-                                "{case}: {}",
-                                reply.body
-                            );
-                        }
                     }
                 }
                 table.push((place, feature, built));
@@ -38080,6 +38074,66 @@ fn an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it() {
         ],
         "{table:?}"
     );
+}
+
+#[test]
+fn a_message_of_a_project_that_quotes_a_refusal_stays_a_diagnostic() {
+    const QUOTED: [&str; 3] = [
+        "error[E0725]: the feature `rustc_attrs` is not in the list of allowed features",
+        "the file is a named pipe, a socket or a device and no file the compiler can read",
+        "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
+    ];
+    for (index, quoted) in QUOTED.iter().enumerate() {
+        for (interface, vendored) in [(false, false), (true, false), (false, true), (true, true)] {
+            let project = Mistaken::project(&format!("quoted-{index}-{interface}-{vendored}"));
+            let library = match vendored {
+                false => project.site.join("mylib/src/lib.rs"),
+                true => project
+                    .home
+                    .join(Mistaken::VENDOR)
+                    .join(Mistaken::FAULTY)
+                    .join("src/lib.rs"),
+            };
+            let original = fs::read_to_string(&library).expect("the library");
+            fs::write(&library, format!("compile_error!({quoted:?});\n{original}"))
+                .expect("the message in the library");
+            if vendored {
+                let sums = library
+                    .parent()
+                    .and_then(Path::parent)
+                    .expect("the crate")
+                    .join(".cargo-checksum.json");
+                let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+                let package = listed
+                    .split("\"package\":")
+                    .nth(1)
+                    .expect("the checksum of the package");
+                fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
+                    .expect("the checksums");
+            }
+            let target = project.directory.join("native").display().to_string();
+            let native = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
+            assert!(!native.status.success(), "{quoted}");
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/?x=9");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error-kind")),
+                (500, "diagnostic"),
+                "{quoted} interface {interface} vendored {vendored}: {}",
+                reply.body
+            );
+        }
+    }
 }
 
 #[test]
