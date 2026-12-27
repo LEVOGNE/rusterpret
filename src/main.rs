@@ -13377,12 +13377,20 @@ impl Shim {
         })
     }
 
+    fn note() -> &'static std::sync::OnceLock<PathBuf> {
+        static NOTE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        &NOTE
+    }
+
     fn met() {
-        if let Some(folder) = Gate::on(Self::SETTING) {
+        let given = Self::note().get().cloned();
+        let named = given
+            .or_else(|| Gate::on(Self::SETTING).map(|folder| Path::new(&folder).join(Self::MET)));
+        if let Some(note) = named {
             let _ = fs::OpenOptions::new()
                 .create(true)
                 .append(true)
-                .open(Path::new(&folder).join(Self::MET))
+                .open(note)
                 .and_then(|mut file| writeln!(file, "1"));
         }
     }
@@ -13661,6 +13669,7 @@ impl Shim {
                     .arg(Enclosed::FLAG)
                     .arg(std::env::var_os(Taken::PLACED).unwrap_or_default())
                     .arg(std::env::var_os(Self::HOMES).unwrap_or_default())
+                    .arg(self.folder.join(Self::MET))
                     .arg(&rustc);
                 command
             }
@@ -13692,9 +13701,10 @@ impl Enclosed {
     const FLAG: &'static str = "--enclosed";
 
     fn work(given: &[String]) -> ExitCode {
-        let [folder, homes, arguments @ ..] = given else {
+        let [folder, homes, note, arguments @ ..] = given else {
             return ExitCode::from(2);
         };
+        let _ = Shim::note().set(PathBuf::from(note));
         let mut homes: Vec<String> = std::env::split_paths(homes)
             .filter_map(|home| home.to_str().map(str::to_owned))
             .collect();
@@ -18242,7 +18252,7 @@ impl Crates {
         if !output.status.success() {
             let locked = featured.first().filter(|_| others == 0).map(String::as_str);
             let special = met.is_file();
-            let report = self.failure("check", shown, place, &messages, &output, locked, special);
+            let report = self.failure("check", shown, place, &messages, &output, (locked, special));
             let trouble = match special || locked.is_some() {
                 true => Trouble::Unsupported,
                 false => Trouble::Diagnostic,
@@ -18775,7 +18785,7 @@ impl Crates {
             .map_err(unwritten)?;
         if !output.status.success() {
             let shown = root.display().to_string();
-            let report = self.failure("config get", &shown, place, "", &output, None, false);
+            let report = self.failure("config get", &shown, place, "", &output, (None, false));
             return Err((Trouble::Diagnostic, report));
         }
         let bare = self.bare;
@@ -18837,7 +18847,7 @@ impl Crates {
             })?;
         if !output.status.success() {
             let shown = root.display().to_string();
-            let report = self.failure("config get", &shown, place, "", &output, None, false);
+            let report = self.failure("config get", &shown, place, "", &output, (None, false));
             return Err((Trouble::Diagnostic, report));
         }
         std::str::from_utf8(&output.stdout)
@@ -19405,8 +19415,7 @@ impl Crates {
                 place,
                 "",
                 &output,
-                None,
-                false,
+                (None, false),
             );
             return Err((Trouble::Diagnostic, report));
         }
@@ -19573,8 +19582,7 @@ impl Crates {
         place: &Path,
         rendered: &str,
         output: &std::process::Output,
-        featured: Option<&str>,
-        special: bool,
+        (featured, special): (Option<&str>, bool),
     ) -> String {
         let error = String::from_utf8_lossy(&output.stderr);
         let message = format!("{rendered}{}", error.trim_end());
@@ -19657,7 +19665,7 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         if !output.status.success() {
-            let report = self.failure("metadata", &shown, place, "", &output, None, false);
+            let report = self.failure("metadata", &shown, place, "", &output, (None, false));
             return Err((Trouble::Diagnostic, report));
         }
         std::str::from_utf8(&output.stdout)
@@ -19944,7 +19952,7 @@ impl Crates {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 if message.contains(Self::MEMBER) {
                     let mut report =
-                        self.failure("metadata", &named, place, "", &output, None, false);
+                        self.failure("metadata", &named, place, "", &output, (None, false));
                     self.above(&inner, &mut report);
                     return Err((Trouble::Diagnostic, report));
                 }
@@ -19954,7 +19962,8 @@ impl Crates {
                 paths = Self::quoted(&message);
                 if paths.is_empty() {
                     output.stderr = message.replace(&copy, &ground.display().to_string()).into();
-                    let report = self.failure("metadata", &shown, place, "", &output, None, false);
+                    let report =
+                        self.failure("metadata", &shown, place, "", &output, (None, false));
                     return Err((Trouble::Diagnostic, report));
                 }
             } else {
@@ -20043,7 +20052,7 @@ impl Crates {
             if failed && before == (folders.len(), findings.len()) {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 output.stderr = message.replace(&copy, &ground.display().to_string()).into();
-                let report = self.failure("metadata", &shown, place, "", &output, None, false);
+                let report = self.failure("metadata", &shown, place, "", &output, (None, false));
                 return Err((Trouble::Diagnostic, report));
             }
             if failed && findings.len() > before.1 {
@@ -20173,7 +20182,7 @@ impl Crates {
                 (Trouble::Compiler, report)
             })?;
         if !output.status.success() {
-            let report = self.failure("metadata", &shown, place, "", &output, None, false);
+            let report = self.failure("metadata", &shown, place, "", &output, (None, false));
             return Err((Trouble::Diagnostic, report));
         }
         Ok(std::str::from_utf8(&output.stdout)
@@ -20255,7 +20264,7 @@ impl Crates {
                 output.stderr = message
                     .replace(&inner.display().to_string(), &ground.display().to_string())
                     .into();
-                let report = self.failure("metadata", &shown, place, "", &output, None, false);
+                let report = self.failure("metadata", &shown, place, "", &output, (None, false));
                 Some((Trouble::Diagnostic, report))
             }
         };

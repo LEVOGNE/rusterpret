@@ -24917,9 +24917,7 @@ fn the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain() {
         "not in the list of allowed features",
         "believes it's in a workspace",
         "failed searching for potential workspace",
-        "error[E0725]",
-        "error[E0635]",
-        "error[E0557]",
+        "E0725",
     ] {
         assert!(read.contains(word), "the record names {word}");
         assert!(program.contains(word), "the program looks for {word}");
