@@ -146,6 +146,13 @@ named single runs: 319.7 MiB with 0.1.42 and 338.9 MiB with 0.1.43 after 20,000 
 MiB after 100,000, and called them the memory of the analysis processes, though the server was
 counted in. Those were points of a spread, and no difference between versions.
 
+**This holds for every sum of the long run in this file up to the full measurement of 0.1.43:** where
+a sentence says that the analysis processes hold a number of MiB after 20,000 or 100,000
+preparations, the number is the column "anonymous sum" of `measure.py`, which since 0.1.1 adds the
+anonymous memory of the server, 19 to 29 MiB in the runs of 2026-12-27, to that of the analysis
+processes. Each such sentence points here. The numbers were not computed again; the tables of
+the runs under `research/` have the value of each process.
+
 Hardware as in "How to measure"; four clients on four pages of 196 lines, each preparation an edit;
 the anonymous memory of the server and of its four analysis processes, read after every 4,000
 preparations (the server holds 19 to 29 MiB of the sums below); 0.1.42,
@@ -373,7 +380,7 @@ median and p95 of three runs in turn, milliseconds.
   anonymous memory at the end with both programs, the analysis process 132.2 MiB with 0.1.43 and
   135.1 MiB with 0.1.42.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.43 and
-  20,000 with 0.1.42: after 20,000 the analysis processes hold 338.9 MiB of anonymous memory where
+  20,000 with 0.1.42: after 20,000 the analysis processes hold 338.9 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44) where
   0.1.42 holds 319.7 MiB, and 353.3 MiB after 100,000. One of the four of 0.1.43 stood at the higher
   step of about 93 MiB from 20,000 on, the others near 73 MiB, as the four of 0.1.42 (M1 of the
   inventory). **Corrected on 2026-12-27:** these are single runs out of a spread and show no
@@ -627,7 +634,7 @@ for a comparison, which were taken under pressure.
   anonymous memory at the end with both programs, the analysis process 134.9 MiB with 0.1.41 and
   132.3 MiB with 0.1.40.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.41 and
-  20,000 with 0.1.40: after 20,000 the analysis processes hold 321.1 MiB of anonymous memory where
+  20,000 with 0.1.40: after 20,000 the analysis processes hold 321.1 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44) where
   0.1.40 holds 331.9 MiB, and 364.1 MiB after 100,000 (M1 of the inventory).
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 21.8 to
   21.9 ms in median; both processes of a session hold 148.3 to 163.3 MiB after 200 saves.
@@ -1021,7 +1028,7 @@ numbers stand beside the ones above, which were taken on a quiet machine as well
   anonymous memory at the end with both programs, the analysis process 131.3 MiB with 0.1.38 and
   130.7 MiB with 0.1.37.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.38
-  and 20,000 with 0.1.37: after 20,000 the analysis processes hold 345.5 MiB of anonymous memory
+  and 20,000 with 0.1.37: after 20,000 the analysis processes hold 345.5 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.37 holds 303.8 MiB, and 358.4 MiB after 100,000, where 0.1.37 held 383.2 MiB on
   2026-12-24. The anonymous memory of an analysis process moves in steps of about 19 MiB, most
   readings near 53, 73 and 92 MiB and single ones between two steps: after 20,000 the four of 0.1.37 stood at 73.2, 72.8, 59.8 and 72.4 MiB and
@@ -1169,7 +1176,7 @@ ones above, which were taken under the load of the disk.
   anonymous memory at the end with both programs, the analysis process 127.8 MiB with 0.1.37 and
   131.7 MiB with 0.1.36.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.37
-  and 20,000 with 0.1.36: after 20,000 the analysis processes hold 304.6 MiB of anonymous memory
+  and 20,000 with 0.1.36: after 20,000 the analysis processes hold 304.6 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.36 holds 315.5 MiB, and 383.2 MiB after 100,000, where 0.1.36 held 339.5 MiB on
   2026-12-23. In this run three of the four analysis processes of 0.1.37 held about 20 MiB more
   than the fourth at the end, the step of M1 of the inventory.
@@ -1293,7 +1300,7 @@ were taken under the load of the disk.
   anonymous memory at the end with both programs, the analysis process 133.9 MiB with 0.1.36 and
   134.2 MiB with 0.1.35.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.36
-  and 20,000 with 0.1.35: after 20,000 the analysis processes hold 317.7 MiB of anonymous memory
+  and 20,000 with 0.1.35: after 20,000 the analysis processes hold 317.7 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.35 holds 319.3 MiB, and 339.5 MiB after 100,000.
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.9 to
   21.1 ms in median; both processes of a session hold 147.4 to 147.9 MiB after 200 saves.
@@ -1419,7 +1426,7 @@ turn, milliseconds.
   anonymous memory at the end with both programs, the analysis process 136.0 MiB with 0.1.35 and
   134.3 MiB with 0.1.34.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.35
-  and 20,000 with 0.1.34: after 20,000 the analysis processes hold 327.5 MiB of anonymous memory
+  and 20,000 with 0.1.34: after 20,000 the analysis processes hold 327.5 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.34 holds 317.1 MiB, and 361.8 MiB after 100,000. In this run two of the four analysis
   processes of 0.1.35 held about 20 MiB more than the others; in the run of 0.1.36 one did, after
   88,000 preparations (M1 of the inventory).
@@ -1715,7 +1722,7 @@ milliseconds.
   anonymous memory at the end with both programs, the analysis process 134.6 MiB with 0.1.31 and
   137.2 MiB with 0.1.30.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.31
-  and 20,000 with 0.1.30: after 20,000 the analysis processes hold 311.3 MiB of anonymous memory
+  and 20,000 with 0.1.30: after 20,000 the analysis processes hold 311.3 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.30 holds 337.6 MiB, and 343.5 MiB after 100,000. What the processes hold more since
   0.1.27 is unchanged and not explained (M1 of the inventory).
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 21.7 to
@@ -1796,7 +1803,7 @@ The measurement above ran on `9a0ad0c`, before the correction of F8, which chang
   and 170.9 MiB with 0.1.29 in this run, where 0.1.29 held 134.8 MiB in its own measurement: that
   number moves between runs of the same program by more than the two programs differ.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.30
-  and 20,000 with 0.1.29: after 20,000 the analysis processes hold 339.5 MiB of anonymous memory
+  and 20,000 with 0.1.29: after 20,000 the analysis processes hold 339.5 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.29 holds 308.3 MiB, and 361.6 MiB after 100,000 (0.1.29 in its own measurement: 335.9
   and 379.1 MiB). Two of the four processes stand at about 93 MiB and two at 74 MiB; what the
   processes hold more since 0.1.27 is unchanged and not explained (M1 of the inventory).
@@ -1922,7 +1929,7 @@ for a write and a run through the HTTP API of 8 lines.
 - **24 pages, each asked once and edited twice, with the interface:** the server holds 43.4 MiB of
   anonymous memory at the end, as 0.1.28 does; the analysis process 134.8 MiB beside 138.0 MiB.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.29
-  and 20,000 with 0.1.28: after 20,000 the analysis processes hold 335.9 MiB of anonymous memory
+  and 20,000 with 0.1.28: after 20,000 the analysis processes hold 335.9 MiB of anonymous memory (the server counted in, see the correction of 2026-12-27 in 0.1.44)
   where 0.1.28 holds 319.1 MiB, and 379.1 MiB after 100,000, with three of the four processes at
   about 93 MiB; the fourth arena of the allocator of 0.1.27 is still there.
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 21.7 to
