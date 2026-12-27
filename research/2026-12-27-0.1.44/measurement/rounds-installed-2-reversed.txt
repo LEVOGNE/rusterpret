@@ -1,0 +1,8 @@
+16:11:32
+pressure before: some avg10=0.00 avg60=0.10 avg300=0.58 total=63394338459
+load 2.13, 15 rounds in turn, median of 30 requests fib(27) and of 5 requests ended by the step limit, ms
+candidate-0.1.44	fib(27) 32.001 to 33.186, median of the rounds 32.331	step limit (500) 483.805 to 491.780, median of the rounds 488.997
+installed-0.1.43	fib(27) 31.671 to 32.180, median of the rounds 31.978	step limit (500) 479.015 to 487.414, median of the rounds 484.918
+installed-0.1.40	fib(27) 31.801 to 32.394, median of the rounds 32.084	step limit (500) 482.632 to 488.491, median of the rounds 485.713
+pressure after: some avg10=0.00 avg60=0.00 avg300=0.28 total=63394406694
+ended 16:14:47, load (2.12890625, 2.34619140625, 2.81298828125)

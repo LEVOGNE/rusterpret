@@ -1,0 +1,6 @@
+rusterpret: preparing the dependencies of <PRUEFVERZEICHNIS>/clean-http/project-quotation with cargo ...
+prepared the dependencies of <PRUEFVERZEICHNIS>/clean-http/project-quotation in 193 ms (unsupported)
+rusterpret 0.1.44 serving <PRUEFVERZEICHNIS>/clean-http/project-quotation
+http://127.0.0.1:25233/
+api http://127.0.0.1:25233/.rusterpret/api and mcp http://127.0.0.1:25233/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

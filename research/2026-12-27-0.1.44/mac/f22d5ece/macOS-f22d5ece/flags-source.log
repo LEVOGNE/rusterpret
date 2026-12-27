@@ -1,0 +1,5 @@
+    const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+                    "{named} comes from {source}, and only dependencies from crates.io are prepared"
+Native flags and commands are in the verbose native logs. The source allowlist can reject a unit graph before feature checking.

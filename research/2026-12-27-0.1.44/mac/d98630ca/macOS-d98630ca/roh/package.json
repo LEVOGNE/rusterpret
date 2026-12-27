@@ -1,0 +1,9 @@
+{
+  "command": [
+    "cargo",
+    "package",
+    "--locked"
+  ],
+  "exit": 0,
+  "seconds": 7.923
+}

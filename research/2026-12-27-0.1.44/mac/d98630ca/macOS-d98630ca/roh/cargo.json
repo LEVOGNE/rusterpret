@@ -1,0 +1,8 @@
+{
+  "command": [
+    "cargo",
+    "-Vv"
+  ],
+  "exit": 0,
+  "seconds": 0.029
+}

@@ -1,0 +1,13 @@
+{
+  "command": [
+    "cargo",
+    "+nightly-2026-11-14",
+    "run",
+    "--locked",
+    "--offline",
+    "--bin",
+    "native-reference"
+  ],
+  "exit": 0,
+  "seconds": 0.434
+}

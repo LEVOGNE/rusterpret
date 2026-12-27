@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--exit-code",
+    "HEAD",
+    "d98630caa1e82352a6628633cf01f157d6ce09d1",
+    "--",
+    "src",
+    "tests"
+  ],
+  "exit": 0,
+  "seconds": 0.008
+}

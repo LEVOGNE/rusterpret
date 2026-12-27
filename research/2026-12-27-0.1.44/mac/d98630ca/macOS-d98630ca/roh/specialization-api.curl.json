@@ -1,0 +1,20 @@
+{
+  "command": [
+    "curl",
+    "--noproxy",
+    "*",
+    "--silent",
+    "--show-error",
+    "--max-time",
+    "180",
+    "-D",
+    "<PRUEFORDNER>/evidence/specialization-api.headers",
+    "-o",
+    "<PRUEFORDNER>/evidence/specialization-api.body",
+    "-w",
+    "%{http_code} %{time_total}",
+    "http://127.0.0.1:25643/"
+  ],
+  "exit": 0,
+  "seconds": 8.274
+}

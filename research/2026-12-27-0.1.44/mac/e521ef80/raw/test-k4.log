@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<WORK>/test-target/debug/build/rusterpret/991bd5f8c77fd77b/out/acceptance-991bd5f8c77fd77b)
+
+running 1 test
+test a_cache_folder_below_a_workspace_is_still_named_as_the_cause_of_its_own_case ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 547 filtered out; finished in 15.61s
+
+real 15.63
+user 51.58
+sys 3.64
+exit=0

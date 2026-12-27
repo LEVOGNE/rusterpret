@@ -1,0 +1,8 @@
+rusterpret: cargo metadata ended with exit status: 101 for <WORK>/product/unnamed/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: current package believes it's in a workspace when it's not:
+current:   <WORK>/product/unnamed/site/Cargo.toml
+workspace: <WORK>/product/unnamed/Cargo.toml
+
+this may be fixable by adding `site` to the `workspace.members` array of the manifest located at: <WORK>/product/unnamed/Cargo.toml
+Alternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest.

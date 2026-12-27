@@ -1,0 +1,7 @@
+<XCODE-DEVELOPER-DIR>
+rustup <toolchain> <install> <nightly-2026-11-14> <--no-self-update> <--profile> <minimal> <--component> <rustc-dev> <--component> <llvm-tools> <--component> <rust-src>
+rustup <run> <nightly-2026-11-14> <cargo> <install> <rusterpret@0.1.43> <--root> <<WORK>/inert-split> <--locked>
+split exit=0
+rustup <toolchain> <install> <nightly-2026-11-14> <--no-self-update> <--profile> <minimal> <--component> <rustc-dev> <--component> <llvm-tools> <--component> <rust-src>
+rustup <run> <nightly-2026-11-14> <cargo> <install> <rusterpret@0.1.43> <--root=<WORK>/inert-equal>
+equal exit=0

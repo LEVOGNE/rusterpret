@@ -1,0 +1,8 @@
+   Compiling rusterpret v0.1.44 (<PRUEFVERZEICHNIS>/src)
+    Finished `release` profile [optimized] target(s) in 17.12s
+real 17.14
+user 17.34
+sys 0.40
+exit=0
+rusterpret 0.1.44
+bytes=2408064

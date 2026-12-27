@@ -1,0 +1,9 @@
+{
+  "command": [
+    "cargo",
+    "+nightly-2026-11-14",
+    "generate-lockfile"
+  ],
+  "exit": 0,
+  "seconds": 0.16
+}

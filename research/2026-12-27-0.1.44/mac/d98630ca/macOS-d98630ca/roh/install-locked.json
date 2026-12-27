@@ -1,0 +1,13 @@
+{
+  "command": [
+    "cargo",
+    "install",
+    "--path",
+    ".",
+    "--root",
+    "<PRUEFORDNER>/install-locked",
+    "--locked"
+  ],
+  "exit": 0,
+  "seconds": 17.074
+}

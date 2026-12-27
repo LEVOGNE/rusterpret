@@ -1,0 +1,3 @@
+From the archive macOS-e521ef80.tar.gz (sha256 88147390226eb2c82f6dd484900c8d1b29d3271a25e9ce7f4b0853b95ad39086), 120 files were taken over.
+Left out:
+- nothing

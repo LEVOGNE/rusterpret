@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+args=()
+seen=no
+while [[ $# -gt 0 ]]; do
+  if [[ $1 == --port ]]; then
+    [[ $seen == no && ${2-} == 0 ]] || exit 78
+    seen=yes
+    args+=(--port 23920)
+    shift 2
+  else
+    args+=("$1")
+    shift
+  fi
+done
+[[ $seen == yes && -x $REAL_BINARY ]] || exit 78
+printf 'pid=%s port=23920 original=0\n' "$$" >>"$PROOF_LOG"
+exec "$REAL_BINARY" "${args[@]}"

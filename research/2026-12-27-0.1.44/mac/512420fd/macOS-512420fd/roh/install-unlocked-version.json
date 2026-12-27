@@ -1,0 +1,8 @@
+{
+  "exit": 0,
+  "seconds": 0.093,
+  "command": [
+    "<PRUEFORDNER>/install-unlocked/bin/rusterpret",
+    "--version"
+  ]
+}

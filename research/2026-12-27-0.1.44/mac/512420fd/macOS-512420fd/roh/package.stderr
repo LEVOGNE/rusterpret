@@ -1,0 +1,5 @@
+   Packaging rusterpret v0.1.44 (<PRUEFORDNER>/checkout)
+    Packaged 356 files, 17.7MiB (4.3MiB compressed)
+   Verifying rusterpret v0.1.44 (<PRUEFORDNER>/checkout)
+   Compiling rusterpret v0.1.44 (<PRUEFORDNER>/target-package/package/rusterpret-0.1.44)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.91s

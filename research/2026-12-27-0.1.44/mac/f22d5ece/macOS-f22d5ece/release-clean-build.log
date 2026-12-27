@@ -1,0 +1,6 @@
+   Compiling rusterpret v0.1.44 (<PRUEFVERZEICHNIS>/src)
+    Finished `release` profile [optimized] target(s) in 15.82s
+real 15.83
+user 15.78
+sys 0.35
+exit=0 (Cargo reported Finished; logging shell then stopped)

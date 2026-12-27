@@ -1,0 +1,14 @@
+   Compiling rusterpret v0.1.43 (<WORK>/gated)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.06s
+     Running tests/acceptance.rs (<WORK>/test-target/debug/build/rusterpret/991bd5f8c77fd77b/out/acceptance-991bd5f8c77fd77b)
+
+running 1 test
+test an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it ... scope gate: 4 vendored crate feature variants skipped before project setup
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 547 filtered out; finished in 9.99s
+
+real 17.36
+user 28.91
+sys 3.43
+exit=0

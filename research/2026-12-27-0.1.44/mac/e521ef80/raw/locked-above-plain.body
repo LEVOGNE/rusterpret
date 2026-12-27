@@ -1,0 +1,15 @@
+rusterpret: <WORK>/product/above/Cargo.toml asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.
+
+rusterpret: cargo metadata ended with exit status: 101 for <WORK>/product/above/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: failed searching for potential workspace
+package manifest: `<WORK>/product/above/site/Cargo.toml`
+invalid potential workspace manifest: `<WORK>/product/above/Cargo.toml`
+
+help: to avoid searching for a non-existent workspace, add `[workspace]` to the package manifest
+
+Caused by:
+  failed to parse manifest at `<WORK>/product/above/Cargo.toml`
+
+Caused by:
+  the feature `profile-rustflags` is not in the list of allowed features: []

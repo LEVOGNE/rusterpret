@@ -1,0 +1,9 @@
+
+--- stderr ---
+warning: manifest has no description, license, license-file, documentation, homepage or repository
+  |
+  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info
+   Packaging rusterpret-qa-local-feature v0.1.0 (<PRUEFVERZEICHNIS>/clean-http/source-feature)
+    Packaged 4 files, 1.0KiB (759B compressed)
+
+exit=0 seconds=0.037

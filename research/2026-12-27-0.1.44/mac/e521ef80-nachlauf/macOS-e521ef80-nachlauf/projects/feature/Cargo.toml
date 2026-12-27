@@ -1,0 +1,8 @@
+[package]
+name = "probe_site"
+version = "0.1.0"
+edition = "2024"
+[lib]
+path = "index.rs"
+[dependencies]
+nachlauf-feature = "=0.1.0"

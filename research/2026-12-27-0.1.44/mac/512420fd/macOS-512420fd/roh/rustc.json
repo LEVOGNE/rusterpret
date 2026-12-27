@@ -1,0 +1,9 @@
+{
+  "exit": 0,
+  "seconds": 0.023,
+  "command": [
+    "rustc",
+    "+nightly-2026-11-14",
+    "-vV"
+  ]
+}

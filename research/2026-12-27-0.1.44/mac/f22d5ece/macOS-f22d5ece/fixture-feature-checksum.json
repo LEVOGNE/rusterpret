@@ -1,0 +1,9 @@
+{
+  "files": {
+    "Cargo.lock": "55ad7eb569a3069c64b68e34542ef516ed82928ee1827c85e78c650ecc41f4e5",
+    "Cargo.toml": "d2d1fba2a1926de12c49bc7ecc6328361a67dc45629bb5225507a9fa6165a44e",
+    "Cargo.toml.orig": "a28036c87e26ce83493fa1c5f4bb17b60797ad982a1fdc9c48e44a7d91acfb9c",
+    "src/lib.rs": "1448d8a821cfca1cc730f2d6ba1c91efb04d9964ee0dc71a02fd6bf6b52a0a35"
+  },
+  "package": "98cb2cb2ea2681247483d5e2d91075a57593dd7720dcb4b5097bd2f0f4ff9728"
+}

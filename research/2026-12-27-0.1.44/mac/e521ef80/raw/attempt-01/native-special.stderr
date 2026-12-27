@@ -1,0 +1,3 @@
+     Locking 1 package to highest Rust 1.102.0-nightly compatible version
+   Compiling mylib v0.1.0 (<WORK>/product/special/site/mylib)
+error: could not compile `mylib` (lib) due to 1 previous error

@@ -1,0 +1,13 @@
+{
+  "command": [
+    "<PRUEFORDNER>/install-locked/bin/rusterpret",
+    "serve",
+    ".",
+    "--port",
+    "25645",
+    "--api"
+  ],
+  "listen_seconds": 0.116,
+  "curl": "500 8.228539",
+  "server_exit": -15
+}

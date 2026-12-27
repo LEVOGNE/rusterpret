@@ -1,0 +1,5 @@
+rusterpret: the project asks for what this version does not prepare:
+
+  nachlauf-feature 0.1.0 is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared
+
+Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.

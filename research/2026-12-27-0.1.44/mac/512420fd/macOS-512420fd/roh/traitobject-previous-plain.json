@@ -1,0 +1,15 @@
+{
+  "command": [
+    "<PRUEFORDNER>/comparison/rusterpret",
+    "serve",
+    ".",
+    "--port",
+    "28164"
+  ],
+  "port": 28164,
+  "listen_seconds": 0.126,
+  "curl_exit": 0,
+  "curl": "501 8.106322",
+  "exit_before_stop": null,
+  "exit_after_stop": -15
+}

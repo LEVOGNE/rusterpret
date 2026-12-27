@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "rev-parse",
+    "HEAD",
+    "d98630caa1e82352a6628633cf01f157d6ce09d1",
+    "512420fd",
+    "HEAD:src",
+    "d98630ca:src",
+    "HEAD:tests",
+    "d98630ca:tests"
+  ],
+  "exit": 0,
+  "seconds": 0.011
+}

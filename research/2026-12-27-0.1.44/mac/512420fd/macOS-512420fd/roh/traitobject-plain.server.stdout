@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <PRUEFORDNER>/projects/traitobject with cargo ...
+prepared the dependencies of <PRUEFORDNER>/projects/traitobject in 328 ms (diagnostic)
+rusterpret 0.1.44 serving <PRUEFORDNER>/projects/traitobject
+http://127.0.0.1:28162/
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

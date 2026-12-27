@@ -1,0 +1,8 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <PRUEFORDNER>/projects/may_dangle with cargo ...
+rusterpret: cargo check ended with exit status: 101 for <PRUEFORDNER>/projects/may_dangle/Cargo.toml, so the dependencies are not prepared. Kind: the crate `smallvec` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow. The message of cargo is in <PRUEFORDNER>/cache/may_dangle-api/0.1.44-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/9d7664f51d730e60/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of <PRUEFORDNER>/projects/may_dangle in 331 ms (unsupported)
+rusterpret 0.1.44 serving <PRUEFORDNER>/projects/may_dangle
+http://127.0.0.1:25641/
+api http://127.0.0.1:25641/.rusterpret/api and mcp http://127.0.0.1:25641/.rusterpret/mcp, token b6504b5144afe8dd168fab60103edd42
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

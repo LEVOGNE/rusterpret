@@ -1,0 +1,39 @@
+rusterpret: cargo check ended with exit status: 101 for <PRUEFORDNER>/projects/specialization/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error[E0725]: the feature `specialization` is not in the list of allowed features
+  --> <PRUEFORDNER>/crate-homes/specialization/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.13.2/src/lib.rs:95:49
+   |
+95 | #![cfg_attr(feature = "specialization", feature(specialization))]
+   |                                                 ^^^^^^^^^^^^^^
+
+error[E0658]: specialization is experimental
+  --> <PRUEFORDNER>/crate-homes/specialization/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.13.2/src/specialization.rs:16:5
+   |
+16 | /     default fn spec_from(slice: &'a [A::Item]) -> SmallVec<A> {
+17 | |         slice.into_iter().cloned().collect()
+18 | |     }
+   | |_____^
+   |
+   = note: see issue #31844 <https://github.com/rust-lang/rust/issues/31844> for more information
+   = help: add `#![feature(specialization)]` to the crate attributes to enable
+   = note: this compiler was built on 2026-11-13; consider upgrading it if it is out of date
+
+error[E0119]: conflicting implementations of trait `SpecFrom<_, &[<_ as Array>::Item]>` for type `SmallVec<_>`
+    --> <PRUEFORDNER>/crate-homes/specialization/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.13.2/src/lib.rs:1986:1
+     |
+1986 | / impl<'a, A: Array> SpecFrom<A, &'a [A::Item]> for SmallVec<A>
+1987 | | where
+1988 | |     A::Item: Copy,
+     | |__________________^ conflicting implementation for `SmallVec<_>`
+     |
+    ::: <PRUEFORDNER>/crate-homes/specialization/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.13.2/src/specialization.rs:11:1
+     |
+  11 | / impl<'a, A: Array> SpecFrom<A, &'a [A::Item]> for SmallVec<A>
+  12 | | where
+  13 | |     A::Item: Clone,
+     | |___________________- first implementation here
+
+Some errors have detailed explanations: E0119, E0658, E0725.
+For more information about an error, try `rustc --explain E0119`.
+    Checking smallvec v1.13.2
+error: could not compile `smallvec` (lib) due to 3 previous errors

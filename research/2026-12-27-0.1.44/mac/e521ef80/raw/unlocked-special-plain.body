@@ -1,0 +1,10 @@
+rusterpret: the local library mylib does not compile.
+
+error: the file is a named pipe, a socket or a device and no file the compiler can read
+ --> mylib/src/lib.rs:1:1
+  |
+1 | compile_error!("the file is a named pipe, a socket or a device and no file the compiler can read");
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+

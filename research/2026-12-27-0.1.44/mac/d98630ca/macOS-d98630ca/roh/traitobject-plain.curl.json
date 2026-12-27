@@ -1,0 +1,20 @@
+{
+  "command": [
+    "curl",
+    "--noproxy",
+    "*",
+    "--silent",
+    "--show-error",
+    "--max-time",
+    "180",
+    "-D",
+    "<PRUEFORDNER>/evidence/traitobject-plain.headers",
+    "-o",
+    "<PRUEFORDNER>/evidence/traitobject-plain.body",
+    "-w",
+    "%{http_code} %{time_total}",
+    "http://127.0.0.1:25644/"
+  ],
+  "exit": 0,
+  "seconds": 8.275
+}
