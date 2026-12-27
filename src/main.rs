@@ -19534,6 +19534,18 @@ impl Crates {
         })
     }
 
+    const UNNAMED: &'static str = "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well";
+    const UNNAMED_ADVICE: &'static str = "Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
+    const CURRENT: &'static str = "current:";
+
+    fn outside(message: &str, place: &Path) -> bool {
+        let current = message
+            .lines()
+            .find_map(|line| line.strip_prefix(Self::CURRENT))
+            .map(|path| Path::new(path.trim()));
+        message.contains(Self::MEMBER) && current.is_some_and(|current| !current.starts_with(place))
+    }
+
     const UNSTABLE: &'static str =
         "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow";
 
@@ -19605,6 +19617,9 @@ impl Crates {
         let (kind, advice) = match (Self::featured(&message), special) {
             (Some(kind), _) => (kind, Self::FEATURED),
             (None, Some(kind)) => (kind, Self::SPECIAL_ADVICE),
+            (None, None) if Self::outside(&message, place) => {
+                (String::from(Self::UNNAMED), Self::UNNAMED_ADVICE)
+            }
             (None, None) => {
                 let (kind, advice) = Self::kind(&message);
                 (kind.to_owned(), advice)
@@ -20461,6 +20476,9 @@ impl Crates {
                     return failed(Trouble::Unsupported, report);
                 }
                 Err((trouble, report)) if root.join(Self::LOCK).is_file() => {
+                    return failed(trouble, report);
+                }
+                Err((trouble, report)) if report.contains(Self::UNNAMED) => {
                     return failed(trouble, report);
                 }
                 Err((trouble, report)) => {

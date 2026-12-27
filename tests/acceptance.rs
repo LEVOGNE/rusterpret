@@ -24854,6 +24854,183 @@ fn a_missing_lockfile_is_written_as_cargo_run_writes_it_and_the_same_server_answ
     }
 }
 
+struct Above;
+
+impl Above {
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    6 * 7\n}\n";
+    const MAIN: &'static str = "fn main() {\n    print!(\"{}\", above_page::run());\n}\n";
+    const PROJECT: &'static str = "[package]\nname = \"above-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n";
+    const FEATURED: &'static str = "cargo-features = [\"profile-rustflags\"]\n\n";
+    const FLAGGED: &'static str =
+        "\n[profile.release]\nrustflags = [\"-C\", \"llvm-args=-align-loops=32\"]\n";
+    const PACKAGE: &'static str =
+        "[package]\nname = \"above\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
+    const UNSTABLE: &'static str = "Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.";
+    const UNNAMED: &'static str = "Kind: a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well. Add the project to the members of that workspace, exclude it there, or add an empty [workspace] to the Cargo.toml of the project.";
+
+    fn laid(name: &str, own: &str, above: Option<&str>) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", own),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        if let Some(above) = above {
+            Live::put(&project.directory.join("Cargo.toml"), above.as_bytes());
+            Live::put(&project.directory.join("src/lib.rs"), b"");
+            Live::put(
+                &project.directory.join("other/Cargo.toml"),
+                Self::PACKAGE.replace("above", "other").as_bytes(),
+            );
+            Live::put(&project.directory.join("other/src/lib.rs"), b"");
+        }
+        project
+    }
+
+    fn native(project: &Project) -> (bool, String, String) {
+        let target = project.directory.join("native").display().to_string();
+        let ran = project.cargo(&["run", "--offline", "-q", "--target-dir", &target]);
+        (
+            ran.status.success(),
+            String::from_utf8_lossy(&ran.stdout).into_owned(),
+            String::from_utf8_lossy(&ran.stderr).into_owned(),
+        )
+    }
+}
+
+#[test]
+fn the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain() {
+    const READ_FOR: &str = "nightly-2026-11-14";
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let pinned = fs::read_to_string(root.join("rust-toolchain.toml")).expect("the toolchain file");
+    assert!(
+        pinned.contains(&format!("channel = \"{READ_FOR}\"")),
+        "the toolchain changed: read the words of cargo and of the compiler again (research/2026-12-27-0.1.44/wording/README.md), then name the new toolchain here"
+    );
+    let read = fs::read_to_string(root.join("research/2026-12-27-0.1.44/wording/README.md"))
+        .expect("the record of the words");
+    let program = fs::read_to_string(root.join("src/main.rs")).expect("the program");
+    for word in [
+        "not in the list of allowed features",
+        "believes it's in a workspace",
+        "failed searching for potential workspace",
+        "error[E0725]",
+        "error[E0635]",
+        "error[E0557]",
+    ] {
+        assert!(read.contains(word), "the record names {word}");
+        assert!(program.contains(word), "the program looks for {word}");
+    }
+    assert!(
+        read.contains(READ_FOR),
+        "the record names the toolchain it was read for"
+    );
+}
+
+#[test]
+fn a_manifest_above_a_project_is_answered_by_what_the_native_program_makes_of_it() {
+    let featured = format!("{}{}{}", Above::FEATURED, Above::PACKAGE, Above::FLAGGED);
+    let own = format!("{}{}{}", Above::FEATURED, Above::PROJECT, Above::FLAGGED);
+    let cases: [(&str, &str, Option<&str>); 6] = [
+        ("nothing", Above::PROJECT, None),
+        ("unstable-above", Above::PROJECT, Some(&featured)),
+        ("unstable-own", &own, None),
+        ("package", Above::PROJECT, Some(Above::PACKAGE)),
+        (
+            "unnamed",
+            Above::PROJECT,
+            Some("[workspace]\nmembers = [\"other\"]\nresolver = \"3\"\n"),
+        ),
+        (
+            "named",
+            Above::PROJECT,
+            Some("[workspace]\nmembers = [\"site\"]\nresolver = \"3\"\n"),
+        ),
+    ];
+    for (case, manifest, above) in cases {
+        for interface in [false, true] {
+            let project = Above::laid(&format!("above-{case}-{interface}"), manifest, above);
+            let (built, printed, said) = Above::native(&project);
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+            let shown = format!(
+                "{case} interface {interface}: natively {built} {printed:?} {said}\n{}",
+                reply.body
+            );
+            match case {
+                "nothing" | "package" => {
+                    assert!(built, "{shown}");
+                    assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, printed.as_str()),
+                        "{shown}"
+                    );
+                }
+                "unstable-above" | "unstable-own" => {
+                    assert!(built, "{shown}");
+                    assert_eq!(printed, "42", "{shown}");
+                    assert_eq!(told, (501, "unsupported"), "{shown}");
+                    assert!(reply.body.contains(Above::UNSTABLE), "{shown}");
+                }
+                "unnamed" => {
+                    assert!(!built, "{shown}");
+                    assert!(
+                        said.contains("current package believes it's in a workspace when it's not"),
+                        "{shown}"
+                    );
+                    assert_eq!(told, (500, "diagnostic"), "{shown}");
+                    assert!(reply.body.contains(Above::UNNAMED), "{shown}");
+                    for wrong in ["has no Cargo.lock beside it", "Set RUSTERPRET_CACHE"] {
+                        assert!(!reply.body.contains(wrong), "{wrong}\n{shown}");
+                    }
+                }
+                _ => {
+                    assert!(built, "{shown}");
+                    assert_eq!(told, (501, "unsupported"), "{shown}");
+                    assert!(
+                        reply.body.contains(
+                            "a project inside the workspace of a folder above is not supported yet"
+                        ),
+                        "{shown}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_cache_folder_below_a_workspace_is_still_named_as_the_cause_of_its_own_case() {
+    let project = Above::laid("above-cache", Above::PROJECT, None);
+    project.locked();
+    let around = project.directory.join("around");
+    Live::put(
+        &around.join("Cargo.toml"),
+        b"[workspace]\nmembers = []\nresolver = \"3\"\n",
+    );
+    let cache = around.join("cache").display().to_string();
+    let live = project.serve(&[], &[("RUSTERPRET_CACHE", cache.as_str())]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    for part in [
+        "Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.",
+        "the private copy of Cargo.toml lies in the cache folder",
+    ] {
+        assert!(reply.body.contains(part), "{part}\n{}", reply.body);
+    }
+    assert!(!reply.body.contains(Above::UNNAMED), "{}", reply.body);
+}
+
 #[test]
 fn a_missing_lockfile_that_needs_the_network_is_not_written_and_the_answer_says_why() {
     let project = Local::project("lock-missing-network");
