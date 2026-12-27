@@ -142,6 +142,21 @@ değişikliğinden sonra 6.82 ila 6.92 ms ve `Cargo.toml` değişikliğinden son
 verdi, başka bir günde ve sakin bir makinede. İkisi sırayla ölçülmedi, bu yüzden bu bir karşılaştırma
 değildir.
 
+### Bir Mac'te 0.1.44, 2026-12-27'de eklendi
+
+Yayımlanan 0.1.44'ün Apple Silicon'lu bir Mac'te (macOS 27.3, `aarch64-apple-darwin`) tek tek
+çalıştırmaları; "Rusterpret Debugger" ajanı tarafından etiketin kabulünde alındı, `measure.py` ile
+değil ve sakin olduğu bilinen bir makinede değil
+(`research/2026-12-27-0.1.44/mac/v0.1.44/`).
+
+| Ne | Saniye |
+| --- | ---: |
+| etiketin kurucusu, boş bir yere | 25.90 |
+| `cargo install rusterpret@0.1.44 --locked` | 18.87 |
+| README'deki tek satır | 19.10 |
+| boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 7.872 |
+| aynı başlatma, ilk yanıt tamamlanana kadar | 8.015 |
+
 ### Döngülerin hizalaması (M16): Linux'ta bulundu, alınmadı
 
 Bir release'in ölçümü değil: 0.1.43'ün bulduğu yayılımın nedeninin araştırılması, 0.1.42'nin

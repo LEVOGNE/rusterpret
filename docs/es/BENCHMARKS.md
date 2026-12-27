@@ -146,6 +146,21 @@ para las posteriores, de 6.82 a 6.92 ms tras un cambio de la página y de 131.7 
 cambio de `Cargo.toml`, otro día y en una máquina en reposo. Las dos no se midieron por turnos, así
 que esto no es una comparación.
 
+### La 0.1.44 en un Mac, añadida el 2026-12-27
+
+Ejecuciones sueltas de la 0.1.44 publicada en un Mac con Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), tomadas por el agente «Rusterpret Debugger» en la aceptación de la etiqueta,
+no por `measure.py` y no en una máquina de la que se sepa que estaba en reposo
+(`research/2026-12-27-0.1.44/mac/v0.1.44/`).
+
+| Qué | Segundos |
+| --- | ---: |
+| instalador de la etiqueta, en un lugar vacío | 25.90 |
+| `cargo install rusterpret@0.1.44 --locked` | 18.87 |
+| la línea única del README | 19.10 |
+| primer arranque con una carpeta de caché vacía, hasta que se imprime la dirección | 7.872 |
+| el mismo arranque, hasta que la primera respuesta está completa | 8.015 |
+
 ### La alineación de los bucles (M16): encontrada en Linux, no adoptada
 
 No es la medición de un release: una búsqueda de la causa de la dispersión que encontró la 0.1.43,

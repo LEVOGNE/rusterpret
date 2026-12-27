@@ -146,6 +146,21 @@ für die späteren, 6.82 bis 6.92 ms nach einer Änderung der Seite und 131.7 bi
 Änderung von `Cargo.toml`, an einem anderen Tag und auf einer ruhigen Maschine. Die beiden wurden
 nicht im Wechsel gemessen, also ist das kein Vergleich.
 
+### 0.1.44 auf einem Mac, ergänzt am 2026-12-27
+
+Einzelne Läufe des veröffentlichten 0.1.44 auf einem Mac mit Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), aufgenommen vom Agenten „Rusterpret Debugger“ bei der Abnahme des Tags,
+nicht mit `measure.py` und nicht auf einer Maschine, die als ruhig bekannt ist
+(`research/2026-12-27-0.1.44/mac/v0.1.44/`).
+
+| Was | Sekunden |
+| --- | ---: |
+| Installer des Tags, in einen leeren Ort | 25.90 |
+| `cargo install rusterpret@0.1.44 --locked` | 18.87 |
+| die eine Zeile der README | 19.10 |
+| erster Start mit einem leeren Cache-Ordner, bis die Adresse ausgegeben ist | 7.872 |
+| derselbe Start, bis die erste Antwort vollständig ist | 8.015 |
+
 ### Die Ausrichtung der Schleifen (M16): unter Linux gefunden, nicht übernommen
 
 Keine Messung eines Release: eine Suche nach der Ursache der Streuung, die 0.1.43 fand, mit

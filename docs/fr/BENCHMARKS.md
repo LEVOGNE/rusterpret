@@ -150,6 +150,21 @@ pour les suivantes, 6.82 à 6.92 ms après une modification de la page et 131.7 
 modification de `Cargo.toml`, un autre jour et sur une machine calme. Les deux n'ont pas été
 mesurées à tour de rôle, ce n'est donc pas une comparaison.
 
+### La 0.1.44 sur un Mac, ajoutée le 2026-12-27
+
+Des exécutions isolées de la 0.1.44 publiée sur un Mac avec Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), faites par l'agent « Rusterpret Debugger » lors de la réception du tag, non
+par `measure.py` et non sur une machine connue pour être calme
+(`research/2026-12-27-0.1.44/mac/v0.1.44/`).
+
+| Quoi | Secondes |
+| --- | ---: |
+| installateur du tag, dans un emplacement vide | 25.90 |
+| `cargo install rusterpret@0.1.44 --locked` | 18.87 |
+| l'installeur en une ligne du README | 19.10 |
+| premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 7.872 |
+| le même démarrage, jusqu'à ce que la première réponse soit complète | 8.015 |
+
 ### L'alignement des boucles (M16) : trouvé sous Linux, non retenu
 
 Pas la mesure d'une release : une recherche de la cause de l'écart que la 0.1.43 a trouvé, avec des
