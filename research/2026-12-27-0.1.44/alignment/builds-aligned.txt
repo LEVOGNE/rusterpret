@@ -1,2 +1,11 @@
 aligned-control: 2855120 bytes, text 2424089, sha256 622b5aa405553bb8, built in 24 s, RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
 aligned-small-before-machine: 2855528 bytes, text 2424417, sha256 596b3bd49f719da1, built in 23 s, RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-large-before-machine	2857808 bytes	text 2426533	sha256 946dd4ea3f7f1665	built in 23.7 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-small-before-workers	2855520 bytes	text 2424409	sha256 364812ba19bd1129	built in 24.3 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-large-before-workers	2857800 bytes	text 2426525	sha256 8848b69fcde73ac4	built in 24.2 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-small-before-crates	2855520 bytes	text 2424409	sha256 2a19e4e04354a936	built in 23.3 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-large-before-crates	2857800 bytes	text 2426525	sha256 e1dcbe59f2602284	built in 23.5 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-small-before-cli	2855520 bytes	text 2424409	sha256 23d2522c45ddcf0e	built in 24.1 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-large-before-cli	2857800 bytes	text 2426525	sha256 0c6ef25252df5e01	built in 23.2 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-small-at-the-end	2855520 bytes	text 2424409	sha256 6cbb012c4915ebdf	built in 24.1 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-large-at-the-end	2857800 bytes	text 2426525	sha256 2466f2c1f3e64840	built in 23.2 s	RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
