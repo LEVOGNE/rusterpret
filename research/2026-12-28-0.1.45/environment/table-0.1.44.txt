@@ -1,0 +1,286 @@
+rusterpret 0.1.44
+
+== project-empty: native native, plain 501, api 501, plain+memory 501, api+memory 501
+   plain: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+   api: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PWD, which cargo sets for the compiler and a project behind the interface does not get Version 0.1.44 interprets one source file per page. The entry point 
+   plain+memory: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+   api+memory: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PWD, which cargo sets for the compiler and a project behind the interface does not get Version 0.1.44 interprets one source file per page. The entry point 
+RUSTC_ICE                   native:-  plain:?  api:?  plain+memory:?  api+memory:?
+MALLOC_ARENA_MAX            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+PROBE_SET                   native:-  plain:?  api:?  plain+memory:?  api+memory:?
+PATH                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+HOME                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+TMPDIR                      native:-  plain:?  api:?  plain+memory:?  api+memory:?
+USER                        native:-  plain:?  api:?  plain+memory:?  api+memory:?
+LANG                        native:-  plain:?  api:?  plain+memory:?  api+memory:?
+TERM                        native:-  plain:?  api:?  plain+memory:?  api+memory:?
+PWD                         native:-  plain:?  api:?  plain+memory:?  api+memory:?
+OLDPWD                      native:-  plain:?  api:?  plain+memory:?  api+memory:?
+SHLVL                       native:-  plain:?  api:?  plain+memory:?  api+memory:?
+_                           native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO                       native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_HOME                  native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTUP_HOME                 native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTUP_TOOLCHAIN            native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTC                       native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTC_WRAPPER               native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTC_WORKSPACE_WRAPPER     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+LD_LIBRARY_PATH             native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUST_RECURSION_COUNT        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PKG_NAME              native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PKG_VERSION           native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PKG_DESCRIPTION       native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_CRATE_NAME            native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_MANIFEST_DIR          native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_MANIFEST_PATH         native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PRIMARY_PACKAGE       native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_BIN_NAME              native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_TARGET_DIR            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_MAKEFLAGS             native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_ENCODED_RUSTFLAGS     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_SBOM_PATH             native:-  plain:?  api:?  plain+memory:?  api+memory:?
+OUT_DIR                     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+TARGET                      native:-  plain:?  api:?  plain+memory:?  api+memory:?
+HOST                        native:-  plain:?  api:?  plain+memory:?  api+memory:?
+PROFILE                     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_CACHE            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_TOKEN            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_GATE             native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_CALLS            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_PLACED           native:-  plain:?  api:?  plain+memory:?  api+memory:?
+
+== project-filled: native native, plain 501, api 501, plain+memory 501, api+memory 501
+   plain: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+   api: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PWD, which cargo sets for the compiler and a project behind the interface does not get Version 0.1.44 interprets one source file per page. The entry point 
+   plain+memory: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+   api+memory: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PWD, which cargo sets for the compiler and a project behind the interface does not get Version 0.1.44 interprets one source file per page. The entry point 
+RUSTC_ICE                   native:set  plain:?  api:?  plain+memory:?  api+memory:?
+MALLOC_ARENA_MAX            native:set  plain:?  api:?  plain+memory:?  api+memory:?
+PROBE_SET                   native:set  plain:?  api:?  plain+memory:?  api+memory:?
+PATH                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+HOME                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+TMPDIR                      native:set  plain:?  api:?  plain+memory:?  api+memory:?
+USER                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+LANG                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+TERM                        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+PWD                         native:-  plain:?  api:?  plain+memory:?  api+memory:?
+OLDPWD                      native:-  plain:?  api:?  plain+memory:?  api+memory:?
+SHLVL                       native:-  plain:?  api:?  plain+memory:?  api+memory:?
+_                           native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO                       native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_HOME                  native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTUP_HOME                 native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTUP_TOOLCHAIN            native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTC                       native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTC_WRAPPER               native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTC_WORKSPACE_WRAPPER     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+LD_LIBRARY_PATH             native:set  plain:?  api:?  plain+memory:?  api+memory:?
+RUST_RECURSION_COUNT        native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PKG_NAME              native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PKG_VERSION           native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PKG_DESCRIPTION       native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_CRATE_NAME            native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_MANIFEST_DIR          native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_MANIFEST_PATH         native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_PRIMARY_PACKAGE       native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_BIN_NAME              native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_TARGET_DIR            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_MAKEFLAGS             native:set  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_ENCODED_RUSTFLAGS     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+CARGO_SBOM_PATH             native:-  plain:?  api:?  plain+memory:?  api+memory:?
+OUT_DIR                     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+TARGET                      native:-  plain:?  api:?  plain+memory:?  api+memory:?
+HOST                        native:-  plain:?  api:?  plain+memory:?  api+memory:?
+PROFILE                     native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_CACHE            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_TOKEN            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_GATE             native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_CALLS            native:-  plain:?  api:?  plain+memory:?  api+memory:?
+RUSTERPRET_PLACED           native:-  plain:?  api:?  plain+memory:?  api+memory:?
+
+== file-empty: plain 501, api 200, plain+memory 501, api+memory 200
+   plain: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+   plain+memory: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+RUSTC_ICE                   plain:?  api:set  plain+memory:?  api+memory:set
+MALLOC_ARENA_MAX            plain:?  api:-  plain+memory:?  api+memory:-
+PROBE_SET                   plain:?  api:-  plain+memory:?  api+memory:-
+PATH                        plain:?  api:-  plain+memory:?  api+memory:-
+HOME                        plain:?  api:-  plain+memory:?  api+memory:-
+TMPDIR                      plain:?  api:-  plain+memory:?  api+memory:-
+USER                        plain:?  api:-  plain+memory:?  api+memory:-
+LANG                        plain:?  api:-  plain+memory:?  api+memory:-
+TERM                        plain:?  api:-  plain+memory:?  api+memory:-
+PWD                         plain:?  api:-  plain+memory:?  api+memory:set
+OLDPWD                      plain:?  api:-  plain+memory:?  api+memory:-
+SHLVL                       plain:?  api:-  plain+memory:?  api+memory:-
+_                           plain:?  api:-  plain+memory:?  api+memory:-
+CARGO                       plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_HOME                  plain:?  api:-  plain+memory:?  api+memory:-
+RUSTUP_HOME                 plain:?  api:-  plain+memory:?  api+memory:-
+RUSTUP_TOOLCHAIN            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTC                       plain:?  api:-  plain+memory:?  api+memory:-
+RUSTC_WRAPPER               plain:?  api:-  plain+memory:?  api+memory:-
+RUSTC_WORKSPACE_WRAPPER     plain:?  api:-  plain+memory:?  api+memory:-
+LD_LIBRARY_PATH             plain:?  api:-  plain+memory:?  api+memory:-
+RUST_RECURSION_COUNT        plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PKG_NAME              plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PKG_VERSION           plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PKG_DESCRIPTION       plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_CRATE_NAME            plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_MANIFEST_DIR          plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_MANIFEST_PATH         plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PRIMARY_PACKAGE       plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_BIN_NAME              plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_TARGET_DIR            plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_MAKEFLAGS             plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_ENCODED_RUSTFLAGS     plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_SBOM_PATH             plain:?  api:-  plain+memory:?  api+memory:-
+OUT_DIR                     plain:?  api:-  plain+memory:?  api+memory:-
+TARGET                      plain:?  api:-  plain+memory:?  api+memory:-
+HOST                        plain:?  api:-  plain+memory:?  api+memory:-
+PROFILE                     plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_CACHE            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_TOKEN            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_GATE             plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_CALLS            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_PLACED           plain:?  api:-  plain+memory:?  api+memory:-
+
+== file-filled: plain 501, api 200, plain+memory 501, api+memory 200
+   plain: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+   plain+memory: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PATH, which cargo and the toolchain set for the build itself Version 0.1.44 interprets one source file per page. The entry point is `pub fn run` with param
+RUSTC_ICE                   plain:?  api:set  plain+memory:?  api+memory:set
+MALLOC_ARENA_MAX            plain:?  api:-  plain+memory:?  api+memory:-
+PROBE_SET                   plain:?  api:-  plain+memory:?  api+memory:-
+PATH                        plain:?  api:-  plain+memory:?  api+memory:-
+HOME                        plain:?  api:-  plain+memory:?  api+memory:-
+TMPDIR                      plain:?  api:-  plain+memory:?  api+memory:-
+USER                        plain:?  api:-  plain+memory:?  api+memory:-
+LANG                        plain:?  api:-  plain+memory:?  api+memory:-
+TERM                        plain:?  api:-  plain+memory:?  api+memory:-
+PWD                         plain:?  api:-  plain+memory:?  api+memory:set
+OLDPWD                      plain:?  api:-  plain+memory:?  api+memory:-
+SHLVL                       plain:?  api:-  plain+memory:?  api+memory:-
+_                           plain:?  api:-  plain+memory:?  api+memory:-
+CARGO                       plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_HOME                  plain:?  api:-  plain+memory:?  api+memory:-
+RUSTUP_HOME                 plain:?  api:-  plain+memory:?  api+memory:-
+RUSTUP_TOOLCHAIN            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTC                       plain:?  api:-  plain+memory:?  api+memory:-
+RUSTC_WRAPPER               plain:?  api:-  plain+memory:?  api+memory:-
+RUSTC_WORKSPACE_WRAPPER     plain:?  api:-  plain+memory:?  api+memory:-
+LD_LIBRARY_PATH             plain:?  api:-  plain+memory:?  api+memory:-
+RUST_RECURSION_COUNT        plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PKG_NAME              plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PKG_VERSION           plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PKG_DESCRIPTION       plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_CRATE_NAME            plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_MANIFEST_DIR          plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_MANIFEST_PATH         plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_PRIMARY_PACKAGE       plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_BIN_NAME              plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_TARGET_DIR            plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_MAKEFLAGS             plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_ENCODED_RUSTFLAGS     plain:?  api:-  plain+memory:?  api+memory:-
+CARGO_SBOM_PATH             plain:?  api:-  plain+memory:?  api+memory:-
+OUT_DIR                     plain:?  api:-  plain+memory:?  api+memory:-
+TARGET                      plain:?  api:-  plain+memory:?  api+memory:-
+HOST                        plain:?  api:-  plain+memory:?  api+memory:-
+PROFILE                     plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_CACHE            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_TOKEN            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_GATE             plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_CALLS            plain:?  api:-  plain+memory:?  api+memory:-
+RUSTERPRET_PLACED           plain:?  api:-  plain+memory:?  api+memory:-
+rusterpret 0.1.44 ; cells: set / - / status of a refusal
+
+== server environment empty; native is cargo run in the same environment
+variable                    native        plain         api           plain+memory  api+memory    
+RUSTC_ICE                   -             set           set           set           set           
+MALLOC_ARENA_MAX            -             -             -             -             -             
+PROBE_SET                   -             -             -             -             -             
+PATH                        set           501           -             501           -             
+HOME                        set           set           -             set           -             
+TMPDIR                      -             -             -             -             -             
+USER                        -             -             -             -             -             
+LANG                        -             -             -             -             -             
+TERM                        -             -             -             -             -             
+PWD                         -             -             -             set           set           
+OLDPWD                      -             -             -             -             -             
+SHLVL                       -             -             -             -             -             
+_                           -             -             -             -             -             
+CARGO                       set           -             -             -             -             
+CARGO_HOME                  set           set           -             set           -             
+RUSTUP_HOME                 set           set           -             set           -             
+RUSTUP_TOOLCHAIN            set           -             -             -             -             
+RUSTC                       -             -             -             -             -             
+RUSTC_WRAPPER               -             -             -             -             -             
+RUSTC_WORKSPACE_WRAPPER     -             -             -             -             -             
+LD_LIBRARY_PATH             set           -             -             -             -             
+RUST_RECURSION_COUNT        set           -             -             -             -             
+CARGO_PKG_NAME              set           -             -             -             -             
+CARGO_PKG_VERSION           set           -             -             -             -             
+CARGO_PKG_DESCRIPTION       set           -             -             -             -             
+CARGO_CRATE_NAME            set           -             -             -             -             
+CARGO_MANIFEST_DIR          set           -             -             -             -             
+CARGO_MANIFEST_PATH         set           -             -             -             -             
+CARGO_PRIMARY_PACKAGE       set           -             -             -             -             
+CARGO_BIN_NAME              -             -             -             -             -             
+CARGO_TARGET_DIR            -             -             -             -             -             
+CARGO_MAKEFLAGS             set           -             -             -             -             
+CARGO_ENCODED_RUSTFLAGS     -             -             -             -             -             
+CARGO_SBOM_PATH             -             -             -             -             -             
+OUT_DIR                     -             -             -             -             -             
+TARGET                      -             -             -             -             -             
+HOST                        -             -             -             -             -             
+PROFILE                     -             -             -             -             -             
+RUSTERPRET_CACHE            -             set           -             set           -             
+RUSTERPRET_TOKEN            -             set           -             set           -             
+RUSTERPRET_GATE             -             -             -             -             -             
+RUSTERPRET_CALLS            -             -             -             -             -             
+RUSTERPRET_PLACED           -             -             -             -             -             
+
+== server environment filled; native is cargo run in the same environment
+variable                    native        plain         api           plain+memory  api+memory    
+RUSTC_ICE                   set           set           set           set           set           
+MALLOC_ARENA_MAX            set           set           -             set           -             
+PROBE_SET                   set           set           -             set           -             
+PATH                        set           501           -             501           -             
+HOME                        set           set           -             set           -             
+TMPDIR                      set           set           -             set           -             
+USER                        set           set           -             set           -             
+LANG                        set           set           -             set           -             
+TERM                        set           set           -             set           -             
+PWD                         -             -             -             set           set           
+OLDPWD                      -             -             -             -             -             
+SHLVL                       -             -             -             -             -             
+_                           -             -             -             -             -             
+CARGO                       set           -             -             -             -             
+CARGO_HOME                  set           set           -             set           -             
+RUSTUP_HOME                 set           set           -             set           -             
+RUSTUP_TOOLCHAIN            set           -             -             -             -             
+RUSTC                       -             -             -             -             -             
+RUSTC_WRAPPER               -             -             -             -             -             
+RUSTC_WORKSPACE_WRAPPER     -             -             -             -             -             
+LD_LIBRARY_PATH             set           -             -             -             -             
+RUST_RECURSION_COUNT        set           -             -             -             -             
+CARGO_PKG_NAME              set           -             -             -             -             
+CARGO_PKG_VERSION           set           -             -             -             -             
+CARGO_PKG_DESCRIPTION       set           -             -             -             -             
+CARGO_CRATE_NAME            set           -             -             -             -             
+CARGO_MANIFEST_DIR          set           -             -             -             -             
+CARGO_MANIFEST_PATH         set           -             -             -             -             
+CARGO_PRIMARY_PACKAGE       set           -             -             -             -             
+CARGO_BIN_NAME              -             -             -             -             -             
+CARGO_TARGET_DIR            -             -             -             -             -             
+CARGO_MAKEFLAGS             set           -             -             -             -             
+CARGO_ENCODED_RUSTFLAGS     -             -             -             -             -             
+CARGO_SBOM_PATH             -             -             -             -             -             
+OUT_DIR                     -             -             -             -             -             
+TARGET                      -             -             -             -             -             
+HOST                        -             -             -             -             -             
+PROFILE                     -             -             -             -             -             
+RUSTERPRET_CACHE            -             set           -             set           -             
+RUSTERPRET_TOKEN            -             set           -             set           -             
+RUSTERPRET_GATE             -             -             -             -             -             
+RUSTERPRET_CALLS            -             -             -             -             -             
+RUSTERPRET_PLACED           -             -             -             -             -             

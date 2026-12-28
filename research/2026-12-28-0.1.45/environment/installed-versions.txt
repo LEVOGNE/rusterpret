@@ -1,0 +1,7 @@
+rusterpret 0.1.38 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'})]
+rusterpret 0.1.39 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'})]
+rusterpret 0.1.40 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'})]
+rusterpret 0.1.41 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'}), ('--api --analysis-memory 4096', {'RUSTC_ICE': 'set', 'PWD': 'set', 'HOME': '-'})]
+rusterpret 0.1.42 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'}), ('--api --analysis-memory 4096', {'RUSTC_ICE': 'set', 'PWD': 'set', 'HOME': '-'})]
+rusterpret 0.1.43 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'}), ('--api --analysis-memory 4096', {'RUSTC_ICE': 'set', 'PWD': 'set', 'HOME': '-'})]
+rusterpret 0.1.44 [('plain', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': 'set'}), ('--api', {'RUSTC_ICE': 'set', 'PWD': '-', 'HOME': '-'}), ('--api --analysis-memory 4096', {'RUSTC_ICE': 'set', 'PWD': 'set', 'HOME': '-'})]
