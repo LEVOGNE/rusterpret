@@ -1,0 +1,4 @@
+The mutation stock-kept-after-a-changed-hash (the condition `changed ||` taken out of the reset in Lowering::passes) against the whole acceptance suite, Linux, 2026-12-28:
+test a_crate_compiled_again_is_the_crate_the_page_answers_with ... FAILED
+thread 'a_crate_compiled_again_is_the_crate_the_page_answers_with' (4065297) panicked at tests/acceptance.rs:39198:9:
+test result: FAILED. 554 passed; 1 failed; 12 ignored; 0 measured; 0 filtered out; finished in 230.28s

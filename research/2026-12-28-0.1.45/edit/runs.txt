@@ -1,0 +1,34 @@
+The price of the rescue of W6 for an edit, Linux x86_64 (the tower), 2026-12-28.
+
+The full measurement of the candidate 5fd440a0 against the installed 0.1.44 found a request after an edit of the
+programs of 7 and 59 lines 4 to 5 ms slower (../measurement-5fd440a0, not cited as a number of 0.1.45).
+
+Arms, each built alike with `cargo install --locked --path . --root <own folder>` from its own worktree:
+  a-164c2e36   the commit before the rescue (ef90dc9e^)
+  b-ef90dc9e   the rescue; its src is the src of 5fd440a0
+  t-probe      5fd440a0 with probe.diff: the time of each part of Lowering::buffered, appended to a file
+  fix          the correction (the places kept with the prepared library); in ab-164c2e36-ef90dc9e-fix.txt its
+               first state, which kept only a found result; in the files named final the state committed, which
+               also keeps a failed search
+  laid-probe   the committed correction with laid-probe.diff: a line written at every call of Lowering::laid
+
+edits.py       rounds in turn: a new server on page.rs, then for doubled.rs, scope.rs and abstractions.rs each 100
+               edits that alternate the file with and without a final line feed; every answer must be 200 and
+               x-rusterpret-prepared fresh; the median of each round, then the median of the rounds
+firsts.py      rounds in turn: a new server on a cache whose library is prepared, the first request and the first
+               edit of doubled.rs; one round to warm the cache first, not counted
+
+ab-164c2e36-ef90dc9e-probe.txt   edits.py, 5 rounds, a, b and t-probe; probe-buffered.txt the times of the probe
+probe-path-str.txt               the probe with def_path_str of flush_buf measured apart
+probe-visible-parents.txt        the probe with tcx.visible_parent_map(()) asked before def_path_str
+ab-164c2e36-ef90dc9e-fix.txt     edits.py, 5 rounds, a, b and the first state of fix
+ab-164c2e36-ef90dc9e-final.txt   edits.py, 5 rounds, a, b and the committed fix, on a quiet machine
+firsts-164c2e36-fix.txt          firsts.py, 15 rounds, a, fix and laid-probe, while the load of two builds decayed;
+laid-calls.txt                   the calls of laid in it: one, in the round that prepared the library
+firsts-164c2e36-fix-final.txt    firsts.py, 15 rounds, a and fix
+firsts-three-arms-twice.txt      firsts.py, 20 rounds, a, b and fix, then again with the order reversed
+mutate.py                        the mutations: each a change of src/main.rs, built, then the named tests alone
+mutations-after-the-correction.txt   the six mutations of the rescue (and no-state-check, green as before) against
+                                 the two tests of W6 on the committed fix; two mutations of the reset of the stock
+reset-mutation-all-tests.txt     the mutation that keeps the stock after a changed hash of a crate, against the
+                                 whole acceptance suite

@@ -1,0 +1,12 @@
+load 0.00, 5 rounds in turn, median of 100 requests after an edit, ms
+doubled	a-164c2e36	5.387 to 5.453, median of the rounds 5.416
+doubled	b-ef90dc9e	9.535 to 9.898, median of the rounds 9.595
+doubled	t-probe	9.475 to 9.932, median of the rounds 9.671
+scope	a-164c2e36	6.886 to 6.987, median of the rounds 6.940
+scope	b-ef90dc9e	11.088 to 11.553, median of the rounds 11.201
+scope	t-probe	11.101 to 11.412, median of the rounds 11.133
+abstractions	a-164c2e36	32.527 to 32.969, median of the rounds 32.741
+abstractions	b-ef90dc9e	32.598 to 34.047, median of the rounds 33.406
+abstractions	t-probe	32.671 to 35.593, median of the rounds 33.339
+load 1.51 at the end
+ab exit 0

@@ -1175,6 +1175,7 @@ struct Found {
     output: Output,
 }
 
+#[derive(Clone)]
 struct Buffered {
     state: (u64, u64),
     complete: u64,
@@ -1186,6 +1187,21 @@ struct Buffered {
 }
 
 wire!(struct Buffered { state, complete, borrow, pointer, capacity, length, flushing });
+
+impl Buffered {
+    fn at(&self, address: u64) -> Buffered {
+        let placed = |(offset, size): (u64, u64)| (address + offset, size);
+        Buffered {
+            state: placed(self.state),
+            complete: self.complete,
+            borrow: placed(self.borrow),
+            pointer: placed(self.pointer),
+            capacity: placed(self.capacity),
+            length: placed(self.length),
+            flushing: self.flushing.clone(),
+        }
+    }
+}
 
 #[derive(Default)]
 struct Shared(Arc<[Function]>);
@@ -6431,9 +6447,10 @@ struct Stock {
     veil: Vec<(String, String)>,
     seal: Seal,
     crates: HashMap<u64, u128>,
+    buffered: Option<Option<Buffered>>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal, crates });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal, crates, buffered });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -7650,7 +7667,7 @@ impl<'tcx> Lowering<'tcx> {
     const LENGTH: &'static [&'static str] = &["len"];
     const FLUSH: &'static str = "flush_buf";
 
-    fn buffered(&self) -> Option<Buffered> {
+    fn buffered(&mut self) -> Option<Buffered> {
         let tcx = self.tcx;
         let library = tcx
             .crates(())
@@ -7671,6 +7688,14 @@ impl<'tcx> Lowering<'tcx> {
             .get(&definition)
             .or_else(|| self.stock.statics.get(&key))
             .copied()?;
+        if self.stock.buffered.is_none() {
+            self.stock.buffered = Some(self.laid(definition));
+        }
+        Some(self.stock.buffered.as_ref()?.as_ref()?.at(address))
+    }
+
+    fn laid(&self, definition: DefId) -> Option<Buffered> {
+        let tcx = self.tcx;
         let ty =
             tcx.normalize_erasing_regions(self.env, tcx.type_of(definition).instantiate_identity());
         let (once, guard) = self.reached(ty, Self::ONCE)?;
@@ -7709,11 +7734,11 @@ impl<'tcx> Lowering<'tcx> {
         let slot = |from: u64, within: Ty<'tcx>, path: &[&str]| {
             let (at, found) = self.reached(within, path)?;
             let (inner, size) = self.leaf(found)?;
-            Some((address + held + from + at + inner, size))
+            Some((held + from + at + inner, size))
         };
         let list_at = writer + vector;
         Some(Buffered {
-            state: (address + once + inside, width),
+            state: (once + inside, width),
             complete,
             borrow: slot(0, cell, Self::BORROW)?,
             pointer: slot(list_at, list, Self::POINTER)?,
