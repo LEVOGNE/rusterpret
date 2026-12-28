@@ -16246,6 +16246,50 @@ fn a_crate_in_the_layout_of_the_registry_in_the_cargo_home_answers_and_is_named_
             reply.body
         );
     }
+    for (interface, linked) in [(false, false), (true, false), (false, true), (true, true)] {
+        let project = Project::lay(
+            &format!("registry-features-{interface}-{linked}"),
+            &[("Cargo.toml", manifest.as_str()), ("index.rs", page)],
+        );
+        registry(&project);
+        let unpacked = project.home.join("registry/src").join(index).join(&folder);
+        let own = unpacked.join("Cargo.toml");
+        let named = fs::read_to_string(&own).expect("the manifest of the crate");
+        fs::write(
+            &own,
+            format!("cargo-features = [\"profile-rustflags\"]\n\n{named}"),
+        )
+        .expect("the manifest of the crate with a feature of cargo");
+        if linked {
+            let aside = project.directory.join("aside");
+            fs::rename(&unpacked, &aside).expect("the crate moved aside");
+            std::os::unix::fs::symlink(&aside, &unpacked).expect("a link in its place");
+        }
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+        let reply = live.get("/");
+        let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+        let case = format!("interface {interface}, linked {linked}: {}", reply.body);
+        match linked {
+            false => {
+                assert_eq!(told, (501, "unsupported"), "{case}");
+                assert!(
+                    reply.body.starts_with(&format!(
+                        "rusterpret: the manifest of the crate `{name}`{}",
+                        Above::ASKS
+                    )),
+                    "{case}"
+                );
+            }
+            true => {
+                assert_ne!(told.0, 200, "{case}");
+                assert!(
+                    !reply.body.contains("the manifest of the crate"),
+                    "a crate reached through a link is not read by the reader: {case}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

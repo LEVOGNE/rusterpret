@@ -20035,7 +20035,7 @@ impl Crates {
                     return Err(report);
                 }
                 if let Some(above) = Self::claimed(&message, &inner) {
-                    return Err((Trouble::Unsupported, self.claim(above)));
+                    return Err((Trouble::Unsupported, self.claim(above, &inner)));
                 }
                 paths = Self::quoted(&message);
                 if paths.is_empty() {
@@ -20054,7 +20054,7 @@ impl Crates {
                         .and_then(|told| told.get("workspace_root")),
                 );
                 if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
-                    return Err((Trouble::Unsupported, self.claim(workspace)));
+                    return Err((Trouble::Unsupported, self.claim(workspace, &inner)));
                 }
                 if folder.as_os_str().is_empty() {
                     let top = Graph::items(described.as_ref(), "packages")
@@ -20400,17 +20400,19 @@ impl Crates {
         (folder != inner && inner.starts_with(folder)).then(|| folder.display().to_string())
     }
 
-    fn claim(&self, workspace: String) -> String {
-        let pointing = self.root.as_ref().is_some_and(|root| {
-            Self::regular(&root.join(Self::MANIFEST))
-                .ok()
-                .and_then(|bytes| Manifest::read(&bytes, true))
-                .is_some_and(|paths| {
-                    paths.iter().any(|path| {
-                        path.len() == 3 && path[0] == "package" && path[1] == "workspace"
+    fn claim(&self, workspace: String, inner: &Path) -> String {
+        let own = Path::new(&workspace).starts_with(inner);
+        let pointing = own
+            && self.root.as_ref().is_some_and(|root| {
+                Self::regular(&root.join(Self::MANIFEST))
+                    .ok()
+                    .and_then(|bytes| Manifest::read(&bytes, true))
+                    .is_some_and(|paths| {
+                        paths.iter().any(|path| {
+                            path.len() == 3 && path[0] == "package" && path[1] == "workspace"
+                        })
                     })
-                })
-        });
+            });
         if pointing {
             return Self::refusal(&[String::from(
                 "Cargo.toml names the workspace of the project with `package.workspace`, and a project that belongs to a workspace named so is not supported yet",
@@ -20594,8 +20596,12 @@ impl Crates {
             })
             .find(|(name, version)| {
                 stores.iter().take(Self::STORES * 2).any(|store| {
-                    let manifest = store.join(format!("{name}-{version}")).join(Self::MANIFEST);
-                    fs::symlink_metadata(&manifest).is_ok_and(|found| found.is_file())
+                    let kept = Path::new(&format!("{name}-{version}")).join(Self::MANIFEST);
+                    let manifest = store.join(&kept);
+                    let direct = fs::canonicalize(store).is_ok_and(|real| {
+                        fs::canonicalize(&manifest).is_ok_and(|found| found == real.join(&kept))
+                    });
+                    direct
                         && Self::regular(&manifest).is_ok_and(|bytes| {
                             !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty()
                         })
