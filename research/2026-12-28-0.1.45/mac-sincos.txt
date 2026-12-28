@@ -1,0 +1,21 @@
+The probe of sin and cos on a Mac, run by the agent "Rusterpret Debugger" on 2026-12-28 with the block
+sent to it (two functions: `both` asks sin and cos of one value, f64 and f32; `alone` asks sin and cos
+apart), as it reported the output through the relay; no archive, because the result met the expectation.
+
+macOS 27.3 (26C62), arm64, nightly-2026-11-14 with LLVM 23.1.5.
+
+cargo run -q (debug), exit 0, stderr empty:
+both: sin bfdf3e4bc780dba3 cos32 3f09c5ae
+alone: sin bfdf3e4bc780dba3 cos32 3f09c5ae
+
+cargo run -q --release, exit 0, stderr empty:
+both: sin bfdf3e4bc780dba4 cos32 3f09c5af
+alone: sin bfdf3e4bc780dba3 cos32 3f09c5ae
+
+cargo rustc -q --release -- --emit asm: exit 0. The file lies at
+target/release/build/sincos_probe/<hash>/out/sincos_probe.s with this toolchain (not under deps/,
+where the block looked first); grep -c sincos on it: 22. `both` calls ___sincos_stret and
+___sincosf_stret, `alone` calls _sin and _cosf.
+
+Rusterpret answers as the debug build and as `alone` (bfdf3e4bc780dba3, 3f09c5ae), the values of
+mathematical_functions_answer_like_native_rust at x=-51 in research/2026-12-28-0.1.45/mac-6e0aea7a/.
