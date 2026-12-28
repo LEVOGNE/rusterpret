@@ -11195,7 +11195,7 @@ impl Frontend {
         let edition = format!("--edition={}", job.edition);
         let mut arguments: Vec<String> = [
             "rusterpret",
-            "--crate-name=rusterpret_source",
+            &format!("--crate-name={}", if job.path == Stock::NAME { String::from("rusterpret_source") } else { std::env::var("LAB_CRATE").unwrap_or_else(|_| String::from("rusterpret_source")) }),
             "--crate-type=lib",
             &edition,
             "-Coverflow-checks=on",
