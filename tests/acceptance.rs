@@ -11948,12 +11948,27 @@ fn what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_s
     live.logged("an ordinary end");
 }
 
-#[test]
-fn what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else() {
-    let source = "use std::fmt;\n\nstruct Endless;\n\nimpl fmt::Display for Endless {\n    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {\n        let mut n = 0u64;\n        loop {\n            n = n.wrapping_add(1);\n            if n == u64::MAX {\n                return Ok(());\n            }\n        }\n    }\n}\n\nconst MARK: &str = \"thirty-seven bytes stand in a buffer.\";\n\nfn deep(n: u64) -> u64 {\n    if n == 0 {\n        print!(\"head\\nrest \");\n        print!(\"more\\n\");\n        return 0;\n    }\n    deep(n - 1) + 1\n}\n\nstatic BLOCK: [u8; 1 << 20] = {\n    let mut block = [b'y'; 1 << 20];\n    let mut at = 63;\n    while at < block.len() {\n        block[at] = b'\\n';\n        at += 64;\n    }\n    block\n};\n\nfn filled(total: usize) {\n    use std::io::Write;\n    let block = &BLOCK;\n    let mut out = std::io::stdout();\n    let mut left = total;\n    while left > 0 {\n        let part = left.min(block.len());\n        out.write_all(&block[..part]).expect(\"written\");\n        left -= part;\n    }\n}\n\nfn located() -> (*mut u64, usize, usize, usize) {\n    print!(\"{MARK}\");\n    let near = Box::new(0u8);\n    let near = &*near as *const u8 as u64;\n    let lock = std::io::stdout().lock();\n    let base: *mut u64 = unsafe { std::mem::transmute(lock) };\n    let word = |index: usize| unsafe { base.add(index).read() };\n    let capacity = (0..12).find(|index| word(*index) == 1024).expect(\"the capacity\");\n    let length = (0..12)\n        .find(|index| word(*index) == MARK.len() as u64)\n        .expect(\"the length\");\n    let pointer = [capacity.wrapping_sub(1), capacity + 1, length.wrapping_sub(1), length + 1]\n        .into_iter()\n        .filter(|index| *index < 12 && *index != length && *index != capacity)\n        .find(|index| {\n            let at = word(*index);\n            at > 4096\n                && at.abs_diff(near) < 64 << 20\n                && unsafe { std::slice::from_raw_parts(at as *const u8, MARK.len()) }\n                    == MARK.as_bytes()\n        })\n        .expect(\"the pointer\");\n    (base, pointer, capacity, length)\n}\n\npub fn run(x: u64) -> u64 {\n    match x {\n        1 => {\n            print!(\"{}\", Endless);\n            0\n        }\n        2 => {\n            print!(\"open {}\", Endless);\n            0\n        }\n        3 => {\n            print!(\"line\\nrest {}\", Endless);\n            0\n        }\n        4 => {\n            print!(\"{}{}\", \"w\".repeat(1500), Endless);\n            0\n        }\n        5 => {\n            print!(\"{}tail {}\", \"w\".repeat(1020), Endless);\n            0\n        }\n        6 => {\n            filled((64 << 20) - 5);\n            print!(\"tail-mark\");\n            print!(\"{}\", \"z\".repeat(2000));\n            0\n        }\n        7 => {\n            filled((64 << 20) - 8);\n            print!(\"head\\nrest\");\n            print!(\"more\\n\");\n            0\n        }\n        11 => {\n            let mut n = 0u64;\n            loop {\n                n = n.wrapping_add(1);\n                if n == u64::MAX {\n                    return n;\n                }\n            }\n        }\n        20_000.. => {\n            let old = vec![b'Q'; 2048];\n            let at = old.as_ptr() as u64;\n            drop(old);\n            let (base, pointer, capacity, _) = located();\n            unsafe {\n                base.add(pointer).write(at);\n                base.add(capacity).write(2048);\n            }\n            deep(x - 20_000)\n        }\n        10_000.. => {\n            let (base, _, _, length) = located();\n            unsafe { base.add(length).write(1024 + 64) };\n            deep(x - 10_000)\n        }\n        _ => {\n            print!(\"{MARK}\");\n            deep(x - 100)\n        }\n    }\n}\n";
-    let live = Live::interface("stopped-inside-write", &[("index.rs", source)]);
-    let ran = |x: u64| {
-        let reply = live.api(
+struct Interrupted {
+    live: Live,
+}
+
+impl Interrupted {
+    const MARKED: &'static str = "const MARK: &str = \"thirty-seven bytes stand in a buffer.\";\n\nfn deep(n: u64) -> u64 {\n    if n == 0 {\n        print!(\"head\\nrest \");\n        print!(\"more\\n\");\n        return 0;\n    }\n    deep(n - 1) + 1\n}\n\n";
+    const ORDINARY: &'static str = "use std::fmt;\n\nstruct Endless;\n\nimpl fmt::Display for Endless {\n    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {\n        let mut n = 0u64;\n        loop {\n            n = n.wrapping_add(1);\n            if n == u64::MAX {\n                return Ok(());\n            }\n        }\n    }\n}\n\nstatic BLOCK: [u8; 1 << 20] = {\n    let mut block = [b'y'; 1 << 20];\n    let mut at = 63;\n    while at < block.len() {\n        block[at] = b'\\n';\n        at += 64;\n    }\n    block\n};\n\nfn filled(total: usize) {\n    use std::io::Write;\n    let block = &BLOCK;\n    let mut out = std::io::stdout();\n    let mut left = total;\n    while left > 0 {\n        let part = left.min(block.len());\n        out.write_all(&block[..part]).expect(\"written\");\n        left -= part;\n    }\n}\n\npub fn run(x: u64) -> u64 {\n    match x {\n        1 => {\n            print!(\"{}\", Endless);\n            0\n        }\n        2 => {\n            print!(\"open {}\", Endless);\n            0\n        }\n        3 => {\n            print!(\"line\\nrest {}\", Endless);\n            0\n        }\n        4 => {\n            print!(\"{}{}\", \"w\".repeat(1500), Endless);\n            0\n        }\n        5 => {\n            print!(\"{}tail {}\", \"w\".repeat(1020), Endless);\n            0\n        }\n        6 => {\n            filled((64 << 20) - 5);\n            print!(\"tail-mark\");\n            print!(\"{}\", \"z\".repeat(2000));\n            0\n        }\n        7 => {\n            filled((64 << 20) - 8);\n            print!(\"head\\nrest\");\n            print!(\"more\\n\");\n            0\n        }\n        11 => {\n            let mut n = 0u64;\n            loop {\n                n = n.wrapping_add(1);\n                if n == u64::MAX {\n                    return n;\n                }\n            }\n        }\n        _ => {\n            print!(\"{MARK}\");\n            deep(x - 100)\n        }\n    }\n}\n";
+    const ALTERED: &'static str = "fn located() -> (*mut u64, usize, usize, usize) {\n    print!(\"{MARK}\");\n    let near = Box::new(0u8);\n    let near = &*near as *const u8 as u64;\n    let lock = std::io::stdout().lock();\n    let base: *mut u64 = unsafe { std::mem::transmute(lock) };\n    let word = |index: usize| unsafe { base.add(index).read() };\n    let capacity = (0..12).find(|index| word(*index) == 1024).expect(\"the capacity\");\n    let length = (0..12)\n        .find(|index| word(*index) == MARK.len() as u64)\n        .expect(\"the length\");\n    let pointer = [capacity.wrapping_sub(1), capacity + 1, length.wrapping_sub(1), length + 1]\n        .into_iter()\n        .filter(|index| *index < 12 && *index != length && *index != capacity)\n        .find(|index| {\n            let at = word(*index);\n            at > 4096\n                && at.abs_diff(near) < 64 << 20\n                && unsafe { std::slice::from_raw_parts(at as *const u8, MARK.len()) }\n                    == MARK.as_bytes()\n        })\n        .expect(\"the pointer\");\n    (base, pointer, capacity, length)\n}\n\npub fn run(x: u64) -> u64 {\n    match x {\n        20_000.. => {\n            let old = vec![b'Q'; 2048];\n            let at = old.as_ptr() as u64;\n            drop(old);\n            let (base, pointer, capacity, _) = located();\n            unsafe {\n                base.add(pointer).write(at);\n                base.add(capacity).write(2048);\n            }\n            deep(x - 20_000)\n        }\n        10_000.. => {\n            let (base, _, _, length) = located();\n            unsafe { base.add(length).write(1024 + 64) };\n            deep(x - 10_000)\n        }\n        _ => 0,\n    }\n}\n";
+    const FLUSHING: &'static str = "the page was stopped while it wrote that buffer out";
+    const STRAYED: &'static str =
+        "its length, its capacity or its place is not the one of a live buffer";
+
+    fn started(name: &str, page: &str) -> Interrupted {
+        let source = format!("{page}\n{}", Self::MARKED);
+        Interrupted {
+            live: Live::interface(name, &[("index.rs", &source)]),
+        }
+    }
+
+    fn ran(&self, x: u64) -> (Parsed, String, String) {
+        let reply = self.live.api(
             "run",
             &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
         );
@@ -11963,10 +11978,20 @@ fn what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_els
             answer.get("printed").text().to_owned(),
             reply.body,
         )
-    };
-    let failed = Parsed::Number(String::from("500"));
-    let flushing = "the page was stopped while it wrote that buffer out";
-    let strayed = "its length, its capacity or its place is not the one of a live buffer";
+    }
+
+    fn failed() -> Parsed {
+        Parsed::Number(String::from("500"))
+    }
+}
+
+#[test]
+fn what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else() {
+    let interrupted = Interrupted::started("stopped-inside-write", Interrupted::ORDINARY);
+    let live = &interrupted.live;
+    let ran = |x: u64| interrupted.ran(x);
+    let failed = Interrupted::failed();
+    let flushing = Interrupted::FLUSHING;
     let wide = "w".repeat(1500);
     let tail = format!("{}tail ", "w".repeat(1020));
     for (x, written) in [
@@ -12006,17 +12031,6 @@ fn what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_els
         );
         assert!(reply.body.contains(flushing), "{x}: {shown}");
     }
-    for from in [10_000, 20_000] {
-        let mut refused = 0;
-        for depth in (880..1000).rev() {
-            let (status, printed, body) = ran(from + depth);
-            if status == failed && body.contains(strayed) {
-                assert_eq!(printed, "", "{from} {depth}");
-                refused += 1;
-            }
-        }
-        assert!(refused > 0, "{from}");
-    }
     let whole = "thirty-seven bytes stand in a buffer.head\nrest more\n";
     let (mut lost, mut rescued, mut whole_runs) = (0, 0, 0);
     for depth in (880..1000).rev() {
@@ -12043,6 +12057,25 @@ fn what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_els
         lost > 0 && rescued > 0 && whole_runs > 0,
         "{lost} {rescued} {whole_runs}"
     );
+}
+
+#[test]
+fn a_buffer_of_standard_output_a_page_altered_by_hand_is_not_logged() {
+    let interrupted = Interrupted::started("altered-buffer", Interrupted::ALTERED);
+    let ran = |x: u64| interrupted.ran(x);
+    let failed = Interrupted::failed();
+    let strayed = Interrupted::STRAYED;
+    for from in [10_000, 20_000] {
+        let mut refused = 0;
+        for depth in (880..1000).rev() {
+            let (status, printed, body) = ran(from + depth);
+            if status == failed && body.contains(strayed) {
+                assert_eq!(printed, "", "{from} {depth}");
+                refused += 1;
+            }
+        }
+        assert!(refused > 0, "{from}");
+    }
 }
 
 #[test]

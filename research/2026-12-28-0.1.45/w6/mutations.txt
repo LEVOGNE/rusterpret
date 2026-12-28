@@ -49,3 +49,8 @@ The mutations, as changes of src/main.rs:
 <         if value(buffered.state) != Some(buffered.complete) {
 <             return Ok(false);
 <         }
+
+After the split of the test into two (the cases a page reaches without unsafe, and a_buffer_of_standard_output_a_page_altered_by_hand_is_not_logged for the length above the capacity and the freed buffer), the two mutations that the altered buffers catch were run again against the second test alone, on the same mutated sources:
+buffer-without-length-check: red, panicked at the assertion `refused > 0` for 10000 (21.05 s)
+no-freed-check: red, panicked at the assertion `refused > 0` for 20000 (21.28 s)
+The other four were not run again: the cases they turn red (6, 7 and the sweep 100 + depth) stand unchanged in the first test.
