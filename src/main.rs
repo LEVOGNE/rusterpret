@@ -12983,6 +12983,7 @@ impl Environment {
         "RUSTERPRET_TOOLCHAIN",
     ];
     const OWNED: [&'static str; 2] = ["RUSTERPRET_CALLS", "RUSTERPRET_GATE"];
+    const OPERATED: [&'static str; 2] = ["RUSTERPRET_CACHE", "RUSTERPRET_TOKEN"];
     const PLUMBING: [&'static str; 8] = [
         "PATH",
         "LD_LIBRARY_PATH",
@@ -13369,6 +13370,8 @@ impl Shim {
     const SHARED: &'static str = "RUSTERPRET_CALLS_SHARED";
     const LISTED: &'static str = "--emit=mir=/dev/null";
     const STANDING: &'static str = "PWD";
+    const KEPT: &'static str = "RUSTERPRET_CALLS_KEPT_";
+    const SET: &'static str = "RUSTERPRET_CALLS_SET_";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -13498,18 +13501,53 @@ impl Shim {
             .any(|spoken| name == *spoken || (spoken.ends_with('_') && name.starts_with(spoken)))
     }
 
+    fn decoded(value: OsString) -> Option<OsString> {
+        use std::os::unix::ffi::OsStringExt;
+        value
+            .into_vec()
+            .strip_prefix(b"=")
+            .map(|kept| OsString::from_vec(kept.to_vec()))
+    }
+
+    fn kept() -> Vec<(OsString, Option<OsString>)> {
+        std::env::vars_os()
+            .filter_map(|(name, value)| {
+                let name = name.to_str()?.strip_prefix(Self::KEPT)?.to_owned();
+                let set = std::env::var_os(format!("{}{name}", Self::SET)).map(Self::decoded)?;
+                (std::env::var_os(&name) == set)
+                    .then(|| (OsString::from(name), Self::decoded(value)))
+            })
+            .collect()
+    }
+
+    fn stood(&self) -> Option<OsString> {
+        let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty())?;
+        let current = std::env::var_os(Self::STANDING)?;
+        self.shelled(&current).then_some(stood)
+    }
+
+    fn shelled(&self, value: &OsString) -> bool {
+        let apart = self.folder.join(Frozen::APART);
+        let value = Path::new(value);
+        value == apart
+            || fs::canonicalize(value)
+                .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
+    }
+
     fn record(&self, crate_name: &str, arguments: &[String]) -> io::Result<()> {
         let base = self.base();
         let mut environment = Vec::new();
         let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty());
-        let apart = self.folder.join(Frozen::APART);
-        let shelled = |value: &OsString| {
-            let value = Path::new(value);
-            value == apart
-                || fs::canonicalize(value)
-                    .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
-        };
-        for (name, value) in std::env::vars_os() {
+        let shelled = |value: &OsString| self.shelled(value);
+        let kept = Self::kept();
+        let listed: Vec<(OsString, OsString)> = std::env::vars_os()
+            .filter(|(name, _)| !kept.iter().any(|(own, _)| own == name))
+            .chain(
+                kept.iter()
+                    .filter_map(|(name, value)| Some((name.clone(), value.clone()?))),
+            )
+            .collect();
+        for (name, value) in listed {
             let value = match &stood {
                 Some(stood) if name == Self::STANDING && shelled(&value) => stood.clone(),
                 _ => value,
@@ -13698,13 +13736,21 @@ impl Shim {
                 let mut command = Command::new(&rustc);
                 for (name, _) in std::env::vars_os() {
                     let own = name.to_str().is_some_and(|name| {
-                        Environment::OWNED
-                            .iter()
-                            .any(|prefix| name.starts_with(prefix))
+                        (Environment::own(name) || Gate::HOOKS.contains(&name))
+                            && !Environment::OPERATED.contains(&name)
                     });
                     if own {
                         command.env_remove(name);
                     }
+                }
+                for (name, value) in Self::kept() {
+                    match value {
+                        Some(value) => command.env(name, value),
+                        None => command.env_remove(name),
+                    };
+                }
+                if let Some(stood) = self.stood() {
+                    command.env(Self::STANDING, stood);
                 }
                 command
             }
@@ -17396,6 +17442,7 @@ struct Crates {
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     rustflags: Mutex<Option<String>>,
+    defaulted: Mutex<Vec<(String, String)>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
     ready: Condvar,
@@ -17410,6 +17457,16 @@ impl Crates {
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
     const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
     const WRAPPED: &'static str = "RUSTC_WRAPPER";
+    const RESTORED: [&'static str; 8] = [
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_DIR",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "CARGO_BUILD_RUSTC_WRAPPER",
+        "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+        "CARGO_BUILD_TARGET",
+    ];
     const VEILED: &'static [u8] = b"\0interface";
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
@@ -17579,6 +17636,7 @@ impl Crates {
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             rustflags: Mutex::default(),
+            defaulted: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
             ready: Condvar::new(),
@@ -18653,8 +18711,12 @@ impl Crates {
             .env(Shim::MARKS, "")
             .env(Shim::SEEN, "");
         for hook in Gate::HOOKS {
-            command.env(hook, std::env::var_os(hook).unwrap_or_default());
+            match std::env::var_os(hook) {
+                Some(value) => command.env(hook, value),
+                None => command.env_remove(hook),
+            };
         }
+
         if !*self
             .unwrapped
             .lock()
@@ -18751,7 +18813,7 @@ impl Crates {
                     .flat_map(|setting| ["--config", setting]),
             )
             .args(arguments)
-            .env(linker, Self::UNLINKED)
+            .env(&linker, Self::UNLINKED)
             .envs(
                 self.rustflags
                     .lock()
@@ -18772,6 +18834,16 @@ impl Crates {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if !self.bare {
+            Self::restoring(
+                &mut command,
+                &linker,
+                &self
+                    .defaulted
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner),
+            );
+        }
         Shim::based(&calls, &command, self.bare)?;
         let mut child = command.spawn()?;
         if let Some(pipe) = child.stdin.take() {
@@ -18944,6 +19016,20 @@ impl Crates {
             Some(Json::Null) | None => false,
             Some(_) => true,
         }
+    }
+
+    fn defaulted(settings: &Json) -> Vec<(String, String)> {
+        let set = settings.get("env").and_then(Json::members);
+        set.into_iter()
+            .flatten()
+            .filter_map(|(name, value)| {
+                let flag = |key: &str| matches!(value.get(key), Some(Json::Flag(true)));
+                let text = value
+                    .as_text()
+                    .or_else(|| value.get("value").and_then(Json::as_text))?;
+                (!flag("force") && !flag("relative")).then(|| (name.clone(), text.to_owned()))
+            })
+            .collect()
     }
 
     fn effective(&self, settings: &Json) -> Option<String> {
@@ -20665,6 +20751,35 @@ impl Crates {
             .map(|(name, _)| name)
     }
 
+    fn restoring(command: &mut Command, linker: &str, defaulted: &[(String, String)]) {
+        let encoded = |value: Option<&std::ffi::OsStr>| {
+            let mut kept = OsString::new();
+            if let Some(value) = value {
+                kept.push("=");
+                kept.push(value);
+            }
+            kept
+        };
+        for name in Self::RESTORED.iter().copied().chain([linker]) {
+            let server = std::env::var_os(name).or_else(|| {
+                defaulted
+                    .iter()
+                    .find(|(given, _)| given == name)
+                    .map(|(_, value)| OsString::from(value))
+            });
+            let set = command
+                .get_envs()
+                .find(|(own, _)| *own == name)
+                .map_or(server.as_deref(), |(_, value)| value)
+                .map(std::ffi::OsStr::to_os_string);
+            if set == server {
+                continue;
+            }
+            command.env(format!("{}{name}", Shim::KEPT), encoded(server.as_deref()));
+            command.env(format!("{}{name}", Shim::SET), encoded(set.as_deref()));
+        }
+    }
+
     fn needed(&self, feature: &str) -> Option<String> {
         let root = self.root.as_ref()?;
         let (key, _) = Self::NEEDING
@@ -20845,6 +20960,10 @@ impl Crates {
             .rustflags
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = self.effective(&settings);
+        *self
+            .defaulted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Self::defaulted(&settings);
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
         {

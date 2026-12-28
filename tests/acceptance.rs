@@ -28640,18 +28640,6 @@ fn behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_serv
         assert!(native.contains(value), "natively {name}: {native}");
         let live = plain.serve(&[], &[(name, value)]);
         let reply = live.get("/");
-        if *name == "CARGO_TARGET_DIR" {
-            assert!(
-                reply.status == 501
-                    && reply.body.contains(
-                        "for CARGO_TARGET_DIR, which cargo and the toolchain set for the build itself"
-                    ),
-                "{}\n{}",
-                reply.body,
-                live.told()
-            );
-            continue;
-        }
         assert_eq!(
             (reply.status, reply.body.as_str()),
             (200, native.as_str()),
@@ -43516,4 +43504,212 @@ fn with_a_limit_a_project_reads_the_pwd_cargo_gives_it_also_when_the_server_has_
         answers[0], answers[1],
         "the limit, which starts the analysis through a shell, changes nothing of what a project reads"
     );
+}
+
+struct Mirrored;
+
+impl Mirrored {
+    const LIMITS: [&'static str; 3] = ["RUST_TARGET_PATH", "RUST_RECURSION_COUNT", "PATH"];
+
+    fn names() -> Vec<String> {
+        let host = Cold::host().to_uppercase().replace(['-', '.'], "_");
+        let program = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/main.rs"))
+            .expect("the program");
+        let mut names = Owned::read();
+        for name in [
+            "RUSTC_WRAPPER",
+            "RUSTC_WORKSPACE_WRAPPER",
+            "RUSTC",
+            "RUST_TARGET_PATH",
+            "CARGO_TARGET_DIR",
+            "CARGO_ENCODED_RUSTFLAGS",
+            "CARGO_BUILD_TARGET",
+            "CARGO_HOME",
+            "RUSTC_ICE",
+            "PWD",
+            "PATH",
+            "HOME",
+            "CARGO",
+            "CARGO_MANIFEST_DIR",
+            "CARGO_PKG_NAME",
+            "CARGO_CRATE_NAME",
+            "CARGO_PRIMARY_PACKAGE",
+            "RUST_RECURSION_COUNT",
+        ] {
+            names.push(name.to_owned());
+        }
+        names.push(format!("CARGO_TARGET_{host}_LINKER"));
+        assert!(
+            program.contains("CARGO_TARGET_{}_LINKER"),
+            "the linker of cargo is set by its form"
+        );
+        names.sort();
+        names.dedup();
+        names
+    }
+
+    fn asked(names: &[String]) -> String {
+        let asked: String = names
+            .iter()
+            .map(|name| format!("format!(\"{name}={{:?}}\", option_env!(\"{name}\")), "))
+            .collect();
+        format!(
+            "{{\n        let asked: [String; {}] = [{asked}];\n        asked.join(\"\\n\")\n    }}",
+            names.len()
+        )
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "reads the environment of the server from /proc to start cargo run in the same one"
+)]
+fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_the_server() {
+    let names = Mirrored::names();
+    let own = Owned::read();
+    let paged: Vec<String> = names
+        .iter()
+        .filter(|name| {
+            !own.contains(name)
+                && !["RUSTC_ICE", "PATH", "CARGO_TARGET_DIR"].contains(&name.as_str())
+        })
+        .cloned()
+        .collect();
+    for (interface, memory) in [(false, false), (false, true), (true, false)] {
+        let project = Mistaken::project(&format!("mirrored-{interface}-{memory}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(
+            &source,
+            format!(
+                "{original}\npub fn asked() -> String {{\n    {}\n}}\n",
+                Mirrored::asked(&names)
+            ),
+        )
+        .expect("the questions of the crate");
+        Mistaken::summed(&project);
+        if !interface {
+            let config = project.home.join("config.toml");
+            let mut settings = fs::read_to_string(&config).expect("the configuration");
+            settings.push_str("\n[env]\nRUSTC_WRAPPER = { value = \"forced\", force = true }\nRUSTC_WORKSPACE_WRAPPER = \"given\"\nRUSTC = { value = \"tools/rustc\", relative = true }\n");
+            fs::write(&config, settings).expect("the values of the configuration");
+        }
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "pub fn run(x: i32) -> String {{\n    format!(\"{{x}}\\n{{}}\\n{{}}\", rusterpret_test_faulty::asked(), own())\n}}\n\nfn own() -> String {{\n    {}\n}}\n",
+                Mirrored::asked(if interface { &[] } else { &paged })
+            )
+            .as_bytes(),
+        );
+        Live::put(
+            &project.site.join("src/main.rs"),
+            b"fn main() {\n    print!(\"{}\", faulty_page::run(9));\n}\n",
+        );
+        let mut options = Vec::new();
+        if interface {
+            options.push("--api");
+        }
+        if memory {
+            options.extend(["--analysis-memory", "4096"]);
+        }
+        let site = project.site.display().to_string();
+        let live = project.served(
+            &options,
+            &[
+                ("RUSTERPRET_TOKEN", Live::TOKEN),
+                ("PWD", site.as_str()),
+                ("RUSTERPRET_TARGET", ""),
+            ],
+            &[],
+        );
+        let reply = live.get("/?x=9");
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        let environ = fs::read(format!("/proc/{}/environ", live.child.id()))
+            .expect("the environment of the server");
+        let folder = fs::read_link(format!("/proc/{}/cwd", live.child.id())).expect("its folder");
+        let mut native = Command::new("cargo");
+        native.env_clear().current_dir(&folder);
+        if !interface {
+            for entry in environ
+                .split(|byte| *byte == 0)
+                .filter(|entry| !entry.is_empty())
+            {
+                let text = String::from_utf8_lossy(entry);
+                if let Some((name, value)) = text.split_once('=') {
+                    native.env(name, value);
+                }
+            }
+        } else {
+            let path = std::env::var("PATH").unwrap_or_default();
+            native.env("PATH", path);
+            for name in ["HOME", "RUSTUP_HOME"] {
+                if let Some(value) = std::env::var_os(name) {
+                    native.env(name, value);
+                }
+            }
+            native.env("CARGO_HOME", &project.home);
+        }
+        let target = project.directory.join("native").display().to_string();
+        let ran = native
+            .args([
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+            ])
+            .output()
+            .expect("cargo run");
+        let expected = String::from_utf8_lossy(&ran.stdout).into_owned();
+        let crate_lines = 1 + names.len();
+        let theirs: Vec<&str> = expected.lines().collect();
+        let ours: Vec<&str> = reply.body.lines().collect();
+        assert_eq!(theirs.len(), ours.len(), "{expected}\n{}", reply.body);
+        let mut differing = Vec::new();
+        for (at, (one, two)) in ours.iter().zip(theirs.iter()).enumerate() {
+            let name = one.split('=').next().unwrap_or_default();
+            if interface {
+                let restored = own.iter().any(|own| own == name)
+                    || name.starts_with("RUSTC")
+                    || name.ends_with("_LINKER")
+                    || [
+                        "CARGO_TARGET_DIR",
+                        "CARGO_ENCODED_RUSTFLAGS",
+                        "CARGO_BUILD_TARGET",
+                        "PWD",
+                    ]
+                    .contains(&name);
+                if restored && !one.ends_with("=None") && name != "RUSTC_ICE" {
+                    differing.push(format!("crate behind the interface: {one}"));
+                }
+                continue;
+            }
+            let held = at < crate_lines
+                && own.iter().any(|own| own == name)
+                && !["RUSTERPRET_CACHE", "RUSTERPRET_TOKEN"].contains(&name);
+            if held {
+                if !one.ends_with("=None") {
+                    differing.push(format!("crate: {one}, a name Rusterpret reads for itself"));
+                }
+                continue;
+            }
+            if one == two || Mirrored::LIMITS.contains(&name) {
+                continue;
+            }
+            let place = if at < crate_lines { "crate" } else { "page" };
+            differing.push(format!("{place}: {one} where cargo run gives {two}"));
+        }
+        assert_eq!(
+            differing,
+            Vec::<String>::new(),
+            "interface {interface}, memory {memory}: what a crate and a page read is what they read under cargo run started in the environment of the server"
+        );
+    }
 }
