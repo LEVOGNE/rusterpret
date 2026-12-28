@@ -1,0 +1,12 @@
+toolchain nightly-2026-11-14, sysroot $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu
+PATH of the shell: $HOME/.claude/rm-guard/d0e49d46119c64ee6b55e02ef4ee0ec9:$HOME/.local/bin:$HOME/.az5-runner/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+RUST_RECURSION_COUNT of the shell: unset
+== cargo run through the rustup proxy (rustup run nightly-2026-11-14 cargo run)
+Some("$HOME/.cargo/bin:$HOME/.claude/rm-guard/d0e49d46119c64ee6b55e02ef4ee0ec9:$HOME/.local/bin:$HOME/.az5-runner/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin")
+Some("1")
+== cargo of the proxy in PATH (cargo +nightly-2026-11-14 run)
+Some("$HOME/.cargo/bin:$HOME/.claude/rm-guard/d0e49d46119c64ee6b55e02ef4ee0ec9:$HOME/.local/bin:$HOME/.az5-runner/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin")
+Some("1")
+== the cargo of the toolchain directly ($HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo run), as Rusterpret starts it
+Some("$HOME/.claude/rm-guard/d0e49d46119c64ee6b55e02ef4ee0ec9:$HOME/.local/bin:$HOME/.az5-runner/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin")
+None
