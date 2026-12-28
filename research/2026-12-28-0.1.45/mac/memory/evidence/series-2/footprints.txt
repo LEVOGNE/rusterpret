@@ -1,0 +1,1270 @@
+
+initial 7878 0.050023 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 7832152 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 7848536 B
+    phys_footprint_peak: 7848536 B
+
+
+initial 8020 0.072161 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 33899192 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 33555128 B
+    phys_footprint_peak: 33555128 B
+
+
+block-1 7878 48.930049 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 28344968 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 28361352 B
+    phys_footprint_peak: 29049528 B
+
+
+block-1 8020 48.946739 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 39699104 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 39715488 B
+    phys_footprint_peak: 59884264 B
+
+
+block-1 8029 48.962803 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 39142048 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 39158432 B
+    phys_footprint_peak: 60457704 B
+
+
+block-1 8030 48.983363 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 43926200 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 43942584 B
+    phys_footprint_peak: 60113664 B
+
+
+block-1 8031 48.997742 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 38650528 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 38666912 B
+    phys_footprint_peak: 59687656 B
+
+
+block-2 7878 95.253409 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 26509960 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 26526344 B
+    phys_footprint_peak: 29049528 B
+
+
+block-2 8020 95.270205 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 33850016 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 33866400 B
+    phys_footprint_peak: 59884264 B
+
+
+block-2 8029 95.288034 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 34701984 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 34718368 B
+    phys_footprint_peak: 60457704 B
+
+
+block-2 8030 95.303859 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 34259640 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 34276024 B
+    phys_footprint_peak: 60113664 B
+
+
+block-2 8031 95.321934 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 32522912 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32539296 B
+    phys_footprint_peak: 59687656 B
+
+
+block-3 7878 146.154439 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 25248392 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 25264776 B
+    phys_footprint_peak: 29049528 B
+
+
+block-3 8020 146.173946 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 32244384 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32260768 B
+    phys_footprint_peak: 59884264 B
+
+
+block-3 8029 146.195726 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30982816 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30999200 B
+    phys_footprint_peak: 60457704 B
+
+
+block-3 8030 146.219930 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 32981688 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32998072 B
+    phys_footprint_peak: 60113664 B
+
+
+block-3 8031 146.234771 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 32178848 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32195232 B
+    phys_footprint_peak: 59687656 B
+
+
+block-4 7878 195.608982 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 25068168 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 25084552 B
+    phys_footprint_peak: 29049528 B
+
+
+block-4 8020 195.628551 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31883936 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31900320 B
+    phys_footprint_peak: 59884264 B
+
+
+block-4 8029 195.648734 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 31949472 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31965856 B
+    phys_footprint_peak: 60457704 B
+
+
+block-4 8030 195.662681 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 35504824 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 35521208 B
+    phys_footprint_peak: 60113664 B
+
+
+block-4 8031 195.676721 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30671520 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30687904 B
+    phys_footprint_peak: 59687656 B
+
+
+block-5 7878 245.285985 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 25019016 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 25035400 B
+    phys_footprint_peak: 29049528 B
+
+
+block-5 8020 245.303743 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31425184 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31441568 B
+    phys_footprint_peak: 59884264 B
+
+
+block-5 8029 245.319732 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30392992 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30409376 B
+    phys_footprint_peak: 60457704 B
+
+
+block-5 8030 245.334731 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30622392 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30638776 B
+    phys_footprint_peak: 60113664 B
+
+
+block-5 8031 245.354925 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30540448 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30556832 B
+    phys_footprint_peak: 59687656 B
+
+
+block-6 7878 296.522140 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24953480 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24969864 B
+    phys_footprint_peak: 29049528 B
+
+
+block-6 8020 296.539844 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31851168 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31867552 B
+    phys_footprint_peak: 59884264 B
+
+
+block-6 8029 296.556884 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 32932512 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32948896 B
+    phys_footprint_peak: 60457704 B
+
+
+block-6 8030 296.572841 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30343864 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30360248 B
+    phys_footprint_peak: 60113664 B
+
+
+block-6 8031 296.587771 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 33243808 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 33260192 B
+    phys_footprint_peak: 59687656 B
+
+
+block-7 7878 346.303113 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24871560 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24887944 B
+    phys_footprint_peak: 29049528 B
+
+
+block-7 8020 346.318830 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31802016 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31818400 B
+    phys_footprint_peak: 59884264 B
+
+
+block-7 8029 346.334766 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30180000 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30196384 B
+    phys_footprint_peak: 60457704 B
+
+
+block-7 8030 346.352151 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30032568 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30048952 B
+    phys_footprint_peak: 60113664 B
+
+
+block-7 8031 346.367793 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 31392416 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31408800 B
+    phys_footprint_peak: 59687656 B
+
+
+block-8 7878 395.817312 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24871560 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24887944 B
+    phys_footprint_peak: 29049528 B
+
+
+block-8 8020 395.832852 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31048352 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31064736 B
+    phys_footprint_peak: 59884264 B
+
+
+block-8 8029 395.849686 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30180000 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30196384 B
+    phys_footprint_peak: 60457704 B
+
+
+block-8 8030 395.865757 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 32277176 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32293560 B
+    phys_footprint_peak: 60113664 B
+
+
+block-8 8031 395.881810 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30327456 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30343840 B
+    phys_footprint_peak: 59687656 B
+
+
+block-9 7878 445.944074 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24740488 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24756872 B
+    phys_footprint_peak: 29049528 B
+
+
+block-9 8020 445.961784 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30802592 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30818976 B
+    phys_footprint_peak: 59884264 B
+
+
+block-9 8029 445.975762 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30507680 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30524064 B
+    phys_footprint_peak: 60457704 B
+
+
+block-9 8030 445.992163 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29950648 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29967032 B
+    phys_footprint_peak: 60113664 B
+
+
+block-9 8031 446.009819 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30294688 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30311072 B
+    phys_footprint_peak: 59687656 B
+
+
+block-10 7878 494.878574 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24838792 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24855176 B
+    phys_footprint_peak: 29049528 B
+
+
+block-10 8020 494.893804 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30753440 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30769824 B
+    phys_footprint_peak: 59884264 B
+
+
+block-10 8029 494.910045 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30098080 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30114464 B
+    phys_footprint_peak: 60457704 B
+
+
+block-10 8030 494.929839 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29917880 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29934264 B
+    phys_footprint_peak: 60113664 B
+
+
+block-10 8031 494.953713 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30638752 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30655136 B
+    phys_footprint_peak: 59687656 B
+
+
+block-11 7878 544.483897 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24740488 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24756872 B
+    phys_footprint_peak: 29049528 B
+
+
+block-11 8020 544.501981 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30622368 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30638752 B
+    phys_footprint_peak: 59884264 B
+
+
+block-11 8029 544.515857 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30081696 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30098080 B
+    phys_footprint_peak: 60457704 B
+
+
+block-11 8030 544.535828 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29885112 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29901496 B
+    phys_footprint_peak: 60113664 B
+
+
+block-11 8031 544.551183 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30294688 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30311072 B
+    phys_footprint_peak: 59687656 B
+
+
+block-12 7878 593.601181 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24740488 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24756872 B
+    phys_footprint_peak: 29049528 B
+
+
+block-12 8020 593.618855 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30622368 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30638752 B
+    phys_footprint_peak: 59884264 B
+
+
+block-12 8029 593.635741 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30098080 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30114464 B
+    phys_footprint_peak: 60457704 B
+
+
+block-12 8030 593.651836 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29885112 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29901496 B
+    phys_footprint_peak: 60113664 B
+
+
+block-12 8031 593.671003 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 32572064 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 32588448 B
+    phys_footprint_peak: 59687656 B
+
+
+block-13 7878 643.997751 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24724104 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24740488 B
+    phys_footprint_peak: 29049528 B
+
+
+block-13 8020 644.013711 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30704288 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30720672 B
+    phys_footprint_peak: 59884264 B
+
+
+block-13 8029 644.027731 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30196384 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30212768 B
+    phys_footprint_peak: 60457704 B
+
+
+block-13 8030 644.045881 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30442168 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30458552 B
+    phys_footprint_peak: 60113664 B
+
+
+block-13 8031 644.064009 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30376608 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30392992 B
+    phys_footprint_peak: 59687656 B
+
+
+block-14 7878 693.795348 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24674952 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24691336 B
+    phys_footprint_peak: 29049528 B
+
+
+block-14 8020 693.816798 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30605984 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30622368 B
+    phys_footprint_peak: 59884264 B
+
+
+block-14 8029 693.830600 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30016160 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30032544 B
+    phys_footprint_peak: 60457704 B
+
+
+block-14 8030 693.846689 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30245560 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30261944 B
+    phys_footprint_peak: 60113664 B
+
+
+block-14 8031 693.862933 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 31064736 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31081120 B
+    phys_footprint_peak: 59687656 B
+
+
+block-15 7878 744.166946 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24674952 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24691336 B
+    phys_footprint_peak: 29049528 B
+
+
+block-15 8020 744.183773 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30573216 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30589600 B
+    phys_footprint_peak: 59884264 B
+
+
+block-15 8029 744.206873 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30016160 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30032544 B
+    phys_footprint_peak: 60457704 B
+
+
+block-15 8030 744.221754 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30425784 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30442168 B
+    phys_footprint_peak: 60113664 B
+
+
+block-15 8031 744.236803 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30098080 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30114464 B
+    phys_footprint_peak: 59687656 B
+
+
+block-16 7878 792.728641 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24691336 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24707720 B
+    phys_footprint_peak: 29049528 B
+
+
+block-16 8020 792.744792 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30556832 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30573216 B
+    phys_footprint_peak: 59884264 B
+
+
+block-16 8029 792.760877 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30114464 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30130848 B
+    phys_footprint_peak: 60457704 B
+
+
+block-16 8030 792.774695 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 31851192 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31867576 B
+    phys_footprint_peak: 60113664 B
+
+
+block-16 8031 792.788703 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30130848 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30147232 B
+    phys_footprint_peak: 59687656 B
+
+
+block-17 7878 823.377183 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 25019016 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 25035400 B
+    phys_footprint_peak: 29049528 B
+
+
+block-17 8020 823.392203 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 34701984 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 34718368 B
+    phys_footprint_peak: 59884264 B
+
+
+block-17 8029 823.406415 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30114464 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30130848 B
+    phys_footprint_peak: 60457704 B
+
+
+block-17 8030 823.420552 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 31064760 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31081144 B
+    phys_footprint_peak: 60113664 B
+
+
+block-17 8031 823.434125 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30294688 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30311072 B
+    phys_footprint_peak: 59687656 B
+
+
+block-18 7878 841.861572 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 25051784 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 25068168 B
+    phys_footprint_peak: 29049528 B
+
+
+block-18 8020 841.876703 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30687904 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30704288 B
+    phys_footprint_peak: 59884264 B
+
+
+block-18 8029 841.890843 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30163616 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30180000 B
+    phys_footprint_peak: 60457704 B
+
+
+block-18 8030 841.905068 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29868728 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29885112 B
+    phys_footprint_peak: 60113664 B
+
+
+block-18 8031 841.919331 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30098080 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30114464 B
+    phys_footprint_peak: 59687656 B
+
+
+block-19 7878 860.348968 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24707720 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24724104 B
+    phys_footprint_peak: 29049528 B
+
+
+block-19 8020 860.363906 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30737056 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30753440 B
+    phys_footprint_peak: 59884264 B
+
+
+block-19 8029 860.378404 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30163616 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30180000 B
+    phys_footprint_peak: 60457704 B
+
+
+block-19 8030 860.392464 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29917880 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29934264 B
+    phys_footprint_peak: 60113664 B
+
+
+block-19 8031 860.406378 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30098080 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30114464 B
+    phys_footprint_peak: 59687656 B
+
+
+block-20 7878 879.022797 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24838792 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24855176 B
+    phys_footprint_peak: 29049528 B
+
+
+block-20 8020 879.038084 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30884512 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30900896 B
+    phys_footprint_peak: 59884264 B
+
+
+block-20 8029 879.052801 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30114464 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30130848 B
+    phys_footprint_peak: 60457704 B
+
+
+block-20 8030 879.067184 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30180024 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30196408 B
+    phys_footprint_peak: 60113664 B
+
+
+block-20 8031 879.080777 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30180000 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30196384 B
+    phys_footprint_peak: 59687656 B
+
+
+block-21 7878 898.141312 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 25625224 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 25641608 B
+    phys_footprint_peak: 29049528 B
+
+
+block-21 8020 898.171809 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31228576 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31244960 B
+    phys_footprint_peak: 59884264 B
+
+
+block-21 8029 898.194676 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30999200 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31015584 B
+    phys_footprint_peak: 60457704 B
+
+
+block-21 8030 898.211902 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29983416 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29999800 B
+    phys_footprint_peak: 60113664 B
+
+
+block-21 8031 898.236827 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30622368 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30638752 B
+    phys_footprint_peak: 59687656 B
+
+
+block-22 7878 923.766832 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24773256 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24789640 B
+    phys_footprint_peak: 29049528 B
+
+
+block-22 8020 923.781821 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 31703712 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 31720096 B
+    phys_footprint_peak: 59884264 B
+
+
+block-22 8029 923.796555 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30229152 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30245536 B
+    phys_footprint_peak: 60457704 B
+
+
+block-22 8030 923.810451 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 30966456 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30982840 B
+    phys_footprint_peak: 60113664 B
+
+
+block-22 8031 923.824134 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30556832 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30573216 B
+    phys_footprint_peak: 59687656 B
+
+
+block-23 7878 942.231855 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24773256 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24789640 B
+    phys_footprint_peak: 29049528 B
+
+
+block-23 8020 942.247792 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30622368 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30638752 B
+    phys_footprint_peak: 59884264 B
+
+
+block-23 8029 942.263103 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30098080 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30114464 B
+    phys_footprint_peak: 60457704 B
+
+
+block-23 8030 942.277944 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29901496 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29917880 B
+    phys_footprint_peak: 60113664 B
+
+
+block-23 8031 942.293241 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30065312 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30081696 B
+    phys_footprint_peak: 59687656 B
+
+
+block-24 7878 968.769429 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24855176 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24871560 B
+    phys_footprint_peak: 29049528 B
+
+
+block-24 8020 968.786767 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30638752 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30655136 B
+    phys_footprint_peak: 59884264 B
+
+
+block-24 8029 968.802763 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30835360 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30851744 B
+    phys_footprint_peak: 60457704 B
+
+
+block-24 8030 968.818573 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29917880 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29934264 B
+    phys_footprint_peak: 60113664 B
+
+
+block-24 8031 968.834557 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30229152 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30245536 B
+    phys_footprint_peak: 59687656 B
+
+
+block-25 7878 1004.603855 footprint
+======================================================================
+rusterpret [7878]: 64-bit    Footprint: 24838792 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 24855176 B
+    phys_footprint_peak: 29049528 B
+
+
+block-25 8020 1004.625847 footprint
+======================================================================
+rusterpret [8020]: 64-bit    Footprint: 30687904 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30704288 B
+    phys_footprint_peak: 59884264 B
+
+
+block-25 8029 1004.645776 footprint
+======================================================================
+rusterpret [8029]: 64-bit    Footprint: 30130848 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30147232 B
+    phys_footprint_peak: 60457704 B
+
+
+block-25 8030 1004.661688 footprint
+======================================================================
+rusterpret [8030]: 64-bit    Footprint: 29770424 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 29786808 B
+    phys_footprint_peak: 60113664 B
+
+
+block-25 8031 1004.680857 footprint
+======================================================================
+rusterpret [8031]: 64-bit    Footprint: 30180000 B (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 30196384 B
+    phys_footprint_peak: 59687656 B
+

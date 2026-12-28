@@ -17189,6 +17189,16 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
             "{}\n[profile.dev]\n{key} = {value}\n",
             Project::origin("Cargo.toml")
         ));
+        if *key == "codegen-backend" {
+            let reply = project.diagnosed(&live, key, expected);
+            assert!(
+                reply.body.contains("Take the setting out of the profile"),
+                "the list of settings Rusterpret recognises holds rustflags alone, which runs natively: {}",
+                reply.body
+            );
+            project.loaded(key);
+            continue;
+        }
         let reply = project.answered(&live, key, expected, (501, "unsupported"));
         assert!(
             reply.body.starts_with(&format!(
@@ -43336,7 +43346,7 @@ fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
                     }
                 }
             }
-            if !interface {
+            if !interface || !cfg!(target_os = "linux") {
                 continue;
             }
             let analysers = live.analysers();
@@ -43439,4 +43449,71 @@ fn without_the_interface_a_page_reads_the_pwd_of_the_server_also_through_the_she
             );
         }
     }
+}
+
+#[test]
+fn a_crate_compiled_by_cargo_never_reads_a_switch_of_rusterpret() {
+    let names = [
+        "RUSTERPRET_CALLS",
+        "RUSTERPRET_CALLS_STOOD",
+        "RUSTERPRET_GATE",
+    ];
+    let asked: String = names
+        .iter()
+        .map(|name| format!("option_env!(\"{name}\").map_or(\"-\", |_| \"set\"), "))
+        .collect();
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("crate-switches-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(
+            &source,
+            format!("{original}\npub fn asked() -> String {{\n    [{asked}].join(\" \")\n}}\n"),
+        )
+        .expect("the question in the crate");
+        Mistaken::summed(&project);
+        Live::put(
+            &project.site.join("index.rs"),
+            b"pub fn run(x: i32) -> String {\n    format!(\"{x} {}\", rusterpret_test_faulty::asked())\n}\n",
+        );
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(
+            options,
+            &[("RUSTERPRET_TOKEN", Live::TOKEN), ("RUSTERPRET_GATE", "")],
+        );
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "9 - - -"),
+            "interface {interface}: a crate sees none of the switches Rusterpret hands to cargo, as natively"
+        );
+    }
+}
+
+#[test]
+fn with_a_limit_a_project_reads_the_pwd_cargo_gives_it_also_when_the_server_has_another() {
+    let page =
+        "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"PWD\").is_some())\n}\n";
+    let mut answers = Vec::new();
+    for memory in [false, true] {
+        let project = Tangle::project(&format!("project-pwd-{memory}"), "", None);
+        Live::put(&project.site.join("index.rs"), page.as_bytes());
+        let options: &[&str] = if memory {
+            &["--analysis-memory", "4096"]
+        } else {
+            &[]
+        };
+        let live = project.served(options, &[("PWD", "/")], &[]);
+        let reply = live.get("/");
+        answers.push((reply.status, reply.body));
+    }
+    assert_eq!(answers[0].0, 200, "{answers:?}");
+    assert_eq!(
+        answers[0], answers[1],
+        "the limit, which starts the analysis through a shell, changes nothing of what a project reads"
+    );
 }

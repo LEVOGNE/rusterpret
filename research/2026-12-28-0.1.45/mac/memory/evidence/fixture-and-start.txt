@@ -1,0 +1,5 @@
+Tag: v0.1.44 auf 138774934faa0d72ad84482c33a97918a5e07696.
+measure-v0.1.44.py und abstractions.rs stammen per git show aus diesem Tag.
+Die private Installation basiert auf der veröffentlichten crates.io-Datei; die separat geladene Datei und die beim Installieren ausgepackte .cargo_vcs_info.json ergaben jeweils denselben Tag-Commit.
+Der in-place Edit pro Client entspricht dem Kommentarwechsel in measure.py.
+Der Probelauf diente der Prüfung von Headern, Journal, ps und Footprint. Er wurde vor der Messserie beendet, weil die anfängliche Prozesserfassung erwartungsgemäss erst einen Worker sah. Sein belegtes Prozessende und die Freigabe seines Ports sind in pilot-cleanup.json dokumentiert.

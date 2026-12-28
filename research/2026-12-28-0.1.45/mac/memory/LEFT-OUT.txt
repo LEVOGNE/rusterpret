@@ -1,0 +1,14 @@
+From the archive macOS-memory.tar.gz (sha256 3215a5d754f16c269411bb90ffc48edc83f828f40e577214f1459631b85b63f9), 31 files were taken over.
+Left out:
+- evidence/driver.py: names a path or an account of the machine of the check
+- evidence/package.sh: names a path or an account of the machine of the check
+- evidence/series-1/p0.csv: larger than 1 MiB
+- evidence/series-1/p1.csv: larger than 1 MiB
+- evidence/series-1/p2.csv: larger than 1 MiB
+- evidence/series-1/p3.csv: larger than 1 MiB
+- evidence/series-1/server.log: larger than 1 MiB
+- evidence/series-2/p0.csv: larger than 1 MiB
+- evidence/series-2/p1.csv: larger than 1 MiB
+- evidence/series-2/p2.csv: larger than 1 MiB
+- evidence/series-2/p3.csv: larger than 1 MiB
+- evidence/series-2/server.log: larger than 1 MiB

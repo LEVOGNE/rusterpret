@@ -13694,7 +13694,20 @@ impl Shim {
         }
         let enclosed = self.bare && !member && !asking;
         let mut command = match (enclosed, std::env::current_exe()) {
-            (false, _) => Command::new(&rustc),
+            (false, _) => {
+                let mut command = Command::new(&rustc);
+                for (name, _) in std::env::vars_os() {
+                    let own = name.to_str().is_some_and(|name| {
+                        Environment::OWNED
+                            .iter()
+                            .any(|prefix| name.starts_with(prefix))
+                    });
+                    if own {
+                        command.env_remove(name);
+                    }
+                }
+                command
+            }
             (true, Ok(own)) => {
                 let mut command = Command::new(own);
                 command
@@ -13854,7 +13867,7 @@ impl Worker {
                 command
                     .args(["-c", Workers::BOUNDED, Workers::SHELL])
                     .arg(Workers::blocks(memory))
-                    .arg(Workers::placed(bare))
+                    .arg(Workers::placed(bare, given))
                     .arg(own);
                 command
             }
@@ -14046,13 +14059,18 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
     const MEMORY: &'static str = "--analysis-memory";
     const SHELL: &'static str = "/bin/sh";
+    const PLACED: &'static str = "PWD";
     const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && case \"$1\" in =*) PWD=\"${1#=}\" && export PWD ;; *) unset PWD ;; esac && shift && exec \"$@\"";
 
-    fn placed(bare: bool) -> OsString {
+    fn placed(bare: bool, given: &[String]) -> OsString {
+        let handed = Environment::handed(given)
+            .find(|(name, _)| *name == Self::PLACED)
+            .map(|(_, value)| OsString::from(value));
+        let own = std::env::var_os(Self::PLACED).filter(|_| !bare);
         let mut placed = OsString::new();
-        if let Some(own) = std::env::var_os("PWD").filter(|_| !bare) {
+        if let Some(value) = handed.or(own) {
             placed.push("=");
-            placed.push(own);
+            placed.push(value);
         }
         placed
     }
@@ -19575,11 +19593,7 @@ impl Crates {
     const FEATURES: &'static str = "cargo-features";
     const BARRED: &'static str = "not in the list of allowed features";
     const REQUIRED: &'static str = "` is required";
-    const NEEDING: [(&'static str, Option<&'static str>, &'static str); 3] = [
-        ("codegen-backend", None, "codegen-backend"),
-        ("rustflags", None, "profile-rustflags"),
-        ("panic", Some("immediate-abort"), "panic-immediate-abort"),
-    ];
+    const NEEDING: [(&'static str, &'static str); 1] = [("rustflags", "profile-rustflags")];
     const STORES: usize = 8;
     const SHIPPED: usize = 4096;
     const UNSTABLE_TABLE: &'static str = "unstable";
@@ -20653,13 +20667,12 @@ impl Crates {
 
     fn needed(&self, feature: &str) -> Option<String> {
         let root = self.root.as_ref()?;
-        let (key, value, _) = Self::NEEDING
+        let (key, _) = Self::NEEDING
             .iter()
-            .find(|(_, _, needed)| *needed == feature)?;
+            .find(|(_, needed)| *needed == feature)?;
         let uses = |path: &Vec<String>| {
             path.len() >= 4
                 && path[0] == "profile"
-                && value.is_none_or(|value| path.last().is_some_and(|last| last == value))
                 && (2..path.len() - 1).any(|at| path[at] == *key && path[at - 1] != "package")
         };
         let used = self.manifests(root).into_iter().find(|manifest| {
