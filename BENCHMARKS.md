@@ -80,12 +80,152 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
-## 0.1.45 (in preparation)
+## 0.1.45
 
-0.1.45 changes which values a page and a crate read from the environment and how a few limits of a
-project are answered, and nothing of the interpreter. Its measurement, the rounds in turn of
-installed programs and the full run of `measure.py`, follows on a quiet machine and is added here.
-Measured so far is the memory of the analysis processes of the installed 0.1.44 on a Mac.
+0.1.45 changes which values a page and a crate read from the environment, how a few limits of a
+project are answered, and what the interpreter writes out of the buffer of standard output after
+it stops a page (W6). That rescue needs the places of the fields of the buffer, which the analysis
+finds in the layout of the standard library, so it touches the path of a preparation. Measured on
+the code of the tag, `e27d2df0`, as rounds in turn of installed programs and with every phase of
+`measure.py`; the arenas of the analysis process were not measured for this version.
+
+### The installed programs in turn in 0.1.45
+
+| | |
+| --- | --- |
+| Date | 2026-12-28, 22:53 to 22:59 |
+| Hardware | the Linux test machine, see "How to measure" |
+| Programs | 0.1.40 and 0.1.44 as installed from crates.io, 0.1.45 installed from its packaged crate of `e27d2df0` outside the checkout, 2,830,048 bytes, the same bytes as a release build of the checkout |
+| Load | `fib(27)`, 30 requests after 3 to warm up, and 5 requests that the step limit ends; each program started anew in every round |
+| Runs | 15 rounds in turn, twice, the second time in reverse order; the median of the medians of the rounds |
+| The machine | quiet: no other process above 1 percent of a processor, load 0.95 to 0.97, pressure of the disk 0.01 to 0.16 percent over 60 s (`research/2026-12-28-0.1.45/measurement/`) |
+
+| Program | fib(27), first run, ms | reversed, ms | step limit, first run, ms | reversed, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.501 (31.034 to 31.868) | 31.496 (31.368 to 31.692) | 466.291 | 478.431 |
+| 0.1.44 | 31.955 (31.579 to 32.515) | 32.124 (31.727 to 32.879) | 483.788 | 485.420 |
+| 0.1.45 | 31.788 (31.475 to 32.612) | 31.884 (31.668 to 32.328) | 482.883 | 483.691 |
+
+- **fib(27):** 0.1.45 lies 0.5 and 0.7 percent below 0.1.44, and 0.9 and 1.2 percent above the
+  fixed version 0.1.40.
+- **The request stopped by the step limit:** 0.2 and 0.4 percent below 0.1.44; beside 0.1.40, 483.3
+  ms against 472.4 ms as the median of the medians, 2.3 percent higher (3.6 and 1.1 percent in the
+  two runs). All below the threshold of 4 percent: no difference this measurement can tell.
+
+### The full measurement of 0.1.45
+
+Measured from 23:00 on 2026-12-28 to 00:37 on a quiet machine, before the tag. Every phase of
+`measure.py` ran with both programs installed, 0.1.44 from crates.io with 2,762,608 bytes and 0.1.45
+from its packaged crate with 2,830,048 bytes (`research/2026-12-28-0.1.45/measurement/`). All 37
+waits for a load below 0.9 reached it, the longest after 125 s, and other processes used up to 0.11
+processors during a run. The pressure of input and output the kernel reports, read every 30 s
+through the whole run, was 0.1 percent of the last 10 s in median, 28.4 percent at the p95 and 55.2
+percent at most. The lowest and the highest median and p95 of three runs in turn, with the
+libraries dropped from the page cache before each, milliseconds.
+
+| Measurement | Samples | 0.1.44 median | 0.1.44 p95 | 0.1.45 median | 0.1.45 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.974 to 7.784 | 9.999 to 11.043 | 7.028 to 7.173 | 7.685 to 11.003 |
+| first request of a fresh process | 20 | 35.262 to 37.382 | 49.304 to 58.307 | 36.252 to 36.917 | 50.879 to 59.642 |
+| request on a reused version, 7 lines | 5,000 | 0.167 to 0.200 | 0.197 to 0.252 | 0.148 to 0.176 | 0.181 to 0.231 |
+| request after an edit, 7 lines | 300 | 6.143 to 6.203 | 9.105 to 9.381 | 6.208 to 6.450 | 7.504 to 8.737 |
+| request after an edit, 59 lines | 300 | 7.769 to 7.912 | 8.497 to 8.912 | 7.876 to 8.159 | 9.009 to 11.254 |
+| request after an edit, type error | 300 | 10.445 to 10.482 | 11.168 to 11.411 | 10.469 to 10.522 | 13.318 to 15.243 |
+| request after an edit, 196 lines | 300 | 35.239 to 35.772 | 44.437 to 47.943 | 35.422 to 35.684 | 42.924 to 47.300 |
+| request after an edit of a module, 101 lines | 300 | 24.710 to 24.878 | 32.844 to 34.179 | 24.653 to 24.690 | 33.160 to 34.858 |
+| request fib(27) interpreted | 30 | 31.613 to 32.749 | 33.185 to 37.940 | 31.078 to 31.655 | 32.827 to 33.251 |
+| request stopped by the step limit | 10 | 475.449 to 491.510 | 495.587 to 503.619 | 476.523 to 486.511 | 492.364 to 579.681 |
+| form that stores a case (`sync_all`) | 300 | 67.011 to 67.030 | 68.068 to 78.263 | 67.008 to 67.049 | 67.997 to 92.767 |
+| form for a case that is stored already | 300 | 0.408 to 0.444 | 0.772 to 0.785 | 0.433 to 0.442 | 0.701 to 0.803 |
+| list read from the store | 300 | 0.378 to 0.398 | 0.424 to 0.671 | 0.376 to 0.436 | 0.432 to 0.477 |
+
+- **The request after an edit of a small page lies above 0.1.44,** the lowest median against the
+  lowest and the highest against the highest: 6.208 to 6.450 ms beside 6.143 to 6.203 ms for 7
+  lines, 7.876 to 8.159 ms beside 7.769 to 7.912 ms for 59 lines, 0.065 to 0.247 ms or 1.1 to 4.0
+  percent more. With the libraries written to the page cache just before, 5.496 to 5.643 ms beside
+  5.461 to 5.566 ms and 7.266 to 7.369 ms beside 7.181 to 7.269 ms, 0.035 to 0.100 ms or 0.6 to 1.4
+  percent more. The search for the address of standard output that is left in every preparation
+  explains about 0.05 ms by the probe below; the rest is not explained and is open for 0.1.46 (M18
+  in `CONTRIBUTING.md`). The price of 4 to 5 ms the first state of W6 had is gone; see "A price
+  found before the tag".
+- **The rows of the interpreter overlap or lie lower:** fib(27) takes 31.078 to 31.655 ms beside
+  31.613 to 32.749 ms, the request stopped by the step limit 476.523 to 486.511 ms beside 475.449 to
+  491.510 ms. It agrees with the rounds in turn above.
+- **Of the eleven example programs one lies outside,** `vorgaenge.rs` with `records.rs`: 0.335 to
+  0.340 ms with 0.1.45 beside 0.316 to 0.331 ms with 0.1.44, with the same steps, 2.7 to 6.0 percent
+  more. The ranges do not overlap. In the measurement of `5fd440a0`, whose interpreter is the same
+  code, it lay below 0.1.44 (0.327 to 0.342 ms beside 0.341 to 0.373 ms); that speaks for a spread
+  between runs and does not show it. Not decided; it is open for 0.1.46 (M18 in `CONTRIBUTING.md`).
+- **The first start with an empty cache folder** takes 14.25, 14.83 and 14.78 s with 0.1.45 and
+  14.91, 14.98 and 14.58 s with 0.1.44, three starts each in turn.
+- **The binary is 67,440 bytes larger** than that of 0.1.44 as installed, 2,830,048 beside 2,762,608
+  bytes; no cause is claimed.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.4 to 35.7 ms in median with one
+  client and 35.5 to 35.7 ms with four clients on four pages on a quiet machine, and 100.3 to 102.5
+  ms while every processor is busy. After 5,001 preparations of one client the analysis process
+  holds 62.5 to 63.6 MiB of anonymous memory.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 133.8 MiB with 0.1.45 and
+  134.6 MiB with 0.1.44.
+- **The long run, four clients on four pages,** 100,000 preparations with 0.1.45 and 20,000 with
+  0.1.44: after 20,000 the analysis processes together hold 292.7 MiB of anonymous memory where
+  0.1.44 holds 277.7 MiB, and 353.5 MiB after 100,000; with the server 319.9, 306.1 and 380.4 MiB.
+  Single runs out of the spread described under 0.1.44 (M1); they show no difference between the
+  versions.
+- **The interface:** the first request after a change of the page of 8 lines takes 5.985 to 6.776 ms
+  in median over the four ways and three runs, where the measurement of `5fd440a0` gave 10.078 to
+  11.129 ms in its first run.
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 21.99 to
+  22.33 ms in median; both processes of a session hold 131.0 to 131.1 MiB after its first preview.
+  Measured with the release build of the checkout of `e27d2df0`, as the phase does.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 396 to 423
+  ms, later starts take 134.16 to 137.40 ms; the request after a change of the page takes 6.86 to
+  7.14 ms in median, after a change of `Cargo.toml` 132.59 to 133.25 ms. With one package of other
+  overflow checks later starts take 246.58 to 255.86 ms and the request after a change of
+  `Cargo.toml` 245.54 to 248.78 ms.
+
+### The start of 0.1.45
+
+0.1.45 changes nothing at the start of the server, and the measurement shows none: the process start
+until the port is open takes 7.028 to 7.173 ms beside 6.974 to 7.784 ms, the first request of a
+fresh process 36.252 to 36.917 ms beside 35.262 to 37.382 ms, the first start with an empty cache
+folder 14.25 to 14.83 s beside 14.58 to 14.98 s. The phase `pause`, 15 starts per pause before the
+first request, medians in milliseconds:
+
+| Pause before the first request, s | 0.1.44 | 0.1.45 |
+| ---: | ---: | ---: |
+| 0.0 | 35.1 | 35.3 |
+| 0.2 | 24.5 | 24.2 |
+| 0.5 | 24.7 | 24.4 |
+| 1.0 | 24.3 | 24.5 |
+
+### A price found before the tag
+
+The first candidate of 0.1.45, `5fd440a0`, was measured the same way on the same evening, from
+17:46 (`research/2026-12-28-0.1.45/measurement-5fd440a0/`), and its request after an edit took
+9.798 to 11.651 ms for 7 lines and 11.480 to 13.283 ms for 59 lines, where 0.1.44 took 5.457 to
+6.189 ms and 7.235 to 8.022 ms. The rows of the interpreter, the start and the program of 196 lines
+were unchanged. These numbers are not those of 0.1.45; they are the reason for the correction. The
+cause was the first state of the rescue W6, which searched the layout of standard output at every
+preparation and made the compiler compute the visible paths of every crate for the name of
+`flush_buf`. Programs built alike from `164c2e36`, `ef90dc9e` and the correction, 5 rounds in turn of
+100 edits each, median in milliseconds (`research/2026-12-28-0.1.45/edit/`):
+
+| Program | before the rescue | the first state of the rescue | 0.1.45 |
+| --- | ---: | ---: | ---: |
+| 7 lines | 5.435 | 9.588 | 5.505 |
+| 59 lines | 6.963 | 11.163 | 6.989 |
+| 196 lines | 32.768 | 33.240 | 32.773 |
+
+A probe of each part of the search, for the page of 7 lines, gave 2.97 ms for `visible_parent_map`
+and 0.46 ms for the layout of the lock; for the page of 196 lines, whose preparation had computed
+that map already, 0.32 ms in all. The search for the address that is left in every preparation took
+0.05 ms there. How the program of 196 lines comes to compute the map earlier was not run apart.
+
+### The arenas of the analysis process
+
+Not measured for 0.1.45. A run on `5fd440a0` exists (`research/2026-12-28-0.1.45/measurement-5fd440a0/arenas/`)
+and is not read as a result for this version; the measurement follows with 0.1.46.
 
 ### The memory of the analysis processes on macOS (0.1.44 as installed, measured for 0.1.45)
 

@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.45 (in preparation)
+## 0.1.45 (2026-12-29)
 
 0.1.45 corrects what a page and a crate read with `env!` and `option_env!`. A page saw a variable Rusterpret sets for itself, `RUSTC_ICE`, in every way of serving, and with `--analysis-memory` on Linux a `PWD` the native program does not have; a crate compiled by cargo saw the wrapper, the compiler, the build folder, the flags and the linker Rusterpret gives cargo. All of them were answers with 200 and another value than natively, without a word. It keeps what a page stopped inside a write had printed, measures how many files a page may open, answers four limits of 0.1.44 by what happened, and records eight new rows of the inventory.
 
@@ -53,6 +53,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Measured and recorded
 
+- **The measurement of 0.1.45,** on `e27d2df0` with both programs installed: fib(27) and the request stopped by the step limit 0.2 to 0.7 percent below 0.1.44, the step limit 2.3 percent above the fixed version 0.1.40, all below the threshold of 4 percent; the request after an edit of a small page 0.6 to 4.0 percent above 0.1.44, of which about 0.05 ms is explained and the rest is not; `vorgaenge.rs` 2.7 to 6.0 percent above 0.1.44, not decided; both are open for 0.1.46; nothing changed at the start. The arenas of the analysis process were not measured for this version. See `BENCHMARKS.md`.
 - **The long run of `measure.py`** names what each sum of memory counts: one column for the analysis processes together and one for the server with them, and a test holds the names. Earlier sums of the long run that counted the server in are marked in `BENCHMARKS.md` (on `main` since 0.1.44).
 - **macOS, memory of the analysis processes.** Measured on a Mac with the installed 0.1.44, 100,000 preparations twice: the footprint stays between 24.8 and 33.1 MiB per process without a step by the rule of the measurement, though two processes in each series spread more than 3 MiB at single points, which the rule reads as open; the resident size rises by 12.3 to 20.3 MiB per process from 20,000 to 100,000 preparations and does not level off. See `BENCHMARKS.md`.
 - **macOS, `sin` and `cos`.** Natively compiled Rust in the release profile answers `sin` and `cos` of one value up to 1 ULP apart from the same functions asked alone, because LLVM joins them into Apple's `__sincos_stret`; Rusterpret answers as the debug build (row P49, `research/2026-12-28-0.1.45/mac-sincos.txt`).
@@ -60,7 +61,9 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Verification of 0.1.45
 
-To be written when the runs of the release procedure have run.
+**Every area of `testctl.py full` passed on `e27d2df0`, on an isolated copy** (2026-12-28, 21:31 to 22:42; the load at its start was 8.6, from the builds of the probes that had ended minutes before, and the pressure of the disk 1.6 percent). Executed: format and lint of the program, of the fuzz package and of the guest; the 567 tests, of which 555 passed and 12 are ignored; the page of the playground with 40 checks; the official client of the protocol with 72 checks (TypeScript SDK 1.32.2); the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, with 553 passed and 12 ignored; the deep random run with the seed 1798490485 and the random comparison of overflow checks per instance with the seed 1798491621, nothing found in their budgets; the four fuzz targets for 181 s each with 17,926,141, 23,480,688, 1,337,500 and 23,184,512 inputs, nothing found in the budget; the seven tests of the first start in 645.3 s; the package. Skipped: 8 parts of 3 tests that need a file system that folds case, which this machine does not have, in both runs of the tests; Miri and Loom as not applicable, checked in the run. Before it the quick suite passed on the same commit within its budget, with the 349 tests that are new or changed since 0.1.44 under the target of macOS, run whole (`research/2026-12-28-0.1.45/verification/`).
+
+**The first candidate, `5fd440a0`, passed `full` as well,** and the 349 new or changed tests ran whole under the target of macOS on their own, without a budget. Its full measurement then found the price of the rescue for an edit (see "What a page printed was lost …" and `BENCHMARKS.md`), and the version waited for the correction. The coordinator read the delta of the program of both states, `164c2e36..ef90dc9e` and `5fd440a0..e27d2df0`, and found nothing. On a Mac with Apple Silicon the agent "Rusterpret Debugger" ran the tests of W6 and of the open files on `4b6e4eab` and `c28d97b7`, and on `e27d2df0`, the state with the correction of the price, the first test of W6 and the test of the open files in the debug profile: 2 passed, 0 failed, exit 0 (`research/2026-12-28-0.1.45/w6/macos-e27d2df0/`). **Not checked on macOS:** the second test of W6, `a_buffer_of_standard_output_a_page_altered_by_hand_is_not_logged`. The reviewer there declines it, because it makes the length of the buffer invalid on purpose and leaves a pointer to freed memory; its only proof for macOS is the run on Linux with the standard library of `aarch64-apple-darwin` interpreted. The whole suite and the installation on the Mac follow after the tag.
 
 ### Mistakes and what they taught in 0.1.45
 

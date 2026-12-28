@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.45 (hazırlanıyor)
+## 0.1.45 (2026-12-29)
 
 0.1.45, bir sayfanın ve bir crate'in `env!` ve `option_env!` ile okuduklarını düzeltir. Bir sayfa, Rusterpret'in kendisi için ayarladığı bir değişkeni, `RUSTC_ICE`'yi, her sunma biçiminde görüyordu, ve Linux'ta `--analysis-memory` ile native programda olmayan bir `PWD` görüyordu; cargo'nun derlediği bir crate, Rusterpret'in cargo'ya verdiği sarmalayıcıyı, derleyiciyi, derleme klasörünü, bayrakları ve bağlayıcıyı görüyordu. Bunların hepsi 200 ile ve native olarak olduğundan başka bir değerle verilen yanıtlardı, tek söz edilmeden. Bir yazmanın içinde durdurulan bir sayfanın yazdırdığını korur, bir sayfanın kaç dosya açabileceğini ölçer, 0.1.44'ün dört sınırını olanla yanıtlar ve envanterin sekiz yeni maddesini kaydeder.
 
@@ -53,6 +53,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ### Ölçülenler ve kaydedilenler
 
+- **0.1.45'in ölçümü,** `e27d2df0` üzerinde, iki program kurulu olarak: fib(27) ve adım sınırının durdurduğu istek 0.1.44'ün yüzde 0.2 ila 0.7 altında, adım sınırı sabit sürüm 0.1.40'ın yüzde 2.3 üzerinde, hepsi yüzde 4'lük eşiğin altında; küçük bir sayfanın düzenlemesinden sonraki istek 0.1.44'ün yüzde 0.6 ila 4.0 üzerinde, bunun yaklaşık 0.05 ms'si açıklanmıştır, geri kalanı değil; `vorgaenge.rs` 0.1.44'ün yüzde 2.7 ila 6.0 üzerinde, karar verilmedi; ikisi de 0.1.46 için açıktır; başlatmada hiçbir şey değişmedi. Analiz sürecinin arenaları bu sürüm için ölçülmedi. Bkz. `BENCHMARKS.md`.
 - **`measure.py` betiğinin uzun çalıştırması**, her bellek toplamının neyi saydığını adlandırır: analiz süreçlerinin birlikte toplamı için bir sütun ve sunucunun onlarla birlikte toplamı için bir sütun, ve bir test adları tutar. Uzun çalıştırmanın sunucuyu da sayan önceki toplamları `BENCHMARKS.md` içinde işaretlenmiştir (0.1.44'ten beri `main` üzerinde).
 - **macOS, analiz süreçlerinin belleği.** Bir Mac'te kurulu 0.1.44 ile iki kez 100,000 hazırlık ölçüldü: ayak izi süreç başına ölçümün kuralına göre basamaksız 24.8 ile 33.1 MiB arasında kalır, gerçi her seride iki süreç tek noktalarda 3 MiB'den fazla dağıldı, kural bunu açık olarak okur; yerleşik boyut 20,000'den 100,000 hazırlığa kadar süreç başına 12.3 ila 20.3 MiB artar ve dengelenmez. Bkz. `BENCHMARKS.md`.
 - **macOS, `sin` ve `cos`.** Release profilinde native olarak derlenen Rust, bir değerin `sin` ve `cos` değerlerini, tek başına sorulan aynı işlevlerden 1 ULP'ye kadar farklı yanıtlar, çünkü LLVM onları Apple'ın `__sincos_stret` işlevinde birleştirir; Rusterpret debug derlemesi gibi yanıt verir (envanterin P49 maddesi, `research/2026-12-28-0.1.45/mac-sincos.txt`).
@@ -60,7 +61,9 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ### 0.1.45'in doğrulanması
 
-Release yönteminin çalıştırmaları yapıldığında yazılacak.
+**`testctl.py full` betiğinin her alanı `e27d2df0` üzerinde, yalıtılmış bir kopyada geçti** (2026-12-28, 21:31'den 22:42'ye kadar; başladığında yük, dakikalar önce bitmiş olan yoklamaların derlemelerinden dolayı 8.6, diskin baskısı yüzde 1.6 idi). Çalıştırılanlar: programın, fuzz paketinin ve konuğun format ve lint denetimi; 555'i geçen ve 12'si yok sayılan 567 test; 40 denetimli playground sayfası; 72 denetimli protokolün resmi istemcisi (TypeScript SDK 1.32.2); ikisi önceden olduğu gibi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 553'ü geçti ve 12'si yok sayıldı; 1798490485 tohumuyla derin rastgele çalıştırma ve 1798491621 tohumuyla örnek başına taşma denetimlerinin rastgele karşılaştırması, bütçeleri içinde hiçbir şey bulunmadı; dört fuzz hedefinin her biri 181 s boyunca 17,926,141, 23,480,688, 1,337,500 ve 23,184,512 girdiyle, bütçe içinde hiçbir şey bulunmadı; ilk başlatmanın yedi testi 645.3 s'de; paket. Atlananlar: büyük/küçük harf katlayan bir dosya sistemi gerektiren 3 testin 8 bölümü, bu makinede böyle bir dosya sistemi yok, testlerin iki çalıştırmasında da; Miri ve Loom uygulanamaz olarak, çalıştırmada denetlendi. Ondan önce hızlı takım aynı commit üzerinde bütçesi içinde geçti; 0.1.44'ten beri yeni ya da değişmiş 349 test macOS hedefi altında bütünüyle çalıştırıldı (`research/2026-12-28-0.1.45/verification/`).
+
+**İlk aday `5fd440a0` de `full` çalıştırmasını geçti,** ve yeni ya da değişmiş 349 test macOS hedefi altında ayrıca, bütçesiz olarak bütünüyle çalıştı. Ardından tam ölçümü, kurtarmanın bir düzenleme için bedelini buldu (bkz. "Bir sayfanın yazdırdığı …" ve `BENCHMARKS.md`), ve sürüm düzeltmeyi bekledi. Koordinatör iki durumun program deltasını, `164c2e36..ef90dc9e` ve `5fd440a0..e27d2df0`, okudu ve hiçbir şey bulmadı. Apple Silicon'lu bir Mac'te "Rusterpret Debugger" ajanı W6'nın ve açık dosyaların testlerini `4b6e4eab` ve `c28d97b7` üzerinde, bedelin düzeltmesini içeren durum olan `e27d2df0` üzerinde de W6'nın ilk testini ve açık dosyaların testini debug profilinde çalıştırdı: 2 geçti, 0 başarısız, çıkış kodu 0 (`research/2026-12-28-0.1.45/w6/macos-e27d2df0/`). **macOS'ta denetlenmedi:** W6'nın ikinci testi, `a_buffer_of_standard_output_a_page_altered_by_hand_is_not_logged`. Oradaki inceleyici onu reddeder, çünkü test tamponun uzunluğunu bilerek geçersiz kılar ve serbest bırakılmış belleğe bir işaretçi bırakır; macOS için tek kanıtı, `aarch64-apple-darwin` standart kütüphanesi yorumlanarak Linux'ta yapılan çalıştırmadır. Tüm takım ve Mac'te kurulum etiketten sonra gelir.
 
 ### 0.1.45'teki hatalar ve öğrettikleri
 

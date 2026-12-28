@@ -90,13 +90,163 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
-## 0.1.45 (en préparation)
+## 0.1.45
 
-La 0.1.45 change les valeurs qu'une page et un crate lisent dans l'environnement et la façon dont
-sont répondues quelques limites d'un projet, et rien de l'interpréteur. Sa mesure, les tours à tour
-de rôle de programmes installés et l'exécution complète de `measure.py`, suit sur une machine calme
-et sera ajoutée ici. Mesurée jusqu'ici : la mémoire des processus d'analyse de la 0.1.44 installée
-sur un Mac.
+La 0.1.45 change les valeurs qu'une page et un crate lisent dans l'environnement, la façon dont sont
+répondues quelques limites d'un projet, et ce que l'interpréteur écrit depuis le tampon de la sortie
+standard après avoir arrêté une page (W6). Ce sauvetage a besoin des emplacements des champs du
+tampon, que l'analyse trouve dans la disposition de la bibliothèque standard ; il touche donc le
+chemin d'une préparation. Mesurée sur le code du tag, `e27d2df0`, en tours à tour de rôle de
+programmes installés et avec chaque phase de `measure.py` ; les arènes du processus d'analyse n'ont
+pas été mesurées pour cette version.
+
+### Les programmes installés à tour de rôle dans la 0.1.45
+
+| | |
+| --- | --- |
+| Date | 2026-12-28, de 22:53 à 22:59 |
+| Matériel | la machine de test Linux, voir « Comment mesurer » |
+| Programmes | la 0.1.40 et la 0.1.44 telles qu'installées depuis crates.io, la 0.1.45 installée depuis sa crate empaquetée de `e27d2df0` hors du checkout, 2,830,048 octets, les mêmes octets qu'une compilation release du checkout |
+| Charge | `fib(27)`, 30 requêtes après 3 d'échauffement, et 5 requêtes que la limite de pas termine ; chaque programme redémarré à chaque tour |
+| Exécutions | 15 tours à tour de rôle, deux fois, la deuxième fois dans l'ordre inverse ; la médiane des médianes des tours |
+| La machine | calme : aucun autre processus au-dessus de 1 pour cent d'un processeur, charge de 0.95 à 0.97, pression du disque de 0.01 à 0.16 pour cent sur 60 s (`research/2026-12-28-0.1.45/measurement/`) |
+
+| Programme | fib(27), premier passage, ms | ordre inverse, ms | limite de pas, premier passage, ms | ordre inverse, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.501 (31.034 à 31.868) | 31.496 (31.368 à 31.692) | 466.291 | 478.431 |
+| 0.1.44 | 31.955 (31.579 à 32.515) | 32.124 (31.727 à 32.879) | 483.788 | 485.420 |
+| 0.1.45 | 31.788 (31.475 à 32.612) | 31.884 (31.668 à 32.328) | 482.883 | 483.691 |
+
+- **fib(27) :** la 0.1.45 se trouve 0.5 et 0.7 pour cent sous la 0.1.44, et 0.9 et 1.2 pour cent
+  au-dessus de la version fixe 0.1.40.
+- **La requête arrêtée par la limite de pas :** 0.2 et 0.4 pour cent sous la 0.1.44 ; à côté de la
+  0.1.40, 483.3 ms contre 472.4 ms comme médiane des médianes, 2.3 pour cent plus haut (3.6 et 1.1
+  pour cent dans les deux passages). Tout se trouve sous le seuil de 4 pour cent : aucune différence
+  que cette mesure puisse distinguer.
+
+### La mesure complète de la 0.1.45
+
+Mesuré de 23:00 le 2026-12-28 à 00:37 sur une machine calme, avant le tag. Chaque phase de
+`measure.py` a tourné avec les deux programmes installés, la 0.1.44 depuis crates.io avec 2,762,608
+octets et la 0.1.45 depuis sa crate empaquetée avec 2,830,048 octets
+(`research/2026-12-28-0.1.45/measurement/`). Les 37 attentes d'une charge inférieure à 0.9 l'ont
+toutes atteinte, la plus longue après 125 s, et d'autres processus ont utilisé jusqu'à 0.11
+processeur pendant une exécution. La pression d'entrée et de sortie que signale le noyau, lue toutes
+les 30 s pendant toute l'exécution, était de 0.1 pour cent des 10 dernières s en médiane, de 28.4
+pour cent au p95 et de 55.2 pour cent au plus. La médiane et le p95 les plus bas et les plus hauts
+de trois exécutions à tour de rôle, avec les bibliothèques retirées du cache de pages avant chacune,
+en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.44 | 0.1.44 p95 | Médiane 0.1.45 | 0.1.45 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.974 à 7.784 | 9.999 à 11.043 | 7.028 à 7.173 | 7.685 à 11.003 |
+| première requête d'un processus neuf | 20 | 35.262 à 37.382 | 49.304 à 58.307 | 36.252 à 36.917 | 50.879 à 59.642 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.167 à 0.200 | 0.197 à 0.252 | 0.148 à 0.176 | 0.181 à 0.231 |
+| requête après une modification, 7 lignes | 300 | 6.143 à 6.203 | 9.105 à 9.381 | 6.208 à 6.450 | 7.504 à 8.737 |
+| requête après une modification, 59 lignes | 300 | 7.769 à 7.912 | 8.497 à 8.912 | 7.876 à 8.159 | 9.009 à 11.254 |
+| requête après une modification, erreur de type | 300 | 10.445 à 10.482 | 11.168 à 11.411 | 10.469 à 10.522 | 13.318 à 15.243 |
+| requête après une modification, 196 lignes | 300 | 35.239 à 35.772 | 44.437 à 47.943 | 35.422 à 35.684 | 42.924 à 47.300 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.710 à 24.878 | 32.844 à 34.179 | 24.653 à 24.690 | 33.160 à 34.858 |
+| requête fib(27) interprétée | 30 | 31.613 à 32.749 | 33.185 à 37.940 | 31.078 à 31.655 | 32.827 à 33.251 |
+| requête arrêtée par la limite de pas | 10 | 475.449 à 491.510 | 495.587 à 503.619 | 476.523 à 486.511 | 492.364 à 579.681 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.011 à 67.030 | 68.068 à 78.263 | 67.008 à 67.049 | 67.997 à 92.767 |
+| formulaire pour une affaire déjà stockée | 300 | 0.408 à 0.444 | 0.772 à 0.785 | 0.433 à 0.442 | 0.701 à 0.803 |
+| liste lue depuis le stockage | 300 | 0.378 à 0.398 | 0.424 à 0.671 | 0.376 à 0.436 | 0.432 à 0.477 |
+
+- **La requête après une modification d'une petite page se trouve au-dessus de la 0.1.44,** la
+  médiane la plus basse contre la plus basse et la plus haute contre la plus haute : 6.208 à 6.450
+  ms à côté de 6.143 à 6.203 ms pour 7 lignes, 7.876 à 8.159 ms à côté de 7.769 à 7.912 ms pour 59
+  lignes, 0.065 à 0.247 ms ou 1.1 à 4.0 pour cent de plus. Avec les bibliothèques écrites dans le
+  cache de pages juste avant, 5.496 à 5.643 ms à côté de 5.461 à 5.566 ms et 7.266 à 7.369 ms à côté
+  de 7.181 à 7.269 ms, 0.035 à 0.100 ms ou 0.6 à 1.4 pour cent de plus. La recherche de l'adresse de
+  la sortie standard qui reste dans chaque préparation explique environ 0.05 ms selon la sonde
+  ci-dessous ; le reste n'est pas expliqué et reste ouvert pour la 0.1.46 (M18 dans
+  `CONTRIBUTING.md`). Le prix de 4 à 5 ms qu'avait le premier état de W6 a disparu ; voir « Un prix
+  trouvé avant le tag ».
+- **Les lignes de l'interpréteur se chevauchent ou se trouvent plus bas :** fib(27) prend 31.078 à
+  31.655 ms à côté de 31.613 à 32.749 ms, la requête arrêtée par la limite de pas 476.523 à 486.511
+  ms à côté de 475.449 à 491.510 ms. Cela concorde avec les tours à tour de rôle plus haut.
+- **Des onze programmes d'exemple, un se trouve hors des plages,** `vorgaenge.rs` avec `records.rs`
+  : 0.335 à 0.340 ms avec la 0.1.45 à côté de 0.316 à 0.331 ms avec la 0.1.44, avec les mêmes pas,
+  2.7 à 6.0 pour cent de plus. Les plages ne se chevauchent pas. Dans la mesure de `5fd440a0`, dont
+  l'interpréteur est le même code, il se trouvait sous la 0.1.44 (0.327 à 0.342 ms à côté de 0.341 à
+  0.373 ms) ; cela plaide pour une dispersion entre les exécutions sans la montrer. Non tranché ;
+  c'est ouvert pour la 0.1.46 (M18 dans `CONTRIBUTING.md`).
+- **Le premier démarrage avec un dossier de cache vide** prend 14.25, 14.83 et 14.78 s avec la
+  0.1.45 et 14.91, 14.98 et 14.58 s avec la 0.1.44, trois démarrages chacun à tour de rôle.
+- **Le binaire est plus grand de 67,440 octets** que celui de la 0.1.44 telle qu'installée,
+  2,830,048 à côté de 2,762,608 octets ; aucune cause n'est avancée.
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.4 à 35.7 ms en médiane
+  avec un client et 35.5 à 35.7 ms avec quatre clients sur quatre pages sur une machine au repos, et
+  100.3 à 102.5 ms pendant que chaque processeur est occupé. Après 5,001 préparations d'un client,
+  le processus d'analyse tient 62.5 à 63.6 MiB de mémoire anonyme.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  à la fin 43.5 MiB de mémoire anonyme avec les deux programmes, le processus d'analyse 133.8 MiB
+  avec la 0.1.45 et 134.6 MiB avec la 0.1.44.
+- **La longue exécution, quatre clients sur quatre pages,** 100,000 préparations avec la 0.1.45 et
+  20,000 avec la 0.1.44 : après 20,000 les processus d'analyse tiennent ensemble 292.7 MiB de
+  mémoire anonyme là où la 0.1.44 tient 277.7 MiB, et 353.5 MiB après 100,000 ; avec le serveur
+  319.9, 306.1 et 380.4 MiB. Ce sont des exécutions isolées tirées de la dispersion décrite sous la
+  0.1.44 (M1) ; elles ne montrent aucune différence entre les versions.
+- **L'interface :** la première requête après une modification de la page de 8 lignes prend 5.985 à
+  6.776 ms en médiane sur les quatre voies et les trois exécutions, là où la mesure de `5fd440a0`
+  donnait 10.078 à 11.129 ms dans sa première exécution.
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 21.99 à 22.33 ms en médiane ; les deux processus d'une session tiennent 131.0 à 131.1
+  MiB après son premier aperçu. Mesuré avec la compilation release du checkout de `e27d2df0`, comme
+  le fait la phase.
+- **Un projet avec un crate, trois exécutions :** le premier démarrage prépare les dépendances en
+  396 à 423 ms, les démarrages suivants prennent 134.16 à 137.40 ms ; la requête après une
+  modification de la page prend 6.86 à 7.14 ms en médiane, après une modification de `Cargo.toml`
+  132.59 à 133.25 ms. Avec un paquet qui a d'autres vérifications des dépassements, les démarrages
+  suivants prennent 246.58 à 255.86 ms et la requête après une modification de `Cargo.toml` 245.54 à
+  248.78 ms.
+
+### Le démarrage de la 0.1.45
+
+La 0.1.45 ne change rien au démarrage du serveur, et la mesure n'en montre rien : du démarrage du
+processus à l'ouverture du port, 7.028 à 7.173 ms à côté de 6.974 à 7.784 ms, la première requête
+d'un processus neuf 36.252 à 36.917 ms à côté de 35.262 à 37.382 ms, le premier démarrage avec un
+dossier de cache vide 14.25 à 14.83 s à côté de 14.58 à 14.98 s. La phase `pause`, 15 démarrages par
+pause avant la première requête, médianes en millisecondes :
+
+| Pause avant la première requête, s | 0.1.44 | 0.1.45 |
+| ---: | ---: | ---: |
+| 0.0 | 35.1 | 35.3 |
+| 0.2 | 24.5 | 24.2 |
+| 0.5 | 24.7 | 24.4 |
+| 1.0 | 24.3 | 24.5 |
+
+### Un prix trouvé avant le tag
+
+Le premier candidat de la 0.1.45, `5fd440a0`, a été mesuré de la même façon le même soir, à partir
+de 17:46 (`research/2026-12-28-0.1.45/measurement-5fd440a0/`), et sa requête après une modification
+prenait 9.798 à 11.651 ms pour 7 lignes et 11.480 à 13.283 ms pour 59 lignes, là où la 0.1.44
+prenait 5.457 à 6.189 ms et 7.235 à 8.022 ms. Les lignes de l'interpréteur, le démarrage et le
+programme de 196 lignes étaient inchangés. Ces nombres ne sont pas ceux de la 0.1.45 ; ils sont la
+raison de la correction. La cause était le premier état du sauvetage W6, qui cherchait la
+disposition de la sortie standard à chaque préparation et faisait calculer au compilateur les
+chemins visibles de chaque crate pour le nom de `flush_buf`. Des programmes construits de la même
+façon depuis `164c2e36`, `ef90dc9e` et la correction, 5 tours à tour de rôle de 100 modifications
+chacun, médiane en millisecondes (`research/2026-12-28-0.1.45/edit/`) :
+
+| Programme | avant le sauvetage | le premier état du sauvetage | 0.1.45 |
+| --- | ---: | ---: | ---: |
+| 7 lignes | 5.435 | 9.588 | 5.505 |
+| 59 lignes | 6.963 | 11.163 | 6.989 |
+| 196 lignes | 32.768 | 33.240 | 32.773 |
+
+Une sonde de chaque partie de la recherche a donné, pour la page de 7 lignes, 2.97 ms pour
+`visible_parent_map` et 0.46 ms pour la disposition du verrou ; pour la page de 196 lignes, dont la
+préparation avait déjà calculé cette table, 0.32 ms en tout. La recherche de l'adresse qui reste
+dans chaque préparation y a pris 0.05 ms. Comment le programme de 196 lignes en vient à calculer la
+table plus tôt n'a pas été exécuté séparément.
+
+### Les arènes du processus d'analyse
+
+Non mesurées pour la 0.1.45. Une exécution sur `5fd440a0` existe
+(`research/2026-12-28-0.1.45/measurement-5fd440a0/arenas/`) et n'est pas lue comme un résultat pour
+cette version ; la mesure suit avec la 0.1.46.
 
 ### La mémoire des processus d'analyse sur macOS (la 0.1.44 telle qu'installée, mesurée pour la 0.1.45)
 
