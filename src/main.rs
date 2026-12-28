@@ -2395,6 +2395,90 @@ impl Drop for Staging {
     }
 }
 
+struct Descriptors {
+    most: usize,
+    note: Option<String>,
+}
+
+impl Descriptors {
+    const FIXED: usize = 1024;
+    const STANDARD: usize = 3;
+    const LIMITS: &'static str = "/proc/self/limits";
+    const SOFT: &'static str = "Max open files";
+    const UNLIMITED: &'static str = "unlimited";
+    const NULL: &'static str = "/dev/null";
+    const OPEN: &'static str = if cfg!(target_vendor = "apple") {
+        "/dev/fd"
+    } else {
+        "/proc/self/fd"
+    };
+
+    fn settled() -> &'static Descriptors {
+        static BOUND: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
+        BOUND.get_or_init(Self::read)
+    }
+
+    fn read() -> Descriptors {
+        let found = if cfg!(target_vendor = "apple") {
+            Self::probed()
+        } else {
+            Self::listed()
+        };
+        let (limit, note) = match found {
+            Ok(limit) => (limit.min(Self::FIXED), None),
+            Err(reason) => (
+                Self::FIXED,
+                Some(format!(
+                    "rusterpret: the limit of open files of this process is not known, so a page may hold {} open files, the fixed bound: {reason}",
+                    Self::FIXED - Self::STANDARD
+                )),
+            ),
+        };
+        Descriptors {
+            most: limit.saturating_sub(Self::STANDARD),
+            note,
+        }
+    }
+
+    fn listed() -> Result<usize, String> {
+        let limits = fs::read_to_string(Self::LIMITS)
+            .map_err(|error| format!("{} cannot be read: {error}", Self::LIMITS))?;
+        let soft = limits
+            .lines()
+            .find_map(|line| line.strip_prefix(Self::SOFT))
+            .and_then(|rest| rest.split_whitespace().next())
+            .ok_or_else(|| format!("{} names no line `{}`", Self::LIMITS, Self::SOFT))?;
+        match soft {
+            Self::UNLIMITED => Ok(usize::MAX),
+            soft => soft
+                .parse()
+                .map_err(|_| format!("{} names the soft limit `{soft}`", Self::LIMITS)),
+        }
+    }
+
+    fn probed() -> Result<usize, String> {
+        let before = fs::read_dir(Self::OPEN)
+            .map_err(|error| format!("{} cannot be read: {error}", Self::OPEN))?
+            .count()
+            .saturating_sub(1);
+        let mut held = Vec::new();
+        while held.len() < Self::FIXED + Self::STANDARD {
+            match fs::File::open(Self::NULL) {
+                Ok(file) => held.push(file),
+                Err(error) if error.raw_os_error() == Some(Files::MANY) => break,
+                Err(error) => {
+                    return Err(format!(
+                        "opening {} for the {}. time failed: {error}",
+                        Self::NULL,
+                        held.len() + 1
+                    ));
+                }
+            }
+        }
+        Ok(held.len() + before)
+    }
+}
+
 struct Files {
     platform: Platform,
     folder: PathBuf,
@@ -2416,7 +2500,6 @@ impl Files {
     const BY_DESCRIPTOR: &'static str = "/proc/self/fd/";
     const BY_IDENTITY: &'static str = "/.vol/";
     const FIRST: i32 = 3;
-    const MOST: usize = 1021;
     const MISSING: i32 = 2;
     const BAD: i32 = 9;
     const EXISTS: i32 = 17;
@@ -2863,7 +2946,7 @@ impl Files {
         if from == 0 {
             self.renumbered(0)?;
         }
-        let free = (from..Self::MOST)
+        let free = (from..Descriptors::settled().most)
             .find(|index| self.open.get(*index).is_none_or(Option::is_none))
             .ok_or(Self::MANY)?;
         if free >= self.open.len() {
@@ -28216,6 +28299,7 @@ impl Cli {
             }
             _ => {}
         }
+        let descriptors = Descriptors::settled();
         let arguments = Self::parted(arguments);
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
         if let [flag] = arguments.as_slice()
@@ -28263,6 +28347,9 @@ impl Cli {
             hosts
         });
         let journal = Arc::new(Journal::new(served));
+        if let Some(note) = &descriptors.note {
+            journal.note(note);
+        }
         if let Some(memory) = options.memory {
             if let Some(reason) = Workers::ENFORCED
                 .then(|| Workers::bounded(memory).err())
