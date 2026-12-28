@@ -1175,6 +1175,18 @@ struct Found {
     output: Output,
 }
 
+struct Buffered {
+    state: (u64, u64),
+    complete: u64,
+    borrow: (u64, u64),
+    pointer: (u64, u64),
+    capacity: (u64, u64),
+    length: (u64, u64),
+    flushing: String,
+}
+
+wire!(struct Buffered { state, complete, borrow, pointer, capacity, length, flushing });
+
 #[derive(Default)]
 struct Shared(Arc<[Function]>);
 
@@ -1230,9 +1242,10 @@ struct Program {
     kept: u32,
     added: u32,
     seal: Seal,
+    buffered: Option<Buffered>,
 }
 
-wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal });
+wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal, buffered });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -1399,6 +1412,7 @@ struct Stood {
     trace: Trace,
     located: bool,
     said: Option<String>,
+    lost: Option<&'static str>,
 }
 
 impl Trace {
@@ -1606,7 +1620,11 @@ impl fmt::Display for Failure {
             out,
             "rusterpret: runtime error in `{}`: {}",
             self.function, self.fault
-        )
+        )?;
+        match self.stood.lost {
+            Some(lost) => write!(out, "\n{lost}"),
+            None => Ok(()),
+        }
     }
 }
 
@@ -3991,6 +4009,7 @@ impl<'p> Machine<'p> {
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
         let mut said = None;
+        let mut lost = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
             said = machine.released().ok().flatten().filter(|_| silent);
             let placed = match (&said, place) {
@@ -4032,7 +4051,7 @@ impl<'p> Machine<'p> {
                 | Fault::Hidden(_)
                 | Fault::Waited(_))
         ) {
-            machine.closing();
+            lost = machine.closing();
         }
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
         match (outcome, culprit) {
@@ -4050,6 +4069,7 @@ impl<'p> Machine<'p> {
                     trace,
                     located,
                     said,
+                    lost,
                 }),
             }),
         }
@@ -4113,10 +4133,93 @@ impl<'p> Machine<'p> {
     }
 
     const CLOSING: u64 = 1_000_000;
+    const FLUSHING: &'static str = "rusterpret: what stood in the buffer of standard output is not logged: the page was stopped while it wrote that buffer out, and how much of it had gone out is not known";
+    const STRAYED: &'static str = "rusterpret: what stood in the buffer of standard output is not logged: its length, its capacity or its place is not the one of a live buffer";
 
-    fn closing(&mut self) {
-        self.limits.steps = self.steps.saturating_add(Self::CLOSING);
-        let _ = self.call(self.program.around[Program::CLOSER], &[]);
+    fn closing(&mut self) -> Option<&'static str> {
+        match self.rescued() {
+            Ok(false) => {
+                self.limits.steps = self.steps.saturating_add(Self::CLOSING);
+                let _ = self.call(self.program.around[Program::CLOSER], &[]);
+                None
+            }
+            Ok(true) => None,
+            Err(lost) => Some(lost),
+        }
+    }
+
+    fn rescued(&mut self) -> Result<bool, &'static str> {
+        let program = self.program;
+        let Some(buffered) = &program.buffered else {
+            return Ok(false);
+        };
+        let value = |(at, size): (u64, u64)| {
+            u8::try_from(size)
+                .ok()
+                .and_then(|size| self.read(Self::place(at), size, false).ok())
+        };
+        if value(buffered.state) != Some(buffered.complete) {
+            return Ok(false);
+        }
+        let borrowed = value(buffered.borrow).is_some_and(|borrow| borrow != 0);
+        let flushing = self
+            .frames
+            .iter()
+            .any(|frame| program.function(frame.function).name == buffered.flushing);
+        if borrowed && flushing {
+            return Err(Self::FLUSHING);
+        }
+        let read = (
+            value(buffered.pointer),
+            value(buffered.capacity),
+            value(buffered.length),
+        );
+        let refused = match borrowed {
+            true => Err(Self::STRAYED),
+            false => Ok(false),
+        };
+        let (Some(pointer), Some(capacity), Some(length)) = read else {
+            return refused;
+        };
+        if length == 0 {
+            return Ok(borrowed);
+        }
+        if !self.live(pointer, capacity, length) {
+            return refused;
+        }
+        let Ok(bytes) = self.bytes(Self::place(pointer), length as usize) else {
+            return refused;
+        };
+        let bytes = bytes.to_vec();
+        let (place, size) = buffered.length;
+        let Ok(size) = u8::try_from(size) else {
+            return refused;
+        };
+        if self.write(Self::place(place), size, 0).is_err() {
+            return refused;
+        }
+        if !self.hushed(1, &bytes) {
+            self.printed.extend_from_slice(&bytes);
+        }
+        Ok(borrowed)
+    }
+
+    fn live(&self, pointer: u64, capacity: u64, length: u64) -> bool {
+        let start = Self::BASE + self.heap.start as u64;
+        let top = Self::BASE + self.heap.top as u64;
+        let end = pointer.checked_add(capacity);
+        let within = length <= capacity
+            && capacity > 0
+            && pointer >= start
+            && end.is_some_and(|end| end <= top);
+        within
+            && self.heap.free.iter().enumerate().all(|(class, blocks)| {
+                blocks.iter().all(|block| {
+                    let first = Self::BASE + *block as u64;
+                    let last = first.saturating_add(1u64 << class);
+                    pointer.saturating_add(capacity) <= first || pointer >= last
+                })
+            })
     }
 
     fn part(&mut self) -> Result<(), Fault> {
@@ -7512,6 +7615,7 @@ impl<'tcx> Lowering<'tcx> {
         image.resize(image.len() + 16, 0);
         let mut reasons = self.stock.reasons.clone();
         reasons.extend(std::mem::take(&mut self.reasons));
+        let buffered = self.buffered();
         Ok(Program {
             shared: Shared::default(),
             functions,
@@ -7529,7 +7633,138 @@ impl<'tcx> Lowering<'tcx> {
                 true => self.stock.seal,
                 false => Seal::default(),
             },
+            buffered,
         })
+    }
+
+    const STANDARD_OUTPUT: &'static [&'static str] = &["io", "stdio", "STDOUT"];
+    const ONCE: &'static [&'static str] = &["once"];
+    const STATE: &'static [&'static str] = &["inner"];
+    const COMPLETE: &'static str = "COMPLETE";
+    const HELD: &'static [&'static str] = &["value", "value", "value", "value", "data"];
+    const BORROW: &'static [&'static str] = &["borrow"];
+    const WRITER: &'static [&'static str] = &["value", "value", "inner"];
+    const BUFFER: &'static [&'static str] = &["buf"];
+    const POINTER: &'static [&'static str] = &["buf", "inner", "ptr"];
+    const CAPACITY: &'static [&'static str] = &["buf", "inner", "cap"];
+    const LENGTH: &'static [&'static str] = &["len"];
+    const FLUSH: &'static str = "flush_buf";
+
+    fn buffered(&self) -> Option<Buffered> {
+        let tcx = self.tcx;
+        let library = tcx
+            .crates(())
+            .iter()
+            .find(|krate| tcx.crate_name(**krate).as_str() == "std")?
+            .as_def_id();
+        let definition = Self::STANDARD_OUTPUT
+            .iter()
+            .try_fold(library, |module, name| {
+                tcx.module_children(module)
+                    .iter()
+                    .find(|child| child.ident.name.as_str() == *name)
+                    .and_then(|child| child.res.opt_def_id())
+            })?;
+        let key = format!("{:?}", tcx.def_path_hash(definition));
+        let address = self
+            .statics
+            .get(&definition)
+            .or_else(|| self.stock.statics.get(&key))
+            .copied()?;
+        let ty =
+            tcx.normalize_erasing_regions(self.env, tcx.type_of(definition).instantiate_identity());
+        let (once, guard) = self.reached(ty, Self::ONCE)?;
+        let (_, inner) = self.reached(guard, Self::STATE)?;
+        let ty::Adt(state, _) = inner.kind() else {
+            return None;
+        };
+        let complete = tcx
+            .module_children(tcx.parent(state.did()))
+            .iter()
+            .find(|child| child.ident.name.as_str() == Self::COMPLETE)
+            .and_then(|child| child.res.opt_def_id())
+            .and_then(|constant| tcx.const_eval_poly(constant).ok())
+            .and_then(|value| match value {
+                mir::ConstValue::Scalar(Scalar::Int(number)) => {
+                    u64::try_from(number.to_bits_unchecked()).ok()
+                }
+                _ => None,
+            })?;
+        let (inside, width) = self.leaf(guard)?;
+        let (held, cell) = self.reached(ty, Self::HELD)?;
+        let (writer, buffer) = self.reached(cell, Self::WRITER)?;
+        let (vector, list) = self.reached(buffer, Self::BUFFER)?;
+        let ty::Adt(writing, _) = buffer.kind() else {
+            return None;
+        };
+        let flushing = tcx
+            .inherent_impls(writing.did())
+            .iter()
+            .flat_map(|implemented| {
+                tcx.associated_items(*implemented)
+                    .filter_by_name_unhygienic(Symbol::intern(Self::FLUSH))
+            })
+            .map(|item| tcx.def_path_str(item.def_id))
+            .next()?;
+        let slot = |from: u64, within: Ty<'tcx>, path: &[&str]| {
+            let (at, found) = self.reached(within, path)?;
+            let (inner, size) = self.leaf(found)?;
+            Some((address + held + from + at + inner, size))
+        };
+        let list_at = writer + vector;
+        Some(Buffered {
+            state: (address + once + inside, width),
+            complete,
+            borrow: slot(0, cell, Self::BORROW)?,
+            pointer: slot(list_at, list, Self::POINTER)?,
+            capacity: slot(list_at, list, Self::CAPACITY)?,
+            length: slot(list_at, list, Self::LENGTH)?,
+            flushing,
+        })
+    }
+
+    fn reached(&self, ty: Ty<'tcx>, path: &[&str]) -> Option<(u64, Ty<'tcx>)> {
+        let tcx = self.tcx;
+        path.iter().try_fold((0, ty), |(offset, ty), name| {
+            let ty::Adt(definition, arguments) = ty.kind() else {
+                return None;
+            };
+            if definition.is_enum() {
+                return None;
+            }
+            let fields = &definition.non_enum_variant().fields;
+            let (index, field) = fields
+                .iter_enumerated()
+                .find(|(_, field)| field.name.as_str() == *name)?;
+            let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+            let at = layout.fields.offset(index.as_usize()).bytes();
+            Some((
+                offset + at,
+                tcx.normalize_erasing_regions(self.env, field.ty(tcx, *arguments)),
+            ))
+        })
+    }
+
+    fn leaf(&self, ty: Ty<'tcx>) -> Option<(u64, u64)> {
+        let tcx = self.tcx;
+        let mut offset = 0;
+        let mut ty = ty;
+        loop {
+            match ty.kind() {
+                ty::Int(_) | ty::Uint(_) | ty::RawPtr(..) => {
+                    let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+                    return Some((offset, layout.size.bytes()));
+                }
+                ty::Adt(definition, arguments) if definition.is_struct() => {
+                    let field = definition.non_enum_variant().fields.iter().next()?;
+                    let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+                    offset += layout.fields.offset(0).bytes();
+                    ty = tcx.normalize_erasing_regions(self.env, field.ty(tcx, *arguments));
+                }
+                ty::Pat(base, _) => ty = *base,
+                _ => return None,
+            }
+        }
     }
 
     fn pure(&self, instance: Instance<'tcx>) -> bool {

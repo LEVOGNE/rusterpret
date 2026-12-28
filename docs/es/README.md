@@ -2042,12 +2042,15 @@ están en inglés.
 - Un hilo por conexión, sin keep-alive. Es un servidor de desarrollo para una sola máquina.
 - Cuando el propio intérprete detiene una página, en un límite o ante algo que no puede ejecutar, la
   salida que aún quedaba en el búfer de la salida estándar se escribe en el log desde la 0.1.41;
-  hasta la 0.1.40 se perdía tras el último salto de línea. Se sigue perdiendo cuando la página se
-  detiene mientras imprime, dentro de un `Display` propio por ejemplo, porque la salida estándar
-  está bloqueada entonces. Para ello el cierre de la biblioteca estándar se ejecuta después de la
-  detención, con un margen de 1,000,000 de pasos. Un asignador global de la página puede ejecutarse
-  en él cuando se libera el búfer, y lo que hace allí ocurre: puede escribir un archivo en la
-  carpeta servida o imprimir un segundo mensaje. La respuesta sigue siendo la de la detención.
+  hasta la 0.1.40 se perdía tras el último salto de línea. Desde la 0.1.45 también cuando la página
+  se detiene mientras la biblioteca estándar escribe en ese búfer o toma el bloqueo de la salida
+  estándar. Cuando la página se detuvo mientras el búfer salía, se omite y el mensaje lo dice, para
+  que ningún byte se escriba dos veces. La salida sigue siendo más corta que de forma nativa, donde
+  ningún límite detiene el programa. Salvo que la página se detuviera dentro de una escritura, el
+  cierre de la biblioteca estándar se ejecuta también después de la detención, con un margen de
+  1,000,000 de pasos. Un asignador global de la página puede ejecutarse en él cuando se libera el
+  búfer, y lo que hace allí ocurre: puede escribir un archivo en la carpeta servida o imprimir un
+  segundo mensaje. La respuesta sigue siendo la de la detención.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
   0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.

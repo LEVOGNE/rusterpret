@@ -2089,13 +2089,16 @@ Compilers sind englisch.
 - Nur der neueste Inhalt jeder Seite wird behalten. Kehrst du zu einem früheren Inhalt zurück, wird er
   neu vorbereitet.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
-- Stoppt der Interpreter eine Seite selbst, an einem Limit oder an etwas, das er nicht ausführen kann,
-  wird die Ausgabe, die noch im Puffer der Standardausgabe stand, seit 0.1.41 ins Log geschrieben; bis
-  0.1.40 ging sie nach dem letzten Zeilenvorschub verloren. Sie geht weiterhin verloren, wenn die
-  Seite gestoppt wird, während sie ausgibt, etwa in einem eigenen `Display`, weil die Standardausgabe
-  dann gesperrt ist. Dafür läuft das Schließen der Standardbibliothek nach dem Stopp, mit einem
-  Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn der
-  Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
+- Stoppt der Interpreter eine Seite selbst, an einem Limit oder an etwas, das er nicht ausführen
+  kann, wird die Ausgabe, die noch im Puffer der Standardausgabe stand, seit 0.1.41 ins Log
+  geschrieben; bis 0.1.40 ging sie nach dem letzten Zeilenvorschub verloren. Seit 0.1.45 auch, wenn
+  die Seite gestoppt wird, während die Standardbibliothek in diesen Puffer schreibt oder die Sperre
+  der Standardausgabe nimmt. Wurde die Seite gestoppt, während der Puffer hinausging, wird er
+  ausgelassen, und die Meldung sagt es, damit kein Byte doppelt geschrieben wird. Die Ausgabe bleibt
+  kürzer als nativ, wo kein Limit das Programm stoppt. Außer wenn die Seite innerhalb eines
+  Schreibens gestoppt wurde, läuft nach dem Stopp auch das Schließen der Standardbibliothek, mit
+  einem Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn
+  der Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
   Ordner schreiben oder eine zweite Meldung ausgeben. Die Antwort bleibt die des Stopps.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
   er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac

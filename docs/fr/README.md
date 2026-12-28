@@ -2082,9 +2082,12 @@ compilateur sont en anglais.
 - Quand l'interpréteur arrête lui-même une page, à une limite ou devant quelque chose qu'il ne sait
   pas exécuter, la sortie qui se trouvait encore dans le tampon de la sortie standard est écrite
   dans le journal depuis la 0.1.41 ; jusqu'à la 0.1.40, elle était perdue après le dernier saut de
-  ligne. Elle est encore perdue quand la page est arrêtée pendant qu'elle affiche, à l'intérieur d'un
-  `Display` propre par exemple, parce que la sortie standard est alors verrouillée. Pour cela, la
-  fermeture de la bibliothèque standard tourne après l'arrêt, avec une marge de 1,000,000 pas. Un
+  ligne. Depuis la 0.1.45, aussi quand la page est arrêtée pendant que la bibliothèque standard
+  écrit dans ce tampon ou prend le verrou de la sortie standard. Quand la page a été arrêtée
+  pendant que le tampon sortait, il est laissé de côté et le message le dit, afin qu'aucun octet ne
+  soit écrit deux fois. La sortie reste plus courte qu'en natif, où aucune limite n'arrête le
+  programme. Sauf si la page a été arrêtée à l'intérieur d'une écriture, la fermeture de la
+  bibliothèque standard tourne elle aussi après l'arrêt, avec une marge de 1,000,000 pas. Un
   allocateur global de la page peut y tourner quand le tampon est libéré, et ce qu'il y fait se
   produit : il peut écrire un fichier dans le dossier servi ou afficher un second message. La
   réponse reste celle de l'arrêt.

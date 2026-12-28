@@ -2015,14 +2015,16 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Her sayfanın yalnızca en yeni içeriği saklanır. Daha önceki bir içeriğe dönülürse o içerik yeniden
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
-- Yorumlayıcı bir sayfayı kendisi durdurduğunda, bir sınırda ya da çalıştıramadığı bir şeyde, standart
-  çıktının tamponunda hâlâ duran çıktı 0.1.41'den beri log'a yazılır; 0.1.40'a kadar son satır
-  sonundan sonrası kayboluyordu. Sayfa yazdırırken, örneğin kendine ait bir `Display` içinde
-  durdurulduğunda hâlâ kaybolur, çünkü standart çıktı o anda kilitlidir. Bunun için standart
-  kütüphanenin kapanışı durdurmadan sonra 1,000,000 adımlık bir payla çalışır. Sayfanın global bir
-  ayırıcısı, tampon serbest bırakılırken bu payın içinde çalışabilir ve orada yaptığı gerçekleşir:
-  sunulan klasörde bir dosya yazabilir ya da ikinci bir mesaj yazdırabilir. Yanıt, durdurmanın yanıtı
-  olarak kalır.
+- Yorumlayıcı bir sayfayı kendisi durdurduğunda, bir sınırda ya da çalıştıramadığı bir şeyde,
+  standart çıktının tamponunda hâlâ duran çıktı 0.1.41'den beri log'a yazılır; 0.1.40'a kadar son
+  satır sonundan sonrası kayboluyordu. 0.1.45'ten beri bu, sayfa standart kütüphane o tampona
+  yazarken ya da standart çıktının kilidini alırken durdurulduğunda da olur. Sayfa, tampon dışarı
+  çıkarken durdurulduysa tampon dışarıda bırakılır ve mesaj bunu söyler, böylece hiçbir bayt iki
+  kez yazılmaz. Çıktı, hiçbir sınırın programı durdurmadığı native çalıştırmadakinden kısa kalır.
+  Sayfa bir yazmanın içinde durdurulmadıysa, standart kütüphanenin kapanışı da durdurmadan sonra
+  1,000,000 adımlık bir payla çalışır. Sayfanın global bir ayırıcısı, tampon serbest bırakılırken
+  bu payın içinde çalışabilir ve orada yaptığı gerçekleşir: sunulan klasörde bir dosya yazabilir ya
+  da ikinci bir mesaj yazdırabilir. Yanıt, durdurmanın yanıtı olarak kalır.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
   Sunucu, MCP'nin resmî TypeScript istemcisiyle ve bir Mac'te Codex CLI 0.174.0 ile Claude Code
   2.1.336 ile denetlendi (0.1.14); Linux'ta hiçbir asistan onu kullanmadı.
