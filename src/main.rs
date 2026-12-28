@@ -12619,6 +12619,7 @@ struct Worker {
 
 impl Worker {
     const FLAG: &'static str = "--worker";
+    const ARENAS: &'static str = "MALLOC_ARENA_MAX";
     const TEARDOWN: Duration = Duration::from_secs(1);
 
     fn start(
@@ -12642,6 +12643,9 @@ impl Worker {
                 Some(value) => command.env(hook, value),
                 None => command.env_remove(hook),
             };
+        }
+        if cfg!(target_os = "linux") && std::env::var_os(Self::ARENAS).is_none() {
+            command.env(Self::ARENAS, "2");
         }
         command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
         if bare {
