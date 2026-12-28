@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/recheck-debug/debug/build/rusterpret/b74c5344460a148b/out/acceptance-b74c5344460a148b)
+
+running 3 tests
+test constructs_beyond_the_promised_scope_answer_like_native_rust ... ok
+test details_of_the_language_answer_like_native_rust ... ok
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 558 filtered out; finished in 2.63s
+

@@ -1,0 +1,8 @@
+Summierte Gruppenbilanz (46 Cargo-Läufe): 502 passed; 10 failed; 37 ignored; 0 measured; 12 scoped exclusions.
+nicht ausgeführt (Gate)	112
+bestanden im macOS-Testzweig	372
+nicht ausgeführt (Filter)	12
+ignoriert	37
+teilweise bestanden	18
+fehlgeschlagen	10
+Release-Fehler im Debug-Gegenlauf bestanden	10

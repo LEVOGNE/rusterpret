@@ -1,0 +1,4 @@
+Probe: PROBE_X=1
+Eigene PID in ps sichtbar: True
+Treffer für PROBE_X=1: False
+Eigener Prozess beendet: -15

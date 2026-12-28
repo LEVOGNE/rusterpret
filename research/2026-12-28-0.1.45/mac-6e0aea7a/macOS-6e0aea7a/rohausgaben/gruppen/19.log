@@ -1,0 +1,22 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_workspace_the_project_points_to_is_read_for_cargo_features ... ok
+test a_workspace_without_a_package_at_its_root_is_refused_and_one_with_a_member_runs ... ok
+test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told ... ok
+test a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run ... ok
+test an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp ... ok
+test an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively ... ok
+test an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit ... ok
+test an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one ... AZ5-bind pid=PID-947 requested=0 port=27740
+AZ5-bind pid=PID-947 requested=0 port=27741
+ok
+test an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed ... AZ5-bind pid=PID-947 requested=0 port=27742
+ok
+test an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names ... ok
+test an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check ... ok
+test an_error_of_a_page_reaches_every_way_as_data_with_the_message_and_the_place_native_rust_names ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 14.60s
+

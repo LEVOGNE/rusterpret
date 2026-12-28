@@ -1,0 +1,27 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test the_limit_of_memory_of_an_analysis_is_shown_through_the_interface ... ok
+test the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small ... ok
+test the_limits_of_the_diagnostics_hold_for_the_page_and_its_local_libraries_together ... ok
+test the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_its_own ... ok
+test the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_version ... ok
+test the_long_run_of_the_measurement_names_what_each_sum_of_memory_counts ... ok
+test the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo ... ok
+test the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project ... AZ5-bind pid=PID-1474 requested=0 port=27740
+AZ5-bind pid=PID-1474 requested=0 port=27741
+AZ5-bind pid=PID-1474 requested=0 port=27742
+AZ5-bind pid=PID-1474 requested=0 port=27743
+AZ5-bind pid=PID-1474 requested=0 port=27744
+AZ5-bind pid=PID-1474 requested=0 port=27745
+AZ5-bind pid=PID-1474 requested=0 port=27746
+AZ5-bind pid=PID-1474 requested=0 port=27747
+ok
+test the_measurement_says_whether_the_two_programs_are_built_alike ... ok
+test the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not ... ok
+test the_names_this_volume_folds_to_the_beginning_of_the_folder_of_a_copy_are_refused ... ignored, a probe of the volume the test folder lies on, for a person to run on a Mac: `cargo test --release --locked --test acceptance the_names_this_volume_folds -- --ignored --nocapture`
+test the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 549 filtered out; finished in 30.94s
+

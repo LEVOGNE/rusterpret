@@ -1,0 +1,11 @@
+6e0aea7ac931a18cda2e87ae7616bc02e0137112
+6e0aea7ac931a18cda2e87ae7616bc02e0137112
+The wrapper restores only the names Rusterpret sets for cargo, and an unresolved relative value of [env] for one of them is refused
+[toolchain]
+channel = "nightly-2026-11-14"
+profile = "minimal"
+components = ["rustc-dev", "llvm-tools", "rust-src", "rustfmt", "clippy"]
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+arm64

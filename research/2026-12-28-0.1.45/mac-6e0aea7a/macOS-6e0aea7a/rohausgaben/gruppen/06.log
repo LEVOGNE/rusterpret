@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_global_allocator_of_the_page_is_called_like_in_the_native_program ... ok
+test a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log ... ok
+test a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name ... ok
+test a_hard_link_onto_a_name_that_exists_is_refused_as_natively ... ok
+test a_hard_link_that_follows_a_link_links_the_file_like_native_rust ... ok
+test a_hard_link_to_a_link_follows_the_rule_of_the_links_a_page_makes ... ok
+test a_helper_of_the_tests_waits_until_its_input_ends ... ignored, a helper: the tests start it as a process of their own that waits, and it does nothing when it is run as a test
+test a_known_limit_a_stable_feature_and_a_folder_named_like_the_refusal_of_cargo_answer_501 ... ok
+test a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it ... ok
+test a_library_named_for_another_target_passes_the_checks_of_one_that_is_built ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it ... ok
+
+test result: ok. 9 passed; 0 failed; 3 ignored; 0 measured; 549 filtered out; finished in 4.95s
+

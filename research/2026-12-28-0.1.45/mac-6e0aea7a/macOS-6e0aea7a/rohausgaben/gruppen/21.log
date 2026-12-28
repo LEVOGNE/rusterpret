@@ -1,0 +1,46 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test an_unused_dependency_under_deny_of_its_lint_answers_as_cargo_run_in_a_page_and_in_a_local_library ... ok
+test analysis_process_killed_while_idle_is_replaced ... ok
+test analysis_that_never_ends_is_stopped_at_the_limit ... ok
+test api_is_closed_without_its_switch_its_token_and_its_own_origin ... ok
+test api_moves_files_and_removes_empty_folders ... ok
+test api_runs_reads_and_writes_what_a_browser_and_an_editor_do ... ok
+test arithmetic_catalogue_answers_like_native_rust ... FAILED
+test arithmetic_of_the_standard_library_answers_as_cargo_run_with_overflow_checks_on_and_off ... ok
+test assembly_a_naked_function_and_a_fixed_symbol_name_are_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... ignored, the assembly of these cases writes the sections of ELF
+test behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly ... ok
+test behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_is_refused ... ok
+test behind_the_interface_a_crate_is_compiled_from_the_files_of_its_folder_alone ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+
+failures:
+
+---- arithmetic_catalogue_answers_like_native_rust stdout ----
+
+thread 'arithmetic_catalogue_answers_like_native_rust' (41528098) panicked at tests/acceptance.rs:1179:17:
+assertion `left == right` failed: case 0x47: rusterpret: runtime error in `all_i8`: panicked at <pruefpfad>/target/tmp/rusterpret-11669-arithmetic/live.rs:300:1:
+attempt to add with overflow
+  left: 500
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-11669-arithmetic/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-11669-arithmetic/live.rs version 1 in 232 ms (ready, 1079 library functions kept, 1641 translated, 2720 sent)
+GET /?x=18 -> 200 OK X-Rusterpret-Steps=1218 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+
+thread 'main' (11808) panicked at <pruefpfad>/target/tmp/rusterpret-11669-arithmetic/live.rs:300:1:
+attempt to add with overflow
+GET /?x=71 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-991 requested=0 port=27740
+
+
+failures:
+    arithmetic_catalogue_answers_like_native_rust
+
+test result: FAILED. 9 passed; 1 failed; 2 ignored; 0 measured; 549 filtered out; finished in 7.59s
+
+error: test failed, to rerun pass `--test acceptance`

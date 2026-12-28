@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves ... ok
+test with_a_limit_a_project_reads_the_pwd_cargo_gives_it_also_when_the_server_has_another ... ok
+test with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it ... ok
+test without_the_interface_a_page_reads_the_pwd_of_the_server_also_through_the_shell_of_a_limit ... ok
+test without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it ... ok
+test workspace_a_circle_over_the_page_fails_as_cargo_fails ... ok
+test workspace_a_dependency_of_the_workspace_for_tests_and_build_scripts ... ok
+test workspace_a_dependency_of_the_workspace_with_a_path ... ok
+test workspace_a_dependency_of_the_workspace_with_features_taken_as_optional ... ok
+test workspace_a_feature_a_member_nobody_uses_asks_for_with_the_resolver_1 ... ok
+test workspace_a_feature_a_member_nobody_uses_asks_for_with_the_resolver_3 ... ok
+test workspace_a_folder_below_a_glob_gets_its_manifest_later ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 50.33s
+

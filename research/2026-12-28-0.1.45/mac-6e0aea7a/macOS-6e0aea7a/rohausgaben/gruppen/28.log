@@ -1,0 +1,50 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test idle_connection_is_closed_without_an_answer ... ok
+test instant_follows_a_clock_of_its_own_like_native_rust ... ok
+test integer_operations_answer_like_native_rust ... ok
+test invalid_x_is_rejected_with_400 ... ok
+test library_functions_are_translated_once_per_analysis_process ... ok
+test limits_stop_runaway_programs ... ok
+test lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them ... ok
+test local_libraries_run_like_native_rust_with_their_features_their_editions_a_crate_from_crates_io_an_overflow_and_a_panic ... ok
+test mathematical_functions_answer_like_native_rust ... FAILED
+test mcp_over_http_agrees_with_stdio_and_with_the_api ... ok
+test mcp_over_stdio_serves_both_eras_of_the_protocol ... ok
+test mcp_prompts_lead_through_the_tools ... ok
+
+failures:
+
+---- mathematical_functions_answer_like_native_rust stdout ----
+
+thread 'mathematical_functions_answer_like_native_rust' (41599090) panicked at tests/acceptance.rs:1180:17:
+assertion `left == right` failed: x=-51
+  left: "7ff8000000000000 c020000000000000 c01c000000000000 c01c000000000000 c01c000000000000 401d249249249249 3f46745d9e76615f 3f7a402feeb9c533 7ff8000000000000 7ff8000000000000 7ff8000000000000 bfeaf8807cf09d68 3fe138b592b1b5ce bff90ec42e9b6964 fff8000000000000 7ff8000000000000 bff6f346d4f450c0 c086cd35b17703b8 4086cd3718bcdda0 bfeffffe07cb134e bfff048d26f49db6 c01c000000000000 bfeffa62e8986268 7ff8000000000000 7ff8000000000000 bff0000000000000 8000000000000000 8000000000000000 bff0000000000000 3fe051eb851eb852 3fe33742810c854e 3fe6789b30a5458f 7ff8000000000000 7ff8000000000000 7ff8000000000000 bfdf3e4bc780dba3 3febed85e3c34499 bfe1e6443fcdaeed bfe1203bda719c39 4000d90ca0be7d9a bfde2ef3101033df bfe1096720c37d36 3ff22054d0e80142 bfde139507151858 bfe9910e374df4b1 bff0000000000000 bfd9917afde6f563 bfe6d3c324e13f4f 7ff8000000000000 bffa403c1cfbae16 401d36d3d687bf64 bfc2a6c405d9f730 7ff8000000000000 c00892daefe86c99 401d36d3d687bf64 bfe051eb851eb852 bfe051eb851eb852 c01d249249249249 c01d249249249249 bff0000000000000 4010dce434a9b101 3edc0b0d1e6ac109 7ff8000000000000 c005784c6542b56f 7ff8000000000000 bfd2492492492490 bff0000000000000 3ffb6db6db6db6dc c008000000000000 c07a170d05bf6c14 bfc046c4e61d860b bfc1919191919192 3fe138b592b1b5ce 7ff8000000000000 0000000000000000 3ff0000000000000 bfe051eb851eb852 c01d249249249249 bfe051eb851eb852 bff0000000000000 4010dce434a9b101 bfff5f5f5f5f5f5f 7ff8000000000000 bfdf5e6c7378f8f8 bfe201e1dc7b4c9e bfe051eb851eb852 bfe051eb851eb852 4003eb851eb851ec bff0000000000000 c03d38897713d535 bf823ac80bf81b3f bfff5f5f5f5f5f5f 3febed85e3c34499 7ff8000000000000 401b1a54d880bb3f 3ff0000000000000 7fc00000 c1000000 c0e00000 c0e00000 c0e00000 40e92492 3a33a2ef 3bd20181 7fc00000 7fc00000 7fc00000 bf57c403 3f09c5ae bfc8761e 7fc00000 7fc00000 bfb79a37 c43669ac 443669b7 bf7ffff0 bff82469 c0e00000 bf7fd317 7fc00000 7fc00000 bf800000 80000000 80000000 bf800000 3f028f5c 3f19ba14 3f33c4da 7fc00000 7fc00000 7fc00000 bef9f25e 3f5f6c2f bf0f3222 bf0901df 4006c865 bef17798 bf084b39 3f9102a6 bef09ca8 bf4c8872 bf800000 becc8bd8 bf369e19 7fc00000 bfd201e1 40e9b69e be153620 7fc00000 c04496d7 40e9b69e bf028f5c bf028f5c c0e92492 c0e92492 bf800000 4086e721 36e0586b 7fc00000 c02bc263 7fc00000 be924920 bf800000 3fdb6db8 c0400000 c3d0b868 be023627 be0c8c8d 3f09c5ae 7fc00000 00000000 3f800000 bf028f5c c0e92492 bf028f5c bf800000 4086e721 bffafafb 7fc00000 befaf363 bf100f0f bf028f5c bf028f5c 401f5c29 bf800000 c1e9c44c bc11d640 bffafafb 3f5f6c2f 7fc00000 40d8d2a6 3f800000 c01f2ecfb9c86953 c01b1a54d880bb3f 400db9c869536203 402c924924924924 401d249249249249 true true false false Some(Less) Less -7.286 -5.1e-1 -72857142857.14285 -5100000000 [Ok(-7.286), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (-7, 0, -7, 0) inf c01f2ecfb9c86953 401b1a54d880bb3f 400db9c869536203 3fb1eb851eb851ec 3fe051eb851eb852 false false false false Some(Greater) Greater -0.510 -7.285714285714286e0 -5100000000.0 -72857142857.14285 [Ok(-0.51), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (0, 0, 0, 0) inf c0f9767e c0d8d2a6 406dce43 41649249 40e92492 true true false false Some(Less) Less -7.286 -5.1e-1 -72857140000.0 -5099999700 [Ok(-7.286), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (-7, 0, -7, 0) inf c0f9767e 40d8d2a6 406dce43 3d8f5c29 3f028f5c false false false false Some(Greater) Greater -0.510 -7.285714e0 -5099999700.0 -72857140000 [Ok(-0.51), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (0, 0, 0, 0) inf "
+ right: "7ff8000000000000 c020000000000000 c01c000000000000 c01c000000000000 c01c000000000000 401d249249249249 3f46745d9e76615f 3f7a402feeb9c533 7ff8000000000000 7ff8000000000000 7ff8000000000000 bfeaf8807cf09d68 3fe138b592b1b5ce bff90ec42e9b6964 fff8000000000000 7ff8000000000000 bff6f346d4f450c0 c086cd35b17703b8 4086cd3718bcdda0 bfeffffe07cb134e bfff048d26f49db6 c01c000000000000 bfeffa62e8986268 7ff8000000000000 7ff8000000000000 bff0000000000000 8000000000000000 8000000000000000 bff0000000000000 3fe051eb851eb852 3fe33742810c854e 3fe6789b30a5458f 7ff8000000000000 7ff8000000000000 7ff8000000000000 bfdf3e4bc780dba4 3febed85e3c34499 bfe1e6443fcdaeed bfe1203bda719c39 4000d90ca0be7d9a bfde2ef3101033df bfe1096720c37d36 3ff22054d0e80142 bfde139507151858 bfe9910e374df4b1 bff0000000000000 bfd9917afde6f563 bfe6d3c324e13f4f 7ff8000000000000 bffa403c1cfbae16 401d36d3d687bf64 bfc2a6c405d9f730 7ff8000000000000 c00892daefe86c99 401d36d3d687bf64 bfe051eb851eb852 bfe051eb851eb852 c01d249249249249 c01d249249249249 bff0000000000000 4010dce434a9b101 3edc0b0d1e6ac109 7ff8000000000000 c005784c6542b56f 7ff8000000000000 bfd2492492492490 bff0000000000000 3ffb6db6db6db6dc c008000000000000 c07a170d05bf6c14 bfc046c4e61d860b bfc1919191919192 3fe138b592b1b5ce 7ff8000000000000 0000000000000000 3ff0000000000000 bfe051eb851eb852 c01d249249249249 bfe051eb851eb852 bff0000000000000 4010dce434a9b101 bfff5f5f5f5f5f5f 7ff8000000000000 bfdf5e6c7378f8f8 bfe201e1dc7b4c9e bfe051eb851eb852 bfe051eb851eb852 4003eb851eb851ec bff0000000000000 c03d38897713d535 bf823ac80bf81b3f bfff5f5f5f5f5f5f 3febed85e3c34499 7ff8000000000000 401b1a54d880bb3f 3ff0000000000000 7fc00000 c1000000 c0e00000 c0e00000 c0e00000 40e92492 3a33a2ef 3bd20181 7fc00000 7fc00000 7fc00000 bf57c403 3f09c5af bfc8761e 7fc00000 7fc00000 bfb79a37 c43669ac 443669b7 bf7ffff0 bff82469 c0e00000 bf7fd317 7fc00000 7fc00000 bf800000 80000000 80000000 bf800000 3f028f5c 3f19ba14 3f33c4da 7fc00000 7fc00000 7fc00000 bef9f25e 3f5f6c2f bf0f3222 bf0901df 4006c865 bef17798 bf084b39 3f9102a6 bef09ca8 bf4c8872 bf800000 becc8bd8 bf369e19 7fc00000 bfd201e1 40e9b69e be153620 7fc00000 c04496d7 40e9b69e bf028f5c bf028f5c c0e92492 c0e92492 bf800000 4086e721 36e0586b 7fc00000 c02bc263 7fc00000 be924920 bf800000 3fdb6db8 c0400000 c3d0b868 be023627 be0c8c8d 3f09c5ae 7fc00000 00000000 3f800000 bf028f5c c0e92492 bf028f5c bf800000 4086e721 bffafafb 7fc00000 befaf363 bf100f0f bf028f5c bf028f5c 401f5c29 bf800000 c1e9c44c bc11d640 bffafafb 3f5f6c2f 7fc00000 40d8d2a6 3f800000 c01f2ecfb9c86953 c01b1a54d880bb3f 400db9c869536203 402c924924924924 401d249249249249 true true false false Some(Less) Less -7.286 -5.1e-1 -72857142857.14285 -5100000000 [Ok(-7.286), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (-7, 0, -7, 0) inf c01f2ecfb9c86953 401b1a54d880bb3f 400db9c869536203 3fb1eb851eb851ec 3fe051eb851eb852 false false false false Some(Greater) Greater -0.510 -7.285714285714286e0 -5100000000.0 -72857142857.14285 [Ok(-0.51), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (0, 0, 0, 0) inf c0f9767e c0d8d2a6 406dce43 41649249 40e92492 true true false false Some(Less) Less -7.286 -5.1e-1 -72857140000.0 -5099999700 [Ok(-7.286), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (-7, 0, -7, 0) inf c0f9767e 40d8d2a6 406dce43 3d8f5c29 3f028f5c false false false false Some(Greater) Greater -0.510 -7.285714e0 -5099999700.0 -72857140000 [Ok(-0.51), Ok(NaN), Ok(-inf), Ok(inf), Err(ParseFloatError { kind: Invalid })] Normal (0, 0, 0, 0) inf "
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-27469-math/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-27469-math/live.rs version 1 in 61 ms (ready, 1079 library functions kept, 565 translated, 1644 sent)
+GET /?x=-60 -> 200 OK X-Rusterpret-Steps=386196 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?x=-59 -> 200 OK X-Rusterpret-Steps=431334 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-58 -> 200 OK X-Rusterpret-Steps=370448 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-57 -> 200 OK X-Rusterpret-Steps=383737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-56 -> 200 OK X-Rusterpret-Steps=374591 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-55 -> 200 OK X-Rusterpret-Steps=382007 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-54 -> 200 OK X-Rusterpret-Steps=369415 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-53 -> 200 OK X-Rusterpret-Steps=400127 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-52 -> 200 OK X-Rusterpret-Steps=386851 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-51 -> 200 OK X-Rusterpret-Steps=414299 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1152 requested=0 port=27740
+
+
+failures:
+    mathematical_functions_answer_like_native_rust
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 549 filtered out; finished in 27.58s
+
+error: test failed, to rerun pass `--test acceptance`

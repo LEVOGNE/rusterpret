@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test behind_the_interface_the_text_of_a_diagnostic_names_the_toolchain_by_its_placeholder ... ok
+test benchmark ... ignored, benchmark: run with `cargo test --release --test acceptance benchmark -- --ignored --nocapture`
+test borrow_error_is_a_diagnostic ... ok
+test caller_locations_and_constructors_as_functions_answer_like_native_rust ... ok
+test cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script ... ignored, routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... ok
+test cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write ... ok
+test catalogue_of_calls_answers_like_native_rust ... ok
+test clock_of_a_page_is_the_clock_of_the_machine ... ok
+test closed_standard_streams_answer_like_native_rust ... ok
+test closures_as_function_pointers_and_thread_locals_answer_like_native_rust ... ok
+test cold_start_a_configuration_above_the_cache_and_not_above_the_project_refuses_the_project ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+
+test result: ok. 9 passed; 0 failed; 3 ignored; 0 measured; 549 filtered out; finished in 4.95s
+

@@ -1,0 +1,6 @@
+a_folder_before_a_pattern_that_is_a_link_out_is_refused_before_its_names_are_listed	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own	isolation-probe	the part that looks at folders outside the served folder not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+a_folder_that_exclude_names_is_neither_checked_nor_read	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io	native-hooks	the test not run: its kind native-hooks is switched off by RUSTERPRET_TEST_SKIP

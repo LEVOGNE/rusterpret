@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test the_environment_cargo_gives_a_package_reaches_a_page_and_a_local_library_as_natively ... ok
+test the_error_the_readme_shows_is_the_one_the_server_gives ... ok
+test the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... ok
+test the_folder_may_stand_before_between_or_after_the_options ... ok
+test the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed ... AZ5-bind pid=PID-1465 requested=0 port=27740
+ok
+test the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo ... ok
+test the_installer_installs_the_toolchain_without_updating_rustup_itself ... ok
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... ok
+test the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_kind ... ok
+test the_library_functions_of_the_seed_are_sent_once_per_analysis_process ... AZ5-bind pid=PID-1465 requested=0 port=27741
+ok
+test the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 93.33s
+

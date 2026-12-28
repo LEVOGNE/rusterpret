@@ -1,0 +1,2 @@
+Gezielter Stopp des eigenen Acceptance-Prozesses vor der Prozessmessung mit systemweiter PID-Liste.
+Adressbelegung in der isolierten Testkette. Listener eines libtest-Prozesses bleiben bis zu dessen Ende gebunden. Gruppenstart nach Portfreigabe.

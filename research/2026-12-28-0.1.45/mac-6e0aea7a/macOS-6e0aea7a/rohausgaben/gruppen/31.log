@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test pwd_of_a_page_is_what_cargo_run_gives_through_a_link_and_with_a_value_of_env ... ok
+test random_changes_of_the_files_of_a_local_library_answer_like_native_rust ... ok
+test random_requests_never_take_the_server_down ... ok
+test records_page_is_filtered_edited_broken_and_repaired ... ok
+test reductions_over_vector_lanes_answer_like_native_rust ... ok
+test registry_entry_and_plugin_stay_in_step ... ok
+test remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened ... ok
+test remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened ... ok
+test request_after_a_module_change_never_gets_the_older_module ... AZ5-bind pid=PID-1220 requested=0 port=27740
+ok
+test requests_for_the_same_new_content_share_one_preparation ... AZ5-bind pid=PID-1220 requested=0 port=27741
+ok
+test rust_outside_the_scope_is_reported ... ok
+test searches_in_text_and_vectors_of_the_processor_answer_like_native_rust ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 28.54s
+

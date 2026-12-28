@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run ... ok
+test the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder ... ok
+test the_playground_keeps_the_application_and_the_previews_apart ... ok
+test the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction ... ok
+test the_playground_takes_no_more_sessions_than_it_was_started_for ... ok
+test the_prepared_library_holds_no_path_of_the_toolchain ... ok
+test the_process_number_is_the_server_and_no_output_is_a_terminal ... ok
+test the_processes_a_server_leaves_are_found_through_ps_as_through_proc ... ok
+test the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder ... ok
+test the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_large_file ... ok
+test the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes ... ok
+test the_seed_is_sent_once_per_analysis_process_also_for_more_pages_than_it_keeps ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 20.11s
+

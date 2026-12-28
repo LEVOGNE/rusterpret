@@ -1,0 +1,30 @@
+warning: manifest has no description, license, license-file, documentation, homepage or repository
+  |
+  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info
+   Packaging rusterpret-test-f27-probe v0.1.0 (<pruefpfad>/f27-repeat/author)
+    Packaged 4 files, 1.2KiB (814B compressed)
+   Verifying rusterpret-test-f27-probe v0.1.0 (<pruefpfad>/f27-repeat/author)
+   Compiling rusterpret-test-f27-probe v0.1.0 (<pruefpfad>/f27-repeat/pack-target/package/rusterpret-test-f27-probe-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+Cargo-Paket und 4 enthaltene Dateien mit echten SHA-256-Prüfsummen.
+     Locking 1 package to highest Rust 1.102.0-nightly compatible version
+cargo run, nur Präsenzwerte: - - -
+Optionen: [] HTTP: 200 nur Präsenzwerte: - - -
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefpfad>/f27-repeat/site with cargo ...
+prepared the dependencies of <pruefpfad>/f27-repeat/site in 1328 ms (ready: rusterpret-test-f27-probe 0.1.0)
+rusterpret 0.1.44 serving <pruefpfad>/f27-repeat/site
+http://127.0.0.1:27759/
+prepared index.rs version 1 in 162 ms (ready, 1079 library functions kept, 48 translated, 1127 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1229 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+AZ5-bind pid=PID-198 requested=27759 port=27759
+Optionen: ['--api'] HTTP: 200 nur Präsenzwerte: - - -
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefpfad>/f27-repeat/site with cargo ...
+prepared the dependencies of <pruefpfad>/f27-repeat/site in 512 ms (ready: rusterpret-test-f27-probe 0.1.0)
+rusterpret 0.1.44 serving <pruefpfad>/f27-repeat/site
+http://127.0.0.1:27759/
+api http://127.0.0.1:27759/.rusterpret/api and mcp http://127.0.0.1:27759/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 169 ms (ready, 1079 library functions kept, 48 translated, 1127 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1229 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+AZ5-bind pid=PID-215 requested=27759 port=27759
