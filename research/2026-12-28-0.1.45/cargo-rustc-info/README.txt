@@ -1,0 +1,1 @@
+Files of cargo at ede6cefea9731cb595942338824c2f9a610b8189 (the cargo of nightly-2026-11-14), fetched from raw.githubusercontent.com/rust-lang/cargo on 2026-12-28, behind the closing of the second part of P13 in CONTRIBUTING.md. Cargo is MIT OR Apache-2.0.
