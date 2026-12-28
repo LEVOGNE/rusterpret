@@ -1,0 +1,5 @@
+0.1.040 PWD=/tmp [] -> Some("/tmp")
+0.1.041 PWD=/tmp [] -> Some("/tmp")
+0.1.041 PWD=/tmp [--analysis-memory 4096] -> Some("<tmp>/pwdp/site")
+0.1.044 PWD=/tmp [] -> Some("/tmp")
+0.1.044 PWD=/tmp [--analysis-memory 4096] -> Some("<tmp>/pwdp/site")
