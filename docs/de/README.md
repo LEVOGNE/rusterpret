@@ -2100,6 +2100,13 @@ Compilers sind englisch.
   einem Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn
   der Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
   Ordner schreiben oder eine zweite Meldung ausgeben. Die Antwort bleibt die des Stopps.
+- Eine Seite kann gleichzeitig weniger Dateien öffnen als das native Programm, nie mehr: so viele,
+  wie die weiche Grenze des Prozesses des Servers erlaubt (standardmäßig 1,024 auf Linux und 256 auf
+  macOS), abzüglich dessen, was der Server selbst hält, etwa 8 Deskriptoren mehr als ein natives
+  Programm, und höchstens 1,021 (gemessen auf Linux). Seiten, die gleichzeitig laufen, teilen sich
+  diesen Vorrat, und eine Anfrage, die eintrifft, während eine Seite jeden Deskriptor hält, wird mit
+  500 `Too many open files` beantwortet; der Server antwortet wieder wie gewohnt, sobald die Seite
+  endet.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
   er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac
   mit Codex CLI 0.174.0 und Claude Code 2.1.336 (0.1.14); unter Linux hat ihn kein Assistent

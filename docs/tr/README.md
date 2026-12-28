@@ -2025,6 +2025,12 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   1,000,000 adımlık bir payla çalışır. Sayfanın global bir ayırıcısı, tampon serbest bırakılırken
   bu payın içinde çalışabilir ve orada yaptığı gerçekleşir: sunulan klasörde bir dosya yazabilir ya
   da ikinci bir mesaj yazdırabilir. Yanıt, durdurmanın yanıtı olarak kalır.
+- Bir sayfa aynı anda yerel programdan daha az dosya açabilir, asla daha fazla değil: sunucu
+  sürecinin yumuşak sınırının izin verdiği kadar (varsayılan olarak Linux'ta 1,024, macOS'ta 256),
+  eksi sunucunun kendi tuttuğu, yerel bir programdan yaklaşık 8 fazla tanımlayıcı, ve en çok 1,021
+  (Linux'ta ölçüldü). Aynı anda çalışan sayfalar bu stoğu paylaşır, ve bir sayfa her tanımlayıcıyı
+  tutarken gelen bir istek 500 `Too many open files` ile yanıtlanır; sayfa biter bitmez sunucu her
+  zamanki gibi yanıt verir.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
   Sunucu, MCP'nin resmî TypeScript istemcisiyle ve bir Mac'te Codex CLI 0.174.0 ile Claude Code
   2.1.336 ile denetlendi (0.1.14); Linux'ta hiçbir asistan onu kullanmadı.

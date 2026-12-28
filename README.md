@@ -1971,6 +1971,12 @@ English.
   well, with an allowance of 1,000,000 steps. A global allocator of the page can run in it when the
   buffer is freed, and what it does there happens: it can write a file in the served folder or print
   a second message. The answer stays the one of the stop.
+- A page can open fewer files at once than the native program, never more: as many as the soft
+  limit of the process of the server allows (by default 1,024 on Linux and 256 on macOS), less
+  what the server holds itself, about 8 descriptors more than a native program, and at most 1,021
+  (measured on Linux). Pages that run at the same time share that supply, and a request that
+  arrives while a page holds every descriptor is answered with 500 `Too many open files`; the
+  server answers as usual as soon as the page ends.
 - The MCP server sends no notifications. A client learns of a changed file when it asks again.
   It was checked with the official TypeScript client for MCP, and on a Mac with Codex CLI 0.174.0
   and Claude Code 2.1.336 (0.1.14); no assistant has driven it on Linux.

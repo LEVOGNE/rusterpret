@@ -566,6 +566,22 @@ impl Live {
         Self::launch(command, directory, file)
     }
 
+    fn under(name: &str, source: &str, soft: u32) -> Live {
+        let directory = Self::directory(name);
+        let file = directory.join("live.rs");
+        fs::write(&file, source).expect("source file");
+        let binary = Self::server().get_program().to_owned();
+        let mut command = Self::plain_of(Command::new("/bin/sh"));
+        command
+            .current_dir(&directory)
+            .args(["-c", &format!("ulimit -S -n {soft} && exec \"$0\" \"$@\"")])
+            .arg(binary)
+            .arg("serve")
+            .arg(&file)
+            .args(["--port", "0"]);
+        Self::launch(command, directory, file)
+    }
+
     fn folder(name: &str, files: &[(&str, &str)]) -> Live {
         Self::folder_with(name, files, &["--port", "0"])
     }
@@ -12012,6 +12028,7 @@ fn what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_els
     }
     let (status, printed, body) = ran(11);
     assert_eq!(status, failed, "{body}");
+    assert!(body.contains("step limit of 100000000 exceeded"), "{body}");
     assert_eq!(printed, "");
     assert!(!body.contains("is not logged"), "{body}");
     for (x, total) in [(6, (64 << 20) + 4), (7, (64 << 20) + 6)] {
@@ -12313,6 +12330,83 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
         "{said}"
     );
     assert!(String::from_utf8_lossy(&output.stdout).is_empty());
+}
+
+#[test]
+fn a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_holds() {
+    let page = "pub fn run(x: u64) -> String {\n    if x == 1 {\n        let mut n = 0u64;\n        while n < 5_000_000 {\n            n = n.wrapping_add(1);\n        }\n        return n.to_string();\n    }\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+    let work = Live::directory("descriptors-native");
+    fs::write(work.join("live.rs"), page).expect("the page");
+    fs::write(
+        work.join("main.rs"),
+        "mod live;\n\nfn main() {\n    print!(\"{}\", live::run(0));\n}\n",
+    )
+    .expect("the native main");
+    let built = Command::new("rustc")
+        .args(["--edition", "2024", "-o"])
+        .arg(work.join("native"))
+        .arg(work.join("main.rs"))
+        .output()
+        .expect("rustc must run");
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let counted = |answer: &str| -> (usize, String) {
+        let (count, code) = answer.split_once(' ').expect("a count and a code");
+        (count.parse().expect("a count"), code.to_owned())
+    };
+    for soft in [64, 256, 1024, 4096] {
+        let ran = Command::new("/bin/sh")
+            .args(["-c", &format!("ulimit -S -n {soft} && exec \"$0\"")])
+            .arg(work.join("native"))
+            .current_dir(&work)
+            .output()
+            .expect("the native program must run");
+        let (native, native_code) = counted(&String::from_utf8_lossy(&ran.stdout));
+        assert_eq!(native_code, "Some(24)", "{soft}");
+        let live = Live::under(&format!("descriptors-{soft}"), page, soft);
+        let server = live.child.id();
+        let held = thread::scope(|scope| {
+            let waiting = scope.spawn(|| live.run(1));
+            thread::sleep(Duration::from_millis(500));
+            let held = match cfg!(target_os = "linux") {
+                true => fs::read_dir(format!("/proc/{server}/fd"))
+                    .expect("the descriptors of the server")
+                    .count(),
+                false => {
+                    let listed = Command::new("lsof")
+                        .args(["-a", "-p", &server.to_string(), "-d", "0-65535", "-F", "f"])
+                        .output()
+                        .expect("lsof must run");
+                    String::from_utf8_lossy(&listed.stdout)
+                        .lines()
+                        .filter(|line| line.starts_with('f'))
+                        .count()
+                }
+            };
+            let waited = waiting.join().expect("the waiting request");
+            assert_eq!(
+                (waited.status, waited.body.as_str()),
+                (200, "5000000"),
+                "{soft}"
+            );
+            held
+        });
+        let reply = live.run(0);
+        assert_eq!(reply.status, 200, "{soft}: {}", reply.body);
+        let (interpreted, code) = counted(&reply.body);
+        assert_eq!(code, "Some(24)", "{soft}");
+        let bound = native.min(1021);
+        assert!(
+            interpreted <= bound && interpreted + held >= bound,
+            "{soft}: interpreted {interpreted}, native {native}, held by the server {held}"
+        );
+        if soft == 4096 {
+            assert_eq!(interpreted, 1021, "{soft}");
+        }
+    }
 }
 
 #[test]

@@ -2051,6 +2051,12 @@ están en inglés.
   1,000,000 de pasos. Un asignador global de la página puede ejecutarse en él cuando se libera el
   búfer, y lo que hace allí ocurre: puede escribir un archivo en la carpeta servida o imprimir un
   segundo mensaje. La respuesta sigue siendo la de la detención.
+- Una página puede abrir a la vez menos archivos que el programa nativo, nunca más: tantos como
+  permite el límite blando del proceso del servidor (por defecto 1,024 en Linux y 256 en macOS),
+  menos lo que mantiene el propio servidor, unos 8 descriptores más que un programa nativo, y como
+  mucho 1,021 (medido en Linux). Las páginas que se ejecutan a la vez comparten esa reserva, y una
+  petición que llega mientras una página mantiene todos los descriptores se responde con 500
+  `Too many open files`; el servidor responde como de costumbre en cuanto la página termina.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
   0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.

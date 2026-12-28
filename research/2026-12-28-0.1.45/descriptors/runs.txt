@@ -1,0 +1,89 @@
+The open files of a page under a lowered soft limit, and a server whose page holds every descriptor
+Linux x86_64 (the Tower), rusterpret built in the debug profile from dev-0.1.45 at 4b6e4eab, 2026-12-28.
+The soft limit was set with prlimit --nofile=<soft>:524288 for the server and the native program.
+
+1. How many files a page opens before the error, natively and interpreted
+
+The page:
+pub fn run() -> String {
+    let mut held = Vec::new();
+    loop {
+        match std::fs::File::open("live.rs") {
+            Ok(file) => held.push(file),
+            Err(error) => return format!("{} {:?}", held.len(), error.raw_os_error()),
+        }
+    }
+}
+
+Natively (rustc --edition 2024, a main that prints live::run()):
+native 64: 61 Some(24)
+native 256: 253 Some(24)
+native 1024: 1021 Some(24)
+
+Interpreted, rusterpret serve live.rs, one GET:
+rusterpret 64: 53 Some(24)
+rusterpret 256: 245 Some(24)
+rusterpret 1024: 1013 Some(24)
+rusterpret 4096: 1021 Some(24)
+
+The server holds 7 descriptors after a request and 11 while one runs (counted in /proc/<pid>/fd):
+the three standard streams, the listening socket, the connection, the log, the cache and the pipes
+of the analysis process. Every file of the page is a file the server opens, so the page meets the
+limit of the process first. The interpreted numbers above came from a version that read the soft
+limit at the start (branch wip-0.1.46-descriptors, 3bc73bcb). The test
+a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_holds passes with that
+version and with the fixed bound of 1,021 alike: the bound that counts the files of a page is never
+reached below a soft limit of 1,024, because the server holds more than three descriptors.
+
+2. A page that holds every descriptor, and a second request (soft limit 64)
+
+The page opens until the error and then counts to 5,000,000 without closing a file.
+vorher: second
+fds im Halten: 62
+zweite: rusterpret: cannot read live.rs: Too many open files (os error 24) [500]
+erste: 53 Some(24) 5000000 [200]
+danach: second [200]
+nach Änderung: changed 2 [200]
+
+The page tries 1,000,000 times more to open, so that it takes every descriptor that comes free:
+vorher: second
+zweite: rusterpret: cannot read live.rs: Too many open files (os error 24) [500] 0.000401s
+erste: rusterpret: runtime error in `run`: step limit of 100000000 exceeded [500] 12.657661s
+danach: second [200]
+
+3. k descriptors left free, a changed page and a new page meanwhile (soft limit 64)
+
+hold.rs opens until the error, closes k files again and counts to 8,000,000; a.rs is changed and
+c<k>.rs is new while it runs.
+k=0 im Halten a: cannot read a.rs: Too many open files (os error 24) [500] | c: cannot read c0.rs: Too many open files (os error 24) [500] || danach a: a 0 [200] | c: c 0 [200]
+k=1 im Halten a: cannot read a.rs: Too many open files (os error 24) [500] | c: cannot read c1.rs: Too many open files (os error 24) [500] || danach a: a 1 [200] | c: c 1 [200]
+k=2 im Halten a: a 2 [200] | c: c 2 [200] || danach a: a 2 [200] | c: c 2 [200]
+k=3 to 12: as k=2
+
+The same, with the analysis process killed (kill -9 by its number) before the changed page is asked,
+so that a new analysis process starts while the page holds the descriptors:
+k=0 im Halten a: cannot read a.rs ... [500] | c: cannot read c0.rs ... [500] || danach a: a 0 [200] | c: the analysis process ended while analysing c0.rs (signal: 9 (SIGKILL)). A new analysis process serves the next request.
+k=1 (no analysis process was running) im Halten: both 500, cannot read || danach a: a 1 [200] | c: c 1 [200]
+k=2 im Halten a: the analysis process ended while analysing a.rs (signal: 9 (SIGKILL)). A new analysis process serves the next request. [503] | c: c 2 [200] || danach a: a 2 [200] | c: c 2 [200]
+k=3, 4, 5, 6, 8, 10, 14, 20: as k=2
+The 503 is the answer to the killed process, which a request gets with any number of free
+descriptors (k=20 as well); the next request starts a new analysis process.
+
+A project with a local library (Cargo.toml with dep = { path = "dep" }); the library is changed and
+a new page appears while index.rs holds the descriptors. Files written to the cache are those newer
+than a mark taken before each round.
+k=0 im Halten dep: cannot read index.rs ... [500] | c: cannot read c0.rs ... [500] || danach dep: dep 0 [200] | c: c 0 [200] | Cache geschrieben: 0
+k=2 im Halten dep: dep 2 [200] | c: c 2 [200] || danach dep: dep 2 [200] | c: c 2 [200] | Cache geschrieben: 2
+k=4, 6, 8, 12, 16, 24: as k=2
+After a restart under the same limit: dep 24 c 24
+k=1 (three rounds) im Halten: both 500, cannot read || danach dep: dep <new> [200] | neu: d <new> [200]
+   written afterwards: locals/<pid>/libdep-<hash>.rmeta (2265 or 2266 bytes) and locals/<pid>/dep-<hash>.d (395 bytes)
+k=3 im Halten dep: dep 9493 [200] | neu: d 9493 [200]
+A second restart without a limit on the same cache: X-Rusterpret-Prepared: reused dep 9493, d 9493
+
+What the runs show: a request that arrives while a page holds every descriptor gets 500 from the
+server with `Too many open files`; with two descriptors free it is answered as usual, also when the
+analysis process is new and the library of the project is compiled again. In no round did a page
+answer with an old version afterwards, the cache held only whole files that two restarts read
+correctly, and the next analysis ran without a restart. Not forced: the preparation of the
+standard library and a call of cargo that fetches a crate while the descriptors are held.
