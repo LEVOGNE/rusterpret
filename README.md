@@ -716,8 +716,16 @@ reading the manifests cargo reads for the project (its own, those of its local l
 `package.workspace` points to or those of the folders above up to the first workspace) for
 `cargo-features` and the configuration files for a table `unstable`; and cargo says that the
 feature is not in the list of allowed features. A project with such a line whose cargo fails for
-another reason keeps its 500 and its message. A crate of a registry whose own manifest asks for an
-unstable feature of cargo is not read for it and stays a 500 with the message of cargo. Unstable settings of cargo that could do
+another reason keeps its 500 and its message. Since 0.1.45 a crate of a registry whose own manifest
+asks for an unstable feature of cargo is read for it as well and named in the answer, "the manifest
+of the crate `…`", also where it lies under `registry/src` of the cargo home (until 0.1.44 a 500
+with the message of cargo). And since 0.1.45 `rustflags` in a profile, beside
+`[unstable] profile-rustflags = true` in a configuration of cargo, which builds natively, is
+answered with 501 that names the file; without the unlocking it stays the 500 `cargo run` gives
+as well.
+`codegen-backend` and `panic = "immediate-abort"` in a profile stay a 500 when a configuration
+unlocks them: natively the first needs a real backend of the compiler, and `cargo run` refuses the
+second without a standard library built for it. Unstable settings of cargo that could do
 the same or change the linker, from a configuration or from the environment, are switched off for
 every call. Cargo reads a private copy of exactly the `Cargo.toml` and `Cargo.lock` Rusterpret read,
 so a file written while cargo works is not what cargo checks. As a last layer, the linker for build
@@ -856,7 +864,15 @@ package, such as `CARGO_PKG_NAME`, gets the value `cargo run` gives it, and with
 name from `[env]` of the configuration of cargo as well; a variable that cargo and the toolchain set
 for the build itself, such as `LD_LIBRARY_PATH`, is answered with 501 that names it (the names of
 macOS are `DYLD_LIBRARY_PATH` and `DYLD_FALLBACK_LIBRARY_PATH`; the second was run on a Mac with
-0.1.42, the first was not). Since 0.1.20
+0.1.42, the first was not). A question for a variable Rusterpret sets or reads for itself,
+`RUSTC_ICE` or one of the names `RUSTERPRET_…` the program reads, is answered with 501 that names
+it when the analysis process has it, and with `None` when it does not (since 0.1.45; until 0.1.44 a
+page got `Some("0")` for `RUSTC_ICE`). Since 0.1.45 a crate cargo compiles for the project reads
+`RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, the linker of the target
+and their relatives as `cargo run` gives them in the environment of the server, and not the values
+Rusterpret gives cargo; `PATH` and `RUST_RECURSION_COUNT` are as the cargo of the toolchain gives
+them, without the proxy of rustup, and `RUST_TARGET_PATH` is an empty folder of Rusterpret's (see
+Known limits). Since 0.1.20
 ten flags for the compiler are taken as `cargo run` takes them, from `build.rustflags` or
 `target.<…>.rustflags` in a configuration of cargo and from `RUSTFLAGS` and its relatives in the
 environment of the server: `--cfg`, `--check-cfg`, the lint levels `-A`, `-W`, `-D`, `-F` and
@@ -2080,6 +2096,17 @@ English.
 - `[patch]` and `[replace]` are found by the heads of the tables and the keys of the `Cargo.toml`,
   in every spelling, not by a search for the word: a dependency that is itself named `patch`,
   `replace` or `lints` runs. A `Cargo.toml` whose form Rusterpret cannot follow is refused.
+- A crate reads `PATH` and `RUST_RECURSION_COUNT` as the cargo of the pinned toolchain gives them,
+  not as `cargo run` through the proxy of rustup does, which puts `$CARGO_HOME/bin` in front of
+  `PATH` and counts up by one, and `RUST_TARGET_PATH` as an empty folder of Rusterpret's, which the
+  compiler reads itself. Linux and macOS alike; the comparison of the whole environment with
+  `cargo run` runs only on Linux, because it reads `/proc`.
+- A project whose `Cargo.toml` names its workspace with `package.workspace` is answered with 501,
+  "a project that belongs to a workspace named so is not supported yet", also where natively it
+  runs.
+- On macOS natively compiled Rust in the release profile answers `sin` and `cos` of one value up to
+  1 ULP apart from the same functions asked alone, because the compiler joins them into Apple's
+  `__sincos_stret`. Rusterpret answers as the debug build and as the functions asked alone.
 - `panic = "abort"` in a profile is answered with 501. The page takes `overflow-checks` and
   `debug-assertions` from the profile of its package, as a local library does.
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds

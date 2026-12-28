@@ -755,8 +755,16 @@ es die Manifeste, die cargo für das Projekt liest (sein eigenes, die seiner lok
 `package.workspace` zeigt, oder die der Ordner darüber bis zum ersten Workspace), nach `cargo-features`
 und die Konfigurationsdateien nach einer Tabelle `unstable` liest; und cargo sagt, dass die Funktion nicht
 in der Liste der erlaubten Funktionen steht. Ein Projekt mit einer solchen Zeile, dessen cargo aus einem
-anderen Grund scheitert, behält seine 500 und seine Meldung. Ein Crate einer Registry, dessen eigenes Manifest
-eine instabile Funktion von cargo verlangt, wird darauf nicht gelesen und bleibt eine 500 mit der Meldung von cargo. Unstabile Einstellungen von
+anderen Grund scheitert, behält seine 500 und seine Meldung. Seit 0.1.45 wird auch ein Crate einer
+Registry, dessen eigenes Manifest eine instabile Funktion von cargo verlangt, darauf gelesen und in
+der Antwort genannt, „the manifest of the crate `…`“, auch wo es unter `registry/src` des Cargo-Home
+liegt (bis 0.1.44 eine 500 mit der Meldung von cargo). Und seit 0.1.45 wird `rustflags` in einem
+Profil, neben `[unstable] profile-rustflags = true` in einer Konfiguration von cargo, was nativ
+baut, mit 501 beantwortet, die die Datei nennt; ohne die Freischaltung bleibt es die 500, die auch
+`cargo run` gibt. `codegen-backend` und `panic = "immediate-abort"` in einem Profil bleiben eine 500,
+wenn eine Konfiguration sie freischaltet: Nativ braucht das erste ein echtes Backend des Compilers,
+und `cargo run` lehnt das zweite ohne eine dafür gebaute Standardbibliothek ab.
+Unstabile Einstellungen von
 cargo, die dasselbe könnten oder den Linker ändern, aus einer Konfiguration oder aus der Umgebung,
 sind bei jedem Aufruf abgeschaltet. Cargo liest eine private Kopie genau der `Cargo.toml` und
 `Cargo.lock`, die Rusterpret gelesen hat, sodass eine Datei, die geschrieben wird, während cargo
@@ -908,7 +916,16 @@ setzt, wie `CARGO_PKG_NAME`, bekommt den Wert, den `cargo run` ihr gibt, und ohn
 einen Namen aus `[env]` der Konfiguration von cargo; eine Variable, die cargo und die Toolchain für
 den Bau selbst setzen, wie `LD_LIBRARY_PATH`, bekommt eine 501, die sie nennt (die
 Namen von macOS sind `DYLD_LIBRARY_PATH` und `DYLD_FALLBACK_LIBRARY_PATH`; der zweite wurde auf
-einem Mac mit 0.1.42 ausgeführt, der erste nicht). Seit 0.1.20 werden
+einem Mac mit 0.1.42 ausgeführt, der erste nicht). Eine Frage nach einer Variablen, die Rusterpret
+für sich selbst setzt oder liest, `RUSTC_ICE` oder einem der Namen `RUSTERPRET_…`, die das Programm
+liest, wird mit 501 beantwortet, die sie nennt, wenn der Analyseprozess sie hat, und mit `None`,
+wenn er sie nicht hat (seit 0.1.45; bis 0.1.44 bekam eine Seite `Some("0")` für `RUSTC_ICE`). Seit
+0.1.45 liest ein Crate, das cargo für das Projekt kompiliert, `RUSTC_WRAPPER`, `RUSTC`,
+`CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, den Linker des Ziels und ihre Verwandten so, wie
+`cargo run` sie in der Umgebung des Servers gibt, und nicht die Werte, die Rusterpret cargo gibt;
+`PATH` und `RUST_RECURSION_COUNT` sind so, wie das cargo der Toolchain sie gibt, ohne den Proxy von
+rustup, und `RUST_TARGET_PATH` ist ein leerer Ordner von Rusterpret (siehe Bekannte Grenzen).
+Seit 0.1.20 werden
 zehn Flags für den Compiler so übernommen, wie `cargo run` sie übernimmt, aus `build.rustflags` oder
 `target.<…>.rustflags` in einer Konfiguration von cargo und aus `RUSTFLAGS` und seinen Verwandten in
 der Umgebung des Servers: `--cfg`, `--check-cfg`, die Lint-Stufen `-A`, `-W`, `-D`, `-F` und
@@ -2226,6 +2243,18 @@ Compilers sind englisch.
   gefunden, in jeder Schreibweise, nicht durch eine Suche nach dem Wort: Eine Abhängigkeit, die
   selbst `patch`, `replace` oder `lints` heißt, läuft. Eine `Cargo.toml`, deren Form Rusterpret
   nicht folgen kann, wird abgelehnt.
+- Ein Crate liest `PATH` und `RUST_RECURSION_COUNT` so, wie das cargo der festgelegten Toolchain sie
+  gibt, nicht wie `cargo run` über den Proxy von rustup, der `$CARGO_HOME/bin` vor `PATH` setzt und
+  um eins hochzählt, und `RUST_TARGET_PATH` als leeren Ordner von Rusterpret, den der Compiler
+  selbst liest. Unter Linux und macOS gleich; der Vergleich der ganzen Umgebung mit `cargo run`
+  läuft nur unter Linux, weil er `/proc` liest.
+- Ein Projekt, dessen `Cargo.toml` seinen Workspace mit `package.workspace` nennt, wird mit 501
+  beantwortet, „a project that belongs to a workspace named so is not supported yet“, auch wo es
+  nativ läuft.
+- Unter macOS antwortet nativ kompiliertes Rust im Release-Profil `sin` und `cos` eines Werts bis
+  zu 1 ULP anders als dieselben Funktionen, einzeln gefragt, weil der Compiler sie zu Apples
+  `__sincos_stret` zusammenlegt. Rusterpret antwortet wie der Debug-Build und wie die einzeln
+  gefragten Funktionen.
 - `panic = "abort"` in einem Profil wird mit 501 beantwortet. Die Seite nimmt `overflow-checks` und
   `debug-assertions` aus dem Profil ihres Pakets, wie eine lokale Bibliothek.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain

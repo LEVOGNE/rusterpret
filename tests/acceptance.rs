@@ -43440,6 +43440,82 @@ fn without_the_interface_a_page_reads_the_pwd_of_the_server_also_through_the_she
 }
 
 #[test]
+fn a_relative_value_under_env_reaches_rusterpret_only_from_a_file_of_the_configuration() {
+    let toolchain = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("rustc must run");
+    let cargo = PathBuf::from(String::from_utf8_lossy(&toolchain.stdout).trim()).join("bin/cargo");
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("relative-origins");
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join(".cargo")).expect("the folder of the configuration");
+    fs::write(
+        root.join(".cargo/config.toml"),
+        "include = [\"more.toml\"]\n\n[env]\nRUSTC = { value = \"tools/rustc\", relative = true }\n",
+    )
+    .expect("the configuration");
+    fs::write(
+        root.join(".cargo/more.toml"),
+        "[env]\nRUSTC_WRAPPER = { value = \"tools/wrapper\", relative = true }\n",
+    )
+    .expect("the included configuration");
+    let asked = |settings: &[(&str, &str)]| {
+        let output = Command::new(&cargo)
+            .args([
+                "-Zunstable-options",
+                "config",
+                "get",
+                "--format",
+                "toml",
+                "--show-origin",
+                "env",
+            ])
+            .current_dir(&root)
+            .env("CARGO_HOME", root.join("home"))
+            .envs(settings.iter().copied())
+            .output()
+            .expect("cargo must run");
+        (
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+    let (text, _) = asked(&[]);
+    let config = fs::canonicalize(root.join(".cargo/config.toml")).expect("the configuration");
+    let more = fs::canonicalize(root.join(".cargo/more.toml")).expect("the included one");
+    for (name, file) in [("RUSTC", &config), ("RUSTC_WRAPPER", &more)] {
+        let line = format!("env.{name}.relative = true # {}", file.display());
+        assert!(text.contains(&line), "{line}\n{text}");
+    }
+    let (text, errors) = asked(&[
+        ("CARGO_ENV_RUSTC_VALUE", "tools/rustc"),
+        ("CARGO_ENV_RUSTC_RELATIVE", "true"),
+    ]);
+    fs::remove_file(root.join(".cargo/config.toml")).expect("the configuration away");
+    let (alone, refused) = asked(&[
+        ("CARGO_ENV_RUSTC_VALUE", "tools/rustc"),
+        ("CARGO_ENV_RUSTC_RELATIVE", "true"),
+    ]);
+    let origins: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with("env."))
+        .collect();
+    assert_eq!(origins.len(), 4, "{text}\n{errors}");
+    assert!(
+        origins
+            .iter()
+            .all(|line| !line.contains("environment variable")),
+        "{text}"
+    );
+    assert_eq!(alone, "", "{refused}");
+    assert!(
+        refused.contains("config value `env` is not set"),
+        "{refused}"
+    );
+}
+
+#[test]
 fn a_value_of_the_configuration_never_steers_the_wrapper_of_rusterpret() {
     let steering = [
         ("RUSTERPRET_CALLS_KEPT_PROBE_X", "=leaked"),

@@ -83,6 +83,44 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.45 (hazırlanıyor)
+
+0.1.45, bir sayfanın ve bir crate'in ortamdan hangi değerleri okuduğunu ve bir projenin birkaç
+sınırının nasıl yanıtlandığını değiştirir, yorumlayıcıdan ise hiçbir şeyi. Ölçümü, kurulu
+programların sırayla turları ve `measure.py` betiğinin tam çalıştırması, sakin bir makinede ardından
+gelir ve buraya eklenir. Şimdiye kadar ölçülen, kurulu 0.1.44'ün analiz süreçlerinin bir Mac'teki
+belleğidir.
+
+### macOS'ta analiz süreçlerinin belleği (kurulduğu haliyle 0.1.44, 0.1.45 için ölçüldü)
+
+"Rusterpret Debugger" ajanı tarafından bir Mac17,6 üzerinde (Apple M5 Max, 18 mantıksal işlemci, 64
+GiB), macOS 27.3, 2026-12-28 tarihinde 02:30'dan itibaren,
+`cargo +nightly-2026-11-14 install rusterpret@0.1.44 --locked` ile kurulmuş `rusterpret` 0.1.44 ile
+çalıştırıldı (`research/2026-12-28-0.1.45/mac/memory/evidence/`). `measure.py` betiğinin `long`
+aşamasının yöntemi: dört istemci, her biri 196 satırlık bir sayfanın kendi kopyasını kaydeder ve onu
+sorar, toplam 100,000 hazırlık, her 4,000 hazırlıktan sonra bir örnek. İki seri. Her hazırlık
+sunucunun günlüğünde doğrulandı, 200 dışında hiçbir yanıt ve hiçbir aktarım hatası olmadı. Mac'in
+tamamı, ölçüm dahil, 10 s boyunca işlemcilerinin yüzde 13.4 ila 56.3'ünü kullandı, medyan 19.1.
+
+macOS'ta Linux'taki gibi okunacak bir anonim bellek yoktur. Onun yerine iki sayı durur: ayak izi
+(`phys_footprint`, sistemin bir sürece yüklediği bellek) ve `ps` komutunun yerleşik boyutu. İkisi de
+yukarıdaki Linux satırlarının anonim belleğiyle karşılaştırılamaz, ve buradaki hiçbir toplam
+sunucuyu içermez.
+
+| | seri 1 | seri 2 |
+| --- | ---: | ---: |
+| hazırlıklar, süre | 100,000, 1,237.3 s içinde | 100,000, 1,004.6 s içinde |
+| 20,000 hazırlıktan itibaren her analiz sürecinin ayak izi, MiB | 24.8 ila 31.8 | 28.4 ila 33.1 |
+| 20,000'de ve 100,000'de dördünün birlikte ayak izi, MiB | 108.4 ve 105.8 | 117.3 ve 115.2 |
+| 20,000'de ve 100,000'de dördünün birlikte yerleşik boyutu, MiB | 433.2 ve 501.5 | 481.3 ve 533.7 |
+| 100,000'de sunucunun yerleşik boyutu, MiB | 50.7 | 52.3 |
+
+Ayak izi süreç başına 24.8 ile 33.1 MiB arasında kalır ve ölçümün kuralına göre hiçbir basamak
+göstermez (kendi dağılımı en çok 0.25 MiB olan iki nokta çifti arasında en az 1 MiB uzaklık); her
+seride iki süreç tek noktalarda 3 MiB'den fazla dağıldı ve geri döndü, kural bunu açık olarak okur.
+Yerleşik boyut iki seride de artar, 20,000'den 100,000 hazırlığa kadar süreç başına 12.3 ila 20.3
+MiB, ve çalıştırma içinde dengelenmez. Neyden oluştuğu incelenmedi; açıktır.
+
 ## 0.1.44
 
 0.1.44, kararsız bir özelliğin birkaç durumunda bir projenin sayfasının ne yanıtladığını değiştirir,

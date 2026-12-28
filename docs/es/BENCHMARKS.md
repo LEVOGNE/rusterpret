@@ -86,6 +86,29 @@ leyeron).
 Desde la 0.1.40 la compilación es una sola unidad, y desde la 0.1.41 un release se mide con ambos
 programas tal como se instalan.
 
+## 0.1.45 (en preparación)
+
+La 0.1.45 cambia qué valores leen del entorno una página y un crate y cómo se responden unos pocos
+límites de un proyecto, y nada del intérprete. Su medición, las rondas por turnos de programas
+instalados y la ejecución completa de `measure.py`, sigue en una máquina tranquila y se añade aquí.
+Medida hasta ahora está la memoria de los procesos de análisis de la 0.1.44 instalada en un Mac.
+
+### La memoria de los procesos de análisis en macOS (la 0.1.44 tal como se instala, medida para la 0.1.45)
+
+Ejecutado por el agente «Rusterpret Debugger» en un Mac17,6 (Apple M5 Max, 18 procesadores lógicos, 64 GiB), macOS 27.3, el 2026-12-28 desde las 02:30, con `rusterpret` 0.1.44 instalado por `cargo +nightly-2026-11-14 install rusterpret@0.1.44 --locked` (`research/2026-12-28-0.1.45/mac/memory/evidence/`). El procedimiento de la fase `long` de `measure.py`: cuatro clientes, cada uno guarda su propia copia de una página de 196 líneas y la pide, 100,000 preparaciones en total, una muestra tras cada 4,000. Dos series. Cada preparación se confirmó en el registro del servidor, ninguna respuesta distinta de 200 y ningún error de transporte. El Mac entero usó del 13.4 al 56.3 por ciento de sus procesadores en 10 s, mediana 19.1, la medición incluida.
+
+macOS no tiene una memoria anónima que leer como la tiene Linux. Dos números ocupan su lugar: el footprint (`phys_footprint`, la memoria que el sistema imputa a un proceso) y el tamaño residente de `ps`. Ninguno es comparable con la memoria anónima de las filas de Linux de arriba, y ninguna suma de aquí incluye el servidor.
+
+| | serie 1 | serie 2 |
+| --- | ---: | ---: |
+| preparaciones, tiempo | 100,000 en 1,237.3 s | 100,000 en 1,004.6 s |
+| footprint de cada proceso de análisis desde 20,000 preparaciones, MiB | 24.8 a 31.8 | 28.4 a 33.1 |
+| footprint de los cuatro juntos a 20,000 y a 100,000, MiB | 108.4 y 105.8 | 117.3 y 115.2 |
+| tamaño residente de los cuatro juntos a 20,000 y a 100,000, MiB | 433.2 y 501.5 | 481.3 y 533.7 |
+| tamaño residente del servidor a 100,000, MiB | 50.7 | 52.3 |
+
+El footprint se queda entre 24.8 y 33.1 MiB por proceso y no muestra ningún escalón según la regla de la medición (una distancia de al menos 1 MiB entre dos pares de puntos cuya propia dispersión es como mucho 0.25 MiB); dos procesos de cada serie se dispersaron más de 3 MiB en puntos sueltos y volvieron, lo que la regla lee como abierto. El tamaño residente sube en ambas series, de 12.3 a 20.3 MiB por proceso de 20,000 a 100,000 preparaciones, y no se estabiliza dentro de la ejecución. De qué se compone no se investigó; está abierto.
+
 ## 0.1.44
 
 La 0.1.44 cambia lo que responde una página de un proyecto en unos pocos casos de una característica

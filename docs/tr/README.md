@@ -736,8 +736,16 @@ kendisininkini, yerel kütüphanelerininkileri, `package.workspace`'in gösterdi
 workspace'e kadar üstteki klasörlerinkileri) `cargo-features` için ve yapılandırma dosyalarını bir
 `unstable` tablosu için okuyarak yeri kendisi bulur; ve cargo, özelliğin izin verilen özellikler
 listesinde olmadığını söyler. Böyle bir satırı olan ve cargo'su başka bir nedenle başarısız olan bir
-proje 500'ünü ve mesajını korur. Kendi manifesti cargo'nun kararsız bir özelliğini isteyen bir
-registry crate'i bunun için okunmaz ve cargo'nun mesajıyla bir 500 olarak kalır. Cargo'nun aynı şeyi yapabilecek ya da bağlayıcıyı değiştirebilecek kararsız ayarları,
+proje 500'ünü ve mesajını korur. 0.1.45'ten beri kendi manifesti cargo'nun kararsız bir özelliğini
+isteyen bir registry crate'i de bunun için okunur ve yanıtta adlandırılır, "the manifest of the
+crate `…`", cargo home'un `registry/src` altında durduğu yerde de (0.1.44'e kadar cargo'nun
+mesajıyla bir 500). Ve 0.1.45'ten beri bir profildeki `rustflags`, bir cargo yapılandırmasındaki
+`[unstable] profile-rustflags = true` yanında, ki bu native olarak derlenir, dosyayı adlandıran bir
+501 ile yanıtlanır; kilit açılmadan `cargo run` komutunun da verdiği 500 olarak kalır. Bir
+profildeki `codegen-backend` ve `panic = "immediate-abort"`, bir yapılandırma kilitlerini açtığında
+bir 500 olarak kalır: native olarak birincisi derleyicinin gerçek bir arka ucuna ihtiyaç duyar, ve
+`cargo run` ikincisini onun için derlenmiş bir standart kütüphane olmadan reddeder. Cargo'nun aynı
+şeyi yapabilecek ya da bağlayıcıyı değiştirebilecek kararsız ayarları,
 ister bir yapılandırmadan ister ortamdan gelsin, her çağrıda kapatılır. Cargo, Rusterpret'in okuduğu
 `Cargo.toml` ve `Cargo.lock` dosyalarının birebir özel bir kopyasını okur; böylece cargo çalışırken
 yazılan bir dosya, cargo'nun denetlediği şey olmaz. Son katman olarak build script'lerin ve
@@ -881,8 +889,16 @@ kütüphane de reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini 
 soran bir sayfa ya da kütüphane, `cargo run` komutunun ona verdiği değeri alır; arayüz kapalıyken
 cargo yapılandırmasının `[env]` içindeki bir adı da öyle. Cargo'nun ve toolchain'in derlemenin
 kendisi için ayarladığı bir değişken, örneğin `LD_LIBRARY_PATH`, onu adlandıran bir 501 alır (macOS'un adları
-`DYLD_LIBRARY_PATH` ve `DYLD_FALLBACK_LIBRARY_PATH`'tir; ikincisi bir Mac'te 0.1.42 ile çalıştırıldı,
-birincisi çalıştırılmadı).
+`DYLD_LIBRARY_PATH` ve `DYLD_FALLBACK_LIBRARY_PATH`'tir; ikincisi bir Mac'te 0.1.42 ile
+çalıştırıldı, birincisi çalıştırılmadı). Rusterpret'in kendisi için ayarladığı ya da okuduğu bir
+değişken için, `RUSTC_ICE` ya da programın okuduğu `RUSTERPRET_…` adlarından biri için bir soru,
+analiz sürecinde değişken varsa onu adlandıran bir 501 ile, yoksa `None` ile yanıtlanır (0.1.45'ten
+beri; 0.1.44'e kadar bir sayfa `RUSTC_ICE` için `Some("0")` alıyordu). 0.1.45'ten beri cargo'nun
+proje için derlediği bir crate, `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`,
+`CARGO_ENCODED_RUSTFLAGS`, hedefin bağlayıcısı ve akrabalarını, Rusterpret'in cargo'ya verdiği
+değerler olarak değil, `cargo run` sunucunun ortamında onları nasıl veriyorsa öyle okur; `PATH` ve
+`RUST_RECURSION_COUNT`, rustup'ın proxy'si olmadan toolchain'in cargo'sunun verdiği gibidir, ve
+`RUST_TARGET_PATH` Rusterpret'e ait boş bir klasördür (bkz. bilinen sınırlar).
 0.1.20'den beri on derleyici bayrağı, `cargo run` nasıl alıyorsa öyle alınır; bir cargo
 yapılandırmasındaki `build.rustflags` ya da `target.<…>.rustflags` ayarından ve sunucunun
 ortamındaki `RUSTFLAGS` ile akrabalarından: `--cfg`, `--check-cfg`, lint düzeyleri `-A`, `-W`, `-D`,
@@ -2141,6 +2157,18 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - `[patch]` ve `[replace]`, bir kelime aramasıyla değil, her yazılışta `Cargo.toml` dosyasının tablo
   başlıkları ve anahtarlarıyla bulunur: kendisi `patch`, `replace` ya da `lints` adını taşıyan bir
   bağımlılık çalışır. Rusterpret'ın biçimini izleyemediği bir `Cargo.toml` reddedilir.
+- Bir crate, `PATH` ve `RUST_RECURSION_COUNT` değerlerini, `PATH`'in önüne `$CARGO_HOME/bin` koyan
+  ve bir artıran rustup proxy'si üzerinden `cargo run` gibi değil, sabitlenmiş toolchain'in
+  cargo'sunun verdiği gibi okur, `RUST_TARGET_PATH`'i ise derleyicinin kendisinin okuduğu,
+  Rusterpret'e ait boş bir klasör olarak. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile
+  karşılaştırılması yalnızca Linux'ta çalışır, çünkü `/proc` okur.
+- `Cargo.toml` dosyası workspace'ini `package.workspace` ile adlandıran bir proje, native olarak
+  çalıştığı yerde de 501 ile yanıtlanır, "a project that belongs to a workspace named so is not
+  supported yet".
+- macOS'ta release profilinde native olarak derlenen Rust, bir değerin `sin` ve `cos` değerlerini,
+  tek başına sorulan aynı işlevlerden 1 ULP'ye kadar farklı yanıtlar, çünkü derleyici onları
+  Apple'ın `__sincos_stret` işlevinde birleştirir. Rusterpret debug derlemesi gibi ve tek başına
+  sorulan işlevler gibi yanıt verir.
 - Bir profildeki `panic = "abort"` 501 ile yanıtlanır. Sayfa `overflow-checks` ve `debug-assertions`
   değerlerini, yerel bir kütüphane gibi, paketinin profilinden alır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk

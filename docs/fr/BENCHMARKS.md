@@ -90,6 +90,46 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
+## 0.1.45 (en préparation)
+
+La 0.1.45 change les valeurs qu'une page et un crate lisent dans l'environnement et la façon dont
+sont répondues quelques limites d'un projet, et rien de l'interpréteur. Sa mesure, les tours à tour
+de rôle de programmes installés et l'exécution complète de `measure.py`, suit sur une machine calme
+et sera ajoutée ici. Mesurée jusqu'ici : la mémoire des processus d'analyse de la 0.1.44 installée
+sur un Mac.
+
+### La mémoire des processus d'analyse sur macOS (la 0.1.44 telle qu'installée, mesurée pour la 0.1.45)
+
+Exécuté par l'agent « Rusterpret Debugger » sur un Mac17,6 (Apple M5 Max, 18 processeurs logiques,
+64 GiB), macOS 27.3, le 2026-12-28 à partir de 02:30, avec `rusterpret` 0.1.44 installé par
+`cargo +nightly-2026-11-14 install rusterpret@0.1.44 --locked`
+(`research/2026-12-28-0.1.45/mac/memory/evidence/`). La procédure de la phase `long` de
+`measure.py` : quatre clients, chacun enregistre sa propre copie d'une page de 196 lignes et la
+demande, 100,000 préparations en tout, un échantillon toutes les 4,000. Deux séries. Chaque
+préparation a été confirmée dans le journal du serveur, aucune réponse autre que 200 et aucune
+erreur de transport. Le Mac entier a utilisé 13.4 à 56.3 pour cent de ses processeurs sur 10 s,
+médiane 19.1, mesure comprise.
+
+macOS n'a pas de mémoire anonyme à lire comme Linux. Deux nombres en tiennent lieu : l'empreinte
+(`phys_footprint`, la mémoire que le système impute à un processus) et la taille résidente de `ps`.
+Aucun des deux n'est comparable à la mémoire anonyme des lignes Linux ci-dessus, et aucune somme ici
+n'inclut le serveur.
+
+| | série 1 | série 2 |
+| --- | ---: | ---: |
+| préparations, temps | 100,000 en 1,237.3 s | 100,000 en 1,004.6 s |
+| empreinte de chaque processus d'analyse à partir de 20,000 préparations, MiB | 24.8 à 31.8 | 28.4 à 33.1 |
+| empreinte des quatre ensemble à 20,000 et à 100,000, MiB | 108.4 et 105.8 | 117.3 et 115.2 |
+| taille résidente des quatre ensemble à 20,000 et à 100,000, MiB | 433.2 et 501.5 | 481.3 et 533.7 |
+| taille résidente du serveur à 100,000, MiB | 50.7 | 52.3 |
+
+L'empreinte reste entre 24.8 et 33.1 MiB par processus et ne montre aucun palier selon la règle de
+la mesure (une distance d'au moins 1 MiB entre deux paires de points dont la propre dispersion est
+au plus de 0.25 MiB) ; deux processus dans chaque série se sont dispersés de plus de 3 MiB en des
+points isolés et sont revenus, ce que la règle lit comme ouvert. La taille résidente augmente dans
+les deux séries, de 12.3 à 20.3 MiB par processus de 20,000 à 100,000 préparations, et ne se
+stabilise pas au cours de l'exécution. Ce dont elle se compose n'a pas été examiné ; c'est ouvert.
+
 ## 0.1.44
 
 La 0.1.44 change ce que répond une page d'un projet dans quelques cas d'une fonctionnalité instable

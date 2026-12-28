@@ -1,0 +1,13 @@
+cargo run in an empty environment, the measure behind the interface (W3), 2026-12-28, Linux, nightly-2026-11-14:
+fn main() { println!("PWD={:?} RUSTC={:?} RUSTC_WRAPPER={:?} CARGO_TARGET_DIR={:?}", option_env!("PWD"), option_env!("RUSTC"), option_env!("RUSTC_WRAPPER"), option_env!("CARGO_TARGET_DIR")); }
+$ env -i HOME=$HOME PATH=$HOME/.cargo/bin:/usr/bin:/bin cargo +nightly-2026-11-14 run -q --target-dir <t>
+PWD=None RUSTC=None RUSTC_WRAPPER=None CARGO_TARGET_DIR=None
+
+A crate behind the interface reads the same, "-" for each (the review of 6e0aea7a); a page that asks for a name the analysis process has gets 501.
+
+[env] for RUSTC with relative = true from other origins than a file:
+$ CARGO_ENV_RUSTC_VALUE=tools/rustc CARGO_ENV_RUSTC_RELATIVE=true cargo -Zunstable-options config get --format toml --show-origin env
+error: config value `env` is not set
+$ cargo -Zunstable-options --config env.RUSTC.value="tools/rustc" --config env.RUSTC.relative=true config get --format toml --show-origin env
+env.RUSTC.relative = true # --config cli option
+env.RUSTC.value = "tools/rustc" # --config cli option
