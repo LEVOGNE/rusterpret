@@ -2054,7 +2054,7 @@ están en inglés.
 - Una página puede abrir a la vez menos archivos que el programa nativo, nunca más: tantos como
   permite el límite blando del proceso del servidor (por defecto 1,024 en Linux y 256 en macOS),
   menos lo que mantiene el propio servidor, unos 8 descriptores más que un programa nativo, y como
-  mucho 1,021 (medido en Linux). Las páginas que se ejecutan a la vez comparten esa reserva, y una
+  mucho 1,021 (medido en Linux y macOS). Las páginas que se ejecutan a la vez comparten esa reserva, y una
   petición que llega mientras una página mantiene todos los descriptores se responde con 500
   `Too many open files`; el servidor responde como de costumbre en cuanto la página termina.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve

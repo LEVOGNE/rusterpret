@@ -2094,7 +2094,7 @@ compilateur sont en anglais.
 - Une page peut ouvrir à la fois moins de fichiers que le programme natif, jamais plus : autant que
   le permet la limite souple du processus du serveur (par défaut 1,024 sous Linux et 256 sous
   macOS), moins ce que le serveur garde lui-même, environ 8 descripteurs de plus qu'un programme
-  natif, et au plus 1,021 (mesuré sous Linux). Les pages qui s'exécutent en même temps se partagent
+  natif, et au plus 1,021 (mesuré sous Linux et macOS). Les pages qui s'exécutent en même temps se partagent
   cette réserve, et une requête qui arrive pendant qu'une page garde tous les descripteurs reçoit
   500 `Too many open files` ; le serveur répond comme d'habitude dès que la page se termine.
 - Le serveur MCP n'envoie aucune notification. Un client apprend qu'un fichier a changé quand il

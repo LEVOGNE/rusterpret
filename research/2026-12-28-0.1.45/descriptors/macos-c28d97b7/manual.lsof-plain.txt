@@ -1,0 +1,15 @@
+FD TYPE
+cwd DIR
+txt REG
+txt REG
+txt REG
+txt REG
+txt REG
+0 PIPE
+1w REG
+2w REG
+3u IPv4
+4u REG
+5u IPv4
+6 PIPE
+7 PIPE

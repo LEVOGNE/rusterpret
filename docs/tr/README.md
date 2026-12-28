@@ -2028,7 +2028,7 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Bir sayfa aynı anda yerel programdan daha az dosya açabilir, asla daha fazla değil: sunucu
   sürecinin yumuşak sınırının izin verdiği kadar (varsayılan olarak Linux'ta 1,024, macOS'ta 256),
   eksi sunucunun kendi tuttuğu, yerel bir programdan yaklaşık 8 fazla tanımlayıcı, ve en çok 1,021
-  (Linux'ta ölçüldü). Aynı anda çalışan sayfalar bu stoğu paylaşır, ve bir sayfa her tanımlayıcıyı
+  (Linux'ta ve macOS'ta ölçüldü). Aynı anda çalışan sayfalar bu stoğu paylaşır, ve bir sayfa her tanımlayıcıyı
   tutarken gelen bir istek 500 `Too many open files` ile yanıtlanır; sayfa biter bitmez sunucu her
   zamanki gibi yanıt verir.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.

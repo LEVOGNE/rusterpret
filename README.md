@@ -1974,7 +1974,7 @@ English.
 - A page can open fewer files at once than the native program, never more: as many as the soft
   limit of the process of the server allows (by default 1,024 on Linux and 256 on macOS), less
   what the server holds itself, about 8 descriptors more than a native program, and at most 1,021
-  (measured on Linux). Pages that run at the same time share that supply, and a request that
+  (measured on Linux and macOS). Pages that run at the same time share that supply, and a request that
   arrives while a page holds every descriptor is answered with 500 `Too many open files`; the
   server answers as usual as soon as the page ends.
 - The MCP server sends no notifications. A client learns of a changed file when it asks again.

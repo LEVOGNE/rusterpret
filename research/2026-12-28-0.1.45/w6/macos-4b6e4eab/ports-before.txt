@@ -1,0 +1,1 @@
+loopback range 24680-24699: all free

@@ -1,0 +1,6 @@
+   Compiling rusterpret v0.1.44 (<TESTROOT>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.62s
+  Executable tests/acceptance.rs (<TESTROOT>/target/debug/build/rusterpret/b74c5344460a148b/out/acceptance-b74c5344460a148b)
+real 8.64
+user 27.32
+sys 1.69

@@ -1,0 +1,16 @@
+Native soft=64 stdout='61 Some(24)' wall=0.231s
+Native soft=256 stdout='253 Some(24)' wall=0.018s
+Native soft=1024 stdout='1021 Some(24)' wall=0.016s
+Native soft=4096 stdout='4093 Some(24)' wall=0.041s
+Server startup 0.037s
+Request still in progress at start of lsof = True
+lsof -p | wc -l = 15, lsof exit = 0
+lsof filtered f-lines = 8, lsof exit = 0
+Request still in progress at end of lsof = True
+HTTP x=1 status=200 body='5000000' wall=2.780s
+HTTP x=0 status=200 body='246 Some(24)' wall=0.011s
+manual total server phase 2.831s
+Manual fd bound: 246 <= 253 <= 246 + 8 = 254
+real 3.29
+user 2.89
+sys 0.16

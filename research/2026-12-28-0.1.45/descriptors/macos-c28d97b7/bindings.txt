@@ -1,0 +1,7 @@
+probe loopback 127.0.0.1 requested=22339 bound=22339
+W6 loopback 127.0.0.1 requested=0 bound=22320
+P33-64 loopback 127.0.0.1 requested=0 bound=22321
+P33-256 loopback 127.0.0.1 requested=0 bound=22321
+P33-1024 loopback 127.0.0.1 requested=0 bound=22321
+P33-4096 loopback 127.0.0.1 requested=0 bound=22321
+manual loopback 127.0.0.1 requested=22339 bound=22339

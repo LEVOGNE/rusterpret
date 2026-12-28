@@ -1,0 +1,3 @@
+command=cargo test --locked --test acceptance -- what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else --exact
+exit=0
+wall_seconds=57.594

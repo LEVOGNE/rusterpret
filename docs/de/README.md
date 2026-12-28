@@ -2103,7 +2103,7 @@ Compilers sind englisch.
 - Eine Seite kann gleichzeitig weniger Dateien öffnen als das native Programm, nie mehr: so viele,
   wie die weiche Grenze des Prozesses des Servers erlaubt (standardmäßig 1,024 auf Linux und 256 auf
   macOS), abzüglich dessen, was der Server selbst hält, etwa 8 Deskriptoren mehr als ein natives
-  Programm, und höchstens 1,021 (gemessen auf Linux). Seiten, die gleichzeitig laufen, teilen sich
+  Programm, und höchstens 1,021 (gemessen auf Linux und macOS). Seiten, die gleichzeitig laufen, teilen sich
   diesen Vorrat, und eine Anfrage, die eintrifft, während eine Seite jeden Deskriptor hält, wird mit
   500 `Too many open files` beantwortet; der Server antwortet wieder wie gewohnt, sobald die Seite
   endet.

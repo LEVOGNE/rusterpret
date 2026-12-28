@@ -1,0 +1,15 @@
+W6 auf macOS 27.3 arm64, privater Checkout von dev-0.1.45.
+Der einzelne unveränderte Akzeptanztest bestand. Ausgeführt wurden nur die
+regulären Fälle x=1 bis 7, 11 und 100+Tiefe (Tiefe 999 bis 880).
+Die Fixture nutzt kein unsafe und schreibt nur über die öffentliche stdout-API.
+x=1 bis 5: Status 500, Schrittlimit und erwarteter Ausgabetext.
+x=11: Status 500 und leere Ausgabe. Der Test prüft hier den Grundtext nicht.
+x=6 und 7: Speicherlimit, 67108868 bzw. 67108870 protokollierte Bytes.
+Die Schlussprüfung bestätigt jeweils mindestens einen verlorenen, geretteten
+und vollständigen Fall. Der Test gibt die Einzelzähler nur bei Fehlschlag aus.
+Der Test gibt das Serverlog beim Aufräumen nur dann aus, wenn eine Panic läuft.
+Die beobachtete Listener-Bindung steht in binding.txt.
+Der Teststarter setzt über RUSTERPRET_BINARY ausschließlich den Port des
+einen gestarteten Servers und übergibt die übrigen Argumente unverändert.
+Cargo-Home, Zielverzeichnis und der vom Test gesetzte Rusterpret-Cache
+(target<private-path>) lagen im privaten Laufverzeichnis.
