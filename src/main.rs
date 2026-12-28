@@ -13513,6 +13513,9 @@ impl Shim {
         std::env::vars_os()
             .filter_map(|(name, value)| {
                 let name = name.to_str()?.strip_prefix(Self::KEPT)?.to_owned();
+                if !Crates::RESTORED.contains(&name.as_str()) && name != Library::linker() {
+                    return None;
+                }
                 let set = std::env::var_os(format!("{}{name}", Self::SET)).map(Self::decoded)?;
                 (std::env::var_os(&name) == set)
                     .then(|| (OsString::from(name), Self::decoded(value)))
@@ -18788,10 +18791,7 @@ impl Crates {
                 format!("resolver.lockfile-path={}", Self::quoted_text(&lockfile)),
             ],
         };
-        let linker = format!(
-            "CARGO_TARGET_{}_LINKER",
-            Library::HOST.to_uppercase().replace(['-', '.'], "_")
-        );
+        let linker = Library::linker();
         let stood = match (alive, self.root.as_deref() == Some(root)) {
             (true, _) => OsString::new(),
             (false, true) => self.given.clone().into_os_string(),
@@ -19023,11 +19023,11 @@ impl Crates {
         set.into_iter()
             .flatten()
             .filter_map(|(name, value)| {
-                let flag = |key: &str| matches!(value.get(key), Some(Json::Flag(true)));
                 let text = value
                     .as_text()
                     .or_else(|| value.get("value").and_then(Json::as_text))?;
-                (!flag("force") && !flag("relative")).then(|| (name.clone(), text.to_owned()))
+                (!matches!(value.get("force"), Some(Json::Flag(true))))
+                    .then(|| (name.clone(), text.to_owned()))
             })
             .collect()
     }
@@ -19135,6 +19135,22 @@ impl Crates {
             if name.starts_with(Self::RESERVED) {
                 findings.push(format!(
                     "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"
+                ));
+            }
+            let unplaced = settings
+                .get("env")
+                .and_then(|table| table.get(name))
+                .is_some_and(|value| {
+                    matches!(value.get("relative"), Some(Json::Flag(true)))
+                        && !matches!(value.get("force"), Some(Json::Flag(true)))
+                });
+            if unplaced
+                && !self.bare
+                && (Self::RESTORED.contains(&name.as_str()) || *name == Library::linker())
+                && std::env::var_os(name).is_none()
+            {
+                findings.push(format!(
+                    "a configuration of cargo sets `{name}` under `[env]` relative to a folder Rusterpret does not know, a variable Rusterpret sets for cargo: cargo run gives the compiler and the program the path joined to the folder of that configuration"
                 ));
             }
             if Environment::loading(name) {
@@ -27113,6 +27129,13 @@ impl Library {
     const TOOLCHAIN: &'static str = env!("RUSTERPRET_TOOLCHAIN");
     const HOST: &'static str = env!("RUSTERPRET_HOST");
 
+    fn linker() -> String {
+        format!(
+            "CARGO_TARGET_{}_LINKER",
+            Self::HOST.to_uppercase().replace(['-', '.'], "_")
+        )
+    }
+
     fn name() -> String {
         Path::new(Self::TOOLCHAIN)
             .file_name()
@@ -27480,13 +27503,7 @@ impl Library {
             .env("RUSTC", toolchain.join("bin/rustc"))
             .env("CARGO_ENCODED_RUSTFLAGS", Self::encoded(toolchain, placed))
             .env("CARGO_HOME", folder.join("cargo"))
-            .env(
-                format!(
-                    "CARGO_TARGET_{}_LINKER",
-                    Self::HOST.to_uppercase().replace(['-', '.'], "_")
-                ),
-                Self::LINKER,
-            )
+            .env(Self::linker(), Self::LINKER)
             .process_group(0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

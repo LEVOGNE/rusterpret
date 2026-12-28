@@ -1,0 +1,12 @@
+project folder <p> = <p>, .cargo/config.toml:
+[env]
+RUSTC = { value = "tools/rustc", relative = true }
+== $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zunstable-options config get --format json
+{"env":{"RUSTC":{"relative":true,"value":"tools/rustc"}}}
+== $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options config get --format json
+{"env":{"RUSTC":{"relative":true,"value":"tools/rustc"}}}
+
+== what Rusterpret 2a57eeb1+ reads from cargo config get (with its --config switches), written by a debug line in Crates::flagged during the test a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_the_server; RUSTC set in <site>/.cargo/config.toml with relative = true:
+Some("{\"RUSTC\":{\"relative\":false,\"value\":\"<tmp>/wt43/target/tmp/rusterpret-3366769-mirrored-false-false/site/tools/rustc\"},\"RUSTC_WORKSPACE_WRAPPER\":\"given\",\"RUSTC_WRAPPER\":{\"force\":true,\"value\":\"forced\"}}")
+Some("{\"RUSTC\":{\"relative\":false,\"value\":\"<tmp>/wt43/target/tmp/rusterpret-3366769-mirrored-false-true/site/tools/rustc\"},\"RUSTC_WORKSPACE_WRAPPER\":\"given\",\"RUSTC_WRAPPER\":{\"force\":true,\"value\":\"forced\"}}")
+cargo itself leaves the value relative (above). Rusterpret resolves it when it writes the configuration of the project down for cargo (the reader of `cargo config get --show-origin` joins the value of an entry with `relative = true` to the folder of the file it comes from and writes `relative = false`), so `cargo config get` in Rusterpret's call answers with the resolved path. The test compares that path with cargo run and passes; with Crates::defaulted emptied it shows RUSTC=None against the resolved path. With that resolution taken out (the base of a relative entry set to None), an entry with `relative = true` reaches Crates::flagged and the page gets 501 with the name, never None in silence.

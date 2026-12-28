@@ -43440,6 +43440,80 @@ fn without_the_interface_a_page_reads_the_pwd_of_the_server_also_through_the_she
 }
 
 #[test]
+fn a_value_of_the_configuration_never_steers_the_wrapper_of_rusterpret() {
+    let steering = [
+        ("RUSTERPRET_CALLS_KEPT_PROBE_X", "=leaked"),
+        ("RUSTERPRET_CALLS_SET_PROBE_X", ""),
+        ("RUSTERPRET_CALLS_STOOD", "/leaked"),
+        ("RUSTERPRET_GATE_MARKS", "/leaked"),
+    ];
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("steering-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(
+            &source,
+            format!(
+                "{original}\npub fn asked() -> &'static str {{\n    option_env!(\"PROBE_X\").unwrap_or(\"-\")\n}}\n"
+            ),
+        )
+        .expect("the question in the crate");
+        Mistaken::summed(&project);
+        let config = project.home.join("config.toml");
+        let mut settings = fs::read_to_string(&config).expect("the configuration");
+        settings.push_str("\n[env]\n");
+        for (name, value) in steering {
+            settings.push_str(&format!("{name} = \"{value}\"\n"));
+        }
+        fs::write(&config, settings).expect("the values of the configuration");
+        Live::put(
+            &project.site.join("index.rs"),
+            b"pub fn run(x: i32) -> String {\n    format!(\"{x} {}\", rusterpret_test_faulty::asked())\n}\n",
+        );
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        for (name, _) in steering {
+            assert!(
+                reply.body.contains(&format!(
+                    "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"
+                )),
+                "interface {interface}: {name}\n{}",
+                reply.body
+            );
+        }
+        let config = project.home.join("config.toml");
+        let settings = fs::read_to_string(&config).expect("the configuration");
+        let (kept, _) = settings.split_once("\n[env]\n").expect("the values");
+        fs::write(&config, kept).expect("the configuration without them");
+        let given = project.serve(
+            options,
+            &[
+                ("RUSTERPRET_TOKEN", Live::TOKEN),
+                ("RUSTERPRET_CALLS_KEPT_PROBE_X", "=leaked"),
+                ("RUSTERPRET_CALLS_SET_PROBE_X", ""),
+            ],
+        );
+        let reply = given.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "9 -"),
+            "interface {interface}: the wrapper restores only the names Rusterpret sets for cargo"
+        );
+    }
+}
+
+#[test]
 fn a_crate_compiled_by_cargo_never_reads_a_switch_of_rusterpret() {
     let names = [
         "RUSTERPRET_CALLS",
@@ -43596,8 +43670,12 @@ fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_th
         if !interface {
             let config = project.home.join("config.toml");
             let mut settings = fs::read_to_string(&config).expect("the configuration");
-            settings.push_str("\n[env]\nRUSTC_WRAPPER = { value = \"forced\", force = true }\nRUSTC_WORKSPACE_WRAPPER = \"given\"\nRUSTC = { value = \"tools/rustc\", relative = true }\n");
+            settings.push_str("\n[env]\nRUSTC_WRAPPER = { value = \"forced\", force = true }\nRUSTC_WORKSPACE_WRAPPER = \"given\"\n");
             fs::write(&config, settings).expect("the values of the configuration");
+            Live::put(
+                &project.site.join(".cargo/config.toml"),
+                b"[env]\nRUSTC = { value = \"tools/rustc\", relative = true }\n",
+            );
         }
         Live::put(
             &project.site.join("index.rs"),
