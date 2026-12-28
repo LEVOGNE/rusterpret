@@ -12971,6 +12971,18 @@ struct Environment;
 
 impl Environment {
     const WITHHELD: char = '\u{1f}';
+    const OWN: [&'static str; 9] = [
+        Worker::ICE,
+        "RUSTERPRET_CACHE",
+        "RUSTERPRET_HOST",
+        "RUSTERPRET_MARK",
+        "RUSTERPRET_SESSION",
+        "RUSTERPRET_TARGET",
+        "RUSTERPRET_TETHER",
+        "RUSTERPRET_TOKEN",
+        "RUSTERPRET_TOOLCHAIN",
+    ];
+    const OWNED: [&'static str; 2] = ["RUSTERPRET_CALLS", "RUSTERPRET_GATE"];
     const PLUMBING: [&'static str; 8] = [
         "PATH",
         "LD_LIBRARY_PATH",
@@ -13039,7 +13051,11 @@ impl Environment {
     }
 
     fn plumbing(name: &str) -> bool {
-        Self::PLUMBING.contains(&name) || name.starts_with(Self::WITHHELD)
+        Self::PLUMBING.contains(&name) || name.starts_with(Self::WITHHELD) || Self::own(name)
+    }
+
+    fn own(name: &str) -> bool {
+        Self::OWN.contains(&name) || Self::OWNED.iter().any(|prefix| name.starts_with(prefix))
     }
 
     fn outcome(place: &str, name: &str) -> (Trouble, String) {
@@ -13052,6 +13068,20 @@ impl Environment {
                         position: None,
                         text: format!(
                             "a question with `env!` or `option_env!` for {name}, which cargo sets for the compiler and a project behind the interface does not get"
+                        ),
+                    }],
+                ),
+            );
+        }
+        if Self::own(name) {
+            return (
+                Trouble::Unsupported,
+                Frontend::unsupported(
+                    place,
+                    &[Finding {
+                        position: None,
+                        text: format!(
+                            "a question with `env!` or `option_env!` for {name}, which Rusterpret sets or reads for itself, so the page would get a value the native program does not"
                         ),
                     }],
                 ),
@@ -13801,6 +13831,7 @@ struct Worker {
 }
 
 impl Worker {
+    const ICE: &'static str = "RUSTC_ICE";
     const FLAG: &'static str = "--worker";
     const TEARDOWN: Duration = Duration::from_secs(1);
 
@@ -13821,7 +13852,7 @@ impl Worker {
             Some(memory) => {
                 let mut command = Command::new(Workers::SHELL);
                 command
-                    .args(["-c", Workers::BOUNDED, Workers::SHELL])
+                    .args(["-c", Workers::script(bare), Workers::SHELL])
                     .arg(Workers::blocks(memory))
                     .arg(own);
                 command
@@ -13837,7 +13868,7 @@ impl Worker {
                 None => command.env_remove(hook),
             };
         }
-        command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
+        command.env(Self::ICE, "0").arg(Self::FLAG).arg(library);
         if bare {
             command.arg(within).arg(home);
         }
@@ -14015,6 +14046,14 @@ impl Workers {
     const MEMORY: &'static str = "--analysis-memory";
     const SHELL: &'static str = "/bin/sh";
     const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && exec \"$@\"";
+    const UNPLACED: &'static str = "ulimit -v \"$1\" && shift && unset PWD && exec \"$@\"";
+
+    fn script(bare: bool) -> &'static str {
+        match bare || std::env::var_os("PWD").is_none() {
+            true => Self::UNPLACED,
+            false => Self::BOUNDED,
+        }
+    }
     const PROBED: &'static str = "ulimit -v \"$1\"";
     const LEAST: u64 = 1024;
     const MOST: u64 = 1024 * 1024;

@@ -43242,3 +43242,121 @@ fn the_long_run_of_the_measurement_names_what_each_sum_of_memory_counts() {
         "a sum is named by what it counts: the server is in one column and not in the other"
     );
 }
+
+struct Owned;
+
+impl Owned {
+    const OWN: &'static str = "which Rusterpret sets or reads for itself, so the page would get a value the native program does not";
+
+    fn page(name: &str) -> String {
+        format!(
+            "pub fn run() -> String {{\n    match option_env!(\"{name}\") {{\n        Some(_) => String::from(\"set\"),\n        None => String::from(\"-\"),\n    }}\n}}\n"
+        )
+    }
+
+    fn read() -> Vec<String> {
+        let program = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/main.rs"))
+            .expect("the program");
+        let mut found: Vec<String> = program
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .filter(|text| {
+                text.starts_with("RUSTERPRET_")
+                    && text.len() > "RUSTERPRET_".len()
+                    && text
+                        .chars()
+                        .all(|sign| sign.is_ascii_uppercase() || sign == '_')
+            })
+            .map(str::to_owned)
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    fn environment(pid: &str) -> Vec<String> {
+        let bytes = fs::read(format!("/proc/{pid}/environ")).unwrap_or_default();
+        bytes
+            .split(|byte| *byte == 0)
+            .filter(|entry| !entry.is_empty())
+            .filter_map(|entry| {
+                let text = String::from_utf8_lossy(entry);
+                text.split_once('=').map(|(name, _)| name.to_owned())
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
+    let read = Owned::read();
+    assert!(read.len() > 20, "{read:?}");
+    let mut names: Vec<&str> = vec!["RUSTC_ICE", "PWD", "RUSTERPRET_PROBE_OF_THE_USER"];
+    names.extend(read.iter().map(String::as_str));
+    let files: Vec<(String, String)> = names
+        .iter()
+        .map(|name| (format!("{}.rs", name.to_lowercase()), Owned::page(name)))
+        .collect();
+    let laid: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(file, page)| (file.as_str(), page.as_str()))
+        .collect();
+    for interface in [false, true] {
+        for memory in [false, true] {
+            let project = Project::lay(&format!("asked-{interface}-{memory}"), &laid);
+            let mut options = Vec::new();
+            if interface {
+                options.push("--api");
+            }
+            if memory {
+                options.extend(["--analysis-memory", "4096"]);
+            }
+            let live = project.served(&options, &Project::TOKEN, &["PWD"]);
+            for name in &names {
+                let name = *name;
+                let case = format!("{name}, interface {interface}, memory {memory}");
+                let reply = live.get(&format!("/{}", name.to_lowercase()));
+                let set = name == "RUSTC_ICE" || (!interface && name == "RUSTERPRET_TOKEN");
+                let free = name == "PWD" || name == "RUSTERPRET_PROBE_OF_THE_USER";
+                match (reply.status, reply.body.as_str()) {
+                    (200, "-") => assert!(!set, "{case}: the page does not see what is set"),
+                    (501, body) => {
+                        assert!(
+                            !free,
+                            "{case}: a name Rusterpret neither sets nor reads: {body}"
+                        );
+                        assert!(
+                            body.contains(&format!("for {name}, {}", Owned::OWN)),
+                            "{case}: {body}"
+                        );
+                    }
+                    (status, body) => {
+                        panic!("{case}: a page never sees the value: {status} {body}")
+                    }
+                }
+            }
+            if !interface {
+                continue;
+            }
+            let analysers = live.analysers();
+            let given: Vec<String> = analysers
+                .iter()
+                .flat_map(|pid| Owned::environment(pid))
+                .collect();
+            assert!(
+                !analysers.is_empty() && given.iter().any(|name| name == "RUSTC_ICE"),
+                "memory {memory}: the environment of the analysis process is read: {analysers:?} {given:?}"
+            );
+            let unlisted: Vec<&String> = given
+                .iter()
+                .filter(|name| *name != "RUSTC_ICE" && !read.contains(name))
+                .collect();
+            assert_eq!(
+                unlisted,
+                Vec::<&String>::new(),
+                "memory {memory}: behind the interface the analysis process gets only names a page is refused to read; a new name goes into the list of Environment::own"
+            );
+        }
+    }
+}
