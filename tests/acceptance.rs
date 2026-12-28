@@ -42900,3 +42900,147 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
         }
     }
 }
+
+struct Folding;
+
+impl Folding {
+    const PREFIX: &'static str = ".rusterpret-copy-";
+    const PAGE: &'static str = "pub fn run(name: &str) -> String {\n    match std::fs::write(name, \"x\") {\n        Ok(()) => {\n            let _ = std::fs::remove_file(name);\n            String::from(\"written\")\n        }\n        Err(error) => format!(\"{error}\"),\n    }\n}\n";
+    const REFUSED: &'static str = "its name begins with `.rusterpret-copy-`";
+
+    fn pieces() -> Vec<String> {
+        let letters: Vec<char> = Self::PREFIX.chars().collect();
+        let mut pieces: Vec<String> = letters.iter().map(|letter| letter.to_string()).collect();
+        pieces.extend(
+            letters
+                .windows(2)
+                .map(|pair| pair.iter().collect::<String>()),
+        );
+        pieces.retain(|piece| piece != "." && piece != "-");
+        pieces.sort();
+        pieces.dedup();
+        pieces
+    }
+
+    fn identity(path: &Path) -> Option<(u64, u64)> {
+        use std::os::unix::fs::MetadataExt;
+        fs::symlink_metadata(path)
+            .ok()
+            .map(|found| (found.dev(), found.ino()))
+    }
+
+    fn quoted(name: &str) -> String {
+        name.bytes().map(|byte| format!("%{byte:02X}")).collect()
+    }
+
+    fn spelled(piece: &str, with: &str) -> Option<String> {
+        Self::PREFIX.find(piece).map(|at| {
+            format!(
+                "{}{with}{}probe",
+                &Self::PREFIX[..at],
+                &Self::PREFIX[at + piece.len()..]
+            )
+        })
+    }
+}
+
+#[test]
+#[ignore = "a probe of the volume the test folder lies on, for a person to run on a Mac: `cargo test --release --locked --test acceptance the_names_this_volume_folds -- --ignored --nocapture`"]
+fn the_names_this_volume_folds_to_the_beginning_of_the_folder_of_a_copy_are_refused() {
+    let began = Instant::now();
+    let folder = Live::directory("folding");
+    let pieces = Folding::pieces();
+    let mut held = Vec::new();
+    for piece in &pieces {
+        let file = folder.join(piece);
+        fs::write(&file, piece).expect("a file named by a piece of the beginning");
+        held.push((
+            Folding::identity(&file).expect("its identity"),
+            piece.clone(),
+        ));
+    }
+    let passed = folder.join("rt");
+    fs::write(&passed, "rt").expect("a file with two letters");
+    let through = Folding::identity(&passed);
+    let (mut folds, mut ignored, mut asked) = (Vec::new(), Vec::new(), 0u32);
+    for letter in (0x80..=0x10ffffu32).filter_map(char::from_u32) {
+        asked += 1;
+        if let Some(found) = Folding::identity(&folder.join(letter.to_string()))
+            && let Some((_, piece)) = held.iter().find(|(own, _)| *own == found)
+        {
+            folds.push((letter, piece.clone()));
+        }
+        if through.is_some() && Folding::identity(&folder.join(format!("r{letter}t"))) == through {
+            ignored.push(letter);
+        }
+    }
+    println!(
+        "{} on {}: {asked} characters asked in {:.1} s in a folder of its own",
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        began.elapsed().as_secs_f64()
+    );
+    println!(
+        "does the volume tell `RT` from `rt`: {}",
+        Folding::identity(&folder.join("RT")) != through
+    );
+    println!("characters that reach a file named by a piece of the beginning:");
+    for (letter, piece) in &folds {
+        println!("  U+{:04X} reaches `{piece}`", *letter as u32);
+    }
+    println!(
+        "characters the volume passes over inside a name: {}",
+        ignored.len()
+    );
+    for letter in &ignored {
+        println!("  U+{:04X}", *letter as u32);
+    }
+    let live = Live::folder("folding-page", &[("index.rs", Folding::PAGE)]);
+    let mut names: Vec<(String, String)> = folds
+        .iter()
+        .filter_map(|(letter, piece)| {
+            Some((
+                format!("U+{:04X} for `{piece}`", *letter as u32),
+                Folding::spelled(piece, &letter.to_string())?,
+            ))
+        })
+        .collect();
+    names.extend(ignored.iter().map(|letter| {
+        (
+            format!("U+{:04X} passed over", *letter as u32),
+            format!(".r{letter}usterpret-copy-probe"),
+        )
+    }));
+    let mut open = Vec::new();
+    for (what, name) in &names {
+        let reply = live.get(&format!("/?name={}", Folding::quoted(name)));
+        if !(reply.status == 501 && reply.body.contains(Folding::REFUSED)) {
+            open.push(format!("{what}: {} {}", reply.status, reply.body.trim()));
+        }
+    }
+    let plain = live.get(&format!("/?name={}", Folding::quoted("plain-probe")));
+    println!(
+        "the control, a name that is free: {} {}",
+        plain.status,
+        plain.body.trim()
+    );
+    for line in &open {
+        println!("NOT REFUSED  {line}");
+    }
+    match (names.is_empty(), open.is_empty()) {
+        (true, _) => println!(
+            "RESULT: this volume folds nothing to the beginning of the folder of a copy; nothing to compare"
+        ),
+        (false, true) => println!(
+            "RESULT: agrees with Files::reserved: all {} names this volume folds to the beginning are refused",
+            names.len()
+        ),
+        (false, false) => println!(
+            "RESULT: differs from Files::reserved: {} of {} names are not refused",
+            open.len(),
+            names.len()
+        ),
+    }
+    assert_eq!((plain.status, plain.body.as_str()), (200, "written"));
+    assert!(open.is_empty(), "{open:?}");
+}
