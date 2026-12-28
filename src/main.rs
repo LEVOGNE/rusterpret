@@ -13852,8 +13852,9 @@ impl Worker {
             Some(memory) => {
                 let mut command = Command::new(Workers::SHELL);
                 command
-                    .args(["-c", Workers::script(bare), Workers::SHELL])
+                    .args(["-c", Workers::BOUNDED, Workers::SHELL])
                     .arg(Workers::blocks(memory))
+                    .arg(Workers::placed(bare))
                     .arg(own);
                 command
             }
@@ -14045,14 +14046,15 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
     const MEMORY: &'static str = "--analysis-memory";
     const SHELL: &'static str = "/bin/sh";
-    const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && exec \"$@\"";
-    const UNPLACED: &'static str = "ulimit -v \"$1\" && shift && unset PWD && exec \"$@\"";
+    const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && case \"$1\" in =*) PWD=\"${1#=}\" && export PWD ;; *) unset PWD ;; esac && shift && exec \"$@\"";
 
-    fn script(bare: bool) -> &'static str {
-        match bare || std::env::var_os("PWD").is_none() {
-            true => Self::UNPLACED,
-            false => Self::BOUNDED,
+    fn placed(bare: bool) -> OsString {
+        let mut placed = OsString::new();
+        if let Some(own) = std::env::var_os("PWD").filter(|_| !bare) {
+            placed.push("=");
+            placed.push(own);
         }
+        placed
     }
     const PROBED: &'static str = "ulimit -v \"$1\"";
     const LEAST: u64 = 1024;

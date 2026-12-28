@@ -43360,3 +43360,83 @@ fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
         }
     }
 }
+
+#[test]
+fn a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
+    for name in ["RUSTC_ICE", "RUSTERPRET_CACHE"] {
+        for interface in [false, true] {
+            let project = Tangle::project(
+                &format!("library-own-{}-{interface}", name.len()),
+                "\n[dependencies]\na = { path = \"a\" }\n",
+                None,
+            );
+            Live::put(
+                &project.site.join("a/src/lib.rs"),
+                format!(
+                    "pub fn value() -> i32 {{\n    option_env!(\"{name}\").map_or(0, |_| 1)\n}}\n"
+                )
+                .as_bytes(),
+            );
+            let target = project.directory.join("native").display().to_string();
+            let native =
+                project.cargo_with(&["run", "--offline", "-q", "--target-dir", &target], &[]);
+            assert!(
+                native.status.success(),
+                "{}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+            if name == "RUSTC_ICE" {
+                assert_eq!(String::from_utf8_lossy(&native.stdout).trim(), "0");
+            }
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let case = format!("{name}, interface {interface}: {}", reply.body);
+            match (name, interface) {
+                ("RUSTERPRET_CACHE", true) => {
+                    assert_eq!((reply.status, reply.body.as_str()), (200, "0"), "{case}");
+                }
+                _ => {
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error-kind")),
+                        (501, "unsupported"),
+                        "{case}"
+                    );
+                    assert!(
+                        reply.body.contains(&format!("for {name}, {}", Owned::OWN)),
+                        "{case}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn without_the_interface_a_page_reads_the_pwd_of_the_server_also_through_the_shell_of_a_limit() {
+    let page = "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"PWD\"))\n}\n";
+    let elsewhere = Live::directory("pwd-elsewhere").display().to_string();
+    for memory in [false, true] {
+        for given in [None, Some(""), Some(elsewhere.as_str())] {
+            let project = Project::lay(
+                &format!("pwd-{memory}-{}", given.map_or(0, |given| given.len() + 1)),
+                &[("index.rs", page)],
+            );
+            let options: &[&str] = if memory {
+                &["--analysis-memory", "4096"]
+            } else {
+                &[]
+            };
+            let settings: Vec<(&str, &str)> =
+                given.map(|given| ("PWD", given)).into_iter().collect();
+            let unset: &[&str] = if given.is_none() { &["PWD"] } else { &[] };
+            let live = project.served(options, &settings, unset);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body),
+                (200, format!("{given:?}")),
+                "memory {memory}: the page reads the PWD the server was started with, as a compiler started in that shell does"
+            );
+        }
+    }
+}
