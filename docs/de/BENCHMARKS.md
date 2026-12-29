@@ -257,6 +257,53 @@ macOS hat keinen anonymen Speicher, den man lesen kann wie unter Linux. Zwei Zah
 
 Der Footprint bleibt zwischen 24.8 und 33.1 MiB je Prozess und zeigt nach der Regel der Messung keine Stufe (ein Abstand von mindestens 1 MiB zwischen zwei Paaren von Punkten, deren eigene Streuung höchstens 0.25 MiB beträgt); zwei Prozesse in jeder Serie streuten an einzelnen Punkten um mehr als 3 MiB und kamen zurück, was die Regel als offen liest. Die residente Größe steigt in beiden Serien, um 12.3 bis 20.3 MiB je Prozess von 20,000 bis 100,000 Vorbereitungen, und flacht innerhalb des Laufs nicht ab. Woraus sie besteht, wurde nicht untersucht; das ist offen.
 
+### 0.1.45 auf einem Mac, ergänzt am 2026-12-29
+
+Einzelne Läufe des veröffentlichten 0.1.45 auf einem Mac mit Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), aufgenommen vom Agenten „Rusterpret Debugger“ bei der Abnahme des Tags,
+nicht mit `measure.py` und nicht auf einer Maschine, die als ruhig bekannt ist
+(`research/2026-12-28-0.1.45/mac/v0.1.45/`).
+
+| Was | Sekunden | 0.1.44, zwei Tage zuvor |
+| --- | ---: | ---: |
+| Installer des Tags, in einen leeren Ort | 25.205 | 25.90 |
+| `cargo install --locked rusterpret --version 0.1.45` | 23.674 | 18.87 |
+| die eine Zeile der README | 25.068 | 19.10 |
+| erster Start mit einem leeren Cache-Ordner, bis die Adresse ausgegeben ist | 12.143 | 7.872 |
+| derselbe Start, bis die erste Antwort vollständig ist | 12.347 | 8.015 |
+| ein zweiter Start mit einem leeren Cache-Ordner, bis die Adresse ausgegeben ist | 12.531 | nicht ausgeführt |
+| derselbe Start, bis die erste Antwort vollständig ist | 12.740 | nicht ausgeführt |
+
+Der erste Start dauerte 4.3 Sekunden länger als der von 0.1.44 zwei Tage zuvor, und die beiden Wege
+der Installation über cargo etwa 5 Sekunden länger. Die beiden Versionen liefen nicht im Wechsel,
+und der Datei-Cache des Systems wurde vor keiner geleert; der Prüfer liest daraus keinen Verlust
+einer Version. Unter Linux ist der erste Start mit beiden Versionen gleich (siehe „Die vollständige
+Messung von 0.1.45“).
+
+Danach liefen beide Versionen im Wechsel auf diesem Mac (Mac17,6, Apple M5 Max, 18 Prozessoren,
+64 GiB Speicher), jede aus ihrem Tag mit `cargo install --locked --path` installiert, durch ein
+Skript des Prüfers und nicht mit `measure.py` (`research/2026-12-28-0.1.45/mac/coldstart-ab/`). Die
+Seite ist `pub fn run() -> i32 { 6 * 7 }`. Jeder Start hatte einen neuen leeren Cache-Ordner, der
+Datei-Cache des Systems blieb, wie er war, die Reihenfolge innerhalb eines Paares wechselte von Paar
+zu Paar, und zwei Starts je Serie, die zum Aufwärmen dienten, werden nicht gezählt. Eine Serie
+verwendete die Toolchain von rustup und eine eine Kopie davon. Zehn Paare je Serie, der Median und
+die ganze Spanne in Sekunden; bei zehn Läufen wird kein p95 angegeben, und die Änderung ist aus
+den Medianen vor dem Runden berechnet. Jeder Start antwortete mit 200 und `42`.
+
+| Serie | Bis | 0.1.44 | Spanne | 0.1.45 | Spanne | Änderung |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| Toolchain von rustup | die Adresse ist ausgegeben | 9.132 | 8.805 bis 9.793 | 9.081 | 8.839 bis 9.400 | −0.55 % |
+| Toolchain von rustup | die erste Antwort ist vollständig | 9.307 | 8.969 bis 9.963 | 9.252 | 9.002 bis 9.566 | −0.59 % |
+| eine Kopie der Toolchain | die Adresse ist ausgegeben | 8.868 | 8.659 bis 10.297 | 8.824 | 8.680 bis 9.553 | −0.50 % |
+| eine Kopie der Toolchain | die erste Antwort ist vollständig | 9.037 | 8.829 bis 10.503 | 8.991 | 8.842 bis 9.734 | −0.51 % |
+
+Auf dem Mac ist kein Verlust zu sehen. Die vor dem Lauf festgelegte Regel liest einen Verlust ab
+mehr als 5 Prozent im Median bei getrennten Spannen, und „nicht entschieden“, sobald in einem
+gezählten Start fremde Last erkannt wird. Virtuelle Maschinen und ein Browser anderer Arbeit liefen
+während jedes der 40 gezählten Starts, bei einer Last von 7.4 bis 12.6 über eine Minute, also lautet
+das Urteil nach der Regel „nicht entschieden“. Die 12.1 und 12.5 Sekunden der Abnahme gehörten nicht
+zur Version; die Ursache dieser beiden Starts ist nicht bekannt.
+
 ## 0.1.44
 
 0.1.44 ändert, was eine Seite eines Projekts in einigen Fällen einer instabilen Funktion antwortet,

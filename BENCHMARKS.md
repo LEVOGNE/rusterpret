@@ -288,7 +288,8 @@ reviewer and not by `measure.py` (`research/2026-12-28-0.1.45/mac/coldstart-ab/`
 files was left as it was, the order within a pair changed from pair to pair, and two starts per
 series that warmed up are not counted. One series used the toolchain of rustup and one a copy of
 it. Ten pairs per series, the median and the whole range in seconds; with ten runs no p95 is
-given. Every start answered 200 with `42`.
+given, and the change is computed from the medians before they were rounded. Every start answered
+200 with `42`.
 
 | Series | Until | 0.1.44 | Range | 0.1.45 | Range | Change |
 | --- | --- | ---: | --- | ---: | --- | ---: |
