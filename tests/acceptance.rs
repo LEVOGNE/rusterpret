@@ -44831,6 +44831,8 @@ impl Strands {
     const HUNG: Duration = Duration::from_millis(400);
     const PRIVATE: i32 = 9;
     const TOGETHER: i32 = 8;
+    const CALLER: &'static str =
+        "pub fn run(case: i32, x: i32) -> String {\n    mylib::run(case, x)\n}\n";
     const SHARED: [(i32, u32); 3] = [(9, 1), (10, 1), (11, 9)];
     const NUMBER: u32 = if cfg!(target_arch = "aarch64") {
         98
@@ -44995,6 +44997,25 @@ fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
             });
         }
     });
+}
+
+#[test]
+fn threads_in_a_local_library_answer_as_in_the_page() {
+    if Foreign::apple() {
+        return;
+    }
+    let project = Local::project("threads-library");
+    fs::write(project.site.join(Local::LIBRARY), Live::THREADS).expect("the library");
+    fs::write(project.site.join("index.rs"), Strands::CALLER).expect("the page");
+    let live = project.serve(&[], &[]);
+    for case in 0..Strands::CASES {
+        let reply = live.get(&format!("/?case={case}&x=1"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, threads::run(case, 1).as_str()),
+            "case {case}"
+        );
+    }
 }
 
 #[test]

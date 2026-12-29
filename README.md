@@ -1230,8 +1230,8 @@ Not supported in a thread: everything that waits for a time, which is answered w
 operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes here. On
 macOS the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
 
-Not checked yet: a page with threads under `--analysis-memory`, threads in a local library or in a
-crate, Linux on aarch64, and macOS.
+Not checked yet: a page with threads under `--analysis-memory`, threads in a crate from
+crates.io, Linux on aarch64, and macOS.
 
 ## MCP and API
 
