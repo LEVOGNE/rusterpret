@@ -18813,6 +18813,19 @@ impl Crates {
         }
         fs::create_dir_all(folder)?;
         let own = std::process::id().to_string();
+        let left = |number: &str| {
+            let runs = format!("{number}-");
+            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
+                let ended = run.file_name().to_str().is_some_and(|name| {
+                    name.strip_prefix(&runs)
+                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
+                });
+                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    let _ = fs::remove_dir_all(run.path());
+                }
+            }
+        };
+        left(&own);
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let named = entry.file_name();
             let Some((number, pending)) = named.to_str().and_then(|name| {
@@ -18842,16 +18855,7 @@ impl Crates {
                 let _ = fs::remove_file(entry.path());
                 continue;
             }
-            let runs = format!("{number}-");
-            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
-                let ended = run.file_name().to_str().is_some_and(|name| {
-                    name.strip_prefix(&runs)
-                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
-                });
-                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    let _ = fs::remove_dir_all(run.path());
-                }
-            }
+            left(number);
             let _ = fs::remove_file(entry.path());
         }
         let pending = folder.join(format!("{own}.lock-pending"));

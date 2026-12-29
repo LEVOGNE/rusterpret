@@ -14576,6 +14576,69 @@ impl Booth {
 }
 
 #[test]
+fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
+    let directory = Live::directory("run-left-behind");
+    let site = directory.join("site");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+        (
+            "left/Cargo.toml",
+            "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let mut first = Live::plain_of(Command::new(&binary));
+    first.current_dir(&site).args(["serve", ".", "--port", "0"]);
+    let earlier = Live::launch(first, directory, site.join("index.rs"));
+    let reply = earlier.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
+    let lock = format!("{}.lock", earlier.child.id());
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let mut places = Vec::new();
+    for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
+        for place in fs::read_dir(folder.path().join("crates"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let calls = place.path().join("calls");
+            if calls.join(&lock).exists() {
+                places.push(calls);
+            }
+        }
+    }
+    assert!(!places.is_empty(), "no place of the server");
+    let mut second = Live::plain_of(Command::new("/bin/sh"));
+    second
+        .current_dir(&site)
+        .args([
+            "-c",
+            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
+        ])
+        .arg(binary)
+        .args(&places);
+    let live = Live::launch(
+        second,
+        Live::directory("run-left-behind-second"),
+        site.join("index.rs"),
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "7"),
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
 fn a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program() {
     if !cfg!(target_os = "linux") {
         return;
