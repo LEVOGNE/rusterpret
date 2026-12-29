@@ -402,3 +402,46 @@ others in `std:thread/` are `track_caller` attributes.
 
 There stays one `unsafe` block. Compared with native is only what is defined: results after
 `join`, not the order of interleaved output.
+
+## 8. What was built on `wip-0.1.47-threads`, and where it left this design
+
+State `831b6dca`, Linux only. The evidence lies on that branch under
+`research/2026-12-29-0.1.46/threads/` (`cells/`, `stage2/`).
+
+- **Stage 1 (`82f5df26`):** the cell. The counts of steps of `fib(20)` (219346), of a page with
+  output (16337) and of a page with three thread-local values (7968) are those of `88d3e346`, and
+  stayed so with the scheduler.
+- **Stage 2 (`1d2d7396`, conditions T1 to T3 in `f0c9caa4`):** the rows, the futex, the scheduler
+  in `drive`, thread-local values per thread, the kind `deadlock`.
+- **Entries of threads:** a request holds at most 256 entries (`Strand::LIMIT`), the first thread
+  among them. The entry of a thread that ended and was joined or detached is used again, and a
+  thread is named by a serial number that is never given twice, so a join cannot meet another
+  thread in a reused entry. No list grows with the number of starts. A page that starts and joins
+  a thread in a loop until the limit of steps took 9.3 s where a loop without threads took 10.6 s
+  (debug build, one run each, the tower under other load: an orientation, `stage2/spawn-loop.txt`).
+- **With 2 MiB of stack** 31 threads start and the 32nd answers `EAGAIN`; with 16 KiB 255.
+
+Where the build left the sections above:
+
+- Section 3 said the other records are dropped when `run` has returned. They are kept: a child
+  runs on only when the first thread waits after that. A fault of the request drops them.
+- A wait on the futex in the only thread is a deadlock, where it was 501.
+- `pthread_detach` is a row of its own, since the entry of a detached thread must be given back.
+  `pthread_join` that takes the value of the thread is 501.
+- A cell is 16 bytes: the address, then the size and the alignment of the static, from which the
+  copy of a child is laid out. `Program` notes the cells.
+- The values of keys of the thread library are per thread; destructors of keys run for no child.
+  On Linux the library does not reach them (read, not checked).
+- `PTHREAD_STACK_MIN` is 16384 on x86_64 and 131072 on aarch64 (`libc` 0.2.191,
+  `src/unix/linux_like/linux/gnu/mod.rs:872-886`).
+- The cache needs no number of a format: the file of the prepared library is named after a mark
+  of the bytes of the running program (`Stock::file`), so two builds never read each other's.
+  Seen: `seed-5b2a944fe523e37e` for `88d3e346` and `seed-b6e4b3f835c232c1` for the branch, in
+  folders of the same version.
+
+Mutations: 30, all red (25 on `f0c9caa4`, 5 more after three tests were added, on `831b6dca`).
+On `1d2d7396` seven of 25 had lived; the tests added since are named in the commits.
+
+Not built, not checked: macOS (every row of threads is 501 there, held by a test at the table);
+time (`sleep`, `park_timeout`, waits with a limit); `available_parallelism`; preemption; the time
+of `println!` through the cell (the evening measurement); a Mac run of the cells.
