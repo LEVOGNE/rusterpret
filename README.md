@@ -1642,16 +1642,34 @@ the compiler answers it, with its diagnostic where it has one ("tried to allocat
 available to compiler") and otherwise with 503 and the sentence that the analysis process ended
 and may have reached its limit; the next request is served by a new process. If the system
 refuses the limit, the server does not start (exit 2). `about` of the interface shows it as
-`analysis_memory_mib`. Four things it does not do: it bounds address space, which is more than
+`analysis_memory_mib`. Three things it does not do: it bounds address space, which is more than
 the memory in use, so a limit below about 2048 can stop an ordinary analysis; it guards against one
 analysis that grows huge and not against the memory an analysis process keeps over many
 preparations, which on Linux stood between 37 and 113 MiB for a page of 196 lines and depends on
-the arenas of the memory allocator (see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); it does not bound
-the calls of cargo for the dependencies of a project, nor the preparation of the standard library;
+the arenas of the memory allocator (see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44);
 and on macOS, which has no limit of address space to set, the option is taken and bounds
 nothing, which the start says in a line and `about` of the interface as
 `analysis_memory_enforced` (run on a Mac for 0.1.42, see the changelog). In 0.1.41 that was promised and not so: on macOS the server ended at
 its start with exit 2 when the option was given (corrected in 0.1.42).
+
+Since 0.1.46 the same limit bounds cargo and every compiler cargo starts, for the dependencies of
+a project and for the preparation of the standard library; before, those had a limit of time and
+none of memory. The value reaches the shell that starts cargo as an argument as well. Every call of
+cargo that fails under the option ends its answer with the sentence "It may have reached its limit
+of N MiB of address space (`--analysis-memory`).", after the message of cargo, and the interface
+carries the number as `memory_limit_mib` in `error`. The sentence says "may" because nothing tells
+a compiler that met the limit from one that failed for another reason: it stands after every
+failure of cargo under the option, also after an ordinary error in a crate. The kind of the answer
+does not change by it, so a project that builds natively can get 500 with a diagnostic of the
+compiler under the option, where 503 would be more exact. Without the option no answer changes.
+On the test machine, with 32 processors, the standard library was prepared with 2304 MiB and not
+with 2176, where the compiler could not start its threads; a crate was checked with 512 MiB and
+not with 448. Below 2304 the start says in a line that the preparation of the standard library may
+fail, unless it is prepared already, and the server starts all the same. The number was measured on
+that one machine and depends on the number of processors. A preparation the limit stopped leaves
+nothing a later start takes for prepared: the next start with a higher limit or without one
+prepares the standard library and answers. Build scripts and procedural macros are refused before
+cargo runs, so the limit does not meet them; it would as soon as they ran.
 
 `--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
 the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is
