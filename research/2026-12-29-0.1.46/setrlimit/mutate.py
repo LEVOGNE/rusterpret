@@ -10,19 +10,24 @@ class Mutations:
     HARD = "a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start"
     CARGO = "cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve"
     UNIT = "limits::the_second_request_for_the_limit_of_open_files_never_lowers_it"
+    MEMORY = "a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it"
+    SAID = "        if let Some(note) = &descriptors.note {\n            journal.note(note);\n        }\n"
+    JOURNAL = "        let journal = Arc::new(Journal::new(served));\n"
     BLOCK = "    safe fn setrlimit(resource: i32, limit: &Limit) -> i32;\n}\n"
     REACHED = "        let wanted = soft.saturating_add(Self::RESERVE).min(hard);"
     CASES = [
-        ("none", [], [GUARD, EQUAL, HARD, CARGO, UNIT]),
+        ("none", [], [GUARD, EQUAL, HARD, CARGO, UNIT, MEMORY]),
         ("a-second-block-with-its-own-allow", [(BLOCK, BLOCK + "\n#[allow(unsafe_code)]\nunsafe extern \"C\" {\n    safe fn getpid() -> i32;\n}\n")], [GUARD]),
         ("a-second-block-without-allow", [(BLOCK, BLOCK + "\nunsafe extern \"C\" {\n    safe fn getpid() -> i32;\n}\n")], [GUARD]),
         ("a-third-function-in-the-block", [(BLOCK, "    safe fn setrlimit(resource: i32, limit: &Limit) -> i32;\n    safe fn getpid() -> i32;\n}\n")], [GUARD]),
         ("no-deny-at-the-head", [("#![deny(unsafe_code)]\n", "")], [GUARD]),
         ("the-limit-not-raised", [(REACHED, "        let wanted = soft;")], [EQUAL, HARD, CARGO]),
         ("the-bound-of-a-page-not-from-the-soft-limit", [("            most: usize::try_from(soft)\n                .unwrap_or(usize::MAX)\n                .min(Self::FIXED)", "            most: usize::try_from(soft)\n                .unwrap_or(usize::MAX)\n                .max(Self::FIXED)\n                .min(Self::FIXED)")], [EQUAL]),
-        ("a-missing-reserve-not-said", [("        let note = (reserve < Self::RESERVE).then(|| {", "        let note = (reserve > Self::RESERVE).then(|| {")], [HARD]),
+        ("a-missing-reserve-not-said", [("        let note = (spare < Self::RESERVE).then(|| {", "        let note = (spare > Self::RESERVE).then(|| {")], [HARD]),
         ("the-second-request-without-its-check", [("                .filter(|asked| *asked > soft && *asked < wanted),", "                .filter(|asked| *asked < wanted),")], [UNIT]),
         ("the-second-request-above-the-ceiling", [("                .map(|ceiling| wanted.min(ceiling))", "                .map(|ceiling| wanted.max(ceiling))")], [UNIT]),
+        ("a-missing-reserve-said-above-the-fixed-bound", [("        let note = (spare < Self::RESERVE).then(|| {", "        let note = (reserve < Self::RESERVE).then(|| {")], [HARD]),
+        ("the-line-before-the-refusal-of-the-limit-of-memory", [(SAID, ""), (JOURNAL, JOURNAL + SAID)], [MEMORY]),
         ("raised-beyond-the-hard-limit", [(REACHED, "        let wanted = soft.saturating_add(Self::RESERVE);")], [HARD]),
     ]
 

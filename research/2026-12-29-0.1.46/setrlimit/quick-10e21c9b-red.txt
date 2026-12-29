@@ -1,0 +1,29 @@
+profile quick, state fc70653eae71, commit 10e21c9b200cb0c8c52917a0b04251e905db45b8
+budget 552 s, load at the start 11.32, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 55.60 percent, above 25: a red test of time under this pressure says nothing about the code
+executed   cache-prune     freed 0 MB, 237.8 s, outside the budget, .teststatus/logs/cache-prune-20261229T034331Z.log
+executed   format          passed, 0.9 s, .teststatus/logs/format-20261229T034729Z.log
+executed   lint            passed, 0.1 s, .teststatus/logs/lint-20261229T034730Z.log
+executed   fuzz-format     passed, 1.6 s, .teststatus/logs/fuzz-format-20261229T034730Z.log
+executed   fuzz-lint       passed, 6.4 s, .teststatus/logs/fuzz-lint-20261229T034732Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261229T034738Z.log
+executed   guest-lint      passed, 1.8 s, .teststatus/logs/guest-lint-20261229T034738Z.log
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261229T035417Z.log, Node v24.20.0
+executed   mcp-client      passed, 1.2 s, .teststatus/logs/mcp-client-20261229T035425Z.log, TypeScript SDK 1.32.2
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      in all: 8 parts of 3 tests in 1 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      failed (exit 101), 396.5 s, .teststatus/logs/acceptance-20261229T034740Z.log, 8 parts of tests not run, listed in .teststatus/logs/acceptance-20261229T034740Z.skips
+incomplete foreign-new     aborted after 135 s, 0 tests new or changed since v0.1.45 run under aarch64-apple-darwin, 134.8 s, .teststatus/logs/foreign-new-20261229T035426Z.log; an early warning, never a proof for foreign-target, which full runs
