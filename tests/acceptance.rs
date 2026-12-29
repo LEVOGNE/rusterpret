@@ -1985,9 +1985,18 @@ fn an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed() 
                 open.push(inner.join(&name));
             } else if kind.is_file() {
                 let target = own.join(&inner).join(&name);
-                match entry.metadata().expect("a size").len() > 65_536 {
-                    true => fs::hard_link(entry.path(), &target).expect("a link"),
-                    false => fs::copy(entry.path(), &target).map(|_| ()).expect("a copy"),
+                let laid = entry
+                    .metadata()
+                    .and_then(|found| match found.len() > 65_536 {
+                        true => fs::hard_link(entry.path(), &target),
+                        false => fs::copy(entry.path(), &target).map(|_| ()),
+                    });
+                if let Err(error) = laid {
+                    assert!(
+                        fs::symlink_metadata(entry.path()).is_err(),
+                        "{}: {error}",
+                        entry.path().display()
+                    );
                 }
             }
         }
@@ -39527,6 +39536,104 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
+    for (interface, pipe) in [(false, false), (true, false), (true, true)] {
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let case = format!("interface {interface}, pipe {pipe}");
+        let gate = Gate::open();
+        let project = Mistaken::project(&format!("note-raced-{interface}-{pipe}"));
+        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+        let source = folder.join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
+            .expect("a crate that does not build");
+        Mistaken::summed(&project);
+        let made = Command::new("mkfifo")
+            .arg(folder.join("pipe.txt"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let beyond = project.directory.join("beyond.txt");
+        Live::put(&beyond, b"kept\n");
+        let settings = [
+            ("RUSTERPRET_GATE", gate.address.as_str()),
+            Project::TOKEN[0],
+        ];
+        Race::sorted(&gate, "checking", |kept, _| {
+            let live = Race::started(&project, options, &settings, kept);
+            let own = live.child.id();
+            let next = match pipe {
+                true => "const _: &str = include_str!(\"../pipe.txt\");",
+                false => "compile_error!(\"plain again\");",
+            };
+            fs::write(&source, format!("{next}\n{original}")).expect("the crate, changed");
+            Mistaken::summed(&project);
+            let manifest = project.site.join("Cargo.toml");
+            let named = fs::read_to_string(&manifest).expect("the manifest");
+            fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
+            let reply = thread::scope(|scope| {
+                let asked = scope.spawn(|| live.get("/?x=9"));
+                let checking = Race::checking(kept);
+                let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .flat_map(|entry| {
+                        fs::read_dir(entry.path().join("crates"))
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                    })
+                    .map(|place| place.path().join("calls"))
+                    .filter(|calls| calls.join(format!("{own}.lock")).is_file())
+                    .collect();
+                assert!(!calls.is_empty(), "{case}: the calls of this server");
+                for calls in &calls {
+                    for serial in 1..=12 {
+                        let note = calls.join(format!("{own}-{serial}")).join("special");
+                        fs::create_dir_all(note.parent().expect("the folder of the call"))
+                            .expect("the folder of the call");
+                        assert!(
+                            fs::symlink_metadata(&note).is_err(),
+                            "{case}: the note of an earlier call was removed before cargo waits"
+                        );
+                        std::os::unix::fs::symlink(&beyond, &note)
+                            .expect("a link where the note belongs");
+                    }
+                }
+                checking.release();
+                asked.join().expect("the request during the change")
+            });
+            let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+            assert_eq!(
+                fs::read(&beyond).ok().as_deref(),
+                Some(&b"kept\n"[..]),
+                "{case}: the file a link in the place of the note leads to"
+            );
+            match pipe {
+                false => {
+                    assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
+                    if !interface {
+                        assert!(reply.body.contains("plain again"), "{case}\n{}", reply.body);
+                    }
+                }
+                true => {
+                    assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
+                    assert!(
+                        !reply.body.contains("a named pipe, a socket or a device"),
+                        "{case}\n{}",
+                        reply.body
+                    );
+                }
+            }
+        });
     }
 }
 

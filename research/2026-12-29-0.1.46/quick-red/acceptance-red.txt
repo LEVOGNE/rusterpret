@@ -1,0 +1,18 @@
+test what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else ... ok
+test the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read ... ok
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... ok
+
+failures:
+
+---- an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed stdout ----
+
+thread 'an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed' (1598844) panicked at tests/acceptance.rs:1988:40:
+a size: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed
+
+test result: FAILED. 561 passed; 1 failed; 12 ignored; 0 measured; 0 filtered out; finished in 294.48s
+
+error: test failed, to rerun pass `--test acceptance`

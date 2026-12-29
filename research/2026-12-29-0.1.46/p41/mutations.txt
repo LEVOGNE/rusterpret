@@ -1,0 +1,25 @@
+P41, run 2026-12-29 on Linux x86_64 (the Tower), source 0830c900 with the tests of this commit.
+Test: a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read
+It holds cargo at the gate "checking", after the note of the call was removed and before the
+wrapper runs, and lays a symbolic link where the note belongs, to a file outside the cache.
+
+unchanged: ok, 1 passed, three cases (interface off without a pipe, interface on without and with)
+
+mutation "write": the wrapper opens the note without O_NOFOLLOW
+  red, case "interface true, pipe true": the file the link leads to
+  left:  Some([107, 101, 112, 116, 10, 49, 10])   "kept\n1\n"
+  right: Some([107, 101, 112, 116, 10])           "kept\n"
+
+mutation "read": the server reads the note with fs::metadata, which follows a link
+  red, case "interface false, pipe false"
+  left:  (501, "unsupported")
+  right: (500, "diagnostic")
+
+Not held by this test: the limit of the reader behind the interface that no case reaches, and a
+hard link laid in the folder of the call while cargo runs.
+
+What the run showed beside it: with the link in place a crate that takes in a named pipe is
+answered with 500 and the kind "diagnostic", not with 501, because the note cannot be written.
+Laying the link needs the right to write into the cache folder. Without the interface a crate
+that takes in a named pipe waits at it, as the native compiler does; that case is not part of
+the test.
