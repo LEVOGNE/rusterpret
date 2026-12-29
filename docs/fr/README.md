@@ -1297,8 +1297,8 @@ chaque opération sans `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est part
 Sous macOS, le démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant
 la 0.1.47.
 
-Pas encore vérifié : une page avec des threads sous `--analysis-memory`, des threads dans une
-bibliothèque locale ou dans un crate, Linux sur aarch64, et macOS.
+Pas encore vérifié : une page avec des threads sous `--analysis-memory`, des threads dans un crate
+de crates.io, Linux sur aarch64, et macOS.
 
 ## MCP et API
 

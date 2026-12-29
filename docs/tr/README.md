@@ -1265,8 +1265,8 @@ olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaş
 macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile
 yanıtlanır.
 
-Henüz denetlenmedi: `--analysis-memory` altında thread'li bir sayfa, yerel bir kütüphanede ya da bir
-crate'te thread'ler, aarch64 üzerinde Linux ve macOS.
+Henüz denetlenmedi: `--analysis-memory` altında thread'li bir sayfa, crates.io'dan bir crate'te
+thread'ler, aarch64 üzerinde Linux ve macOS.
 
 ## MCP ve API
 

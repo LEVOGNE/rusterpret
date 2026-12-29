@@ -1301,8 +1301,8 @@ In einem Thread nicht unterstützt: alles, was auf eine Zeit wartet, das mit 501
 Operation ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter
 macOS wird der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.
 
-Noch nicht geprüft: eine Seite mit Threads unter `--analysis-memory`, Threads in einer lokalen
-Bibliothek oder in einem Crate, Linux auf aarch64 und macOS.
+Noch nicht geprüft: eine Seite mit Threads unter `--analysis-memory`, Threads in einem Crate von
+crates.io, Linux auf aarch64 und macOS.
 
 ## MCP und API
 

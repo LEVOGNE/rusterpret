@@ -1275,8 +1275,8 @@ llama a mano a la llamada al sistema `futex` recibe 501 para cada operación sin
 `FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de un
 hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
 
-Aún no comprobado: una página con hilos bajo `--analysis-memory`, hilos en una biblioteca local o en
-un crate, Linux sobre aarch64, y macOS.
+Aún no comprobado: una página con hilos bajo `--analysis-memory`, hilos en un crate de crates.io,
+Linux sobre aarch64, y macOS.
 
 ## MCP y API
 

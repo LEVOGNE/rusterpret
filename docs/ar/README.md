@@ -659,7 +659,7 @@ pub fn run(x: u64) -> u64 {
 
 غير مدعوم في الخيط: كل ما ينتظر زمنا، ويُجاب عنه بـ 501 (‎`thread::sleep`‎، ‎`park_timeout`‎، ‎`recv_timeout`‎، ‎`Condvar::wait_timeout`‎)، و‎`available_parallelism`‎. والصفحة التي تستدعي استدعاء النظام ‎`futex`‎ يدويا تحصل على 501 لكل عملية من دون ‎`FUTEX_PRIVATE_FLAG`‎، لأنه لا يوجد هنا futex مشترك بين العمليات. وعلى macOS يُجاب بدء الخيط بـ 501 ‎`the start of a thread`‎، كما قبل 0.1.47.
 
-لم يُفحص بعد: صفحة فيها خيوط تحت ‎`--analysis-memory`‎، والخيوط في مكتبة محلية أو في crate، وLinux على aarch64، وmacOS.
+لم يُفحص بعد: صفحة فيها خيوط تحت ‎`--analysis-memory`‎، والخيوط في crate من crates.io، وLinux على aarch64، وmacOS.
 
 ## MCP و API
 
