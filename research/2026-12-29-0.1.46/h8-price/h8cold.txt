@@ -1,0 +1,12 @@
+20:38:17 installed-0.1.45 14.14 s, load 1.23, some avg10=0.31 avg60=0.34 avg300=1.24 total=131286029569
+20:38:32 candidate-0.1.46 14.96 s, load 1.32, some avg10=0.07 avg60=0.27 avg300=1.18 total=131286056486
+20:38:48 candidate-0.1.46-memory-4096 15.00 s, load 1.47, some avg10=0.01 avg60=0.20 avg300=1.12 total=131286069232
+20:39:03 installed-0.1.45 15.06 s, load 2.18, some avg10=0.00 avg60=0.15 avg300=1.05 total=131286090231
+20:39:19 candidate-0.1.46 14.95 s, load 2.62, some avg10=0.00 avg60=0.11 avg300=1.00 total=131286110301
+20:39:34 candidate-0.1.46-memory-4096 14.73 s, load 2.42, some avg10=0.00 avg60=0.09 avg300=0.95 total=131286122360
+20:39:49 installed-0.1.45 15.07 s, load 2.33, some avg10=0.00 avg60=0.06 avg300=0.89 total=131286143542
+20:40:05 candidate-0.1.46 14.79 s, load 2.12, some avg10=0.00 avg60=0.05 avg300=0.84 total=131286163279
+20:40:20 candidate-0.1.46-memory-4096 14.82 s, load 2.08, some avg10=0.00 avg60=0.03 avg300=0.80 total=131286182577
+installed-0.1.45	first start with an empty cache folder until the answer 42: 14.14, 15.06, 15.07 s
+candidate-0.1.46	first start with an empty cache folder until the answer 42: 14.96, 14.95, 14.79 s
+candidate-0.1.46-memory-4096	first start with an empty cache folder until the answer 42: 15.00, 14.73, 14.82 s

@@ -83,6 +83,187 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.46
+
+0.1.46, sunucunun başlatılmasında açık dosya sınırını yükseltir, aynı süreç numarasına sahip sona
+ermiş bir sunucunun önbellek klasöründe bıraktıklarını kaldırır ve cargo'yu başlatan kabuğun
+`--analysis-memory` sınırını ayarlamasını sağlar. Bunların hiçbiri yorumlayıcının yolunda değildir;
+sonuncusu cargo'nun her çağrısının yolundadır. `src` klasörü aday `88d3e346` ile aynı olan
+`a17d97c7` üzerinde ölçüldü: kurulu programların sırayla turları olarak, cargo için sınırın bedeli
+olarak, `measure.py` betiğinin her aşamasıyla ve 0.1.45'in açık bıraktığı analiz sürecinin
+arenalarıyla.
+
+### 0.1.46'da sırayla kurulu programlar
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-29, 20:27'den 20:33'e kadar |
+| Donanım | Linux test makinesi, bkz. "Nasıl ölçülür" |
+| Programlar | crates.io'dan kuruldukları haliyle 0.1.40 ve 0.1.45, 0.1.46 ise `a17d97c7` commit'inin paketlenmiş crate'inden checkout'un dışına kuruldu, 2,839,176 bayt, checkout'un bir release derlemesiyle aynı baytlar |
+| Yük | `fib(27)`, 30 istek; adım sınırının sona erdirdiği 5 istek; `/vorgaenge?status=offen` için 300 istek (`vorgaenge.rs`, `records.rs` ile birlikte); her program her turda yeniden başlatıldı |
+| Çalıştırmalar | sırayla 15 tur, iki kez, ikincisi ters sırayla; turların medyanlarının medyanı |
+| Makine | sakin: yük 0.93 ila 1.96, diskin baskısı en fazla yüzde 9.3, 300 s boyunca (`research/2026-12-29-0.1.46/rounds/`) |
+
+| Program | fib(27), ilk geçiş, ms | ters, ms | adım sınırı, ilk geçiş, ms | ters, ms | `vorgaenge.rs`, ilk geçiş, ms | ters, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.558 (31.088 ila 32.078) | 31.407 (30.955 ila 31.740) | 478.137 | 478.544 | 0.434 | 0.434 |
+| 0.1.45 | 31.498 (31.095 ila 34.898) | 31.545 (31.115 ila 32.340) | 477.627 | 480.040 | 0.434 | 0.434 |
+| 0.1.46 | 31.548 (31.129 ila 32.026) | 31.633 (31.235 ila 32.449) | 481.770 | 473.865 | 0.435 | 0.434 |
+
+- **fib(27):** 0.1.46, 0.1.45'in yüzde 0.2 ve 0.3 üzerindedir; sabit sürüm 0.1.40'ın yanında yüzde
+  0.03 altında ve yüzde 0.7 üzerindedir.
+- **Adım sınırının durdurduğu istek:** 0.1.45'in yüzde 0.9 üzerinde ve yüzde 1.3 altında, 0.1.40'ın
+  yüzde 0.8 üzerinde ve yüzde 1.0 altında. Hepsi yüzde 4'lük eşiğin altında: bu ölçümün
+  söyleyebileceği bir fark yok.
+- **`vorgaenge.rs`:** üç sürüm aynı 9957 adımla 0.434 ila 0.435 ms sürer. 0.1.45'in tam ölçümünde
+  0.1.44'ün yüzde 2.7 ila 6.0 üzerinde kaldığı fark yeniden gelmedi; `CONTRIBUTING.md` içindeki M18
+  bununla kapatıldı.
+
+### 0.1.46'nın tam ölçümü
+
+Sakin bir makinede, etiketten önce 2026-12-29 20:46'dan 22:25'e kadar ölçüldü. `measure.py`
+betiğinin her aşaması iki program kurulu olarak çalıştı: crates.io'dan 2,830,128 baytlık 0.1.45 ve
+paketlenmiş crate'inden 2,839,176 baytlık 0.1.46 (`research/2026-12-29-0.1.46/measurement/`). 0.9'un
+altında bir yük için 30 beklemenin hepsi ona ulaştı, en uzunu 285 s sonra, ve başka süreçler bir
+çalıştırma sırasında 0.10 işlemciye kadar kullandı. Çekirdeğin bildirdiği girdi ve çıktı baskısı
+yaklaşık her beş dakikada bir elle okundu: 300 s boyunca yüzde 0.1 ila 13.3 ve 10 s boyunca en fazla
+yüzde 45.0. Sırayla üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri, her birinden önce
+kütüphaneler sayfa önbelleğinden çıkarılarak, milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.45 medyan | 0.1.45 p95 | 0.1.46 medyan | 0.1.46 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.997 ila 7.311 | 8.180 ila 11.377 | 7.068 ila 7.201 | 7.848 ila 8.171 |
+| yeni bir sürecin ilk isteği | 20 | 35.705 ila 37.110 | 44.177 ila 59.278 | 36.459 ila 37.914 | 49.530 ila 57.041 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.148 ila 0.168 | 0.183 ila 0.229 | 0.150 ila 0.162 | 0.188 ila 0.225 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.282 ila 6.403 | 7.329 ila 9.128 | 6.272 ila 6.375 | 7.085 ila 9.417 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.936 ila 8.070 | 8.894 ila 11.032 | 7.917 ila 8.168 | 8.571 ila 11.116 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.476 ila 10.597 | 11.764 ila 15.763 | 10.401 ila 10.448 | 11.093 ila 14.923 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.375 ila 35.526 | 43.731 ila 46.322 | 35.508 ila 35.813 | 45.976 ila 47.815 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.610 ila 24.863 | 32.120 ila 33.874 | 24.678 ila 24.789 | 31.890 ila 33.917 |
+| fib(27) isteği, yorumlanmış | 30 | 30.489 ila 31.093 | 32.079 ila 32.649 | 31.459 ila 31.646 | 32.876 ila 33.165 |
+| adım sınırının durdurduğu istek | 10 | 464.662 ila 480.367 | 482.516 ila 490.815 | 480.947 ila 490.833 | 492.264 ila 504.371 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 78.066 ila 78.204 | 79.087 ila 79.418 | 77.936 ila 78.194 | 79.072 ila 113.157 |
+| zaten saklanmış bir kayıt için form | 300 | 0.401 ila 0.422 | 0.487 ila 0.754 | 0.437 ila 0.439 | 0.773 ila 0.780 |
+| depodan okunan liste | 300 | 0.375 ila 0.398 | 0.400 ila 0.458 | 0.374 ila 0.403 | 0.430 ila 0.458 |
+
+- **Düzenlemeden sonraki istekler örtüşür,** 7, 59 ve 196 satır ve modül için; tip hatası daha
+  düşüktür: 10.401 ila 10.448 ms, 10.476 ila 10.597 ms'nin yanında, yüzde 0.7 ila 1.4 daha az.
+  0.1.45'in bu satırlarda 0.1.44'ün yüzde 1.1 ila 4.0 üzerinde kaldığı fark (M18) daha önce aynı
+  şekilde derlenmiş programlarla, sırayla 20 tur ve ters sırayla 20 tur ile ayrıştırıldı: 7 satır
+  için yüzde 1.0 ve 1.2, yüzde 2'lik eşiğin altında (`CONTRIBUTING.md`).
+- **Yorumlayıcının satırları bu ölçümde birbirinden ayrı durur:** fib(27) 31.459 ila 31.646 ms,
+  30.489 ila 31.093 ms'nin yanında, yüzde 1.8 ila 3.2 daha fazla; adım sınırının durdurduğu istek
+  480.947 ila 490.833 ms, 464.662 ila 480.367 ms'nin yanında, yüzde 2.2 ila 3.5 daha fazla. Yüzde
+  4'lük eşiğin altında. Bu soru için yapılan yukarıdaki sırayla turlar fib(27) için yüzde 0.2 ve 0.3
+  verir; ve 0.1.45, bir gün önceki kendi tam ölçümünde 31.078 ila 31.655 ms sürmüştü. Hiçbir sebep
+  ileri sürülmez.
+- **On bir örnek program örtüşür,** `vorgaenge.rs`, `records.rs` ile birlikte, aynı adımlarla 0.1.46
+  ile 0.323 ila 0.369 ms, 0.1.45 ile 0.334 ila 0.369 ms'nin yanında.
+- **Zaten saklanmış bir kayıt için form** 0.437 ila 0.439 ms sürer, 0.401 ila 0.422 ms'nin yanında;
+  aralıklar ayrıdır, 0.017 ila 0.036 ms daha fazla; aynı depodan okunan liste örtüşür. Bu ölçüm
+  programları sırayla çalıştırmadı. Kurulu 0.1.40, 0.1.45 ve 0.1.46 ile sırayla turlarda,
+  `vorgaenge.rs` ile aynı sırayla 15 tur ve ters sırayla 15 turla ve `examples/ablage` içindeki aynı
+  sayfayla, tur başına bu tür 300 formun medyanı 0.1.46 ile 0.526 ve 0.524 ms, 0.1.45 ile 0.528 ve
+  0.525 ms, 0.1.40 ile 0.526 ve 0.525 ms sürer, listeninki 0.494 ve 0.491 ms, 0.494 ve 0.493 ms,
+  0.495 ve 0.494 ms; fark yok (`research/2026-12-29-0.1.46/form/`). Bu turların istemcisi test
+  değil, Python'daki bir betiktir; bu yüzden süreleri tablodakiler değildir.
+- **İkili dosya, kurulduğu haliyle 0.1.45'inkinden 9,048 bayt daha büyüktür:** 2,839,176 bayt,
+  2,830,128 baytın yanında; bir sebep ileri sürülmez.
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.1 ila 35.4
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.6 ila 35.8 ms ve her işlemci meşgulken
+  100.1 ila 100.9 ms sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 63.2 ila 63.8 MiB
+  anonim bellek tutar.
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.46 ile 134.2 MiB, 0.1.45 ile 136.1
+  MiB.
+- **Uzun çalıştırma, dört sayfada dört istemci,** 0.1.46 ile 100,000 ve 0.1.45 ile 20,000 hazırlık:
+  20,000'den sonra analiz süreçleri birlikte 290.7 MiB anonim bellek tutar, 0.1.45 ise 292.5 MiB, ve
+  100,000'den sonra 314.1 MiB; sunucuyla birlikte 316.8, 318.2 ve 344.4 MiB. Bir analiz süreci
+  44,000 hazırlıkta 73.5 MiB ve 52,000 hazırlıkta 93.0 MiB tuttu ve onun yakınında kaldı; 0.1.44
+  altında anlatılan türden bir basamak (M1).
+- **Arayüz:** 8 satırlık sayfanın bir değişikliğinden sonraki ilk istek, dört yol ve üç çalıştırma
+  üzerinden medyanda 5.976 ila 6.633 ms sürer; 0.1.45 ise 5.985 ila 6.776 ms vermişti.
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 21.30 ila 21.56 ms sürer; bir oturumun iki süreci ilk önizlemesinden sonra 131.1 ila
+  131.2 MiB tutar. Aşamanın yaptığı gibi, `a17d97c7` checkout'unun release derlemesiyle ölçüldü.
+- **Bir crate'li bir proje, üç çalıştırma:** ilk başlatma bağımlılıkları 435 ila 443 ms'de hazırlar,
+  sonraki başlatmalar 134.71 ila 138.18 ms sürer; sayfanın bir değişikliğinden sonraki istek
+  medyanda 6.87 ila 7.02 ms, `Cargo.toml` değişikliğinden sonra 133.35 ila 134.08 ms sürer. Başka
+  taşma denetimlerine sahip bir paketle sonraki başlatmalar 250.61 ila 252.41 ms, `Cargo.toml`
+  değişikliğinden sonraki istek 246.81 ila 247.12 ms sürer. Bağımlılıkların ilk hazırlığı bir önceki
+  akşam 0.1.45 ile 396 ila 423 ms sürmüştü ve bu ölçüm ikisini sırayla çalıştırmadı. Sırayla 15 tur
+  ve ters sırayla 15 turda, her başlatma yeni bir önbellek klasörü, yeni bir proje ve yeni bir
+  `CARGO_HOME` ile (hazırlanmış standart kütüphane yeni klasöre bağlanmış olarak), bağımlılıkların
+  ilk hazırlığı turların medyanında 0.1.46 ile 412.0 ve 400.0 ms, 0.1.45 ile 422.0 ve 415.0 ms
+  sürer, yüzde 2.4 ve 3.6 daha az; bir başlatma 0.1.46 ile ilk çalıştırmada 2.2 s, bir başka
+  başlatma 0.1.45 ile ters sıralı çalıştırmada 2.6 s sürdü, ikisi de sayıldı
+  (`research/2026-12-29-0.1.46/crate-start/`).
+
+### 0.1.46'nın başlatılması
+
+Başlatma, açık dosya sınırını sistemin iki çağrısıyla yükseltir; ölçüm bir değişiklik göstermez:
+süreç başlangıcından portun açılmasına kadar 7.068 ila 7.201 ms, 6.997 ila 7.311 ms'nin yanında;
+yeni bir sürecin ilk isteği 36.459 ila 37.914 ms, 35.705 ila 37.110 ms'nin yanında. `pause` aşaması,
+ilk istekten önceki duraklama başına 15 başlatma, milisaniye cinsinden medyanlar:
+
+| İlk istekten önceki duraklama, s | 0.1.45 | 0.1.46 |
+| ---: | ---: | ---: |
+| 0.0 | 36.2 | 36.5 |
+| 0.2 | 24.8 | 24.8 |
+| 0.5 | 24.7 | 24.6 |
+| 1.0 | 24.8 | 24.8 |
+
+### Cargo için bellek sınırının bedeli (H8)
+
+Cargo'nun her çağrısı artık sınırı ayarlayan ya da seçenek olmadan hiçbir şey ayarlamayan bir
+kabuktan geçer. Kurulu 0.1.45, kurulu 0.1.46 ve `--analysis-memory 4096` ile 0.1.46,
+`research/2026-12-04-first-crate/project` içindeki bir crate'li projede: ısınmak için bir turdan
+sonra sırayla 15 tur, ardından ters sırayla 15 tur; tur başına bir sunucunun başlatılmasından
+sonraki ilk istek ve `Cargo.toml` dosyasının bir düzenlemesinden sonraki 10 isteğin medyanı, bu
+düzenleme cargo'yu yeniden çalıştırır (`research/2026-12-29-0.1.46/h8-price/`). Turların medyanları,
+milisaniye.
+
+| Program | `Cargo.toml` düzenlemesinden sonra, ilk geçiş | ters | ilk istek, ilk geçiş | ters |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.45 | 124.9 | 125.6 | 37.8 | 38.6 |
+| 0.1.46 | 125.6 | 125.8 | 37.3 | 37.7 |
+| 0.1.46, `--analysis-memory 4096` ile | 126.4 | 125.9 | 38.0 | 38.5 |
+
+`Cargo.toml` düzenlemesinden sonraki istek seçenek olmadan yüzde 0.2 ve 0.6, seçenekle yüzde 0.2 ve
+1.2 daha uzun sürer. Standart kütüphaneyi aynı kabuk üzerinden hazırlayan, boş bir önbellek
+klasörüyle ilk başlatma, `42` yanıtına kadar, sırayla üç kez: 0.1.45 ile 14.14, 15.06 ve 15.07 s,
+0.1.46 ile 14.96, 14.95 ve 14.79 s, seçenekle 15.00, 14.73 ve 14.82 s; üç çalıştırmayla ölçümün
+gösterebileceği bir fark yok.
+
+### Analiz sürecinin arenaları
+
+0.1.45'in açık bıraktığı soru için ölçüldü (`CONTRIBUTING.md` içinde M1): analiz sürecinde glibc'nin
+arenalarını `MALLOC_ARENA_MAX` ile sınırlamanın zaman olarak neye mal olduğu. 0.1.46'da hiçbir şey
+değiştirilmedi; bunlar ölçümlerdir. `e27d2df0` commit'inin paketlenmiş crate'inden kurulu 0.1.45;
+değişken sunucu için ayarlandı ve böylece analiz süreci tarafından devralındı; tur başına beş ayar:
+hiçbiri, 1, 2, 4 ve yeniden hiçbiri, ayarsız ikisi kontrol olarak. 15 tur ve ters sırayla 15 tur
+daha, 2026-12-29 tarihinde 19:36'dan 20:23'e kadar, diskin baskısı en fazla yüzde 10.6, 300 s
+boyunca (`research/2026-12-29-0.1.46/arenas/`). Tur başına: testlerin en büyük programı olan
+`forms.rs` dosyasını hazırlayan yeni bir sürecin ilk isteği, 196 satırlık bir sayfanın 30
+düzenlemesinin medyanı, bir crate'li projenin sayfasının 10 düzenlemesinin medyanı ve her biri kendi
+sayfasında dört ve sekiz istemcinin saniye başına hazırlıkları. Bir ayar, iki kontrolün
+ortalamasından, kontrollerin birbirinden uzak durduğundan daha fazla kötüyse bir bedeli vardır.
+
+| Ayar | düzenleme, ms | ilk istek, ms | crate'li düzenleme, ms | dört istemci, saniye başına | sekiz istemci, saniye başına |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| hiçbiri (A), ilk geçiş / ters | 34.64 / 34.71 | 113.08 / 114.52 | 7.06 / 6.97 | 109.33 / 108.57 | 103.63 / 103.56 |
+| hiçbiri (B) | 35.05 / 34.54 | 114.00 / 114.61 | 6.91 / 6.93 | 109.68 / 108.87 | 104.67 / 103.79 |
+| 1 | 39.53 / 39.52 | 127.28 / 127.55 | 6.87 / 6.98 | 97.62 / 97.53 | 94.72 / 94.88 |
+| 2 | 34.10 / 34.58 | 112.40 / 110.68 | 6.98 / 6.89 | 109.36 / 110.10 | 107.51 / 106.71 |
+| 4 | 34.66 / 34.81 | 114.07 / 114.60 | 6.92 / 7.01 | 108.75 / 108.40 | 103.78 / 103.56 |
+
+İki kontrol birbirinden yüzde 0.08 ila 2.07 uzak durur. Bir arena, crate'li düzenleme dışındaki her
+ölçüde yüzde 8.5 ila 14.1'e mal olur. İki arena hiçbir ölçüde ve hiçbir sırada bir şeye mal olmaz:
+yüzde −3.4 ila +0.1, ve sekiz istemci saniyede yüzde 2.9 ve 3.2 daha fazla hazırlar. Dört arena
+kontrollerin uzaklığı içinde kalır. Kurala göre iki, bedeli olmayan en küçük sayıdır. Kuralın ikinci
+kısmı, iki arenayla ve arenasız 100,000 hazırlıktan sonraki bellek, ölçülmedi; 0.1.47'nin değişkeni
+analiz süreci için ayarlayıp ayarlamayacağına o karar verir.
+
 ## 0.1.45
 
 0.1.45, bir sayfanın ve bir crate'in ortamdan hangi değerleri okuduğunu, bir projenin birkaç

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it ... ok
+test a_page_of_a_visitor_reaches_nothing_outside_its_session ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reserve ... ok
+test a_page_prints_what_the_native_program_prints_until_its_end ... ok
+test a_page_reaches_files_only_inside_its_folder ... ok
+test a_page_reaches_no_hidden_file_while_the_interface_is_on ... ok
+test a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_page_returns_to_the_analysis_process_that_keeps_its_functions ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 566 filtered out; finished in 33.33s
+

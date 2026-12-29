@@ -1,0 +1,15 @@
+cargo test --locked --test acceptance -- the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_says_so --exact --nocapture
+   Compiling rusterpret v0.1.45 (<PRUEFORDNER>/repo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.39s
+     Running tests/acceptance.rs (<PRUEFORDNER>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 1 test
+the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_says_so: limit-memory: the parts under a limit not run on this platform: the limit of memory bounds nothing here; the answer without the option is run
+test the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_says_so ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 573 filtered out; finished in 18.09s
+
+real 26.79
+user 81.65
+sys 5.71
+exit=0

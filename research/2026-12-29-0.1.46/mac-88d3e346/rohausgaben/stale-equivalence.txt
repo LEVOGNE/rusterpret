@@ -1,0 +1,6 @@
+5adb838b 3070 5751b90809ddf7d587b27b05b5cd947c4e1bd8cef2d37cc74624b7b162b5fbce
+HEAD 3070 5751b90809ddf7d587b27b05b5cd947c4e1bd8cef2d37cc74624b7b162b5fbce
+Team-ID 01a2c03b-b70c-761f-a5e4-d040fa220810; 10724 Byte
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 569 filtered out; finished in 1.52s
+Exit 0

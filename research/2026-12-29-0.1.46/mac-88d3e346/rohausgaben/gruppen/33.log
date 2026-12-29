@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_is_refused ... ok
+test behind_the_interface_a_crate_is_compiled_from_the_files_of_its_folder_alone ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_its_folder_alone ... ok
+test behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo ... ok
+test behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_answers_as_cargo_run ... ok
+test behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not ... ok
+test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_too_large_name_no_place ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 566 filtered out; finished in 1.86s
+

@@ -1,0 +1,12 @@
+rusterpret: preparing the dependencies of <pruefordner>/h8-project with cargo ...
+prepared the dependencies of <pruefordner>/h8-project in 192 ms (ready, no dependencies)
+rusterpret 0.1.45 serving <pruefordner>/h8-project
+http://127.0.0.1:27541/
+api http://127.0.0.1:27541/.rusterpret/api and mcp http://127.0.0.1:27541/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 87 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=5 -> 200 OK X-Rusterpret-Steps=484 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/about -> 200 OK
+prepared index.rs version 2 in 3 ms (diagnostic)
+GET /?x=5 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET /?x=5 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK

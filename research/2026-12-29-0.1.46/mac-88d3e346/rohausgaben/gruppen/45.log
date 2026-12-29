@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test older_preparation_never_replaces_a_newer_one ... ok
+test ordinary_rust_answers_like_native_rust ... ok
+test overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run ... ok
+test overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused ... ok
+test overflow_is_a_runtime_error ... ok
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+test panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 88.14s
+

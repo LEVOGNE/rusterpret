@@ -28,3 +28,17 @@ test laid there at 07:57). The test laid its files in that place, and the server
 Four tests found their place by the number alone. They now take the place whose lock is held, which
 only a living server does. The same fault had been found in another test earlier that day, and the
 other four were not searched for then.
+
+## A third red run the same day: a folder that vanished
+
+`quick` on the threads branch at `a6fe6bde` was red in the same test as the first run, with
+`a folder: Os { code: 2, kind: NotFound }` at the listing of a folder inside the copied library
+(`acceptance-red-a6fe6bde.txt`). The change of the first run passed over a file that was gone, not
+a folder that was gone between the listing of its parent and its own.
+
+The cause was forced the same way: a loop that lays 200 folders with a folder inside in the
+prepared library and removes them, beside the test run alone twelve times (`vanishing-folder.py`).
+Before the change 11 of 12 runs were red at that line (`vanishing-folder-before.txt`); after it 12
+of 12 were green under the same loop (`vanishing-folder-after.txt`). The change: a folder that is
+gone when it is listed is passed over, and a folder that is there and cannot be listed still ends
+the test. Which test lays the folder that vanished in the red run is not known.

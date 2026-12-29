@@ -1,0 +1,25 @@
+candidate-0.1.46: template prepared in 14.8 s
+installed-0.1.45: template prepared in 14.8 s
+22:50:11 pressure before: some avg10=0.61 avg60=2.80 avg300=3.43 total=131831259716
+22:50:15 round, load 1.18, some avg10=1.06 avg60=2.75 avg300=3.41 total=131831371986
+22:50:16 round, load 1.18, some avg10=1.06 avg60=2.75 avg300=3.41 total=131831438279
+22:50:18 round, load 1.09, some avg10=1.41 avg60=2.75 avg300=3.41 total=131831507836
+22:50:20 round, load 1.09, some avg10=2.06 avg60=2.83 avg300=3.42 total=131831586513
+22:50:22 round, load 1.09, some avg10=2.23 avg60=2.83 avg300=3.41 total=131831648660
+22:50:23 round, load 1.08, some avg10=2.37 avg60=2.84 avg300=3.41 total=131831707992
+22:50:25 round, load 1.08, some avg10=2.85 avg60=2.91 avg300=3.42 total=131831783400
+22:50:27 round, load 1.08, some avg10=2.87 avg60=2.91 avg300=3.42 total=131831850415
+22:50:31 round, load 1.15, some avg10=16.12 avg60=5.44 avg300=3.95 total=131833532098
+22:50:32 round, load 1.15, some avg10=16.12 avg60=5.44 avg300=3.95 total=131833633066
+22:50:34 round, load 1.06, some avg10=14.11 avg60=5.43 avg300=3.95 total=131833707117
+22:50:36 round, load 1.06, some avg10=12.28 avg60=5.38 avg300=3.95 total=131833797428
+22:50:38 round, load 1.06, some avg10=10.59 avg60=5.30 avg300=3.95 total=131833840970
+22:50:39 round, load 1.06, some avg10=9.04 avg60=5.19 avg300=3.93 total=131833896065
+22:50:41 round, load 1.06, some avg10=7.94 avg60=5.12 avg300=3.93 total=131833941846
+candidate-0.1.46: the library of the template unchanged: True
+installed-0.1.45: the library of the template unchanged: True
+15 rounds in turn after one round to warm up; per round a fresh cache folder with the standard library of the template linked, a fresh project and CARGO_HOME; the start until the address is printed, the preparation of the dependencies as logged, the first request, ms
+candidate-0.1.46	start 387.5 to 452.1, median 408.6	dependencies 379 to 443, median 400.0	first request 116.7 to 138.0, median 122.8
+installed-0.1.45	start 386.5 to 2584.4, median 423.4	dependencies 379 to 2576, median 415.0	first request 120.2 to 133.7, median 122.9
+22:50:41 pressure after: some avg10=7.94 avg60=5.12 avg300=3.93 total=131833941846
+exit=0 22:50:41

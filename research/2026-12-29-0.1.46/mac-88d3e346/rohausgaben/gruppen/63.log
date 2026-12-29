@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test two_analysis_processes_with_different_seeds_keep_them_apart ... ok
+test two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_library ... ok
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... ok
+test type_error_returns_the_diagnostic_and_recovers ... ok
+test unreadable_source_is_reported_and_recovers ... ok
+test waiting_for_an_analysis_process_counts_against_the_limit ... ok
+test warnings_and_diagnostics_reach_every_way_as_data_with_the_version_they_belong_to ... ok
+test what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 9.54s
+

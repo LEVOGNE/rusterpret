@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place ... ok
+test behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run ... ok
+test behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone ... ok
+test behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused ... ok
+test behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused ... ok
+test behind_the_interface_every_argument_of_the_compiler_that_is_shown_names_its_paths_by_a_placeholder ... ok
+test behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside ... ok
+test behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 3.35s
+

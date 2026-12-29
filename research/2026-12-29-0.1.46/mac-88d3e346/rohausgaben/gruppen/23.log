@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_relative_value_under_env_is_joined_to_the_folder_of_the_file_that_sets_the_value_as_cargo_run ... ok
+test a_relative_value_under_env_reaches_rusterpret_only_from_a_file_of_the_configuration ... ok
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+test a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached ... ok
+test a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version ... ok
+test a_request_waits_for_the_dependencies_up_to_the_limit_and_their_preparation_goes_on ... ok
+test a_reset_ends_a_session_and_starts_a_fresh_one ... ok
+test a_reused_page_checks_its_own_files_and_no_source_of_the_library ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 17.05s
+

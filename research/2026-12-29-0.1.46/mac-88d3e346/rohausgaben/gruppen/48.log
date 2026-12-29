@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test requests_for_the_same_new_content_share_one_preparation ... ok
+test rust_outside_the_scope_is_reported ... ok
+test searches_in_text_and_vectors_of_the_processor_answer_like_native_rust ... ok
+test seed_of_an_analysis_process_is_kept_in_the_cache_folder ... ok
+test server_ends_when_its_starter_is_gone ... ok
+test shared_module_updates_every_page_that_uses_it ... ok
+test slow_client_gets_a_timeout ... ok
+test supported_scope_answers_like_native_rust ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 13.84s
+

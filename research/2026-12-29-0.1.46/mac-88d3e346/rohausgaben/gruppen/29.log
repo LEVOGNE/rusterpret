@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told ... ok
+test a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run ... ok
+test an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp ... ok
+test an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively ... ok
+test an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit ... ok
+test an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one ... ok
+test an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed ... ok
+test an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 8.26s
+

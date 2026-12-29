@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test constructs_beyond_the_promised_scope_answer_like_native_rust ... ok
+test deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused ... ignored
+test default_members_beside_the_root_unite_their_features_as_cargo_run_and_one_with_a_binary_is_refused ... ok
+test details_of_the_language_answer_like_native_rust ... ok
+test diagnostics_of_any_size_stay_within_their_limits_through_every_way ... ok
+test diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_character ... ok
+test documents_and_installer_stay_in_step ... ok
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 566 filtered out; finished in 17.63s
+

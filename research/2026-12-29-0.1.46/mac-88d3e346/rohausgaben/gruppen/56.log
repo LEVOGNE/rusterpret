@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_error_the_readme_shows_is_the_one_the_server_gives ... ok
+test the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... ok
+test the_folder_may_stand_before_between_or_after_the_options ... ok
+test the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed ... ok
+test the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo ... ok
+test the_installer_installs_the_toolchain_without_updating_rustup_itself ... ok
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 39.47s
+
