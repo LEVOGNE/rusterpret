@@ -2226,10 +2226,11 @@ English.
 - A crate reads `PATH` and `RUST_RECURSION_COUNT` as the cargo of the pinned toolchain started by
   its path gives them, which is the measure since 0.1.47 and compared so, and not as `cargo run`
   through the proxy of rustup does, which puts `$CARGO_HOME/bin` in front of `PATH` and counts up
-  by one. A crate from a registry reads `RUST_TARGET_PATH` as an empty folder of Rusterpret's,
-  which the compiler reads itself; a local library reads it as natively, run on Linux. Linux and
-  macOS alike; the comparison of the whole environment with `cargo run` runs only on Linux,
-  because it reads `/proc`.
+  by one. A crate from a registry reads `RUST_TARGET_PATH` as an empty folder of Rusterpret's
+  where `cargo run` reads nothing, because the compiler reads the same name itself to look for the
+  description of a target, and without it would look in the copy of the project; a local library
+  reads it as natively, run on Linux. Linux and macOS alike; the comparison of the whole
+  environment with `cargo run` runs only on Linux, because it reads `/proc`.
 - A project whose `Cargo.toml` names its workspace with `package.workspace` is answered with 501,
   "a project that belongs to a workspace named so is not supported yet", also where natively it
   runs.
