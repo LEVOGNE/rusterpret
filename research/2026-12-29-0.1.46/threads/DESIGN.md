@@ -7,6 +7,10 @@ not run**, unless a test of the repository is named that holds it. `main.rs` mea
 of that commit; `std:` means `library/std/src/` of the pinned toolchain `nightly-2026-11-14`
 (`rust-toolchain.toml`), read from its `rust-src` component.
 
+Reviewed against the source on the same day and corrected by the coordinator's decisions of 08:45
+(section 7). The plan is for 0.1.47, not for 0.1.46. Where section 7 and an older sentence differ,
+section 7 holds; the sentences it replaces were changed in place.
+
 ## 1. What stands today
 
 ### One request, one machine, one thread
@@ -61,9 +65,10 @@ of that commit; `std:` means `library/std/src/` of the pinned toolchain `nightly
   `park`, `park_timeout` and a blocking `recv` are 501 today on Linux, which is what
   CONTRIBUTING.md:4733-4735 and the inventory row C16 (CONTRIBUTING.md:3456) say.
 - A variadic foreign function gets the sizes the table lists when the table lists more than the
-  declaration (`main.rs:8738-8745`); `fcntl` uses that (`main.rs:592`). Whether seven listed sizes
-  for `syscall` carry the six arguments of a futex call correctly through `Op::Call`
-  (`main.rs:6398-6418`) was not tried.
+  declaration (`main.rs:8738-8745`); `fcntl` uses that (`main.rs:592`). `Op::Call` pairs the values
+  passed with the parameters of the target and stops at the shorter list (`main.rs:6417-6426`), so
+  with the one size of today's row only the number of a futex call arrives. The row needs seven
+  sizes (section 7); that seven listed sizes carry the call was read, not tried.
 - On Apple the mutex is the one of the thread library, and its three calls are rows: a lock is an
   entry of `locks`, a second lock of a held mutex is a 501 "which waits forever in a single
   thread" (`main.rs:542-544`, `5295-5315`). The parker is a dispatch semaphore, also rows; a wait
@@ -129,7 +134,7 @@ its end inside `pthread_create` and the parent goes on afterwards.
 | `park`/`unpark`, `Condvar`, `Barrier`, `mpsc` | all are library MIR over the futex on Linux: one wait and one wake in the machine carry all four | the real futex of the system could be used, but on addresses of the machine's memory, which needs `unsafe` | C1 as A. C2: only where the child does not wait |
 | `available_parallelism` | the machine runs one thread at a time whatever it answers; the answer is a decision (section 6) | the true number is also the true parallelism | as A |
 | Atomics and their orderings | every operation behaves as sequentially consistent, which each ordering permits; `compare_exchange_weak` never fails spuriously, which is permitted. A2 needs each operation to be one instruction (section 4) | orderings would have to be mapped to those of the host, on a memory of atomic cells | as A |
-| Speed of a page without threads | A1: unchanged except one new instruction for thread-local addresses. A2: unchanged, if the quantum shares the compare of the step limit | every load and store slower | C1: a lock taken per request, else as A |
+| Speed of a page without threads | A1: unchanged, the instruction for a thread-local address stays the copy it is (section 7). A2: unchanged, if the quantum shares the compare of the step limit | every load and store slower | C1: a lock taken per request, else as A |
 
 ## 3. Recommendation
 
@@ -160,8 +165,9 @@ In the machine:
 - New rows: `pthread_attr_init`, `pthread_attr_setstacksize`, `pthread_attr_destroy`,
   `pthread_create` (a new record whose first frame is the function pointer with its one argument,
   resolved as `callee` does, `main.rs:4365`), `pthread_join` (wait for the end of a record),
-  `pthread_detach`, `pthread_self` and `pthread_setname_np` for a name (`std:sys/thread/unix.rs:444-468`), and
-  `getenv` answering "not set" for `RUST_MIN_STACK`.
+  `pthread_detach`, `pthread_self` and `pthread_setname_np` for a name (`std:sys/thread/unix.rs:444-468`),
+  `dlsym` answering null for `__pthread_get_minstack` (section 7), and `getenv` answering
+  "not set" for `RUST_MIN_STACK`.
 - `syscall` 202 (aarch64: 98), the two operations the library uses: wait if the word still holds
   the expected value, and wake up to n waiters of an address. A wait with a timeout stays 501 in
   this step.
@@ -170,8 +176,10 @@ In the machine:
 - Thread-local statics per thread (section 4), destructors per thread at its end, and the
   destructors of keys for every thread but the first.
 - The end: when `run` has returned, the other records are dropped without running anything. When
-  no thread can run and the first has not returned, the request ends with an error of the kind
-  `lock` (`main.rs:1595`), status 500, "every thread of the page waits and none can wake another".
+  no thread can run and the first has not returned, the request ends with an error of a kind of
+  its own, `deadlock`, class runtime, status 500, "every thread of the page waits and none can
+  wake another". The kind `lock` stays what it is, the limit of waiting for a file lock
+  (`Fault::Waited`, `main.rs:1595`).
 - `spawn_unchecked` leaves `REFUSED` on Linux only.
 
 **Runs after this step:** `spawn` and `join` with a value; `Builder` with a name and a stack
@@ -203,21 +211,26 @@ futex with a timeout, a limit for the time a request may wait); **3** macOS (sec
 | `enter` (`main.rs:4777`) | stack ends at `heap.start` | stack ends at the limit of the current record |
 | Stack of a child | none | a block of the heap of the size the library asked for (2 MiB by default), so it counts against the 64 MiB. Frames are indices, so a growing `memory` does not move them |
 | `host` (`main.rs:5250`) | `Kernel`, `KeyCreate`/`KeySet`/`KeyGet`, `Deferred`, `Thread`, `Variable` | futex, values of keys per thread and the kept destructor, deferred per thread, thread number per thread, the new rows. `Host::SYSTEM` grows from 98 rows, and each new row needs its native comparison (CONTRIBUTING.md:996) |
-| `Lowering` (`main.rs:9695`, `7175`) | `ThreadLocalRef` is a constant address | a new instruction that yields the address for the current thread: the constant for the first thread, for a child the same offset in its own copy. The ranges of thread-local statics are noted in `Program`; a child's copy is filled from `program.image`, which is never written (`main.rs:4078`) |
-| `Program`, `Op` and the cache | `wire!` lists the fields (`main.rs:1265`), `Seal` hashes functions (`main.rs:1218-1238`) | one more field and one more instruction: prepared pages and the prepared library of older versions must not be read. How the cache tells versions apart was not read for this draft |
+| `Lowering` (`main.rs:9695`, `7175`) | `ThreadLocalRef` copies 8 bytes from a slot of constants that holds the address | the same copy, from a cell of its own per thread-local static, which the scheduler rewrites at a change of thread: the address of the first thread's copy, or of the child's own copy. No new instruction. The cells and the ranges of thread-local statics are noted in `Program`; a child's copy is filled from `program.image`, which is never written (`main.rs:4078`) |
+| `Program`, `Op` and the cache | `wire!` lists the fields (`main.rs:1265`), `Seal` hashes functions (`main.rs:1218-1238`) | one more field, no new instruction: prepared pages and the prepared library of older versions must not be read. How the cache tells versions apart was not read for this draft |
 | `run` after the page (`main.rs:4108-4186`) | `released`, `part`, `closing`, `trace`, `culprit` use the one set of frames | all must run on the record of the first thread; a fault in a child reports the frames of that child |
 | Limits (`main.rs:1306`) | steps, depth, memory, stack, lock | steps and memory stay totals of the request; depth and stack per thread; new: threads per request |
 
-Swapping the bytes of thread-local statics in and out at a change of thread, instead of a new
-instruction, was rejected: safe Rust can lend a thread-local value to a scoped thread
+Swapping the bytes of thread-local statics in and out at a change of thread was rejected: safe
+Rust can lend a thread-local value to a scoped thread
 (`LOCAL.with(|v| thread::scope(|s| { s.spawn(|| v.get()); }))` for a `Sync` value), and the
-borrowed address must then keep pointing at the lender's copy.
+borrowed address must then keep pointing at the lender's copy. Rewriting the cell that holds the
+address does not have that fault: the bytes of every copy stay where they are, and an address
+that was lent keeps pointing at the lender's copy.
 
-Guarantees touched: the count of steps of a page without threads should not move (one instruction
-replaces one). The four categories of errors stay; the deadlock becomes a runtime error with a
-kind that exists. The interface (MCP and API) returns what a request returns, so nothing new is
-needed there beyond tests through it (priority of 2026-12-04). The speed of thread-local access
-(every `println!` goes through one) must be measured against the threshold used for M18.
+Guarantees touched: the count of steps of a page without threads must not move (the instruction
+stays the same one). The four categories of errors stay; the deadlock becomes a runtime error with
+the new kind `deadlock`, which enters the schema and both header lines. The interface (MCP and
+API) returns what a request returns, so nothing new is needed there beyond tests through it
+(priority of 2026-12-04). Before the build, the count of steps and the time of `println!` are
+measured once on the state without the change, and again with it (`fib` and a page with output),
+against the threshold used for M18: the speed measurement with `fib` alone has missed this path
+before.
 
 For A2 the quantum can share the compare of the step limit (`main.rs:6094`): the loop compares
 with "the next event", the smaller of the limit and the end of the quantum. Then a change may fall
@@ -240,12 +253,14 @@ manner of the others, cases by number.
   (each sender's own order kept), the order of destructors of different threads. Thread numbers in
   panic messages are already removed on both sides (CONTRIBUTING.md:4743-4745).
 - Compared as a category only: the deadlock. The native side is run with a limit in time and must
-  still be running at it; the interpreted side must answer 500 with the kind `lock`.
+  still be running at it; the interpreted side must answer 500 with the kind `deadlock`.
 - Not comparable at all: which thread wins a race, counts of spurious wakeups, timings. A test
   must not assert them. For A the test also asserts that two interpreted runs give byte-equal
   output, which is the determinism claimed.
 - Limits, interpreted only: steps spent in children count; a child that recurses hits its stack
-  limit and not the heap; 1,000 frames per thread; too many threads end in the memory limit.
+  limit and not the heap; 1,000 frames per thread; at the limit of threads (their number or the
+  memory for a stack) `Builder::spawn` returns `Err` and `thread::spawn` panics with the native
+  text (section 7); a call of `syscall` with a number that is no row and seven arguments is 501.
 
 **From the Rust sources of the reference version.** In the toolchain on disk:
 `library/std/src/thread/tests.rs`, `library/std/tests/thread.rs`, `library/std/tests/thread_local/`
@@ -284,14 +299,12 @@ Decisions for the coordinator or the owner:
 
 - **The version.** The roadmap names threads for 0.8.x (CONTRIBUTING.md:3093), the standing rule
   is patch numbers only. Whether step 1 is a patch of 0.1.x is not this draft's to decide.
-- **The stack of a child**: 2 MiB out of the 64 MiB of the request allows about 30 threads. The
-  alternatives are a budget of its own or a smaller default than native.
-- **The number of threads** a request may start, and the text and status at that limit.
+- **The stack of a child**: decided, section 7.
+- **The number of threads** a request may start: decided, section 7.
 - **Waiting time** (step 2): a page that sleeps holds a thread of the server. Whether the limit of
   a file lock (30 s) is reused or a new setting comes.
-- **`available_parallelism`**: the number of the machine, as native says, though the interpreter
-  runs one thread at a time, or 1. The quota of a cgroup is not seen either way (`cfg!(miri)` in
-  `std:sys/thread/unix.rs:864`; CONTRIBUTING.md:1116).
+- **`available_parallelism`**: decided, section 7. The quota of a cgroup is not seen either way
+  (`cfg!(miri)` in `std:sys/thread/unix.rs:864`; CONTRIBUTING.md:1116).
 - **Schedules in tests**: a setting for tests that changes the order of the queue by a seed, in
   the manner of `RUSTERPRET_MARK` (`main.rs:1325`), would let one program be run under many
   interleavings. Not part of step 1.
@@ -299,17 +312,93 @@ Decisions for the coordinator or the owner:
 Not known:
 
 - Nothing here ran. In particular: that the futex calls arrive with all arguments through the
-  variadic `syscall`; that no other foreign function than those listed lies on the path of a
-  spawned thread under `--cfg miri` (`main.rs:27537`); that `stack_overflow::Handler::new` does
-  nothing there (read: `cfg!(miri)` at `std:sys/pal/unix/stack_overflow/mod.rs:43-75`).
-- The futex operation numbers and flags were not read from the `libc` the library is built with.
-  The `libc` 0.2.191 in the registry of this machine confirms only the system call numbers 202
-  and 98, and 186 and 178 for `gettid`.
-- How the compiler marks a thread-local static (the query the lowering would ask) was not read
-  from the pinned commit. It must be, before the instruction is written.
+  variadic `syscall` once the row lists seven sizes, and that the list of foreign functions on
+  the path of a spawned thread in section 7 is complete. It was read from the library source, and
+  a path that was overlooked shows itself only as a 501 in a run.
 - How many steps a spawn costs in library MIR, and so how many threads fit into 100,000,000 steps.
 - Whether crates of the practical target (Tokio in 0.8.x) need what A never gives: threads that
   really run at once. A runtime with worker threads works under A but gains no speed.
-- The cost of the new instruction on pages without threads, and of the larger machine record.
-- Miri runs threads in one interpreter too, as far as remembered; its source is not part of the
-  toolchain on disk and was not consulted.
+- The cost of the larger machine record on pages without threads, and of rewriting the cells at
+  a change of thread.
+- What Miri does at any of these points. Its source is not part of the toolchain on disk, and the
+  plan does not need it.
+
+## 7. The review against the source and the decisions of 2026-12-29
+
+Read on `88d3e346` (`src/` is the same as on `903f8ba3`), in `library/` and in
+`lib/rustlib/rustc-src/rust/compiler/` of the pinned toolchain (`compiler:` below), and in `libc`
+0.2.191, the version `library/Cargo.lock` names. Nothing ran and nothing was built.
+
+### The futex through the variadic `syscall`
+
+- A wait passes seven values with the number, of the sizes 8, 8, 4, 4, 8, 8, 4: the number, the
+  address of the word, `FUTEX_WAIT_BITSET | FUTEX_PRIVATE_FLAG`, the expected value, the address
+  of a `timespec` or null, null, and `!0u32` (`std:sys/sync/futex/unix.rs:73-83`). The time is
+  absolute, against `CLOCK_MONOTONIC` (`:40-42`).
+- A wake passes four, of the sizes 8, 8, 4, 4: the number, the address,
+  `FUTEX_WAKE | FUTEX_PRIVATE_FLAG`, and 1 or `i32::MAX` (`:106-108`, `:114-118`).
+- From `libc` 0.2.191: `FUTEX_WAIT` 0, `FUTEX_WAKE` 1, `FUTEX_WAIT_BITSET` 9,
+  `FUTEX_PRIVATE_FLAG` 128, `SYS_futex` 202 on x86_64 and 98 on aarch64.
+- **Decided:** the row becomes `&[8, 8, 4, 4, 8, 8, 4]`. The first four sizes are the same for a
+  wait and a wake, and `gettid` passes one value and stays right. The sizes hold per number:
+  `Host::Kernel` reads further values only after the branch on the number, and every other number
+  is 501 before a second value is read. A test calls `syscall` with a number that is no row and
+  seven arguments.
+
+### The address of a thread-local static
+
+- The compiler marks it with `CodegenFnAttrFlags::THREAD_LOCAL`; the query is
+  `tcx.is_thread_local_static(def_id)` (`compiler:rustc_middle/src/ty/util.rs:721-723`,
+  `middle/codegen_fn_attrs.rs:194`).
+- It is reached through `Rvalue::ThreadLocalRef(DefId)` and through nothing else: building the
+  MIR chooses `ThreadLocalRef` instead of a reference to a static for it
+  (`compiler:rustc_mir_build/src/thir/cx/expr.rs:1538-1543`), and a constant can never point to
+  one ("global memory cannot point to thread-local static",
+  `compiler:rustc_const_eval/src/interpret/memory.rs:197-201`; E0625 at compile time). So the
+  cells are the only place an address of such a static comes from.
+- The compiler's own note calls it "a runtime operation that actually executes code"
+  (`compiler:rustc_middle/src/mir/syntax.rs:1385-1396`), which is what the cell makes of it.
+- **Decided:** a cell of its own per thread-local static, no new instruction. The cell must not
+  come from `scalar`, which joins equal bytes (`main.rs:8502-8520`): a number with the same 8
+  bytes would be rewritten with it. The measurement before the build is in section 4.
+
+### Foreign functions on the path of a spawned thread under `--cfg miri`
+
+| Where | Call | A row today |
+| --- | --- | --- |
+| `Thread::new` (`std:sys/thread/unix.rs:53-117`) | `pthread_attr_init`, `pthread_attr_destroy`, `pthread_attr_setstacksize`, `pthread_create` | no |
+| `min_stack_size` on Linux with glibc (`:1066-1078`) | `dlsym(RTLD_DEFAULT, "__pthread_get_minstack")` (`std:sys/pal/unix/weak/dlsym.rs:90`); with null the library takes `PTHREAD_STACK_MIN` | no. **Not in the list of section 3 before this review** |
+| `spawn_unchecked` (`std:thread/lifecycle.rs:37`) | `getenv` for `RUST_MIN_STACK` | yes, 501 for this name |
+| `ThreadInit::init` (`std:thread/lifecycle.rs:134-153`) | `syscall` with the number of `gettid`; with a name `pthread_self` and `pthread_setname_np` (`std:sys/thread/unix.rs:451-468`) | `syscall` yes, the two others no |
+| `thread_start` (`std:sys/thread/unix.rs:118-131`) | `stack_overflow::Handler::new` and its drop return at `cfg!(miri)` before any call (`std:sys/pal/unix/stack_overflow/mod.rs:56-78`) | none needed |
+| destructors of thread-local values (`std:sys/thread_local/destructors/linux_like.rs:15-58`) | `__cxa_thread_atexit_impl` with `__dso_handle` | yes |
+| `join`, drop of a handle (`std:sys/thread/unix.rs:133-153`) | `pthread_join`, `pthread_detach` | no |
+| locks, parking, `scope` | `syscall` with the number of the futex | the number is 501 today |
+
+`thread/current.rs`, `id.rs`, `thread.rs`, `scoped.rs`, `spawnhook.rs` and `main_thread.rs` name
+no `libc::` call. The `cfg!(miri)` branches on this path are the two of the stack handler; the
+others in `std:thread/` are `track_caller` attributes.
+
+### The decisions
+
+1. **Stack of a child:** 2 MiB out of the 64 MiB of the request, as native asks by default
+   (`std:sys/thread/unix.rs:33`); `Builder::stack_size` and `RUST_MIN_STACK` are honoured. That
+   about 30 threads fit is documented as a known limit.
+2. **Number of threads:** at the limit, by number or by memory, `pthread_create` answers `EAGAIN`
+   as its return value (`std:sys/thread/unix.rs:108-116`). `Builder::spawn` then returns `Err`
+   and `thread::spawn` panics with "failed to spawn thread" (`std:thread/functions.rs:131`). No
+   new kind of error. A test holds both.
+3. **`available_parallelism`:** stays 501 in step 1. When it comes it answers 1, through
+   `sched_getaffinity` with a mask of one processor and not as a special case of the function: a
+   process bound to one processor is a native state, and it is what the machine gives. The number
+   of the real machine would be the silent mistake.
+4. **Deadlock:** the kind `deadlock`, class runtime, status 500, in the schema and in both header
+   lines. Natively the program hangs; the README says so explicitly, as it does for the limit of
+   steps. In step 1 the finding is exact, since a private futex is woken only by the process
+   itself and every thread of it is in the machine; with step 2 it holds only while no thread has
+   a deadline. The case on Apple, "waits forever in a single thread", stays 501 until threads are
+   built there.
+5. **The futex row** and **6. the cells**: above.
+
+There stays one `unsafe` block. Compared with native is only what is defined: results after
+`join`, not the order of interleaved output.
