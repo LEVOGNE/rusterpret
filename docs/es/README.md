@@ -1001,6 +1001,7 @@ declara.
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, de una biblioteca local o de un crate de crates.io, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
+| Hilos | en Linux, desde la 0.1.47: `std::thread::spawn`, `Builder` con un nombre y un tamaño de pila, `scope`, `join`, `park` y `unpark`, `yield_now`, `Mutex` y `RwLock` entre hilos con envenenamiento, `Condvar`, `Barrier`, `Once` y `OnceLock`, los canales de `std::sync::mpsc`, atómicos y valores `thread_local!` de cada hilo. Los hilos de una petición se turnan en el único intérprete, véase [Hilos](#hilos). No en macOS, y nada que espere un tiempo |
 | Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página, también como enlace duro de un enlace, no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
@@ -1025,7 +1026,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Todavía no se admite: archivos fuera de la carpeta servida,
-el propietario de un archivo, el entorno, procesos y sockets, hilos, closures `async`, crates con un
+el propietario de un archivo, el entorno, procesos y sockets, hilos en macOS, en un hilo todo lo que
+espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
+`available_parallelism`, closures `async`, crates con un
 script de compilación o una macro procedimental, workspaces sin paquete en su raíz, crates de git o de un
 registry distinto de crates.io, funciones externas, ensamblador en línea, operaciones vectoriales
 más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intrínsecos de fast-math.
@@ -1186,6 +1189,87 @@ archivo no cuenta pasos, porque la página no hace ningún trabajo mientras espe
 propio en tiempo: 30 segundos, o `--lock-limit`. El límite de un análisis pertenece a la preparación
 de la página y se mide en tiempo.
 
+### Hilos
+
+Desde la 0.1.47 una página puede iniciar hilos en Linux. Son hilos del intérprete, no del sistema:
+todos los hilos de una petición se ejecutan en la única máquina de esa petición, uno cada vez. Un
+hilo se ejecuta hasta que espera (un cerrojo, un `Condvar`, un canal, un `join`, `park`), hasta
+que cede el turno (`yield_now`, `spin_loop`) o hasta que termina, y entonces sigue el siguiente que
+puede ejecutarse. Ningún hilo se interrumpe en ningún otro punto. Así, dos peticiones a la misma
+página con la misma entrada toman el mismo camino, con el mismo número de pasos, y lo que calcula
+una página no depende de una carrera.
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+pub fn run(x: u64) -> u64 {
+    let sum = Arc::new(Mutex::new(0));
+    let workers: Vec<_> = (1..=4)
+        .map(|part| {
+            let sum = Arc::clone(&sum);
+            thread::spawn(move || *sum.lock().unwrap() += part * x)
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+    *sum.lock().unwrap()
+}
+```
+
+Los pasos de todos los hilos cuentan contra el único límite de la petición, y también su memoria: la
+pila de un hilo iniciado tiene 2 MiB, o lo que pida `Builder::stack_size`, y se toma de los 64 MiB
+del heap. Una petición mantiene como máximo 256 hilos que no han terminado. Donde la memoria o ese
+número se agotan, `spawn` falla como en un sistema en su límite, con
+`Os { code: 11, kind: WouldBlock, .. }`. Los resultados se comparan con Rust nativo donde el
+programa los fija: lo que un hilo devuelve a `join`, lo que contiene al final un cerrojo, un canal o
+un atómico.
+
+Cinco cosas difieren de un programa nativo, y cada una es un límite de esta versión:
+
+1. **Un hilo que espera sin decirlo nunca recibe su respuesta.** Un bucle como
+   `while !flag.load(Ordering::SeqCst) {}` espera a otro hilo sin una llamada al sistema, sin
+   `yield_now` y sin `spin_loop`. De forma nativa el otro hilo pone la bandera entretanto. Aquí
+   nunca se ejecuta, y la petición termina en el límite de pasos con 500. Falla; nunca calcula un
+   valor erróneo. Con `std::hint::spin_loop()` o `thread::yield_now()` en el bucle se ejecuta como
+   de forma nativa.
+2. **Un límite de pila puede llegar antes que de forma nativa.** La pila de un hilo tiene el tamaño
+   que tiene de forma nativa, pero un marco del intérprete no es el marco de la función compilada.
+   Una recursión profunda en un hilo puede terminar con `stack limit of 2 MiB exceeded` donde el
+   hilo nativo todavía tiene espacio, nunca al revés.
+3. **Cuando termina el primer hilo, los demás se abandonan.** Después de que `run` haya devuelto,
+   los hilos iniciados siguen solo mientras el final de la petición espera a uno de ellos. Un hilo
+   al que nadie esperó con join se detiene donde estaba, y lo que habría hecho después no ocurre,
+   donde de forma nativa podría haber seguido. Después de `exit` y después de un error en el primer
+   hilo los demás se abandonan enseguida, y la respuesta es esa salida o ese error. Lo que hace el
+   final de una petición así cuando necesita un cerrojo que tiene un hilo abandonado no se compara
+   con Rust nativo, donde ese hilo lo habría soltado.
+4. **El orden de la salida que escriben varios hilos a la vez no se compara.** Sigue el orden
+   descrito arriba y es el mismo en cada ejecución, pero es uno de los órdenes que puede mostrar un
+   programa nativo, no el que muestra.
+5. **Un hilo iniciado no se ejecuta antes de que el que lo inició espere o ceda el turno.** Un bucle
+   que inicia 40 hilos y suelta sus handles mantiene 40 pilas a la vez y falla en el 32.º con
+   `WouldBlock`, donde de forma nativa cada hilo termina antes de que empiece el siguiente:
+
+   ```rust
+   for round in 0..40 {
+       drop(thread::spawn(move || round));
+   }
+   ```
+
+   Con un `join`, o un `thread::yield_now()` después de cada inicio, se ejecutan los 40.
+
+Una página cuyos hilos esperan todos, sin que quede ninguno que pueda despertar a otro, se colgaría
+de forma nativa. Aquí termina enseguida con 500, `X-Rusterpret-Error: runtime` y
+`X-Rusterpret-Error-Kind: deadlock`: `every thread of the page waits and none can wake another`.
+Esto, a propósito, no es lo que hace el programa nativo, que espera para siempre; `lock` sigue
+siendo el tipo de una espera a un bloqueo de archivo que alcanzó su límite de tiempo.
+
+No se admite en un hilo: todo lo que espera un tiempo, que se responde con 501 (`thread::sleep`,
+`park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), y `available_parallelism`. En macOS el
+inicio de un hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+
 ## MCP y API
 
 Todo lo que haces a mano con Rusterpret también lo puede hacer un programa: listar las páginas, leer y
@@ -1242,7 +1326,8 @@ límite de 1,048,576 bytes de un cuerpo cuenta los bytes tal como son, como desd
 Desde la 0.1.23 una respuesta que no es la respuesta de la propia página lleva además `error`: el
 motivo, como datos. `class` es el valor de `X-Rusterpret-Error`. `kind` dice qué ocurrió: `panic`,
 `overflow`, `division`, `index`, `unwrap_none`, `expect_none` y `unwrap_err` para un pánico;
-`stack`, `steps`, `memory` y `lock` para un límite de una petición; `abort`, `exit` y `access` para
+`stack`, `steps`, `memory` y `lock` para un límite de una petición; desde la 0.1.47 `deadlock` para
+una página cuyos hilos esperan todos; `abort`, `exit` y `access` para
 un final; `unsupported`, `outside` y `hidden` para lo que una página no puede hacer aquí; `response`
 para un estado o un destino que una respuesta no puede llevar; y `diagnostic`, `unsupported` y
 `compiler` para una página que no se ejecutó. El tipo de un pánico se lee de la función de la
@@ -1883,7 +1968,7 @@ cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consult
 | `rusterpret serve` en una copia de `examples/ablage`, después `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge` y después `GET /vorgaenge` | `303 See Other` con `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` contiene `A-101`, y la lista muestra A-101 como terminado |
 | el mismo servidor detenido con Ctrl+C e iniciado de nuevo, y después `GET /vorgaenge` | A-101 sigue terminado |
 | `chmod 555 .daten`, después `curl -i -d id=A-102` sobre la misma dirección y después `GET /vorgaenge` | 500 con `Nicht gespeichert` y `Permission denied (os error 13)`, y después la lista como antes |
-| una página que cambia el propietario de un archivo, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó, y para el hilo `the start of a thread` |
+| una página que cambia el propietario de un archivo y una que lee el entorno | el estado 501 con el nombre de la función que se alcanzó |
 | una página que copia un archivo, lista su carpeta y pide su carpeta de trabajo | el número de bytes copiados, los nombres ordenados de la carpeta y la carpeta servida como carpeta de trabajo |
 | una página que cambia su carpeta de trabajo, lee allí un archivo y fija su marca de tiempo de modificación | `true`, el contenido del archivo y la marca de tiempo que fijó |
 | una página que lee `../outside.txt` | el estado 501 y `which lies outside the served folder` |
@@ -2028,8 +2113,10 @@ están en inglés.
 - Una petición que espera un bloqueo de archivo lo intenta de nuevo cada 1 a 16 ms, así que puede
   tardar hasta 16 ms más que un programa nativo en obtener un bloqueo que se soltó, y su espera no
   aparece en `/proc/locks`. A los 30 segundos, o a los que fije `--lock-limit`, termina con un error.
-- El entorno, los hilos y las funciones externas todavía no se admiten. Tampoco se
-  admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué más
+- El entorno y las funciones externas todavía no se admiten, y la entrada estándar tampoco. Desde
+  la 0.1.47 los hilos se ejecutan en Linux, uno cada vez y con los cinco límites enumerados en
+  [Hilos](#hilos); en macOS el inicio de un hilo se responde con 501. El registro de cambios
+  de la 0.1.3 enumera qué más
   encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
   nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página,

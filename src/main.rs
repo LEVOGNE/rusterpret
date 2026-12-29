@@ -546,6 +546,8 @@ impl Host {
     const SYMBOL: &'static [u8] = b"__pthread_get_minstack\0";
     const SEARCH: u64 = 3;
     const DEADLOCK: u64 = 35;
+    const WAITS: u32 = Self::WAIT | Self::PRIVATE;
+    const WORD: u64 = 4;
     const THREADS: [&'static str; 9] = [
         "pthread_attr_init",
         "pthread_attr_destroy",
@@ -4942,10 +4944,26 @@ impl<'p> Machine<'p> {
         Ok(0)
     }
 
-    fn futex(&mut self, target: usize, words: [u64; 3], limit: Option<u64>) -> Result<(), Fault> {
+    fn futex(
+        &mut self,
+        target: usize,
+        words: [u64; 3],
+        asked: Option<(u64, u32)>,
+    ) -> Result<(), Fault> {
         let [address, operation, value] = words;
-        match (operation as u32 & !Host::PRIVATE, limit) {
-            (Host::WAIT, Some(0)) => {
+        let operation = operation as u32;
+        if operation & Host::PRIVATE == 0 {
+            return Err(Fault::Unsupported(format!(
+                "the operation {operation} of the system call {} without the private flag",
+                Host::FUTEX
+            )));
+        }
+        let invalid = Mishap::Code(Host::INVALID as i32);
+        match (operation & !Host::PRIVATE, asked) {
+            (Host::WAIT, Some((0, bits))) => {
+                if bits == 0 || address % Host::WORD != 0 {
+                    return self.answered(target, 8, Err(invalid), u64::MAX);
+                }
                 let found = self.read(Self::place(address), 4, false)?;
                 if found as u32 != value as u32 {
                     let again = Mishap::Code(Host::AGAIN as i32);
@@ -4959,6 +4977,9 @@ impl<'p> Machine<'p> {
                 "a wait for another thread with a limit of time",
             ))),
             (Host::WAKE, _) => {
+                if address % Host::WORD != 0 {
+                    return self.answered(target, 8, Err(invalid), u64::MAX);
+                }
                 let wanted = (value as u32 as i32).max(0) as usize;
                 let mut woken = 0;
                 let mut kept = Vec::new();
@@ -6414,11 +6435,11 @@ impl<'p> Machine<'p> {
                 }
                 Host::FUTEX if !self.files.platform.apple => {
                     let words = [word(self, 1)?, word(self, 2)?, word(self, 3)?];
-                    let limit = match words[1] as u32 & !Host::PRIVATE {
-                        Host::WAIT => Some(word(self, 4)?),
+                    let asked = match words[1] as u32 {
+                        Host::WAITS => Some((word(self, 4)?, word(self, 6)? as u32)),
                         _ => None,
                     };
-                    self.futex(target, words, limit)
+                    self.futex(target, words, asked)
                 }
                 number => Err(Fault::Unsupported(format!("the system call {number}"))),
             },

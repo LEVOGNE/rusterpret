@@ -1024,6 +1024,7 @@ die sie deklariert.
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, einer lokalen Bibliothek oder einer Crate von crates.io, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
+| Threads | unter Linux, ab 0.1.47: `std::thread::spawn`, `Builder` mit einem Namen und einer Stackgröße, `scope`, `join`, `park` und `unpark`, `yield_now`, `Mutex` und `RwLock` zwischen Threads mit Vergiftung, `Condvar`, `Barrier`, `Once` und `OnceLock`, die Kanäle von `std::sync::mpsc`, Atomics und `thread_local!`-Werte jedes Threads. Die Threads einer Anfrage wechseln sich in dem einen Interpreter ab, siehe [Threads](#threads). Nicht unter macOS, und nichts, was auf eine Zeit wartet |
 | Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, auch als harter Link eines Links, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
@@ -1048,7 +1049,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Noch nicht unterstützt: Dateien außerhalb des ausgelieferten
-Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads, `async`-Closures,
+Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads unter macOS, in
+einem Thread alles, was auf eine Zeit wartet (`sleep`, `park_timeout`, `recv_timeout`,
+`wait_timeout`) und `available_parallelism`, `async`-Closures,
 Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces ohne Paket an ihrer Wurzel, Crates aus
 git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
 Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16`, `f128` und die
@@ -1211,6 +1214,89 @@ Dateisperre zählt keine Schritte, weil die Seite während des Wartens keine Arb
 eigenes Limit in Zeit: 30 Sekunden, oder `--lock-limit`. Die Frist einer Analyse gehört
 zur Vorbereitung der Seite und wird in Zeit gemessen.
 
+### Threads
+
+Ab 0.1.47 darf eine Seite unter Linux Threads starten. Es sind Threads des Interpreters, nicht des
+Systems: Alle Threads einer Anfrage laufen in der einen Maschine dieser Anfrage, einer nach dem
+anderen. Ein Thread läuft, bis er wartet (auf eine Sperre, eine `Condvar`, einen Kanal, ein `join`,
+`park`), bis er abgibt (`yield_now`, `spin_loop`) oder bis er endet, und dann geht der nächste
+weiter, der laufen kann. An keiner anderen Stelle wird ein Thread unterbrochen. Zwei Anfragen an
+dieselbe Seite mit derselben Eingabe nehmen also denselben Weg, mit derselben Zahl von Schritten,
+und was eine Seite berechnet, hängt nicht von einem Wettlauf ab.
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+pub fn run(x: u64) -> u64 {
+    let sum = Arc::new(Mutex::new(0));
+    let workers: Vec<_> = (1..=4)
+        .map(|part| {
+            let sum = Arc::clone(&sum);
+            thread::spawn(move || *sum.lock().unwrap() += part * x)
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+    *sum.lock().unwrap()
+}
+```
+
+Die Schritte aller Threads zählen gegen das eine Limit der Anfrage, und ihr Speicher ebenso: Der
+Stack eines gestarteten Threads hat 2 MiB, oder was `Builder::stack_size` verlangt, und wird von
+den 64 MiB des Heaps genommen. Eine Anfrage hält höchstens 256 Threads, die nicht geendet haben. Wo
+der Speicher oder diese Zahl aufgebraucht ist, scheitert `spawn` so wie auf einem System an seiner
+Grenze, mit `Os { code: 11, kind: WouldBlock, .. }`. Ergebnisse werden mit nativem Rust verglichen,
+wo das Programm sie festlegt: was ein Thread an `join` zurückgibt, was eine Sperre, ein Kanal oder
+ein Atomic am Ende hält.
+
+Fünf Dinge weichen von einem nativen Programm ab, und jedes ist eine Grenze dieser Version:
+
+1. **Ein Thread, der wartet, ohne es zu sagen, bekommt nie seine Antwort.** Eine Schleife wie
+   `while !flag.load(Ordering::SeqCst) {}` wartet auf einen anderen Thread ohne Systemaufruf, ohne
+   `yield_now` und ohne `spin_loop`. Nativ setzt der andere Thread das Flag inzwischen. Hier läuft
+   er nie, und die Anfrage endet am Schrittlimit mit 500. Sie scheitert; sie berechnet nie einen
+   falschen Wert. Mit `std::hint::spin_loop()` oder `thread::yield_now()` in der Schleife läuft sie
+   wie nativ.
+2. **Ein Stack-Limit kann früher kommen als nativ.** Der Stack eines Threads hat die Größe, die er
+   nativ hat, aber ein Frame des Interpreters ist nicht der Frame der kompilierten Funktion. Eine
+   tiefe Rekursion in einem Thread kann mit `stack limit of 2 MiB exceeded` enden, wo der native
+   Thread noch Platz hat, nie umgekehrt.
+3. **Wenn der erste Thread endet, werden die anderen fallen gelassen.** Nachdem `run`
+   zurückgekehrt ist, laufen gestartete Threads nur weiter, solange das Ende der Anfrage auf einen
+   von ihnen wartet. Ein Thread, auf dessen Ende niemand gewartet hat, hält an, wo er stand, und was
+   er später getan hätte, geschieht nicht, wo er nativ vielleicht weitergelaufen wäre. Nach `exit`
+   und nach einem Fehler im ersten Thread werden die anderen sofort fallen gelassen, und die
+   Antwort ist dieser Exit oder dieser Fehler. Was das Ende einer solchen Anfrage tut, wenn es eine
+   Sperre braucht, die ein fallen gelassener Thread hält, wird nicht mit nativem Rust verglichen, wo
+   dieser Thread sie freigegeben hätte.
+4. **Die Reihenfolge der Ausgabe, die mehrere Threads zugleich schreiben, wird nicht verglichen.**
+   Sie folgt der Reihenfolge oben und ist bei jedem Lauf dieselbe, aber sie ist eine der
+   Reihenfolgen, die ein natives Programm zeigen kann, nicht die, die es zeigt.
+5. **Ein gestarteter Thread läuft nicht, bevor der, der ihn gestartet hat, wartet oder abgibt.**
+   Eine Schleife, die 40 Threads startet und ihre Handles fallen lässt, hält 40 Stacks zugleich und
+   scheitert am 32. mit `WouldBlock`, wo nativ jeder Thread endet, bevor der nächste startet:
+
+   ```rust
+   for round in 0..40 {
+       drop(thread::spawn(move || round));
+   }
+   ```
+
+   Mit einem `join` oder einem `thread::yield_now()` nach jedem Start laufen alle 40.
+
+Eine Seite, deren Threads alle warten, ohne dass einer übrig ist, der einen anderen wecken könnte,
+hinge nativ. Hier endet sie sofort mit 500, `X-Rusterpret-Error: runtime` und
+`X-Rusterpret-Error-Kind: deadlock`: `every thread of the page waits and none can wake another`.
+Das ist mit Absicht nicht, was das native Programm tut, das für immer wartet; `lock` bleibt die Art
+eines Wartens auf eine Dateisperre, das sein Limit in Zeit erreicht hat.
+
+In einem Thread nicht unterstützt: alles, was auf eine Zeit wartet, das mit 501 beantwortet wird
+(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), und
+`available_parallelism`. Unter macOS wird der Start eines Threads mit 501
+`the start of a thread` beantwortet, wie vor 0.1.47.
+
 ## MCP und API
 
 Alles, was du mit Rusterpret von Hand tust, kann auch ein Programm tun: die Seiten auflisten, die
@@ -1269,7 +1355,8 @@ schreibt. Die Grenze von 1,048,576 Bytes eines Bodys zählt die Bytes, wie sie s
 Seit 0.1.23 trägt eine Antwort, die keine Antwort der Seite selbst ist, außerdem `error`: den Grund,
 als Daten. `class` ist der Wert von `X-Rusterpret-Error`. `kind` sagt, was geschehen ist: `panic`,
 `overflow`, `division`, `index`, `unwrap_none`, `expect_none` und `unwrap_err` für einen Panic;
-`stack`, `steps`, `memory` und `lock` für eine Grenze einer Anfrage; `abort`, `exit` und `access`
+`stack`, `steps`, `memory` und `lock` für eine Grenze einer Anfrage; ab 0.1.47 `deadlock` für eine
+Seite, deren Threads alle warten; `abort`, `exit` und `access`
 für ein Ende; `unsupported`, `outside` und `hidden` für das, was eine Seite hier nicht kann;
 `response` für einen Status oder ein Ziel, das eine Antwort nicht tragen kann; und `diagnostic`,
 `unsupported` und `compiler` für eine Seite, die nicht ausgeführt wurde. Die Art eines Panics wird
@@ -1928,7 +2015,7 @@ anderen Port, und jedes `curl` fragte diesen Port ab:
 | `rusterpret serve` in einer Kopie von `examples/ablage`, danach `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge`, danach `GET /vorgaenge` | `303 See Other` mit `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` enthält `A-101`, und die Liste zeigt A-101 als erledigt |
 | derselbe Server, mit Strg+C gestoppt und erneut gestartet, danach `GET /vorgaenge` | A-101 ist weiterhin erledigt |
 | `chmod 555 .daten`, danach `curl -i -d id=A-102` auf dieselbe Adresse, danach `GET /vorgaenge` | 500 mit `Nicht gespeichert` und `Permission denied (os error 13)`, danach die Liste wie zuvor |
-| eine Seite, die den Eigentümer einer Datei ändert, eine, die die Umgebung liest, und eine, die einen Thread startet | Status 501 mit dem Namen der Funktion, die erreicht wurde, und für den Thread `the start of a thread` |
+| eine Seite, die den Eigentümer einer Datei ändert, und eine, die die Umgebung liest | Status 501 mit dem Namen der Funktion, die erreicht wurde |
 | eine Seite, die eine Datei kopiert, ihren Ordner auflistet und nach ihrem Arbeitsordner fragt | die Zahl der kopierten Bytes, die sortierten Namen des Ordners und der ausgelieferte Ordner als Arbeitsordner |
 | eine Seite, die ihren Arbeitsordner wechselt, dort eine Datei liest und deren Änderungszeit setzt | `true`, der Inhalt der Datei und die Zeit, die sie gesetzt hat |
 | eine Seite, die `../outside.txt` liest | Status 501 und `which lies outside the served folder` |
@@ -2077,8 +2164,10 @@ Compilers sind englisch.
   eine freigegebene Sperre also bis zu 16 ms später bekommen als ein natives Programm, und ihr Warten
   erscheint nicht in `/proc/locks`. Nach 30 Sekunden, oder `--lock-limit`, endet sie mit einem
   Fehler.
-- Die Umgebung, Threads und fremde Funktionen werden noch nicht unterstützt.
-  `Condvar` und die Standardeingabe werden ebenfalls nicht unterstützt. Das Changelog von 0.1.3
+- Die Umgebung und fremde Funktionen werden noch nicht unterstützt, die Standardeingabe ebenfalls
+  nicht. Ab 0.1.47 laufen Threads unter Linux, einer nach dem anderen und mit den fünf Grenzen, die
+  unter [Threads](#threads) stehen; unter macOS wird der Start eines Threads mit 501 beantwortet.
+  Das Changelog von 0.1.3
   führt auf, was dessen Review sonst noch als nicht unterstützt gefunden hat, und das von 0.1.4,
   was davon jetzt funktioniert.
 - An wenigen Stellen zeigt eine Seite etwas anderes als dieselbe Datei, als natives Programm gebaut:

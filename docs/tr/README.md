@@ -993,6 +993,7 @@ dosyasıdır.
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın, yerel bir kütüphanenin ya da crates.io'dan bir crate'in `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
+| Thread'ler | Linux'ta, 0.1.47'den itibaren: `std::thread::spawn`, adı ve yığın boyutuyla `Builder`, `scope`, `join`, `park` ve `unpark`, `yield_now`, thread'ler arasında zehirlenmeyle (poisoning) `Mutex` ve `RwLock`, `Condvar`, `Barrier`, `Once` ve `OnceLock`, `std::sync::mpsc` kanalları, atomic'ler ve her thread'in `thread_local!` değerleri. Bir isteğin thread'leri tek yorumlayıcıda sırayla çalışır, bkz. [Thread'ler](#threadler). macOS'te değil, bir süre bekleyen hiçbir şey de değil |
 | Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
@@ -1017,7 +1018,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Henüz desteklenmeyenler: sunulan klasörün dışındaki
-dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, thread'ler, `async` closure'lar, build
+dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler, bir thread içinde
+bir süre bekleyen her şey (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) ve
+`available_parallelism`, `async` closure'lar, build
 script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
 crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
@@ -1175,6 +1178,87 @@ saymaz, çünkü sayfa beklerken hiçbir iş yapmaz; onun zamanla ölçülen ken
 30 saniye ya da `--lock-limit`. Bir analizin sınırı ise sayfanın hazırlanmasına aittir ve zamanla
 ölçülür.
 
+### Thread'ler
+
+0.1.47'den itibaren bir sayfa Linux'ta thread başlatabilir. Bunlar sistemin değil, yorumlayıcının
+thread'leridir: bir isteğin bütün thread'leri o isteğin tek makinesinde, birer birer çalışır. Bir
+thread beklemeye geçene kadar (bir kilit, bir `Condvar`, bir kanal, bir `join`, `park` için), sırayı
+bırakana kadar (`yield_now`, `spin_loop`) ya da bitene kadar çalışır; sonra çalışabilen bir sonraki
+devam eder. Başka hiçbir yerde hiçbir thread kesilmez. Böylece aynı sayfa için aynı girdiyle yapılan
+iki istek aynı yolu aynı sayıda adımla izler ve bir sayfanın hesapladığı şey bir yarışa bağlı olmaz.
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+pub fn run(x: u64) -> u64 {
+    let sum = Arc::new(Mutex::new(0));
+    let workers: Vec<_> = (1..=4)
+        .map(|part| {
+            let sum = Arc::clone(&sum);
+            thread::spawn(move || *sum.lock().unwrap() += part * x)
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+    *sum.lock().unwrap()
+}
+```
+
+Bütün thread'lerin adımları isteğin tek sınırına sayılır, bellekleri de öyle: başlatılan bir
+thread'in yığını 2 MiB'dır ya da `Builder::stack_size` ne isterse odur ve heap'in 64 MiB'ından
+alınır. Bir istek, bitmemiş en fazla 256 thread tutar. Bellek ya da bu sayı tükendiğinde `spawn`,
+sınırındaki bir sistemde olduğu gibi `Os { code: 11, kind: WouldBlock, .. }` ile başarısız olur.
+Sonuçlar, programın onları sabitlediği yerde native Rust ile karşılaştırılır: bir thread'in `join`'e
+döndürdüğü, bir kilidin, bir kanalın ya da bir atomic'in sonunda tuttuğu.
+
+Beş şey native bir programdan farklıdır ve her biri bu sürümün bir sınırıdır:
+
+1. **Bunu söylemeden bekleyen bir thread yanıtını hiç almaz.** Şöyle bir döngü:
+   `while !flag.load(Ordering::SeqCst) {}`, başka bir thread'i bir sistem çağrısı olmadan,
+   `yield_now` olmadan ve `spin_loop` olmadan bekler. Native olarak öteki thread bu arada bayrağı
+   ayarlar. Burada o hiç çalışmaz ve istek adım sınırında 500 ile sona erer. Başarısız olur; asla
+   yanlış bir değer hesaplamaz. Döngüde `std::hint::spin_loop()` ya da `thread::yield_now()` varken
+   native olarak olduğu gibi çalışır.
+2. **Bir yığın sınırı native olarak olduğundan daha erken gelebilir.** Bir thread'in yığını native
+   olarak sahip olduğu boyuttadır, ama yorumlayıcının bir çerçevesi derlenmiş fonksiyonun çerçevesi
+   değildir. Bir thread'deki derin bir özyineleme, native thread'in hâlâ yeri varken
+   `stack limit of 2 MiB exceeded` ile sona erebilir; asla tersi olmaz.
+3. **İlk thread bittiğinde ötekiler bırakılır.** `run` döndükten sonra başlatılmış thread'ler
+   yalnızca isteğin sonu onlardan birini beklerken devam eder. Kimsenin join etmediği bir thread
+   durduğu yerde kalır ve daha sonra yapacağı şey gerçekleşmez; native olarak ise çalışmaya devam
+   edebilirdi. İlk thread'deki `exit`'ten ve bir hatadan sonra ötekiler hemen bırakılır ve yanıt o
+   çıkış ya da o hatadır. Böyle bir isteğin sonunun, bırakılmış bir thread'in tuttuğu bir kilide
+   ihtiyaç duyduğunda ne yaptığı, o thread'in kilidi serbest bırakmış olacağı native Rust ile
+   karşılaştırılmaz.
+4. **Aynı anda birkaç thread'in yazdığı çıktının sırası karşılaştırılmaz.** Yukarıdaki sırayı izler
+   ve her çalıştırmada aynıdır, ama native bir programın gösterebileceği sıralardan biridir, onun
+   gösterdiği sıra değil.
+5. **Başlatılan bir thread, onu başlatan thread beklemeden ya da sırayı bırakmadan çalışmaz.** 40
+   thread başlatan ve tutamaçlarını bırakan bir döngü aynı anda 40 yığın tutar ve 32'ncide
+   `WouldBlock` ile başarısız olur; native olarak ise her thread bir sonraki başlamadan önce biter:
+
+   ```rust
+   for round in 0..40 {
+       drop(thread::spawn(move || round));
+   }
+   ```
+
+   Bir `join` ile ya da her başlatmadan sonra bir `thread::yield_now()` ile 40'ının hepsi çalışır.
+
+Bütün thread'leri bekleyen ve bir başkasını uyandırabilecek hiçbiri kalmamış bir sayfa native olarak
+askıda kalırdı. Burada hemen 500, `X-Rusterpret-Error: runtime` ve
+`X-Rusterpret-Error-Kind: deadlock` ile sona erer:
+`every thread of the page waits and none can wake another`. Bu bilerek, sonsuza dek bekleyen native
+programın yaptığı şey değildir; `lock`, zaman sınırına ulaşan bir dosya kilidi beklemesinin türü
+olarak kalır.
+
+Bir thread içinde desteklenmeyenler: 501 ile yanıtlanan, bir süre bekleyen her şey
+(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`) ve
+`available_parallelism`. macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501
+`the start of a thread` ile yanıtlanır.
+
 ## MCP ve API
 
 Rusterpret ile elle yaptığın her şeyi bir program da yapabilir: sayfaları listelemek, kaynak
@@ -1231,7 +1315,8 @@ oldukları gibi sayar.
 0.1.23'ten beri, sayfanın kendi yanıtı olmayan bir yanıt ayrıca `error` taşır: nedeni, veri olarak.
 `class`, `X-Rusterpret-Error` başlığının değeridir. `kind` ne olduğunu söyler: bir panik için
 `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` ve `unwrap_err`; bir isteğin
-sınırı için `stack`, `steps`, `memory` ve `lock`; bir son için `abort`, `exit` ve `access`; bir
+sınırı için `stack`, `steps`, `memory` ve `lock`; 0.1.47'den itibaren thread'lerinin hepsi bekleyen
+bir sayfa için `deadlock`; bir son için `abort`, `exit` ve `access`; bir
 sayfanın burada yapamadığı şey için `unsupported`, `outside` ve `hidden`; bir yanıtın taşıyamayacağı
 durum kodu ya da hedef için `response`; çalıştırılmamış bir sayfa için de `diagnostic`,
 `unsupported` ve `compiler`. Bir paniğin türü, mesajının metninden değil, onu başlatan standart
@@ -1857,7 +1942,7 @@ başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp`
 | `examples/ablage` kopyasında `rusterpret serve`, ardından `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge`, ardından `GET /vorgaenge` | `Location: /vorgaenge?erledigt=A-101` ile `303 See Other`, `.daten/erledigt.txt` dosyası `A-101` içerir ve liste A-101'i tamamlanmış olarak gösterir |
 | aynı sunucu Ctrl+C ile durduruldu ve yeniden başlatıldı, ardından `GET /vorgaenge` | A-101 hâlâ tamamlanmış durumdadır |
 | `chmod 555 .daten`, ardından aynı adres üzerinde `curl -i -d id=A-102`, ardından `GET /vorgaenge` | `Nicht gespeichert` ve `Permission denied (os error 13)` ile 500, ardından liste önceki gibi |
-| bir dosyanın sahibini değiştiren bir sayfa, ortamı okuyan bir sayfa ve bir thread başlatan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu, thread için ise `the start of a thread` |
+| bir dosyanın sahibini değiştiren bir sayfa ve ortamı okuyan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu |
 | bir dosyayı kopyalayan, klasörünü listeleyen ve çalışma klasörünü soran bir sayfa | kopyalanan baytların sayısı, klasörün sıralanmış adları ve çalışma klasörü olarak sunulan klasör |
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
@@ -2001,10 +2086,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kilidi alması native bir programdan 16 ms'ye kadar daha uzun sürebilir ve beklemesi `/proc/locks`
   içinde görünmez. 30 saniyeden ya da `--lock-limit` ile ayarlanan süreden sonra bir hatayla sona
   erer.
-- Ortam, thread'ler ve yabancı fonksiyonlar henüz desteklenmiyor. `Condvar` ve
-  standart girdi de desteklenmiyor. İncelemesinin desteklenmediğini bulduğu diğer
-  şeyleri 0.1.3'ün değişiklik günlüğü, bunlardan hangilerinin artık çalıştığını da 0.1.4'ünki
-  listeler.
+- Ortam ve yabancı fonksiyonlar henüz desteklenmiyor, standart girdi de desteklenmiyor. 0.1.47'den
+  itibaren thread'ler Linux'ta, birer birer ve [Thread'ler](#threadler) altında sayılan beş sınırla
+  çalışır; macOS'te bir thread'in başlatılması 501 ile yanıtlanır. İncelemesinin desteklenmediğini
+  bulduğu diğer şeyleri 0.1.3'ün değişiklik günlüğü, bunlardan hangilerinin artık çalıştığını da
+  0.1.4'ünki listeler.
 - Birkaç yerde bir sayfa, native bir program olarak derlenmiş aynı dosyadan farklı bir şey gösterir:
   `std::any::type_name` ve `module_path!`, sayfa paketinin bir hedefinin dosyası olmadıkça
   (0.1.33'ten beri) bir sayfanın crate'ini `rusterpret_source` diye adlandırır: `src/lib.rs`,

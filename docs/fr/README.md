@@ -1017,6 +1017,7 @@ déclare.
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
 | Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, d'une bibliothèque locale ou d'une crate de crates.io, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
+| Threads | sous Linux, depuis la 0.1.47 : `std::thread::spawn`, `Builder` avec un nom et une taille de pile, `scope`, `join`, `park` et `unpark`, `yield_now`, `Mutex` et `RwLock` entre threads avec empoisonnement, `Condvar`, `Barrier`, `Once` et `OnceLock`, les canaux de `std::sync::mpsc`, atomiques et valeurs `thread_local!` de chaque thread. Les threads d'une requête se relaient dans l'unique interpréteur, voir [Threads](#threads). Pas sous macOS, et rien de ce qui attend un temps |
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
@@ -1043,7 +1044,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 
 Pas encore pris en charge : les fichiers hors du
 dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, les
-threads, les fermetures `async`, les crates avec un script de build ou une macro procédurale, les
+threads sous macOS, dans un thread tout ce qui attend un temps (`sleep`, `park_timeout`,
+`recv_timeout`, `wait_timeout`) et `available_parallelism`, les fermetures `async`, les crates
+avec un script de build ou une macro procédurale, les
 workspaces sans paquet à leur racine, les crates de git ou d'un registre autre que crates.io, les fonctions
 externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles que la bibliothèque
 utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dès la préparation de la
@@ -1207,6 +1210,88 @@ fichier ne compte aucun pas, parce que la page ne travaille pas pendant qu'elle 
 propre limite en temps : 30 secondes, ou `--lock-limit`. La limite d'une analyse appartient à la
 préparation de la page et se mesure en temps.
 
+### Threads
+
+Depuis la 0.1.47, une page peut démarrer des threads sous Linux. Ce sont des threads de
+l'interpréteur, pas du système : tous les threads d'une requête tournent dans l'unique machine de
+cette requête, un à la fois. Un thread tourne jusqu'à ce qu'il attende (un verrou, une `Condvar`,
+un canal, un `join`, `park`), jusqu'à ce qu'il cède la main (`yield_now`, `spin_loop`) ou jusqu'à ce
+qu'il se termine, puis le suivant qui peut tourner continue. Aucun thread n'est interrompu ailleurs.
+Ainsi deux requêtes pour la même page avec la même entrée prennent le même chemin, avec le même
+nombre de pas, et ce que calcule une page ne dépend d'aucune course.
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+pub fn run(x: u64) -> u64 {
+    let sum = Arc::new(Mutex::new(0));
+    let workers: Vec<_> = (1..=4)
+        .map(|part| {
+            let sum = Arc::clone(&sum);
+            thread::spawn(move || *sum.lock().unwrap() += part * x)
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+    *sum.lock().unwrap()
+}
+```
+
+Les pas de tous les threads comptent dans l'unique limite de la requête, et leur mémoire aussi : la
+pile d'un thread démarré a 2 MiB, ou ce que demande `Builder::stack_size`, et est prise sur les
+64 MiB du tas. Une requête tient au plus 256 threads qui ne se sont pas terminés. Là où la mémoire
+ou ce nombre est épuisé, `spawn` échoue comme sur un système à sa limite, avec
+`Os { code: 11, kind: WouldBlock, .. }`. Les résultats sont comparés avec Rust natif là où le
+programme les fixe : ce qu'un thread rend à `join`, ce que tient à la fin un verrou, un canal ou un
+atomique.
+
+Cinq choses diffèrent d'un programme natif, et chacune est une limite de cette version :
+
+1. **Un thread qui attend sans le dire n'obtient jamais sa réponse.** Une boucle comme
+   `while !flag.load(Ordering::SeqCst) {}` attend un autre thread sans appel du système, sans
+   `yield_now` et sans `spin_loop`. En natif, l'autre thread met le drapeau entre-temps. Ici il ne
+   tourne jamais, et la requête se termine à la limite de pas avec 500. Elle échoue ; elle ne
+   calcule jamais une valeur fausse. Avec `std::hint::spin_loop()` ou `thread::yield_now()` dans la
+   boucle, elle tourne comme en natif.
+2. **Une limite de pile peut arriver plus tôt qu'en natif.** La pile d'un thread a la taille
+   qu'elle a en natif, mais un cadre de l'interpréteur n'est pas le cadre de la fonction compilée.
+   Une récursion profonde dans un thread peut se terminer par `stack limit of 2 MiB exceeded` là où
+   le thread natif a encore de la place, jamais l'inverse.
+3. **Quand le premier thread se termine, les autres sont abandonnés.** Après le retour de `run`,
+   les threads démarrés ne continuent que tant que la fin de la requête attend l'un d'eux. Un thread
+   que personne n'a joint s'arrête là où il était, et ce qu'il aurait fait plus tard n'a pas lieu,
+   là où en natif il aurait pu continuer. Après `exit` et après une erreur dans le premier thread,
+   les autres sont abandonnés aussitôt, et la réponse est cette sortie ou cette erreur. Ce que
+   fait la fin d'une telle requête quand elle a besoin d'un verrou que tient un thread abandonné
+   n'est pas comparé avec Rust natif, où ce thread l'aurait relâché.
+4. **L'ordre de la sortie écrite par plusieurs threads à la fois n'est pas comparé.** Il suit
+   l'ordre ci-dessus et est le même à chaque exécution, mais c'est l'un des ordres qu'un programme
+   natif peut montrer, pas celui qu'il montre.
+5. **Un thread démarré ne tourne pas avant que celui qui l'a démarré attende ou cède la main.** Une
+   boucle qui démarre 40 threads et abandonne leurs handles tient 40 piles à la fois et échoue au
+   32e avec `WouldBlock`, là où en natif chaque thread se termine avant que le suivant démarre :
+
+   ```rust
+   for round in 0..40 {
+       drop(thread::spawn(move || round));
+   }
+   ```
+
+   Avec un `join`, ou un `thread::yield_now()` après chaque démarrage, les 40 tournent.
+
+Une page dont tous les threads attendent, sans qu'il en reste un qui pourrait en réveiller un autre,
+resterait bloquée en natif. Ici elle se termine aussitôt avec 500, `X-Rusterpret-Error: runtime` et
+`X-Rusterpret-Error-Kind: deadlock` : `every thread of the page waits and none can wake another`.
+Ce n'est volontairement pas ce que fait le programme natif, qui attend indéfiniment ; `lock` reste
+la sorte de l'attente d'un verrou de fichier qui a atteint sa limite en temps.
+
+Pas pris en charge dans un thread : tout ce qui attend un temps, qui reçoit 501 pour réponse
+(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), et
+`available_parallelism`. Sous macOS, le démarrage d'un thread reçoit 501
+`the start of a thread` pour réponse, comme avant la 0.1.47.
+
 ## MCP et API
 
 Tout ce que vous faites à la main avec Rusterpret, un programme peut le faire aussi : lister les
@@ -1264,8 +1349,10 @@ compte les octets tels qu'ils sont, comme depuis la 0.1.2.
 Depuis la 0.1.23 une réponse qui n'est pas la réponse de la page elle-même porte aussi `error` : la
 raison, sous forme de données. `class` est la valeur de `X-Rusterpret-Error`. `kind` dit ce qui
 s'est passé : `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` et `unwrap_err`
-pour une panique ; `stack`, `steps`, `memory` et `lock` pour une limite d'une requête ; `abort`,
-`exit` et `access` pour une fin ; `unsupported`, `outside` et `hidden` pour ce qu'une page ne peut
+pour une panique ; `stack`, `steps`,
+`memory` et `lock` pour une limite d'une requête ; depuis la 0.1.47 `deadlock` pour une page dont
+tous les threads attendent ; `abort`, `exit` et `access` pour une fin ; `unsupported`, `outside`
+et `hidden` pour ce qu'une page ne peut
 pas faire ici ; `response` pour un statut ou une destination qu'une réponse ne peut pas porter ; et
 `diagnostic`, `unsupported` et `compiler` pour une page qui n'a pas été exécutée. La sorte d'une
 panique est lue dans la fonction de la bibliothèque standard qui l'a levée, pas dans le texte de son
@@ -1918,7 +2005,7 @@ chaque `curl` a interrogé ce port :
 | `rusterpret serve` dans une copie de `examples/ablage`, puis `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge`, puis `GET /vorgaenge` | `303 See Other` avec `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` contient `A-101`, et la liste montre A-101 comme réglée |
 | le même serveur arrêté avec Ctrl+C et relancé, puis `GET /vorgaenge` | A-101 est toujours réglée |
 | `chmod 555 .daten`, puis `curl -i -d id=A-102` sur la même adresse, puis `GET /vorgaenge` | 500 avec `Nicht gespeichert` et `Permission denied (os error 13)`, puis la liste comme avant |
-| une page qui change le propriétaire d'un fichier, une qui lit l'environnement et une qui lance un thread | statut 501 avec le nom de la fonction atteinte, et pour le thread `the start of a thread` |
+| une page qui change le propriétaire d'un fichier et une qui lit l'environnement | statut 501 avec le nom de la fonction atteinte |
 | une page qui copie un fichier, liste son dossier et demande son dossier de travail | le nombre d'octets copiés, les noms triés du dossier et le dossier servi comme dossier de travail |
 | une page qui change son dossier de travail, y lit un fichier et fixe sa date de modification | `true`, le contenu du fichier et la date qu'elle a fixée |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
@@ -2066,9 +2153,11 @@ compilateur sont en anglais.
 - Une requête qui attend un verrou de fichier réessaie toutes les 1 à 16 ms : elle peut donc obtenir
   un verrou relâché jusqu'à 16 ms plus tard qu'un programme natif, et son attente n'apparaît pas dans
   `/proc/locks`. Au bout de 30 secondes, ou de `--lock-limit`, elle se termine avec une erreur.
-- L'environnement, les threads et les fonctions externes ne sont pas encore pris en charge.
-  `Condvar` et l'entrée standard ne le sont pas non plus. Le journal des
-  modifications de la 0.1.3 liste ce que sa relecture a encore trouvé de non pris en charge, et
+- L'environnement et les fonctions externes ne sont pas encore pris en charge, et l'entrée
+  standard ne l'est pas non plus. Depuis la 0.1.47, les threads tournent sous Linux, un à la fois
+  et avec les cinq limites énumérées sous [Threads](#threads) ; sous macOS, le démarrage d'un
+  thread reçoit 501 pour réponse. Le journal des modifications de la 0.1.3 liste ce que sa relecture
+  a encore trouvé de non pris en charge, et
   celui de la 0.1.4 ce qui en fonctionne désormais.
 - À quelques endroits, une page montre autre chose que le même fichier compilé en programme natif :
   `std::any::type_name` et `module_path!` nomment la crate d'une page `rusterpret_source`, sauf si

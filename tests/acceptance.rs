@@ -78,6 +78,10 @@ mod threads;
 mod stuck;
 
 #[allow(clippy::all)]
+#[path = "programs/futex.rs"]
+mod futex;
+
+#[allow(clippy::all)]
 #[path = "programs/abstractions.rs"]
 mod abstractions;
 
@@ -524,6 +528,7 @@ impl Live {
     const COLLECTIONS: &'static str = include_str!("programs/collections.rs");
     const THREADS: &'static str = include_str!("programs/threads.rs");
     const STUCK: &'static str = include_str!("programs/stuck.rs");
+    const FUTEX: &'static str = include_str!("programs/futex.rs");
     const ABSTRACTIONS: &'static str = include_str!("programs/abstractions.rs");
     const SYSTEM: &'static str = include_str!("programs/system.rs");
     const WAITING: &'static str = include_str!("programs/waiting.rs");
@@ -44824,6 +44829,10 @@ impl Strands {
     const INPUTS: [i32; 4] = [0, 1, 3, 6];
     const STUCK: i32 = 4;
     const HUNG: Duration = Duration::from_millis(400);
+    const PRIVATE: i32 = 9;
+    const TOGETHER: i32 = 8;
+    const SHARED: [(i32, u32); 3] = [(9, 1), (10, 1), (11, 9)];
+    const NUMBER: u32 = if cfg!(target_arch = "aarch64") { 98 } else { 202 };
     const LIMIT: &'static str = "use std::thread;\n\npub fn run(x: usize) -> String {\n    let mut held = Vec::new();\n    let failed = loop {\n        let built = match x {\n            0 => thread::Builder::new(),\n            size => thread::Builder::new().stack_size(size),\n        };\n        match built.spawn(thread::park) {\n            Ok(handle) => held.push(handle),\n            Err(error) => break error,\n        }\n    };\n    format!(\"{} {:?} {:?}\", held.len(), failed.kind(), failed.raw_os_error())\n}\n";
     const PANICKING: &'static str = "use std::thread;\n\npub fn run(x: usize) -> usize {\n    let mut held = Vec::new();\n    loop {\n        held.push(thread::spawn(thread::park));\n        if held.len() > 100_000 {\n            return x;\n        }\n    }\n}\n";
     const FOREIGN: &'static str = include_str!("programs/strands.rs");
@@ -44898,6 +44907,120 @@ fn a_page_whose_threads_all_wait_ends_as_a_deadlock_where_native_rust_hangs() {
     }
     live.write(Live::DOUBLED);
     assert_eq!(live.run(7).body, "14");
+}
+
+#[test]
+fn threads_behind_the_interface_answer_as_without_it_and_a_deadlock_comes_as_data() {
+    if Foreign::apple() {
+        return;
+    }
+    let live = Live::interface(
+        "threads-interface",
+        &[("index.rs", Live::THREADS), ("stuck.rs", Live::STUCK)],
+    );
+    for case in 0..Strands::CASES {
+        let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"case\":{case},\"x\":3}}}}");
+        let ran = Parsed::parse(&live.api("run", &asked).body);
+        assert_eq!(
+            (ran.get("status"), ran.get("body").text()),
+            (
+                &Parsed::Number(String::from("200")),
+                threads::run(case, 3).as_str()
+            ),
+            "case {case}"
+        );
+        assert_eq!(
+            live.get(&format!("/?case={case}&x=3")).body,
+            ran.get("body").text(),
+            "case {case}"
+        );
+    }
+    let stuck = Parsed::parse(
+        &live
+            .api("run", "{\"page\":\"/stuck\",\"arguments\":{\"case\":0,\"x\":7}}")
+            .body,
+    );
+    assert_eq!(stuck.get("status"), &Parsed::Number(String::from("500")));
+    assert_eq!(stuck.get("error").get("class").text(), "runtime");
+    assert_eq!(stuck.get("error").get("kind").text(), "deadlock");
+    assert_eq!(
+        stuck.get("error").get("message").text(),
+        "every thread of the page waits and none can wake another"
+    );
+}
+
+#[test]
+fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
+    if Foreign::apple() {
+        return;
+    }
+    let live = Live::start("threads-together", Live::THREADS);
+    let alone: Vec<_> = (0..Strands::CASES)
+        .map(|case| {
+            let reply = live.get(&format!("/?case={case}&x=6"));
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, threads::run(case, 6).as_str()),
+                "case {case}"
+            );
+            (reply.body.clone(), String::from(reply.header("x-rusterpret-steps")))
+        })
+        .collect();
+    thread::scope(|scope| {
+        for client in 0..Strands::TOGETHER {
+            let (live, alone) = (&live, &alone);
+            scope.spawn(move || {
+                for turn in 0..Strands::CASES {
+                    let case = (turn + client * 3) % Strands::CASES;
+                    let reply = live.get(&format!("/?case={case}&x=6"));
+                    assert_eq!(
+                        (reply.body.as_str(), reply.header("x-rusterpret-steps")),
+                        (alone[case as usize].0.as_str(), alone[case as usize].1.as_str()),
+                        "client {client}, case {case}"
+                    );
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn a_futex_called_by_hand_answers_like_the_system_and_a_shared_one_is_refused() {
+    if Foreign::apple() || !cfg!(target_os = "linux") {
+        return;
+    }
+    let live = Live::start("futex", Live::FUTEX);
+    for case in 0..Strands::PRIVATE {
+        let reply = live.get(&format!("/?case={case}"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, futex::run(case).as_str()),
+            "case {case}"
+        );
+    }
+    for (case, operation) in Strands::SHARED {
+        let reply = live.get(&format!("/?case={case}"));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "case {case}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "the operation {operation} of the system call {} without the private flag",
+                Strands::NUMBER
+            )),
+            "case {case}: {}",
+            reply.body
+        );
+    }
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(futex::run(Strands::SHARED[0].0)));
+    assert!(
+        receiver.recv_timeout(Strands::HUNG).is_err(),
+        "a wake without the private flag wakes a private wait natively"
+    );
 }
 
 #[test]
