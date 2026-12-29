@@ -1,0 +1,10 @@
+03:48:39 pressure avg10=0.96
+load 0.59, 20 rounds in turn, median of 100 requests after an edit, ms
+doubled	a-164c2e36	5.466 to 5.932, median of the rounds 5.584
+doubled	e27d2df0	5.531 to 5.740, median of the rounds 5.640
+scope	a-164c2e36	6.935 to 7.216, median of the rounds 7.059
+scope	e27d2df0	6.984 to 7.219, median of the rounds 7.089
+abstractions	a-164c2e36	32.579 to 33.790, median of the rounds 32.933
+abstractions	e27d2df0	32.451 to 33.671, median of the rounds 32.832
+load 1.70 at the end
+03:52:48 pressure avg10=0.90

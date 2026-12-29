@@ -1,0 +1,17 @@
+M18, the rest of the request after an edit of a small page, Linux x86_64 (the tower), 2026-12-29, 03:48 to 03:57.
+
+Arms: a-164c2e36, the commit before the rescue of W6, installed with `cargo install --locked --path` from its
+worktree; e27d2df0, the program of 0.1.45, installed from its packaged crate outside the checkout (the program of
+the measurement of 0.1.45, 2,830,048 bytes).
+Tool: ../../2026-12-28-0.1.45/edit/edits.py, 20 rounds in turn of 100 edits each, then 20 rounds with the order
+of the arms reversed. The pressure of the disk (avg10) is printed before and after each run.
+
+forward.txt    quiet: load 0.59 to 1.70, pressure 0.96 and 0.90 percent
+reversed.txt   not quiet at its end: the pressure rose to 25.14 percent, every median lies about 0.5 ms higher
+               than in the forward run for both arms
+
+Median of the rounds, e27d2df0 less a-164c2e36:
+               forward              reversed
+doubled (7)    +0.056 ms, 1.0 %     +0.074 ms, 1.2 %
+scope (59)     +0.030 ms, 0.4 %     +0.035 ms, 0.5 %
+abstractions   -0.101 ms, -0.3 %    -0.135 ms, -0.4 %
