@@ -1,0 +1,6 @@
+behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone	fs-links	the test not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused	fs-links	the test not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP

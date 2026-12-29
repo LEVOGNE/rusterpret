@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_steps_of_the_section_for_assistants_run_through_every_way ... ok
+test the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others ... ok
+test the_test_control_prunes_the_cache_folder_of_the_tests_and_a_failure_is_a_warning ... ok
+test the_test_control_reads_the_pressure_of_the_disk_and_full_waits_above_its_limit ... ok
+test the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body ... ok
+test the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read ... ok
+test the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15 ... ok
+test the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_through_every_way ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 3.69s
+

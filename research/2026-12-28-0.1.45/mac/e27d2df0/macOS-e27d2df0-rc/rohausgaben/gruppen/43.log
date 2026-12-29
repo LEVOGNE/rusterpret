@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test mcp_over_stdio_serves_both_eras_of_the_protocol ... ok
+test mcp_prompts_lead_through_the_tools ... ok
+test mcp_results_fit_the_schemas_the_tools_announce ... ok
+test mcp_with_a_port_shows_the_site_to_a_browser_too ... ok
+test members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_takes_them ... ok
+test memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise ... ok
+test more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order ... ok
+test nested_modules_are_found_and_tracked ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 0.72s
+

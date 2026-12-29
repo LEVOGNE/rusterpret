@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test borrow_error_is_a_diagnostic ... ok
+test caller_locations_and_constructors_as_functions_answer_like_native_rust ... ok
+test cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script ... ignored, routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... ok
+test cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write ... ok
+test catalogue_of_calls_answers_like_native_rust ... ok
+test clock_of_a_page_is_the_clock_of_the_machine ... ok
+test closed_standard_streams_answer_like_native_rust ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 5.51s
+

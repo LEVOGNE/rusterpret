@@ -1,0 +1,19 @@
+Gate	Grund
+allocator-symbols	Gezielte Nachbildung interner Allokatorsymbole
+compiler-redirect	Compiler- oder Toolchain-Umleitung
+copy-staging	Eingriffe in reservierte Namen oder das Staging-Verzeichnis
+device-files	Prüfungen an Gerätedateien
+duration	Lang laufende Sonderproben
+fifo	Benannte Pipes mit potenziell blockierenden Lese- oder Schreibvorgängen
+foreign-target	Fremdziel ohne installierte Standardbibliothek
+fs-hard-links	Hardlink-Varianten von Pfad- und Dateigrenzen
+fs-links	Symlink-Varianten von Pfad- und Dateigrenzen
+fs-race	Gezielte Dateisystemrennen während eines Schreib- oder Lesevorgangs
+guest-network	Vom interpretierten Gast ausgelöste Netzwerkproben
+isolation-probe	Gezielte Zugriffe über die HTTP-, Sitzungs-, Projekt- oder Prozessgrenze
+limit-memory	Schwerlastproben des Prozessspeicherlimits
+limit-time	Lang laufende Sonderproben zum Prozesszeitlimit
+native-hooks	Native Hooks und Loader-Sonderproben
+platform-elf	Linux-spezifische ELF-Proben
+platform-proc	Linux-spezifische Prüfungen über /proc
+process-control	Gezielte Prozesssignale, Prozesslisten und Prozessgruppenproben

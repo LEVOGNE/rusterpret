@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_answers_as_cargo_run ... ok
+test behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not ... ok
+test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_too_large_name_no_place ... ok
+test behind_the_interface_a_module_is_named_by_a_relative_path_and_has_its_place_inside_the_served_folder ... ok
+test behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder ... ok
+test behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain ... ok
+test behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_kept_functions_are_not_used ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 2.15s
+

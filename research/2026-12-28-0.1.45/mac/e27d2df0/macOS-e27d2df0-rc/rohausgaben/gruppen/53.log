@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test tangle_one_name_for_two_libraries_in_two_crates ... ok
+test tangle_the_default_features_of_a_library_switched_off_and_on ... ok
+test tangle_the_features_of_a_shared_library_are_united ... ok
+test tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back ... ok
+test tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired ... ok
+test tangle_the_lints_of_the_page_do_not_reach_a_library ... ok
+test tangle_the_version_and_the_edition_of_the_leaf_change ... ok
+test tangle_two_versions_of_one_crate_from_the_registry ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 28.04s
+

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_change_of_one_function_of_a_local_library_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+test a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own ... ok
+test a_changed_file_of_a_local_library_with_an_older_time_gives_the_new_result ... ok
+test a_closed_standard_stream_answers_calls_on_it_as_the_native_program ... ok
+test a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused ... ignored, routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface ... ok
+test a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_its_repair_is_followed ... ok
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 6.78s
+

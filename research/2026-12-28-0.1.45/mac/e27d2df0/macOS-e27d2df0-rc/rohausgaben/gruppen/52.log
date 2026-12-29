@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test tangle_an_edge_between_two_libraries_the_page_keeps_using_leaves_the_lockfile ... ok
+test tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_feature ... ok
+test tangle_an_optional_library_behind_a_feature ... ok
+test tangle_an_optional_library_whose_feature_is_off_and_then_on ... ok
+test tangle_destructors_of_two_libraries_write_to_a_static_of_a_third ... ok
+test tangle_modules_of_the_same_name_in_two_libraries ... ok
+test tangle_one_library_by_a_relative_and_by_an_absolute_path_is_one_package_as_cargo_takes_it ... ok
+test tangle_one_library_under_two_names_fails_as_cargo_fails ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 25.85s
+

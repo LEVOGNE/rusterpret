@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test tangle_a_library_with_a_workspace_of_its_own_that_names_members ... ok
+test tangle_a_page_without_overflow_checks_and_a_library_with_them_answers_as_cargo_run ... ok
+test tangle_a_profile_for_every_package_but_the_page ... ok
+test tangle_a_profile_with_other_debug_assertions_for_one_package_of_the_chain ... ok
+test tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_answers_as_cargo_run ... ok
+test tangle_a_static_of_a_library_two_others_share_is_one ... ok
+test tangle_a_trait_of_a_third_library_generic_dyn_and_by_its_type ... ok
+test tangle_a_type_of_a_crate_crosses_a_library_a_crate_and_the_page ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 28.77s
+

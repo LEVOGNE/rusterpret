@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system ... ok
+test while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start ... ok
+test while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency ... ok
+test while_the_interface_is_on_a_local_library_below_a_name_with_a_dot_or_through_a_link_out_is_refused ... ok
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+test while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder ... ok
+test while_the_interface_is_on_a_refusal_names_no_package_of_a_local_library_inside_the_served_folder ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 1.01s
+

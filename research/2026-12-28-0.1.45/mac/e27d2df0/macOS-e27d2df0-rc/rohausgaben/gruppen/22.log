@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process ... ok
+test a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes ... ok
+test a_project_inside_the_workspace_of_a_folder_above_is_refused ... ok
+test a_project_that_points_to_its_workspace_is_refused_with_its_own_sentence ... ok
+test a_prune_leaves_the_folder_another_prune_is_removing ... ok
+test a_relative_value_under_env_is_joined_to_the_folder_of_the_file_that_sets_the_value_as_cargo_run ... ok
+test a_relative_value_under_env_reaches_rusterpret_only_from_a_file_of_the_configuration ... ok
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 5.74s
+

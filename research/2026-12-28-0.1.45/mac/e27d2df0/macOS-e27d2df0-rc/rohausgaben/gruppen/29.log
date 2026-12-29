@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit ... ok
+test an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one ... ok
+test an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed ... ok
+test an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names ... ok
+test an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check ... ok
+test an_error_of_a_page_reaches_every_way_as_data_with_the_message_and_the_place_native_rust_names ... ok
+test an_excluded_folder_is_met_by_cargo_in_its_copy_and_a_member_named_by_itself_is_not_excluded ... ok
+test an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 11.94s
+

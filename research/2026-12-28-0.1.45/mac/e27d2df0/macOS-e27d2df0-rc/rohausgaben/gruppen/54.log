@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test tangle_two_versions_of_one_local_library ... ok
+test text_pages_answer_like_native_rust ... ok
+test the_analysis_writes_no_file_for_a_long_type_with_and_without_the_interface ... ok
+test the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit ... ok
+test the_budget_of_quick_follows_the_last_calm_run_and_only_quick ... ok
+test the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions ... ok
+test the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it ... ok
+test the_commands_of_the_section_start_the_server_on_a_free_port ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 20.57s
+

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_names_this_volume_folds_to_the_beginning_of_the_folder_of_a_copy_are_refused ... ignored, a probe of the volume the test folder lies on, for a person to run on a Mac: `cargo test --release --locked --test acceptance the_names_this_volume_folds -- --ignored --nocapture`
+test the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end ... ok
+test the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run ... ok
+test the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder ... ok
+test the_playground_keeps_the_application_and_the_previews_apart ... ok
+test the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction ... ok
+test the_playground_takes_no_more_sessions_than_it_was_started_for ... ok
+test the_prepared_library_holds_no_path_of_the_toolchain ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 8.06s
+

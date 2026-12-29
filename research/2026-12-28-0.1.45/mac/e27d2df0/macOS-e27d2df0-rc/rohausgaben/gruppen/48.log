@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test shared_module_updates_every_page_that_uses_it ... ok
+test slow_client_gets_a_timeout ... ok
+test supported_scope_answers_like_native_rust ... ok
+test tangle_a_build_script_in_the_leaf_of_a_chain_is_refused_and_named ... ok
+test tangle_a_cfg_from_a_configuration_reaches_the_page_a_library_and_a_crate ... ok
+test tangle_a_cfg_from_rustflags_reaches_the_page_a_library_and_a_crate ... ok
+test tangle_a_chain_of_three_libraries_follows_its_leaf ... ok
+test tangle_a_const_behind_a_generic_function_of_the_leaf ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 21.92s
+

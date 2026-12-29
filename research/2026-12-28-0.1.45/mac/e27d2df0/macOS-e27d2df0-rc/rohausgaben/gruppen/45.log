@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+test panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library ... ok
+test panics_are_caught_and_destructors_run_like_native_rust ... ok
+test parallel_requests_share_one_prepared_version ... ok
+test parameter_program_answers_like_native_rust ... ok
+test parameters_are_taken_from_the_address_by_name ... ok
+test paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 54.09s
+

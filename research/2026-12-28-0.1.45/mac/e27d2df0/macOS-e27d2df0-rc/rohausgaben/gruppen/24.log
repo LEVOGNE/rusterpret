@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_running_server_holds_its_library_and_its_analysis_processes_their_folders ... ok
+test a_saved_waker_resumes_a_pending_future_like_native_rust ... ok
+test a_second_name_given_to_a_configuration_while_cargo_waits_is_refused_at_the_next_request ... ignored, gives a configuration a second name while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache ... ok
+test a_served_folder_named_with_a_combining_letter_a_quote_and_a_backslash_is_prepared ... ok
+test a_served_folder_that_is_a_member_of_a_workspace_above_is_refused_and_nothing_is_written ... ok
+test a_server_with_the_interface_answers_only_its_own_names ... ok
+test a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket ... ignored, a session behind a machine names its socket through /proc/self/fd
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 557 filtered out; finished in 2.87s
+

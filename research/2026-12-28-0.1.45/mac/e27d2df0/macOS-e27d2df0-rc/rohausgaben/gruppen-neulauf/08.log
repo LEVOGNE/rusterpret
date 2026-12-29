@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_form_is_posted_redirected_and_confirmed_like_native_rust ... ok
+test a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... ok
+test a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust ... ok
+test a_global_allocator_in_a_local_library_or_a_crate_from_crates_io_runs_as_natively_and_two_give_the_diagnostic_of_the_compiler ... ok
+test a_global_allocator_of_the_page_is_called_like_in_the_native_program ... ok
+test a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log ... ok
+test a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name ... ok
+test a_hard_link_onto_a_name_that_exists_is_refused_as_natively ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 8.12s
+

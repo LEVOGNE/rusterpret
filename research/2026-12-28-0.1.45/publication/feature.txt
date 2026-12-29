@@ -1,0 +1,8 @@
+0.1.44 ice.rs: 200 Some("0")
+  log: rusterpret: the cache folder holds 4 prepared libraries of other versions, 420 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses|prepared ice.rs version 1 in 1167 ms (ready, 975 library functions kept, 12 tra
+0.1.44 stop.rs: 500 rusterpret: runtime error in `<Endless as std::fmt::Display>::fmt`: step limit of 100000000 exceeded
+  log: rusterpret: the cache folder holds 4 prepared libraries of other versions, 420 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses|prepared stop.rs version 1 in 39 ms (ready, 975 library functions kept, 56 tran
+0.1.45 ice.rs: 501 rusterpret: ice.rs is valid Rust, but it goes beyond what this version can run.  Not supported yet:   a question with `env!` or `option_env!` for RUSTC_ICE, which Rusterpret sets or reads for itself, so the page would get a value the native program does not  Version 0.1.45 interprets one source file
+  log: prepared ice.rs version 1 in 546 ms (unsupported)|GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh|
+0.1.45 stop.rs: 500 rusterpret: runtime error in `<Endless as std::fmt::Display>::fmt`: step limit of 100000000 exceeded
+  log: prepared stop.rs version 1 in 55 ms (ready, 975 library functions kept, 56 translated, 1031 sent)|kept before the stop |GET / -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh|

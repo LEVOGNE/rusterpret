@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own ... ok
+test a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once ... ok
+test a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_that_unit ... ok
+test a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the_compiler ... ok
+test a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone ... ok
+test a_panic_inside_the_library_names_the_place_the_native_program_names ... ok
+test a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program ... ok
+test a_parameter_of_128_bits_is_read_as_native_rust_parses_it ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 2.87s
+

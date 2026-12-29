@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo ... ok
+test the_installer_installs_the_toolchain_without_updating_rustup_itself ... ok
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... ok
+test the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_kind ... ok
+test the_library_functions_of_the_seed_are_sent_once_per_analysis_process ... ok
+test the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never ... ok
+test the_limit_of_memory_of_an_analysis_is_shown_through_the_interface ... ok
+test the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 2.57s
+

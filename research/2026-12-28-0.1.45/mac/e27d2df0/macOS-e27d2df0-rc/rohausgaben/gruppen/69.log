@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test workspace_metadata_of_the_workspace ... ok
+test workspace_patterns_with_a_set_and_a_question_mark ... ok
+test workspace_the_lints_of_the_page_do_not_reach_a_member ... ok
+test workspace_the_lints_of_the_workspace_taken_by_a_member ... ok
+test workspace_the_page_takes_the_lints_of_the_workspace_and_the_profile_of_the_root ... ok
+test workspace_the_profile_of_one_member_and_the_lints_of_another ... ok
+test workspace_the_version_and_edition_a_workspace_gives_a_member ... ok
+test workspace_two_members_with_one_package_name_fail_as_cargo_fails ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 22.23s
+

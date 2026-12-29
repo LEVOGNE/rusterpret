@@ -1,0 +1,4 @@
+mcp_over_stdio_serves_both_eras_of_the_protocol	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+mcp_with_a_port_shows_the_site_to_a_browser_too	process-control	the test not run: its kind process-control is switched off by RUSTERPRET_TEST_SKIP
+members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_takes_them	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise	allocator-symbols	the test not run: its kind allocator-symbols is switched off by RUSTERPRET_TEST_SKIP

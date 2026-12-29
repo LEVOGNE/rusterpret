@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_socket_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... ok
+test a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share ... ok
+test a_standard_library_that_another_process_prepares_is_waited_for_with_a_line_and_a_limit ... ok
+test a_stock_that_starts_again_without_the_seed_answers_as_native_rust ... ok
+test a_switch_of_cargo_that_ends_it_with_a_stack_overflow_is_switched_off ... ok
+test a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_is_refused ... ok
+test a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named ... ok
+test a_value_aligned_beyond_a_page_on_the_stack_is_reported ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 6.42s
+

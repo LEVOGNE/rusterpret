@@ -1,0 +1,3 @@
+the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+the_limit_of_memory_of_an_analysis_is_shown_through_the_interface	process-control	the test not run: its kind process-control is switched off by RUSTERPRET_TEST_SKIP
+the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small	limit-memory	the test not run: its kind limit-memory is switched off by RUSTERPRET_TEST_SKIP

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_folder_before_a_pattern_that_is_a_link_out_is_refused_before_its_names_are_listed ... ok
+test a_folder_in_the_place_of_a_file_of_cargo_answers_like_native_rust_and_its_removal_is_followed ... ok
+test a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served ... ok
+test a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own ... ok
+test a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside ... ok
+test a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache ... ok
+test a_folder_that_exclude_names_is_neither_checked_nor_read ... ok
+test a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 6.94s
+

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test integer_operations_answer_like_native_rust ... ok
+test invalid_x_is_rejected_with_400 ... ok
+test library_functions_are_translated_once_per_analysis_process ... ok
+test limits_stop_runaway_programs ... ok
+test lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them ... ok
+test local_libraries_run_like_native_rust_with_their_features_their_editions_a_crate_from_crates_io_an_overflow_and_a_panic ... ok
+test mathematical_functions_answer_like_native_rust ... ok
+test mcp_over_http_agrees_with_stdio_and_with_the_api ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 41.33s
+

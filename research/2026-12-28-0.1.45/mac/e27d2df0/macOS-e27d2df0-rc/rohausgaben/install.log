@@ -1,0 +1,10 @@
+  Installing rusterpret v0.1.45 (<pruefordner>/src)
+warning: default toolchain implicitly overridden with `nightly-2026-11-14-aarch64-apple-darwin` by environment variable
+  |
+  = help: use `cargo +stable install` if you meant to use the stable toolchain
+  = note: rustup selects the toolchain based on the parent environment and not the environment of the package being installed
+   Compiling rusterpret v0.1.45 (<pruefordner>/src)
+    Finished `release` profile [optimized] target(s) in 21.41s
+  Installing <pruefordner>/install/bin/rusterpret
+   Installed package `rusterpret v0.1.45 (<pruefordner>/src)` (executable `rusterpret`)
+warning: be sure to add `<pruefordner>/install/bin` to your PATH to be able to run the installed binaries

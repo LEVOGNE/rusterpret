@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_library_that_takes_a_module_back_and_then_changes_it_answers_like_native_rust ... ok
+test a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust ... ok
+test a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving ... ok
+test a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward ... ok
+test a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder ... ok
+test a_link_that_leads_nowhere_is_the_diagnostic_of_the_compiler_behind_the_interface ... ok
+test a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access ... ok
+test a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 8.18s
+

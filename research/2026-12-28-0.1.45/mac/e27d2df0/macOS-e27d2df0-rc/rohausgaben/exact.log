@@ -1,0 +1,10 @@
+   Compiling rusterpret v0.1.45 (<pruefordner>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.16s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 2 tests
+test a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_holds ... ok
+test what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 563 filtered out; finished in 52.02s
+

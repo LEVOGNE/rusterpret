@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_character ... ok
+test documents_and_installer_stay_in_step ... ok
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+test endurance ... ignored, measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`
+test every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it ... ok
+test every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state ... ok
+test every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes ... ok
+test every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 34.93s
+

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_compiler_quotes_the_library_and_a_crate_from_their_own_files_beside_a_folder_of_that_name ... ok
+test the_control_of_the_processes_fails_where_it_would_hold_nothing ... ok
+test the_environment_cargo_gives_a_package_reaches_a_page_and_a_local_library_as_natively ... ok
+test the_error_the_readme_shows_is_the_one_the_server_gives ... ok
+test the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... ok
+test the_folder_may_stand_before_between_or_after_the_options ... ok
+test the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 48.77s
+

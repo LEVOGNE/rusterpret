@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_crate_refused_for_its_feature_is_judged_by_itself_and_an_error_of_another_crate_stays_one ... ok
+test a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate ... ok
+test a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once ... ok
+test a_dependency_from_another_registry_reaches_no_network ... ok
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... ignored, routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source ... ok
+test a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch ... ok
+test a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 11.84s
+

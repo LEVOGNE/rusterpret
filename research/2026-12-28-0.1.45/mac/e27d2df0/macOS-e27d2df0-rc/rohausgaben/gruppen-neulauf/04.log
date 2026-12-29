@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags ... ignored, swaps a configuration while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_configuration_that_moves_the_lockfile_or_the_build_folder_of_cargo_is_refused_and_nothing_is_written_outside ... ok
+test a_copy_of_a_file_is_what_the_native_program_makes_of_it ... ok
+test a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_the_server ... ignored, reads the environment of the server from /proc to start cargo run in the same one
+test a_crate_behind_the_interface_answers_through_mcp_over_standard_input_and_is_refused_in_the_playground ... ok
+test a_crate_cargo_names_twice_in_the_program_is_refused_where_an_instance_would_be_chosen ... ok
+test a_crate_compiled_by_cargo_never_reads_a_switch_of_rusterpret ... ok
+test a_crate_in_the_layout_of_the_registry_in_the_cargo_home_answers_and_is_named_by_its_placeholder ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 557 filtered out; finished in 13.76s
+

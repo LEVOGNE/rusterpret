@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test no_page_reaches_the_folder_a_copy_is_made_through_under_any_name ... ok
+test no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in ... ok
+test of_a_setting_of_the_compiler_given_twice_the_last_one_holds_as_for_cargo_run ... ok
+test older_preparation_never_replaces_a_newer_one ... ok
+test ordinary_rust_answers_like_native_rust ... ok
+test overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run ... ok
+test overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused ... ok
+test overflow_is_a_runtime_error ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 49.73s
+

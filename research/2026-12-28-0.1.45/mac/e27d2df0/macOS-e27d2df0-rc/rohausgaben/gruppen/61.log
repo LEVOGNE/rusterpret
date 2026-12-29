@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_version_is_told_by_both_flags_and_another_flag_gives_the_usage ... ok
+test the_warnings_of_a_local_library_that_is_taken_over_come_with_every_preparation_of_the_page ... ok
+test the_words_three_refusals_rest_on_were_read_for_the_pinned_toolchain ... ok
+test the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes ... ok
+test the_wrapper_asked_for_the_marks_writes_a_note_and_starts_no_compiler ... ok
+test the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler ... ok
+test thirteen_pages_over_the_states_of_a_local_library_answer_like_native_rust_with_a_new_and_with_a_fixed_name ... ok
+test tools_say_that_running_a_page_can_change_files ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 48.45s
+

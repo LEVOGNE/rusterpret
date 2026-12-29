@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_value_of_the_configuration_never_steers_the_wrapper_of_rusterpret ... ok
+test a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_with_its_name ... ok
+test a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively ... ok
+test a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing ... ok
+test a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_starts ... ignored, swaps a configuration while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale ... ok
+test a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs ... ok
+test a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 557 filtered out; finished in 7.59s
+

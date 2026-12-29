@@ -1,0 +1,3 @@
+a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively	allocator-symbols	the test not run: its kind allocator-symbols is switched off by RUSTERPRET_TEST_SKIP

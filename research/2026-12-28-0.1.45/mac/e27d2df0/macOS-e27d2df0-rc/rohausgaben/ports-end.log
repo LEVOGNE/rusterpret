@@ -1,0 +1,6 @@
+probe: 1 Bindungen im Loopback-Bereich 23040–23059
+exact: 5 Bindungen im Loopback-Bereich 23040–23059
+suite: 1139 Bindungen im Loopback-Bereich 23040–23059
+unix-recheck: 4 Bindungen im Loopback-Bereich 23040–23059
+redo: 262 Bindungen im Loopback-Bereich 23040–23059
+TCP und UDP: alle 20 zugewiesenen Loopback-Ports wieder bindbar.

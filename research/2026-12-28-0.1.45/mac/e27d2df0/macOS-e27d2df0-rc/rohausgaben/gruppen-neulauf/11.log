@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_local_build_dependency_without_a_build_script_does_not_change_the_page ... ok
+test a_local_dependency_used_only_for_tests_does_not_change_the_page ... ok
+test a_local_library_compiled_five_times_leaves_one_library_and_one_file_of_dependencies ... ok
+test a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on ... ok
+test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused ... ok
+test a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not ... ok
+test a_local_library_reached_through_a_link_inside_the_served_folder_is_refused_before_cargo ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 557 filtered out; finished in 6.00s
+
