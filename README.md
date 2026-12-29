@@ -1991,8 +1991,9 @@ English.
   that builds the image. None of it has run in a machine, because the Linux test machine has no
   access to `/dev/kvm`: not the boot, not the limits and not one attack against it. The test of the
   eleven attempts to get out of a session ran on Linux only. A playground that is killed leaves the
-  folders of its sessions behind until the next one starts at that port, and `about` tells a
-  session the path of its folder on the machine.
+  folders of its sessions behind until the next one starts at that port. `about` tells a session
+  the path of its folder on the machine, and so do `current_dir`, `canonicalize` and
+  `path::absolute` to a page of that session.
 - The page of the playground was opened in one browser, Chromium 158 on macOS. Firefox and Safari
   have not shown it. The editor is a plain text field for the one file `index.rs`, without
   highlighting and without completion, and a file of more than 1 MiB is not taken. The page in

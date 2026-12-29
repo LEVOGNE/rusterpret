@@ -2073,7 +2073,8 @@ están en inglés.
   con Linux no tiene acceso a `/dev/kvm`: ni el arranque, ni los límites, ni un solo ataque contra
   ella. La prueba de los once intentos de salir de una sesión solo se ejecutó en Linux. Un
   playground al que se mata deja las carpetas de sus sesiones hasta que el siguiente se inicia en
-  ese puerto, y `about` le dice a una sesión la ruta de su carpeta en la máquina.
+  ese puerto. `about` le dice a una sesión la ruta de su carpeta en la máquina, y lo mismo hacen
+  `current_dir`, `canonicalize` y `path::absolute` con una página de esa sesión.
 - La página del playground se abrió en un navegador, Chromium 158 en macOS. Firefox y Safari no la
   han mostrado. El editor es un campo de texto sencillo para el único archivo `index.rs`, sin
   resaltado ni autocompletado, y no se acepta un archivo de más de 1 MiB. La página de la vista

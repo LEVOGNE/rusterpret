@@ -2114,7 +2114,8 @@ compilateur sont en anglais.
   machine de test Linux n'a pas accès à `/dev/kvm` : ni le démarrage, ni les limites, ni une seule
   attaque contre elle. Le test des onze tentatives de sortir d'une session n'a tourné que sous
   Linux. Un playground qu'on tue laisse les dossiers de ses sessions jusqu'à ce que le suivant
-  démarre sur ce port, et `about` indique à une session le chemin de son dossier sur la machine.
+  démarre sur ce port. `about` indique à une session le chemin de son dossier sur la machine, et
+  `current_dir`, `canonicalize` et `path::absolute` l'indiquent de même à une page de cette session.
 - La page du playground a été ouverte dans un seul navigateur, Chromium 158 sur macOS. Firefox et
   Safari ne l'ont pas affichée. L'éditeur est un simple champ de texte pour l'unique fichier
   `index.rs`, sans coloration et sans complétion, et un fichier de plus de 1 MiB n'est pas accepté.

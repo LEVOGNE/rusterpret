@@ -2123,8 +2123,9 @@ Compilers sind englisch.
   Linux-Testmaschine keinen Zugriff auf `/dev/kvm` hat: nicht das Booten, nicht die Grenzen und
   kein einziger Angriff dagegen. Der Test der elf Versuche, aus einer Sitzung auszubrechen, lief
   nur auf Linux. Ein Playground, der hart beendet wird, lässt die Ordner seiner Sitzungen zurück,
-  bis der nächste am selben Port startet, und `about` nennt einer Sitzung den Pfad ihres Ordners
-  auf dem Rechner.
+  bis der nächste am selben Port startet. `about` nennt einer Sitzung den Pfad ihres Ordners auf
+  dem Rechner, und `current_dir`, `canonicalize` und `path::absolute` nennen ihn ebenso einer Seite
+  dieser Sitzung.
 - Die Seite des Playgrounds wurde in einem Browser geöffnet, Chromium 158 auf macOS. Firefox und
   Safari haben sie nicht gezeigt. Der Editor ist ein einfaches Textfeld für die eine Datei
   `index.rs`, ohne Hervorhebung und ohne Vervollständigung, und eine Datei von mehr als 1 MiB wird

@@ -2045,7 +2045,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   makinede çalışmadı, çünkü Linux test makinesinin `/dev/kvm` erişimi yok: ne açılış, ne sınırlar,
   ne de ona karşı tek bir saldırı. Bir oturumdan çıkmaya yönelik on bir girişimin testi yalnızca
   Linux'ta çalıştı. Zorla sonlandırılan bir playground, oturumlarının klasörlerini o portta bir
-  sonraki başlayana kadar geride bırakır ve `about` bir oturuma klasörünün makinedeki yolunu
+  sonraki başlayana kadar geride bırakır. `about` bir oturuma klasörünün makinedeki yolunu
+  söyler; `current_dir`, `canonicalize` ve `path::absolute` da o oturumun bir sayfasına aynı yolu
   söyler.
 - Playground'un sayfası tek bir tarayıcıda, macOS üzerinde Chromium 158'de açıldı. Firefox ve
   Safari onu göstermedi. Düzenleyici, tek dosya olan `index.rs` için vurgulamasız ve

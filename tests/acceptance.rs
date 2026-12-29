@@ -14693,6 +14693,39 @@ fn a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_progr
 }
 
 #[test]
+fn a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it() {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let page = "pub fn run() -> String {\n    format!(\n        \"{}\\n{}\\n{}\",\n        std::env::current_dir().unwrap().display(),\n        std::fs::canonicalize(\".\").unwrap().display(),\n        std::path::absolute(\"index.rs\").unwrap().display()\n    )\n}\n";
+    let booth = Booth::start("playground-path", &[]);
+    let visitor = booth.open();
+    booth.write(&visitor, page);
+    let serving = booth
+        .api(&visitor, "about", "{}")
+        .get("serving")
+        .text()
+        .to_owned();
+    let folder = fs::canonicalize(&booth.home)
+        .expect("the folder of the sessions")
+        .join(
+            visitor
+                .mount
+                .rsplit('/')
+                .next()
+                .expect("the name of the session"),
+        );
+    assert_eq!(serving, folder.display().to_string());
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.body),
+        (200, format!("{serving}\n{serving}\n{serving}/index.rs")),
+        "{}",
+        booth.live.told()
+    );
+}
+
+#[test]
 fn a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page() {
     let booth = Booth::start("playground-session", &[]);
     let native = booth.live.directory.join("native");
