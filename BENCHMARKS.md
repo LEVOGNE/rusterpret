@@ -156,7 +156,13 @@ before each, milliseconds.
 - **The eleven example programs overlap,** `vorgaenge.rs` with `records.rs` 0.323 to 0.369 ms with
   0.1.46 beside 0.334 to 0.369 ms with 0.1.45, with the same steps.
 - **The form for a case that is stored already** takes 0.437 to 0.439 ms beside 0.401 to 0.422 ms,
-  ranges apart, 0.017 to 0.036 ms more; the list read from the same store overlaps. Not looked into.
+  ranges apart, 0.017 to 0.036 ms more; the list read from the same store overlaps. This measurement
+  did not run the programs in turn. In rounds in turn of the installed 0.1.40, 0.1.45 and 0.1.46,
+  the same 15 rounds and 15 reversed as `vorgaenge.rs` and with the same page of `examples/ablage`,
+  the median of 300 such forms per round takes 0.526 and 0.524 ms with 0.1.46, 0.528 and 0.525 ms
+  with 0.1.45 and 0.526 and 0.525 ms with 0.1.40, and the list 0.494 and 0.491 ms, 0.494 and 0.493
+  ms, 0.495 and 0.494 ms; no difference (`research/2026-12-29-0.1.46/form/`). The client of those
+  rounds is a script in Python and not the test, so its times are not those of the table.
 - **The binary is 9,048 bytes larger** than that of 0.1.45 as installed, 2,839,176 beside 2,830,128
   bytes; no cause is claimed.
 - **`endurance`, three runs:** a preparation of 196 lines takes 35.1 to 35.4 ms in median with one
@@ -181,8 +187,13 @@ before each, milliseconds.
   7.02 ms in median, after a change of `Cargo.toml` 133.35 to 134.08 ms. With one package of other
   overflow checks later starts take 250.61 to 252.41 ms and the request after a change of
   `Cargo.toml` 246.81 to 247.12 ms. The first preparation of the dependencies took 396 to 423 ms
-  with 0.1.45 the evening before; the two were not run in turn, and the price of the limit below
-  was measured in turn.
+  with 0.1.45 the evening before, and this measurement did not run the two in turn. In 15 rounds in
+  turn and 15 reversed, each start with a fresh cache folder, a fresh project and a fresh
+  `CARGO_HOME` (the prepared standard library linked into the fresh folder), the first preparation
+  of the dependencies takes 412.0 and 400.0 ms in the median of the rounds with 0.1.46 and 422.0 and
+  415.0 ms with 0.1.45, 2.4 and 3.6 percent less; one start took 2.2 s with 0.1.46 in the first run
+  and one 2.6 s with 0.1.45 in the reversed run, both counted
+  (`research/2026-12-29-0.1.46/crate-start/`).
 
 ### The start of 0.1.46
 
