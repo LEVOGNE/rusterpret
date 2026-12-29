@@ -1,0 +1,12 @@
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+$ uname -m
+arm64
+$ ulimit -Sn
+65536
+$ ulimit -Hn
+unlimited
+$ sysctl kern.maxfilesperproc
+kern.maxfilesperproc: 245760

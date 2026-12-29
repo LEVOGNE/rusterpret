@@ -1,0 +1,20 @@
+$ xcrun --show-sdk-version
+27.3
+$ xcrun --show-sdk-path [private Installationspfade anonymisiert]
+<Xcode.app>/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
+
+SDK-Zeilen relativ zum SDK-Pfad:
+usr/include/sys/resource.h:69:#include <sys/_types.h>
+usr/include/sys/resource.h:89:typedef __uint64_t      rlim_t;
+usr/include/sys/resource.h:438:#define RLIM_INFINITY   (((__uint64_t)1 << 63) - 1)     /* no limit */
+usr/include/sys/resource.h:457:#define RLIMIT_NOFILE   8               /* number of open files */
+usr/include/sys/_types.h:33:#include <machine/_types.h>
+    30	
+    31	#if defined (__i386__) || defined(__x86_64__)
+    32	#include "i386/_types.h"
+    33	#elif defined (__arm__) || defined (__arm64__)
+    34	#include "arm/_types.h"
+    35	#else
+    36	#error architecture not supported
+usr/include/arm/_types.h:38:typedef unsigned long long      __uint64_t;
+usr/include/sys/syslimits.h:100:#define OPEN_MAX                10240   /* max open files per process - todo, make a config option? */

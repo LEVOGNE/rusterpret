@@ -1,0 +1,12 @@
+$ xcrun clang --version [InstalledDir ausgelassen]
+Apple clang version 21.0.0 (clang-2100.5.3.3)
+Target: arm64-apple-darwin27.3.0
+Thread model: posix
+$ xcrun clang -isysroot "$(xcrun --show-sdk-path)" -std=c17 -Wall -Wextra -Werror evidence/probe.c -o probe
+$ ./probe
+initial soft=65536 hard=9223372036854775807
+requested_soft=65600 rc=0 errno=0 actual_soft=65600 actual_hard=9223372036854775807
+requested_soft=10240 rc=0 errno=0 actual_soft=10240 actual_hard=9223372036854775807
+requested_soft=10241 rc=0 errno=0 actual_soft=10241 actual_hard=9223372036854775807
+requested_soft=9223372036854775807 rc=0 errno=0 actual_soft=9223372036854775807 actual_hard=9223372036854775807
+exit=0
