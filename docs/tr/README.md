@@ -896,9 +896,11 @@ analiz sürecinde değişken varsa onu adlandıran bir 501 ile, yoksa `None` ile
 beri; 0.1.44'e kadar bir sayfa `RUSTC_ICE` için `Some("0")` alıyordu). 0.1.45'ten beri cargo'nun
 proje için derlediği bir crate, `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`,
 `CARGO_ENCODED_RUSTFLAGS`, hedefin bağlayıcısı ve akrabalarını, Rusterpret'in cargo'ya verdiği
-değerler olarak değil, `cargo run` sunucunun ortamında onları nasıl veriyorsa öyle okur; `PATH` ve
-`RUST_RECURSION_COUNT`, rustup'ın proxy'si olmadan toolchain'in cargo'sunun verdiği gibidir, ve
-`RUST_TARGET_PATH` Rusterpret'e ait boş bir klasördür (bkz. bilinen sınırlar).
+değerler olarak değil, `cargo run` sunucunun ortamında onları nasıl veriyorsa öyle okur. `PATH` ve
+`RUST_RECURSION_COUNT` için ölçü, sabitlenmiş toolchain'in yoluyla başlatılan cargo'suyla,
+Rusterpret'in başlattığı gibi çalıştırılan `cargo run`'dır; `PATH`'in önüne `$CARGO_HOME/bin` koyan
+ve ikincisini bir artıran rustup proxy'si üzerinden değil; `RUST_TARGET_PATH` Rusterpret'e ait boş
+bir klasördür (bkz. bilinen sınırlar).
 0.1.20'den beri on derleyici bayrağı, `cargo run` nasıl alıyorsa öyle alınır; bir cargo
 yapılandırmasındaki `build.rustflags` ya da `target.<…>.rustflags` ayarından ve sunucunun
 ortamındaki `RUSTFLAGS` ile akrabalarından: `--cfg`, `--check-cfg`, lint düzeyleri `-A`, `-W`, `-D`,
@@ -2286,10 +2288,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   başlıkları ve anahtarlarıyla bulunur: kendisi `patch`, `replace` ya da `lints` adını taşıyan bir
   bağımlılık çalışır. Rusterpret'ın biçimini izleyemediği bir `Cargo.toml` reddedilir.
 - Bir crate, `PATH` ve `RUST_RECURSION_COUNT` değerlerini, `PATH`'in önüne `$CARGO_HOME/bin` koyan
-  ve bir artıran rustup proxy'si üzerinden `cargo run` gibi değil, sabitlenmiş toolchain'in
-  cargo'sunun verdiği gibi okur, `RUST_TARGET_PATH`'i ise derleyicinin kendisinin okuduğu,
-  Rusterpret'e ait boş bir klasör olarak. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile
-  karşılaştırılması yalnızca Linux'ta çalışır, çünkü `/proc` okur.
+  ve bir artıran rustup proxy'si üzerinden `cargo run` gibi değil, sabitlenmiş toolchain'in yoluyla
+  başlatılan cargo'sunun verdiği gibi okur; 0.1.47'den beri ölçü budur ve öyle karşılaştırılır.
+  `RUST_TARGET_PATH`'i ise derleyicinin kendisinin okuduğu, Rusterpret'e ait boş bir klasör olarak
+  okur. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile karşılaştırılması yalnızca Linux'ta
+  çalışır, çünkü `/proc` okur.
 - `Cargo.toml` dosyası workspace'ini `package.workspace` ile adlandıran bir proje, native olarak
   çalıştığı yerde de 501 ile yanıtlanır, "a project that belongs to a workspace named so is not
   supported yet".

@@ -904,9 +904,11 @@ tiene, y `None` cuando no la tiene (desde la 0.1.45; hasta la 0.1.44 una página
 `Some("0")` para `RUSTC_ICE`). Desde la 0.1.45 un crate que cargo compila para el proyecto lee
 `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, el enlazador del target y
 sus parientes tal como los da `cargo run` en el entorno del servidor, y no los valores que
-Rusterpret da a cargo; `PATH` y `RUST_RECURSION_COUNT` son tal como los da el cargo de la
-toolchain, sin el proxy de rustup, y `RUST_TARGET_PATH` es una carpeta vacía de Rusterpret (véase
-Límites conocidos). Desde la 0.1.20 diez flags para el compilador se toman como los toma
+Rusterpret da a cargo. Para `PATH` y `RUST_RECURSION_COUNT` la medida es `cargo run` con el cargo de
+la toolchain fijada iniciado por su ruta, como lo inicia Rusterpret, y no a través del proxy de
+rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y cuenta el segundo uno más; `RUST_TARGET_PATH`
+es una carpeta vacía de Rusterpret (véase Límites conocidos). Desde la 0.1.20 diez flags para el
+compilador se toman como los toma
 `cargo run`, de `build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de
 `RUSTFLAGS` y sus parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint
 `-A`, `-W`, `-D`, `-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y
@@ -2319,11 +2321,12 @@ están en inglés.
   `Cargo.toml`, en cualquier escritura, no buscando la palabra: una dependencia que se llama ella
   misma `patch`, `replace` o `lints` funciona. Un `Cargo.toml` cuya forma Rusterpret no puede seguir
   se rechaza.
-- Un crate lee `PATH` y `RUST_RECURSION_COUNT` tal como los da el cargo de la toolchain fijada, no
-  como `cargo run` a través del proxy de rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y
-  cuenta uno más, y `RUST_TARGET_PATH` como una carpeta vacía de Rusterpret, que el compilador lee
-  él mismo. Igual en Linux y en macOS; la comparación de todo el entorno con `cargo run` solo se
-  ejecuta en Linux, porque lee `/proc`.
+- Un crate lee `PATH` y `RUST_RECURSION_COUNT` tal como los da el cargo de la toolchain fijada
+  iniciado por su ruta, que es la medida desde la 0.1.47 y así se compara, y no como `cargo run` a
+  través del proxy de rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y cuenta uno más. Lee
+  `RUST_TARGET_PATH` como una carpeta vacía de Rusterpret, que el compilador lee él mismo. Igual en
+  Linux y en macOS; la comparación de todo el entorno con `cargo run` solo se ejecuta en Linux,
+  porque lee `/proc`.
 - Un proyecto cuyo `Cargo.toml` nombra su workspace con `package.workspace` se responde con 501,
   «a project that belongs to a workspace named so is not supported yet», también donde de forma
   nativa se ejecuta.
