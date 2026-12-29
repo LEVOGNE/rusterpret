@@ -1270,11 +1270,13 @@ Fünf Dinge weichen von einem nativen Programm ab, und jedes ist eine Grenze die
    zurückgekehrt ist, laufen gestartete Threads nur weiter, solange das Ende der Anfrage auf einen
    von ihnen wartet. Ein Thread, auf dessen Ende niemand gewartet hat, hält an, wo er stand, und was
    er später getan hätte, geschieht nicht, wo er nativ vielleicht weitergelaufen wäre. Nach `exit`
-   und nach einem Fehler im ersten Thread werden die anderen sofort fallen gelassen, und die
-   Antwort ist dieser Exit oder dieser Fehler. Wo das Ende einer Anfrage eine Sperre braucht, die
-   ein fallen gelassener Thread hält, hängt das native Programm, weil dieser Thread sie nie
-   freigibt. Hier endet eine Anfrage, die zurückgekehrt ist, als Deadlock, und eine, die mit einem
-   Panic oder mit `exit` geendet hat, behält diese Antwort.
+   in einem beliebigen Thread und nach einem Fehler im ersten Thread werden die anderen sofort
+   fallen gelassen, und die Antwort ist dieser Exit oder dieser Fehler. Der Thread, der `exit`
+   aufgerufen hat, wird wie nativ geschlossen: Seine thread-lokalen Werte werden fallen gelassen,
+   und was im Puffer der Standardausgabe stand, wird geschrieben. Wo das Ende einer Anfrage eine
+   Sperre braucht, die ein fallen gelassener Thread hält, hängt das native Programm, weil dieser
+   Thread sie nie freigibt. Hier endet eine Anfrage, die zurückgekehrt ist, als Deadlock, und eine,
+   die mit einem Panic oder mit `exit` geendet hat, behält diese Antwort.
 4. **Die Reihenfolge der Ausgabe, die mehrere Threads zugleich schreiben, wird nicht verglichen.**
    Sie folgt der Reihenfolge oben und ist bei jedem Lauf dieselbe, aber sie ist eine der
    Reihenfolgen, die ein natives Programm zeigen kann, nicht die, die es zeigt.

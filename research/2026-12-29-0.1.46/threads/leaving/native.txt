@@ -1,0 +1,17 @@
+== 0
+answer 0
+beforeclosed first in Some("main") [exit 0]
+== 1
+before child wroteclosed child in Some("child") [exit 3]
+== 2
+before first wroteclosed first in Some("main") [exit 3]
+== 3
+before grandchild wroteclosed grandchild in Some("grandchild") [exit 3]
+== 4
+before child wroteclosed child in Some("child")
+the sibling ran
+the sibling answered [exit 3]
+== 5
+before first wroteclosed first in Some("main")
+the sibling ran
+the sibling answered [exit 3]

@@ -1,0 +1,11 @@
+== 1
+
+thread 'child' (158539) panicked at <probe>/site/leaving.rs:38:21:
+the child gave up
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+answer 1
+closed before child wrotechild in Some("child")
+closed first in Some("main") [exit 0]
+== 2
+ [exit 134]
+case 1 run 40 times natively: the line of the child's thread-local value was printed in 39 runs and missing in 1 (the process ended first)

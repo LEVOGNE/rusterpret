@@ -534,6 +534,7 @@ impl Live {
     const STUCK: &'static str = include_str!("programs/stuck.rs");
     const FUTEX: &'static str = include_str!("programs/futex.rs");
     const CLOSING: &'static str = include_str!("programs/closing.rs");
+    const LEAVING: &'static str = include_str!("programs/leaving.rs");
     const ABSTRACTIONS: &'static str = include_str!("programs/abstractions.rs");
     const SYSTEM: &'static str = include_str!("programs/system.rs");
     const WAITING: &'static str = include_str!("programs/waiting.rs");
@@ -44906,6 +44907,8 @@ impl Strands {
     const HUNG: Duration = Duration::from_millis(400);
     const PRIVATE: i32 = 9;
     const TOGETHER: i32 = 8;
+    const LEFT: [(i32, bool); 5] = [(1, true), (2, true), (3, true), (4, false), (5, false)];
+    const ANSWERED: &'static str = "the sibling ran\nthe sibling answered\n";
     const CLOSED: [(i32, &'static str); 4] = [
         (20, "deadlock"),
         (21, "panic"),
@@ -45143,6 +45146,55 @@ fn the_end_of_a_request_that_needs_a_lock_of_a_dropped_thread_ends_where_native_
     for x in [0, 10] {
         assert_eq!(live.run(x).body, x.to_string(), "x={x}");
     }
+}
+
+#[test]
+fn an_exit_in_any_thread_closes_that_thread_as_natively_and_drops_the_others() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::interface(
+        "leaving",
+        &[("index.rs", Live::DOUBLED), ("leaving.rs", Live::LEAVING)],
+    );
+    let work = live.directory.join("native");
+    let binary = Process::built("leaving.rs", Live::LEAVING, Process::MAIN, &work);
+    for (x, whole) in Strands::LEFT {
+        let (code, native) = Process::ran(&binary, &work, x);
+        assert_eq!(code, Some(3), "x={x}: {native}");
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/leaving\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let answer = Parsed::parse(&reply.body);
+        assert_eq!(
+            (
+                answer.get("status"),
+                answer.get("headers").get("X-Rusterpret-Error-Kind").text()
+            ),
+            (&Parsed::Number(String::from("500")), "exit"),
+            "x={x}: {}",
+            reply.body
+        );
+        let printed = answer.get("printed").text();
+        assert!(!native.contains("after"), "x={x}: {native}");
+        assert_eq!(
+            native.ends_with(Strands::ANSWERED),
+            !whole,
+            "x={x}: {native}"
+        );
+        assert_eq!(printed, native.trim_end_matches(Strands::ANSWERED), "x={x}");
+    }
+    let (code, native) = Process::ran(&binary, &work, 0);
+    let reply = live.api("run", "{\"page\":\"/leaving\",\"arguments\":{\"x\":0}}");
+    let answer = Parsed::parse(&reply.body);
+    assert_eq!(code, Some(0), "{native}");
+    assert_eq!(answer.get("body").text(), "0", "{}", reply.body);
+    assert_eq!(answer.get("printed").text(), native);
 }
 
 #[test]

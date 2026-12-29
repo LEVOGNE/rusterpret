@@ -4277,7 +4277,7 @@ impl<'p> Machine<'p> {
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
         if outcome.is_err()
-            && let Err(fault) = machine.home()
+            && let Err(fault) = machine.home(matches!(outcome, Err(Fault::Exit(_))))
         {
             outcome = Err(fault);
         }
@@ -4771,12 +4771,24 @@ impl<'p> Machine<'p> {
         std::mem::swap(&mut self.ceiling, &mut strand.ceiling);
     }
 
-    fn home(&mut self) -> Result<(), Fault> {
-        let changed = match self.strands.is_empty() {
+    fn home(&mut self, stays: bool) -> Result<(), Fault> {
+        let kept = match (stays, self.current) {
+            (true, 1..) => {
+                let (ceiling, stack) = (self.strands[0].ceiling, self.strands[0].stack);
+                let mut strand = self.strands.swap_remove(self.current);
+                self.ceiling = ceiling;
+                self.current = 0;
+                strand.stack = stack;
+                Some(strand)
+            }
+            _ => None,
+        };
+        let changed = match kept.is_some() || self.strands.is_empty() {
             true => Ok(()),
             false => self.change(0),
         };
         self.strands.clear();
+        self.strands.extend(kept);
         self.queue.clear();
         self.waiting.clear();
         self.spare.clear();

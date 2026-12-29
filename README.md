@@ -1199,8 +1199,10 @@ Five things differ from a native program, and each is a limit of this version:
 3. **When the first thread ends, the others are dropped.** After `run` has returned, started
    threads go on only while the end of the request waits for one of them. A thread nobody joined
    stops where it stood, and what it would have done later does not happen, where natively it
-   might have run on. After `exit` and after an error in the first thread the others are dropped
-   at once, and the answer is that exit or that error. Where the end of a request needs a lock a
+   might have run on. After `exit` in any thread and after an error in the first thread the others
+   are dropped at once, and the answer is that exit or that error. The thread that called `exit`
+   is closed as natively: its thread-local values are dropped and what stood in the buffer of
+   standard output is written. Where the end of a request needs a lock a
    dropped thread holds, the native program hangs, because that thread never releases it. Here a
    request that returned ends as a deadlock, and one that ended with a panic or with `exit` keeps
    that answer.

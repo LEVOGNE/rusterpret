@@ -1,0 +1,28 @@
+== 0 (200, None, '0')
+beforeclosed first in Some("main")
+GET /leaving?x=0 -> 200 OK X-Rusterpret-Steps=5218 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 1 (500, 'exit', 'rusterpret: runtime error in `Leaving::left`: the program ended the process with exit code 3')
+before child wroteclosed child in Some("child")
+GET /leaving?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 2 (500, 'exit', 'rusterpret: runtime error in `Leaving::left`: the program ended the process with exit code 3')
+before first wroteclosed first in Some("main")
+GET /leaving?x=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 3 (500, 'exit', 'rusterpret: runtime error in `Leaving::left`: the program ended the process with exit code 3')
+before grandchild wroteclosed grandchild in Some("grandchild")
+GET /leaving?x=3 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 4 (500, 'exit', 'rusterpret: runtime error in `Leaving::left`: the program ended the process with exit code 3')
+before child wroteclosed child in Some("child")
+GET /leaving?x=4 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 5 (500, 'exit', 'rusterpret: runtime error in `Leaving::left`: the program ended the process with exit code 3')
+before first wroteclosed first in Some("main")
+GET /leaving?x=5 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 0 (200, None, '0')
+beforeclosed first in Some("main")
+GET /leaving?x=0 -> 200 OK X-Rusterpret-Steps=5218 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+

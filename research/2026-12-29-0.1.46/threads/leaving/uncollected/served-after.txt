@@ -1,0 +1,11 @@
+== 1 (200, None, '1')
+
+thread 'child' (158812) panicked at leaving.rs:38:21:
+the child gave up
+closed child in Some("child")
+before child wroteclosed first in Some("main")
+GET /leaving?x=1 -> 200 OK X-Rusterpret-Steps=18248 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+== 2 (500, 'abort', 'rusterpret: runtime error in `run::{closure#2}`: the program aborted')
+GET /leaving?x=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=abort X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+

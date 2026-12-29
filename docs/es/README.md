@@ -1244,11 +1244,13 @@ Cinco cosas difieren de un programa nativo, y cada una es un límite de esta ver
 3. **Cuando termina el primer hilo, los demás se abandonan.** Después de que `run` haya devuelto,
    los hilos iniciados siguen solo mientras el final de la petición espera a uno de ellos. Un hilo
    al que nadie esperó con join se detiene donde estaba, y lo que habría hecho después no ocurre,
-   donde de forma nativa podría haber seguido. Después de `exit` y después de un error en el primer
-   hilo los demás se abandonan enseguida, y la respuesta es esa salida o ese error. Donde el final
-   de una petición necesita un cerrojo que tiene un hilo abandonado, el programa nativo se cuelga,
-   porque ese hilo nunca lo suelta. Aquí una petición que devolvió termina como interbloqueo, y una
-   que terminó con un pánico o con `exit` conserva esa respuesta.
+   donde de forma nativa podría haber seguido. Después de `exit` en cualquier hilo y después de un
+   error en el primer hilo los demás se abandonan enseguida, y la respuesta es esa salida o ese
+   error. El hilo que llamó a `exit` se cierra como de forma nativa: sus valores locales de hilo se
+   abandonan y se escribe lo que había en el búfer de la salida estándar. Donde el final de una
+   petición necesita un cerrojo que tiene un hilo abandonado, el programa nativo se cuelga, porque
+   ese hilo nunca lo suelta. Aquí una petición que devolvió termina como interbloqueo, y una que
+   terminó con un pánico o con `exit` conserva esa respuesta.
 4. **El orden de la salida que escriben varios hilos a la vez no se compara.** Sigue el orden
    descrito arriba y es el mismo en cada ejecución, pero es uno de los órdenes que puede mostrar un
    programa nativo, no el que muestra.
