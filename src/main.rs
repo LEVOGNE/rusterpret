@@ -7161,6 +7161,7 @@ struct Lowering<'tcx> {
     allocations: HashMap<AllocId, u64>,
     stocked: HashMap<AllocId, u64>,
     statics: HashMap<DefId, u64>,
+    cells: HashMap<DefId, u64>,
     reasons: Vec<String>,
     tracked: HashMap<DefId, bool>,
     marked: HashMap<PathBuf, Vec<usize>>,
@@ -7172,6 +7173,7 @@ impl<'tcx> Lowering<'tcx> {
     const WIDEST: u64 = 16;
     const RUN: &'static str = "run";
     const POST: &'static str = "post";
+    const CELL: &'static str = "/cell";
     const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
     const MAIN: &'static [&'static str] = &["thread", "main_thread", "set"];
     const CLOSER: &'static [&'static str] = &["rt", "cleanup"];
@@ -7607,6 +7609,7 @@ impl<'tcx> Lowering<'tcx> {
             allocations: HashMap::new(),
             stocked: HashMap::new(),
             statics: HashMap::new(),
+            cells: HashMap::new(),
             reasons: Vec::new(),
             tracked: HashMap::new(),
             marked: HashMap::new(),
@@ -8560,21 +8563,48 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn fixed(&mut self, definition: DefId) -> u64 {
-        if let Some(address) = self.statics.get(&definition) {
+        self.settled(definition, None)
+    }
+
+    fn cell(&mut self, definition: DefId) -> u32 {
+        let held = self.fixed(definition);
+        let address = self.settled(definition, Some(held));
+        Machine::ABSOLUTE | (address - Machine::BASE) as u32
+    }
+
+    fn settled(&mut self, definition: DefId, held: Option<u64>) -> u64 {
+        let known = match held {
+            Some(_) => &self.cells,
+            None => &self.statics,
+        };
+        if let Some(address) = known.get(&definition) {
             return *address;
         }
-        let key =
-            (!self.own(definition)).then(|| format!("{:?}", self.tcx.def_path_hash(definition)));
+        let mark = held.map_or("", |_| Self::CELL);
+        let key = (!self.own(definition))
+            .then(|| format!("{:?}{mark}", self.tcx.def_path_hash(definition)));
         if let Some(address) = key.as_ref().and_then(|key| self.stock.statics.get(key)) {
             let address = *address;
-            self.statics.insert(definition, address);
+            match held {
+                Some(_) => self.cells.insert(definition, address),
+                None => self.statics.insert(definition, address),
+            };
             return address;
         }
         let keeping = key.is_some() && self.mode == Mode::Fill;
         self.missed |= key.is_some() && self.mode == Mode::Strict;
         self.tainted |= self.stocking && !keeping;
         let before = std::mem::replace(&mut self.stocking, keeping);
-        let address = self.place(definition);
+        let address = match held {
+            Some(held) => {
+                let start = self.reserve(8, 8);
+                self.span(start, 8).copy_from_slice(&held.to_le_bytes());
+                let address = Machine::BASE + start as u64;
+                self.cells.insert(definition, address);
+                address
+            }
+            None => self.place(definition),
+        };
         self.stocking = before;
         if let Some(key) = key.filter(|_| keeping) {
             self.stock.statics.insert(key, address);
@@ -9700,8 +9730,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 self.refer(dst, spot, size == 16, span)
             }
             mir::Rvalue::ThreadLocalRef(definition) => {
-                let address = self.owner.fixed(*definition);
-                let slot = self.owner.scalar(&address.to_le_bytes());
+                let slot = self.owner.cell(*definition);
                 self.copy(dst, slot, 8);
                 Some(())
             }
