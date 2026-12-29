@@ -14620,7 +14620,7 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         .current_dir(&site)
         .args([
             "-c",
-            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
+            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" \"$place/../manifests/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\" && echo left > \"$place/../manifests/$$-$n/build.rs\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
         ])
         .arg(binary)
         .args(&places);
@@ -14636,6 +14636,19 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         "{}",
         live.told()
     );
+    let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
+    for round in ["first", "second"] {
+        let grown = format!("{manifest}\n[features]\n{round} = []\n");
+        fs::write(site.join("Cargo.toml"), grown).expect("a change of the manifest");
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "7"),
+            "{round}: {}",
+            live.told()
+        );
+    }
+    assert_eq!(live.told().matches("prepared the dependencies").count(), 3);
 }
 
 #[test]

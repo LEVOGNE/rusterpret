@@ -2424,6 +2424,8 @@ unsafe extern "C" {
     safe fn setrlimit(resource: i32, limit: &Limit) -> i32;
 }
 
+static RAISED: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
+
 struct Descriptors {
     most: usize,
     note: Option<String>,
@@ -2440,12 +2442,24 @@ impl Descriptors {
     const STANDARD: usize = 3;
     const RESERVE: u64 = 64;
 
-    fn settled() -> &'static Descriptors {
-        static BOUND: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
-        BOUND.get_or_init(Self::raised)
+    fn raised() -> &'static Descriptors {
+        RAISED.get_or_init(Self::lifted)
     }
 
-    fn raised() -> Descriptors {
+    fn settled() -> &'static Descriptors {
+        static READ: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
+        RAISED.get().unwrap_or_else(|| READ.get_or_init(Self::read))
+    }
+
+    fn read() -> Descriptors {
+        let mut limit = Limit { soft: 0, hard: 0 };
+        match getrlimit(Self::OPEN, &mut limit) {
+            0 => Self::bounded(limit.soft, None),
+            _ => Self::bounded(Self::FIXED as u64, None),
+        }
+    }
+
+    fn lifted() -> Descriptors {
         let mut limit = Limit { soft: 0, hard: 0 };
         if getrlimit(Self::OPEN, &mut limit) != 0 {
             return Self::bounded(
@@ -21477,7 +21491,9 @@ impl Crates {
             files.push((folder.join(Self::MANIFEST), bytes));
             files.push((folder.join(Self::STAND_IN), Vec::new()));
         }
-        let scratch = Scratch(self.copy(&place, serial));
+        let copy = self.copy(&place, serial);
+        let _ = fs::remove_dir_all(&copy);
+        let scratch = Scratch(copy);
         let laying: Vec<(&Path, &[u8])> = files
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
@@ -28405,7 +28421,7 @@ impl Cli {
             }
             journal.note(Workers::promised(memory));
         }
-        if let Some(note) = &Descriptors::settled().note {
+        if let Some(note) = &Descriptors::raised().note {
             journal.note(note);
         }
         let guarded = options.api || !served;
@@ -28514,7 +28530,24 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod limits {
-    use super::Descriptors;
+    use super::{Descriptors, Limit, getrlimit, setrlimit};
+
+    #[test]
+    fn reading_the_limit_of_open_files_never_raises_it() {
+        let mut before = Limit { soft: 0, hard: 0 };
+        assert_eq!(getrlimit(Descriptors::OPEN, &mut before), 0);
+        let lowered = Limit {
+            soft: before.soft.min(300),
+            hard: before.hard,
+        };
+        assert_eq!(setrlimit(Descriptors::OPEN, &lowered), 0);
+        assert!(lowered.soft < lowered.hard, "no room to raise in");
+        let most = Descriptors::settled().most;
+        let mut after = Limit { soft: 0, hard: 0 };
+        assert_eq!(getrlimit(Descriptors::OPEN, &mut after), 0);
+        assert_eq!(after.soft, lowered.soft);
+        assert_eq!(most as u64, lowered.soft - 3);
+    }
 
     #[test]
     fn the_second_request_for_the_limit_of_open_files_never_lowers_it() {
