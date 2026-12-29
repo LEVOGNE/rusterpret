@@ -22825,25 +22825,7 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
             let target = live.site(name);
             let folder = target.parent().expect("the served folder").to_path_buf();
             let _listener = match *kind {
-                "socket" => {
-                    let mut holder = Command::new("python3")
-                        .args([
-                            "-I",
-                            "-c",
-                            "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind(sys.argv[1])\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
-                            name,
-                        ])
-                        .current_dir(&folder)
-                        .stdout(Stdio::piped())
-                        .spawn()
-                        .expect("python3 must run");
-                    let mut ready = String::new();
-                    BufReader::new(holder.stdout.take().expect("its output"))
-                        .read_line(&mut ready)
-                        .expect("the socket is bound");
-                    assert_eq!(ready.trim(), "ready");
-                    Some(Holder(holder))
-                }
+                "socket" => Some(Holder::bound(&folder, name)),
                 "device" | "zero" => {
                     let device = match *kind {
                         "device" => "/dev/full",
@@ -22907,6 +22889,39 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
 
 struct Holder(Child);
 
+impl Holder {
+    fn bound(folder: &Path, name: &str) -> Holder {
+        let mut holder = Command::new("python3")
+            .args([
+                "-I",
+                "-c",
+                "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind(sys.argv[1])\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
+                name,
+            ])
+            .current_dir(folder)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("python3 must run");
+        let mut ready = String::new();
+        let read = BufReader::new(holder.stdout.take().expect("its output")).read_line(&mut ready);
+        if read.is_err() || ready.trim() != "ready" {
+            let mut said = String::new();
+            let _ = holder
+                .stderr
+                .take()
+                .expect("its errors")
+                .read_to_string(&mut said);
+            let ended = holder.wait();
+            panic!(
+                "the socket {name} in {} is not bound ({ended:?}), and the helper said: {said}",
+                folder.display()
+            );
+        }
+        Holder(holder)
+    }
+}
+
 impl Drop for Holder {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -22944,24 +22959,10 @@ fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
                     assert!(made.success());
                     None
                 }
-                _ => {
-                    let mut holder = Command::new("python3")
-                        .args([
-                            "-I",
-                            "-c",
-                            "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind('socket.txt')\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
-                        ])
-                        .current_dir(target.parent().expect("the served folder"))
-                        .stdout(Stdio::piped())
-                        .spawn()
-                        .expect("python3 must run");
-                    let mut ready = String::new();
-                    BufReader::new(holder.stdout.take().expect("its output"))
-                        .read_line(&mut ready)
-                        .expect("the socket is bound");
-                    assert_eq!(ready.trim(), "ready");
-                    Some(Holder(holder))
-                }
+                _ => Some(Holder::bound(
+                    target.parent().expect("the served folder"),
+                    "socket.txt",
+                )),
             };
             for round in 0..2 {
                 let began = Instant::now();
