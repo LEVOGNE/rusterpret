@@ -24877,6 +24877,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
     ];
     settings.extend(Project::TOKEN);
     let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let began = SystemTime::now();
     let places = |pid: u32| -> Vec<PathBuf> {
         let lock = format!("{pid}.lock");
         let version = format!("{}-", env!("CARGO_PKG_VERSION"));
@@ -24891,7 +24892,8 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
                 .flatten()
             {
                 let calls = place.path().join("calls");
-                if calls.join(&lock).exists() {
+                let taken = fs::metadata(calls.join(&lock)).and_then(|lock| lock.modified());
+                if taken.is_ok_and(|taken| taken >= began) {
                     found.push(calls);
                 }
             }

@@ -1,0 +1,18 @@
+quick on 40abb4ca, 2026-12-29 05:01 to 05:11: one test red,
+the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends.
+The server of the test had the process number 2674715. The cache folder of the tests,
+which stays between runs, held a lock of that number of a server of the day before:
+
+332c54d2c1d14ddc/calls: -rw-r--r-- 1 agent agent    0 2026-12-28 15:55:50.345356260 +0100 2674715.lock
+8bc3eba5d553367d/calls: -rw-r--r-- 1 agent agent    0 2026-12-29 05:06:11.106424187 +0100 2674715.lock
+
+The test counted the places that hold a lock of the number of its server and found two.
+It now counts a lock only when it was taken after the test began. Alone the test was green
+six times on 40abb4ca before the change. The message of the red run:
+
+---- the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends stdout ----
+
+thread 'the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends' (2673305) panicked at tests/acceptance.rs:24932:9:
+assertion `left == right` failed: the place of the server: ["<tmp>/wt43/target/tmp/cache/0.1.45-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/8bc3eba5d553367d/calls", "<tmp>/wt43/target/tmp/cache/0.1.45-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/332c54d2c1d14ddc/calls"]
+  left: 2
+ right: 1
