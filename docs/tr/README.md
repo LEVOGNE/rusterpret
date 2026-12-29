@@ -1683,17 +1683,36 @@ kaynak, derleyicinin yanıtladığı gibi yanıtlanır: bir tanısı varsa onunl
 memory than available to compiler"), yoksa 503 ve analiz sürecinin sona erdiği ve sınırına ulaşmış
 olabileceği cümlesiyle; sonraki isteğe yeni bir süreç yanıt verir. Sistem sınırı reddederse sunucu
 başlamaz (çıkış kodu 2). Arayüzün `about` çağrısı onu `analysis_memory_mib` olarak gösterir. Yapmadığı
-dört şey: kullanılan bellekten daha fazlası olan adres alanını sınırlar, bu yüzden yaklaşık 2048'in
+üç şey: kullanılan bellekten daha fazlası olan adres alanını sınırlar, bu yüzden yaklaşık 2048'in
 altındaki bir sınır sıradan bir analizi durdurabilir; devasa büyüyen tek bir analize karşı korur,
 bir analiz sürecinin birçok hazırlık boyunca tuttuğu belleğe karşı değil; bu bellek Linux'ta 196
 satırlık bir sayfa için 37 ile 113 MiB arasında durdu ve bellek ayırıcısının arenalarına bağlıdır
-([`BENCHMARKS.md`](BENCHMARKS.md) dosyasında 0.1.44'e bakın); bir projenin bağımlılıkları için cargo
-çağrılarını ve standart kütüphanenin hazırlığını sınırlamaz; ve ayarlanacak bir adres alanı sınırı
+([`BENCHMARKS.md`](BENCHMARKS.md) dosyasında 0.1.44'e bakın);
+ve ayarlanacak bir adres alanı sınırı
 olmayan macOS'ta seçenek kabul edilir ve hiçbir şeyi sınırlamaz; bunu başlangıç bir satırla,
 arayüzün `about` çağrısı da `analysis_memory_enforced` olarak söyler (0.1.42 için bir Mac'te
 çalıştırıldı, changelog'a bakın). 0.1.41'de bu söz verilmişti
 ama öyle değildi: macOS'ta seçenek verildiğinde sunucu başlangıcında çıkış kodu 2 ile sona eriyordu
 (0.1.42'de düzeltildi).
+
+0.1.46'dan beri aynı sınır cargo'yu ve cargo'nun başlattığı her derleyiciyi de sınırlar; bir
+projenin bağımlılıkları ve standart kütüphanenin hazırlığı için; önceden bunların bir süre sınırı
+vardı, bellek sınırı yoktu. Değer, cargo'yu başlatan kabuğa da bir argüman olarak ulaşır. Seçenek
+altında başarısız olan her cargo çağrısı yanıtını, cargo'nun mesajından sonra, "It may have reached
+its limit of N MiB of address space (`--analysis-memory`)." cümlesiyle bitirir, ve arayüz sayıyı
+`error` içinde `memory_limit_mib` olarak taşır. Cümle "may" der, çünkü sınıra takılan bir
+derleyiciyi başka bir nedenle başarısız olandan hiçbir şey ayırt etmez: seçenek altında cargo'nun
+her başarısızlığından sonra durur, bir crate'teki sıradan bir hatadan sonra da. Yanıtın türü bununla
+değişmez; bu yüzden yerel olarak derlenen bir proje seçenek altında, 503'ün daha doğru olacağı yerde
+derleyicinin bir tanısıyla 500 alabilir. Seçenek olmadan hiçbir yanıt değişmez. 32 işlemcili test
+makinesinde standart kütüphane 2304 MiB ile hazırlandı, derleyicinin iş parçacıklarını başlatamadığı
+2176 ile hazırlanmadı; bir crate 512 MiB ile denetlendi, 448 ile denetlenmedi. 2304'ün altında
+başlangıç, standart kütüphane zaten hazırlanmış değilse, hazırlığının başarısız olabileceğini bir
+satırla söyler, ve sunucu yine de başlar. Sayı o tek makinede ölçüldü ve işlemci sayısına bağlıdır.
+Sınırın durdurduğu bir hazırlık, sonraki bir başlatmanın hazırlanmış sayacağı hiçbir şey bırakmaz:
+daha yüksek bir sınırla ya da sınırsız sonraki başlatma standart kütüphaneyi hazırlar ve yanıt
+verir. Build script'leri ve prosedürel makrolar cargo çalışmadan önce reddedilir, bu yüzden sınır
+onlara ulaşmaz; çalıştıkları anda ulaşırdı.
 
 `--cargo-limit`, bir cargo çağrısının sürebileceği süredir; bir projenin bağımlılıkları ve standart
 kütüphane için geçerlidir, 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer

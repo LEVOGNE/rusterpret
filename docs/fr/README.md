@@ -1736,19 +1736,39 @@ shell. Une source que la limite arrête reçoit la réponse que lui donne le com
 diagnostic là où il en a un (« tried to allocate more memory than available to compiler ») et sinon
 avec 503 et la phrase que le processus d'analyse s'est terminé et a peut-être atteint sa limite ; la
 requête suivante est servie par un nouveau processus. Si le système refuse la limite, le serveur ne
-démarre pas (code de sortie 2). `about` de l'interface la montre comme `analysis_memory_mib`. Quatre
+démarre pas (code de sortie 2). `about` de l'interface la montre comme `analysis_memory_mib`. Trois
 choses qu'elle ne fait pas : elle borne l'espace d'adressage, qui est plus que la mémoire utilisée,
 si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordinaire ; elle protège
 contre une analyse qui devient énorme et non contre la mémoire qu'un processus d'analyse garde au
 fil de nombreuses préparations, qui sous Linux se situait entre 37 et 113 MiB pour une page de 196
-lignes et dépend des arènes de l'allocateur de mémoire (voir [`BENCHMARKS.md`](BENCHMARKS.md),
-0.1.44) ; elle ne borne
-pas les appels de cargo pour les dépendances d'un projet, ni la préparation de la bibliothèque
-standard ; et sur macOS, qui n'a pas de limite d'espace d'adressage à fixer, l'option est acceptée
+lignes et dépend des arènes de l'allocateur de mémoire (voir
+[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44) ;
+et sur macOS, qui n'a pas de limite d'espace d'adressage à fixer, l'option est acceptée
 et ne borne rien, ce que le démarrage dit dans une ligne et `about` de l'interface comme
 `analysis_memory_enforced` (exécuté sur un Mac pour la 0.1.42, voir le journal des modifications). Dans la 0.1.41, cela était promis et n'était pas le cas : sur macOS, le
 serveur se terminait à son démarrage avec le code de sortie 2 quand l'option était donnée (corrigé
 dans la 0.1.42).
+
+Depuis la 0.1.46, la même limite borne cargo et chaque compilateur que cargo démarre, pour les
+dépendances d'un projet et pour la préparation de la bibliothèque standard ; auparavant, ceux-ci
+avaient une limite de temps et aucune de mémoire. La valeur parvient aussi comme argument au shell
+qui démarre cargo. Chaque appel de cargo qui échoue sous l'option termine sa réponse par la phrase
+« It may have reached its limit of N MiB of address space (`--analysis-memory`). », après le message
+de cargo, et l'interface porte le nombre comme `memory_limit_mib` dans `error`. La phrase dit
+« may » parce que rien ne distingue un compilateur qui a atteint la limite d'un compilateur qui a
+échoué pour une autre raison : elle figure après chaque échec de cargo sous l'option, aussi après
+une erreur ordinaire dans un crate. Le type de la réponse n'en change pas, si bien qu'un projet qui
+se construit en natif peut recevoir sous l'option 500 avec un diagnostic du compilateur, là où 503
+serait plus exact. Sans l'option, aucune réponse ne change. Sur la machine de test, avec 32
+processeurs, la bibliothèque standard a été préparée avec 2304 MiB et pas avec 2176, où le
+compilateur ne pouvait pas démarrer ses threads ; un crate a été vérifié avec 512 MiB et pas
+avec 448. En dessous de 2304, le démarrage dit dans une ligne que la préparation de la bibliothèque
+standard peut échouer, à moins qu'elle ne soit déjà préparée, et le serveur démarre quand même. Le
+nombre a été mesuré sur cette seule machine et dépend du nombre de processeurs. Une préparation que
+la limite a arrêtée ne laisse rien qu'un démarrage ultérieur prenne pour préparé : le démarrage
+suivant avec une limite plus haute ou sans limite prépare la bibliothèque standard et répond. Les
+scripts de build et les macros procédurales sont refusés avant que cargo s'exécute, si bien que la
+limite ne les atteint pas ; elle les atteindrait dès qu'ils s'exécuteraient.
 
 `--cargo-limit` est le temps que peut durer un appel de cargo, pour les dépendances d'un projet et
 pour la bibliothèque standard, en secondes entières de 1 à 3600. La valeur par défaut est 600.

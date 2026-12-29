@@ -17253,6 +17253,11 @@ impl Race {
         })
     }
 
+    fn held(lock: &Path) -> bool {
+        fs::File::open(lock)
+            .is_ok_and(|file| matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)))
+    }
+
     fn current(folder: &fs::DirEntry) -> bool {
         folder
             .file_name()
@@ -25179,7 +25184,7 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
                 .flatten()
         })
         .map(|place| place.path().join("calls"))
-        .find(|calls| calls.join(&own).is_file())
+        .find(|calls| Race::held(&calls.join(&own)))
         .expect("the calls of the project hold the lock of its server");
     first.stop();
     let (living, ended) = (999_999_991u32, 999_999_992u32);
@@ -33045,7 +33050,7 @@ fn an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chose
                 .flatten()
         })
         .map(|place| place.path())
-        .find(|place| place.join("calls").join(&lock).is_file())
+        .find(|place| Race::held(&place.join("calls").join(&lock)))
         .expect("the place of the project in the cache");
     let noted = place.join("shared/marks-seen");
     assert!(
@@ -39483,7 +39488,7 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
                     .flatten()
             })
             .map(|place| place.path().join("calls"))
-            .filter(|calls| calls.join(format!("{own}.lock")).is_file())
+            .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
             .collect();
         assert!(!calls.is_empty(), "{case}: the calls of this server");
         for calls in &calls {
@@ -39670,7 +39675,9 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
             let mut lines: Vec<String> = body
                 .trim_end()
                 .lines()
-                .filter(|line| !line.starts_with("    Checking mylib "))
+                .filter(|line| {
+                    !line.starts_with("    Checking ") && !line.starts_with("warning: build failed")
+                })
                 .map(str::to_owned)
                 .collect();
             lines.sort();
@@ -39683,7 +39690,7 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
         assert_eq!(
             lines(before),
             lines(&plain.body),
-            "interface {interface}: with the option the answer is the one without it and the sentence, but for the order in which cargo names two crates and the number of the call"
+            "interface {interface}: with the option the answer is the one without it and the sentence, but for the lines in which cargo names its progress, whose number and order follow the timing"
         );
     }
 }
@@ -39817,7 +39824,7 @@ fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_r
                             .flatten()
                     })
                     .map(|place| place.path().join("calls"))
-                    .filter(|calls| calls.join(format!("{own}.lock")).is_file())
+                    .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
                     .collect();
                 assert!(!calls.is_empty(), "{case}: the calls of this server");
                 for calls in &calls {

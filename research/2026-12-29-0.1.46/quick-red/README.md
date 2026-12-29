@@ -15,3 +15,16 @@ message at the same line; after it 12 of 12 were green under the same loop.
 The change: a file that is gone when it is copied is passed over, and every other failure of the
 copy still ends the test and names the file. Which test lays the file that vanished in the red run
 is not known.
+
+## A second red run the same day: a place found by a process number
+
+`quick` on the work for H8 was red in `a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one`,
+in the part that runs the new and changed tests under `aarch64-apple-darwin`. The test finds the
+folder of the calls of its project by the lock named after the number of its server. The cache
+folder of the tests held a lock of that number from 05:08 the same day, in the place of another
+project, left by a killed server (`stale-lock-listing.txt`: the lock of 05:08 beside the files the
+test laid there at 07:57). The test laid its files in that place, and the server never looked there.
+
+Four tests found their place by the number alone. They now take the place whose lock is held, which
+only a living server does. The same fault had been found in another test earlier that day, and the
+other four were not searched for then.

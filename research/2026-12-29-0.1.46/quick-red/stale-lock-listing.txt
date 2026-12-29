@@ -1,0 +1,16 @@
+total 16
+drwxr-xr-x 4 agent agent 4096 2026-12-29 07:57:37.572790044 +0100 .
+drwxr-xr-x 4 agent agent 4096 2026-12-29 05:08:53.272702832 +0100 ..
+-rw-r--r-- 1 agent agent    0 2026-12-29 05:08:53.271666488 +0100 2753058.lock
+drwxr-xr-x 2 agent agent 4096 2026-12-29 07:57:37.571337630 +0100 999999991-1
+-rw-r--r-- 1 agent agent    0 2026-12-29 07:57:37.571337630 +0100 999999991.lock
+drwxr-xr-x 2 agent agent 4096 2026-12-29 07:57:37.572690514 +0100 999999992-1
+-rw-r--r-- 1 agent agent    0 2026-12-29 07:57:37.571337630 +0100 999999992.lock
+-rw-r--r-- 1 agent agent    0 2026-12-29 07:57:37.572690514 +0100 999999992.lock-pending
+failures:
+
+---- a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one stdout ----
+
+thread 'a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one' (2751777) panicked at tests/acceptance.rs:25203:5:
+the run of a server whose lock is free is removed
+the log of the server at 127.0.0.1:33183:
