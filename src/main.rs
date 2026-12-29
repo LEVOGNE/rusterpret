@@ -28626,7 +28626,7 @@ mod limits {
         let field = |report: &str, memory: Option<u64>| {
             Mistake::rejected(Trouble::Diagnostic, report, &Notices::default(), memory).strained
         };
-        let held = Some(1024).filter(|_| Workers::ENFORCED);
+        let held = Workers::ENFORCED.then_some(1024);
         assert_eq!(field(&said(1024), Some(1024)), held);
         assert_eq!(field(&said(1024), None), None);
         assert_eq!(field(&said(7), Some(1024)), None);
