@@ -1,0 +1,5 @@
+soft=64 native=61 Some(24) exit=0
+soft=256 native=253 Some(24) exit=0
+soft=1024 native=1021 Some(24) exit=0
+soft=4096 native=4093 Some(24) exit=0
+soft=16384 native=16381 Some(24) exit=0

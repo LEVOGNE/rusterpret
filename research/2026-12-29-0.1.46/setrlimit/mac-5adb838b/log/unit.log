@@ -1,0 +1,10 @@
+   Compiling rusterpret v0.1.45 (<PRUEFORDNER>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.00s
+     Running unittests src/main.rs (<PRUEFORDNER>/target/debug/build/rusterpret/70e05c4fcab8690f/out/rusterpret-70e05c4fcab8690f)
+
+running 2 tests
+test limits::reading_the_limit_of_open_files_never_raises_it ... ok
+test limits::the_second_request_for_the_limit_of_open_files_never_lowers_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

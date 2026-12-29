@@ -1,0 +1,22 @@
+
+     int
+     getrlimit(int resource, struct rlimit *rlp);
+
+     int
+     setrlimit(int resource, const struct rlimit *rlp);
+
+DESCRIPTION
+     Limits on the consumption of system resources by the current process and
+     each process it creates may be obtained with the getrlimit() call, and
+     set with the setrlimit() call.
+
+     RLIMIT_NOFILE   The maximum number of open files for this process.
+
+     RLIMIT_NPROC    The maximum number of simultaneous processes for this
+		     user id.
+
+     RLIMIT_RSS      The maximum size (in bytes) to which a process's resident
+     lim       The soft limit on memory used, specified via a call to
+	       setrlimit(2).
+
+No read-only documented NOFILE query for another process was verified on the runner. No debugger, injection, launchctl, or global modification for this measurement.

@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+export DYLD_INSERT_LIBRARIES="$P33_PORT_GUARD"
+exec "$@"
