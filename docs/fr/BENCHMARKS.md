@@ -170,7 +170,13 @@ avec les bibliothèques retirées du cache de pages avant chacune, en millisecon
   ms avec la 0.1.46 à côté de 0.334 à 0.369 ms avec la 0.1.45, avec les mêmes pas.
 - **Le formulaire pour une affaire déjà stockée** prend 0.437 à 0.439 ms à côté de 0.401 à 0.422 ms,
   des plages qui ne se chevauchent pas, 0.017 à 0.036 ms de plus ; la liste lue depuis le même
-  stockage se chevauche. Non examiné.
+  stockage se chevauche. Cette mesure n'a pas fait tourner les programmes à tour de rôle. En tours à
+  tour de rôle des 0.1.40, 0.1.45 et 0.1.46 installées, les mêmes 15 tours et 15 dans l'ordre
+  inverse que pour `vorgaenge.rs` et avec la même page de `examples/ablage`, la médiane de 300 de
+  ces formulaires par tour est de 0.526 et 0.524 ms avec la 0.1.46, 0.528 et 0.525 ms avec la 0.1.45
+  et 0.526 et 0.525 ms avec la 0.1.40, et celle de la liste de 0.494 et 0.491 ms, 0.494 et 0.493 ms,
+  0.495 et 0.494 ms ; aucune différence (`research/2026-12-29-0.1.46/form/`). Le client de ces tours
+  est un script en Python et non le test, ses temps ne sont donc pas ceux du tableau.
 - **Le binaire est plus grand de 9,048 octets** que celui de la 0.1.45 telle qu'installée, 2,839,176
   à côté de 2,830,128 octets ; aucune cause n'est avancée.
 - **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.1 à 35.4 ms en médiane
@@ -198,8 +204,13 @@ avec les bibliothèques retirées du cache de pages avant chacune, en millisecon
   133.35 à 134.08 ms. Avec un paquet qui a d'autres vérifications des dépassements, les démarrages
   suivants prennent 250.61 à 252.41 ms et la requête après une modification de `Cargo.toml` 246.81 à
   247.12 ms. La première préparation des dépendances prenait 396 à 423 ms avec la 0.1.45 la veille
-  au soir ; les deux n'ont pas tourné à tour de rôle, et le prix de la limite ci-dessous a été
-  mesuré à tour de rôle.
+  au soir, et cette mesure n'a pas fait tourner les deux à tour de rôle. En 15 tours à tour de rôle
+  et 15 dans l'ordre inverse, chaque démarrage avec un dossier de cache neuf, un projet neuf et un
+  `CARGO_HOME` neuf (la bibliothèque standard préparée liée dans le dossier neuf), la première
+  préparation des dépendances prend 412.0 et 400.0 ms en médiane des tours avec la 0.1.46 et 422.0
+  et 415.0 ms avec la 0.1.45, 2.4 et 3.6 pour cent de moins ; un démarrage a pris 2.2 s avec la
+  0.1.46 dans la première exécution et un autre 2.6 s avec la 0.1.45 dans l'exécution inverse, tous
+  deux comptés (`research/2026-12-29-0.1.46/crate-start/`).
 
 ### Le démarrage de la 0.1.46
 

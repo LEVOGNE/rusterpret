@@ -167,7 +167,13 @@ sacadas de la caché de páginas antes de cada una, milisegundos.
   la 0.1.46 junto a 0.334 a 0.369 ms con la 0.1.45, con los mismos pasos.
 - **El formulario para un expediente que ya está guardado** tarda 0.437 a 0.439 ms junto a 0.401 a
   0.422 ms, intervalos separados, de 0.017 a 0.036 ms más; la lista leída del mismo almacén se
-  solapa. No se investigó.
+  solapa. Esta medición no ejecutó los programas por turnos. En rondas por turnos de las 0.1.40,
+  0.1.45 y 0.1.46 instaladas, las mismas 15 rondas y 15 en orden inverso que con `vorgaenge.rs` y
+  con la misma página de `examples/ablage`, la mediana de 300 de esos formularios por ronda es de
+  0.526 y 0.524 ms con la 0.1.46, 0.528 y 0.525 ms con la 0.1.45 y 0.526 y 0.525 ms con la 0.1.40, y
+  la de la lista de 0.494 y 0.491 ms, 0.494 y 0.493 ms, 0.495 y 0.494 ms; ninguna diferencia
+  (`research/2026-12-29-0.1.46/form/`). El cliente de esas rondas es un script en Python y no la
+  prueba, así que sus tiempos no son los de la tabla.
 - **El binario es 9,048 bytes más grande** que el de la 0.1.45 tal como se instala, 2,839,176 junto
   a 2,830,128 bytes; no se afirma ninguna causa.
 - **`endurance`, tres ejecuciones:** una preparación de 196 líneas tarda 35.1 a 35.4 ms de mediana
@@ -193,8 +199,13 @@ sacadas de la caché de páginas antes de cada una, milisegundos.
   página tarda 6.87 a 7.02 ms de mediana, tras un cambio de `Cargo.toml` 133.35 a 134.08 ms. Con un
   paquete de otras comprobaciones de desbordamiento los arranques posteriores tardan 250.61 a 252.41
   ms y la petición tras un cambio de `Cargo.toml` 246.81 a 247.12 ms. La primera preparación de las
-  dependencias tardó 396 a 423 ms con la 0.1.45 la tarde anterior; las dos no se ejecutaron por
-  turnos, y el precio del límite de abajo se midió por turnos.
+  dependencias tardó 396 a 423 ms con la 0.1.45 la tarde anterior, y esta medición no ejecutó las
+  dos por turnos. En 15 rondas por turnos y 15 en orden inverso, cada arranque con una carpeta de
+  caché nueva, un proyecto nuevo y un `CARGO_HOME` nuevo (la biblioteca estándar preparada enlazada
+  en la carpeta nueva), la primera preparación de las dependencias tarda 412.0 y 400.0 ms en la
+  mediana de las rondas con la 0.1.46 y 422.0 y 415.0 ms con la 0.1.45, un 2.4 y un 3.6 por ciento
+  menos; un arranque tardó 2.2 s con la 0.1.46 en la primera ejecución y otro 2.6 s con la 0.1.45 en
+  la ejecución inversa, ambos contados (`research/2026-12-29-0.1.46/crate-start/`).
 
 ### El arranque de la 0.1.46
 

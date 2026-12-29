@@ -160,7 +160,13 @@ kütüphaneler sayfa önbelleğinden çıkarılarak, milisaniye.
 - **On bir örnek program örtüşür,** `vorgaenge.rs`, `records.rs` ile birlikte, aynı adımlarla 0.1.46
   ile 0.323 ila 0.369 ms, 0.1.45 ile 0.334 ila 0.369 ms'nin yanında.
 - **Zaten saklanmış bir kayıt için form** 0.437 ila 0.439 ms sürer, 0.401 ila 0.422 ms'nin yanında;
-  aralıklar ayrıdır, 0.017 ila 0.036 ms daha fazla; aynı depodan okunan liste örtüşür. İncelenmedi.
+  aralıklar ayrıdır, 0.017 ila 0.036 ms daha fazla; aynı depodan okunan liste örtüşür. Bu ölçüm
+  programları sırayla çalıştırmadı. Kurulu 0.1.40, 0.1.45 ve 0.1.46 ile sırayla turlarda,
+  `vorgaenge.rs` ile aynı sırayla 15 tur ve ters sırayla 15 turla ve `examples/ablage` içindeki aynı
+  sayfayla, tur başına bu tür 300 formun medyanı 0.1.46 ile 0.526 ve 0.524 ms, 0.1.45 ile 0.528 ve
+  0.525 ms, 0.1.40 ile 0.526 ve 0.525 ms sürer, listeninki 0.494 ve 0.491 ms, 0.494 ve 0.493 ms,
+  0.495 ve 0.494 ms; fark yok (`research/2026-12-29-0.1.46/form/`). Bu turların istemcisi test
+  değil, Python'daki bir betiktir; bu yüzden süreleri tablodakiler değildir.
 - **İkili dosya, kurulduğu haliyle 0.1.45'inkinden 9,048 bayt daha büyüktür:** 2,839,176 bayt,
   2,830,128 baytın yanında; bir sebep ileri sürülmez.
 - **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.1 ila 35.4
@@ -185,8 +191,13 @@ kütüphaneler sayfa önbelleğinden çıkarılarak, milisaniye.
   medyanda 6.87 ila 7.02 ms, `Cargo.toml` değişikliğinden sonra 133.35 ila 134.08 ms sürer. Başka
   taşma denetimlerine sahip bir paketle sonraki başlatmalar 250.61 ila 252.41 ms, `Cargo.toml`
   değişikliğinden sonraki istek 246.81 ila 247.12 ms sürer. Bağımlılıkların ilk hazırlığı bir önceki
-  akşam 0.1.45 ile 396 ila 423 ms sürmüştü; ikisi sırayla çalıştırılmadı, aşağıdaki sınırın bedeli
-  ise sırayla ölçüldü.
+  akşam 0.1.45 ile 396 ila 423 ms sürmüştü ve bu ölçüm ikisini sırayla çalıştırmadı. Sırayla 15 tur
+  ve ters sırayla 15 turda, her başlatma yeni bir önbellek klasörü, yeni bir proje ve yeni bir
+  `CARGO_HOME` ile (hazırlanmış standart kütüphane yeni klasöre bağlanmış olarak), bağımlılıkların
+  ilk hazırlığı turların medyanında 0.1.46 ile 412.0 ve 400.0 ms, 0.1.45 ile 422.0 ve 415.0 ms
+  sürer, yüzde 2.4 ve 3.6 daha az; bir başlatma 0.1.46 ile ilk çalıştırmada 2.2 s, bir başka
+  başlatma 0.1.45 ile ters sıralı çalıştırmada 2.6 s sürdü, ikisi de sayıldı
+  (`research/2026-12-29-0.1.46/crate-start/`).
 
 ### 0.1.46'nın başlatılması
 

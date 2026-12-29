@@ -165,7 +165,13 @@ im Wechsel, wobei die Bibliotheken vor jedem aus dem Seitencache entfernt wurden
   0.1.46 neben 0.334 bis 0.369 ms mit 0.1.45, mit denselben Schritten.
 -  **Das Formular für einen Vorgang, der schon gespeichert ist,** dauert 0.437 bis 0.439 ms neben
   0.401 bis 0.422 ms, die Spannen getrennt, 0.017 bis 0.036 ms mehr; die aus derselben Ablage
-  gelesene Liste überlappt. Nicht untersucht.
+  gelesene Liste überlappt. Diese Messung ließ die Programme nicht im Wechsel laufen. In Runden im
+  Wechsel der installierten 0.1.40, 0.1.45 und 0.1.46, denselben 15 Runden und 15 umgekehrt wie bei
+  `vorgaenge.rs` und mit derselben Seite von `examples/ablage`, dauert der Median von 300 solchen
+  Formularen je Runde 0.526 und 0.524 ms mit 0.1.46, 0.528 und 0.525 ms mit 0.1.45 und 0.526 und
+  0.525 ms mit 0.1.40, die Liste 0.494 und 0.491 ms, 0.494 und 0.493 ms, 0.495 und 0.494 ms; kein
+  Unterschied (`research/2026-12-29-0.1.46/form/`). Der Client dieser Runden ist ein Skript in
+  Python und nicht der Test, daher sind seine Zeiten nicht die der Tabelle.
 -  **Das Binary ist 9,048 Bytes größer** als das des installierten 0.1.45, 2,839,176 neben 2,830,128
   Bytes; eine Ursache wird nicht behauptet.
 -  **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.1 bis 35.4 ms
@@ -190,8 +196,13 @@ im Wechsel, wobei die Bibliotheken vor jedem aus dem Seitencache entfernt wurden
   Seite dauert im Median 6.87 bis 7.02 ms, nach einer Änderung von `Cargo.toml` 133.35 bis 134.08
   ms. Mit einem Paket mit anderen Überlaufprüfungen dauern spätere Starts 250.61 bis 252.41 ms und
   die Anfrage nach einer Änderung von `Cargo.toml` 246.81 bis 247.12 ms. Die erste Vorbereitung der
-  Abhängigkeiten dauerte 396 bis 423 ms mit 0.1.45 am Abend zuvor; die beiden liefen nicht im
-  Wechsel, und der Preis der Grenze unten wurde im Wechsel gemessen.
+  Abhängigkeiten dauerte 396 bis 423 ms mit 0.1.45 am Abend zuvor, und diese Messung ließ die beiden
+  nicht im Wechsel laufen. In 15 Runden im Wechsel und 15 umgekehrt, jeder Start mit einem frischen
+  Cache-Ordner, einem frischen Projekt und einem frischen `CARGO_HOME` (die vorbereitete
+  Standardbibliothek in den frischen Ordner verlinkt), dauert die erste Vorbereitung der
+  Abhängigkeiten im Median der Runden 412.0 und 400.0 ms mit 0.1.46 und 422.0 und 415.0 ms mit
+  0.1.45, 2.4 und 3.6 Prozent weniger; ein Start dauerte 2.2 s mit 0.1.46 im ersten Lauf und einer
+  2.6 s mit 0.1.45 im umgekehrten, beide gezählt (`research/2026-12-29-0.1.46/crate-start/`).
 
 ### Der Start von 0.1.46
 
