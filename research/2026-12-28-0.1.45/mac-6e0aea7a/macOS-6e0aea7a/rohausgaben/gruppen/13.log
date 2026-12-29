@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once ... ok
+test a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_that_unit ... ok
+test a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the_compiler ... ok
+test a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone ... ok
+test a_panic_inside_the_library_names_the_place_the_native_program_names ... ok
+test a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program ... ok
+test a_parameter_of_128_bits_is_read_as_native_rust_parses_it ... ok
+test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... ok
+test a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it ... ok
+test a_pattern_for_members_meets_the_folders_cargo_meets ... ok
+
+test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 549 filtered out; finished in 33.70s
+

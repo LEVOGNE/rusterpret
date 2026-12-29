@@ -1038,8 +1038,8 @@ class Measurement:
     def lasting(self, binary, blocks, name):
         text = (self.ROOT / "tests/programs/abstractions.rs").read_text()
         folder = self.site({f"p{page}.rs": text for page in range(self.CLIENTS)})
-        lines = ["| preparations | seconds | server MiB | each analysis process MiB | sum MiB | anonymous MiB of each analysis process | anonymous sum MiB |"]
-        lines.append("| ---: | ---: | ---: | --- | ---: | --- | ---: |")
+        lines = ["| preparations | seconds | server MiB | each analysis process MiB | sum MiB | anonymous MiB of each analysis process | anonymous MiB of the analysis processes together | anonymous MiB of the server and the analysis processes |"]
+        lines.append("| ---: | ---: | ---: | --- | ---: | --- | ---: | ---: |")
         with Server(binary, folder, self.port, self.CACHE) as server:
             began = time.monotonic()
             for block in range(blocks):
@@ -1056,11 +1056,12 @@ class Measurement:
                 resident = " / ".join(f"{memory.resident:.1f}" for memory in each)
                 anonymous = " / ".join(f"{memory.anonymous:.1f}" for memory in each)
                 total = own.resident + sum(memory.resident for memory in each)
-                private = own.anonymous + sum(memory.anonymous for memory in each)
+                analysing = sum(memory.anonymous for memory in each)
+                private = own.anonymous + analysing
                 done = self.CLIENTS * (block + 1) * self.ROUNDS
                 seconds = time.monotonic() - began
                 lines.append(
-                    f"| {done} | {seconds:.0f} | {own.resident:.1f} | {resident} | {total:.1f} | {anonymous} | {private:.1f} |"
+                    f"| {done} | {seconds:.0f} | {own.resident:.1f} | {resident} | {total:.1f} | {anonymous} | {analysing:.1f} | {private:.1f} |"
                 )
         shutil.rmtree(folder)
         (self.results / name).write_text("\n".join(lines) + "\n")

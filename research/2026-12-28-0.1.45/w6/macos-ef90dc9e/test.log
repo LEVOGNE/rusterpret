@@ -1,0 +1,31 @@
+Listeners in range before: []
+Observed own child binding: ['127.0.0.1:21000']
+1 500 17.319 0 None True
+2 500 6.471 5 None True
+3 500 6.797 10 None True
+4 500 6.68 1500 None True
+5 500 6.57 1025 None True
+11 500 6.562 0 None True
+6 500 1.008 67108868 None True
+7 500 1.022 67108870 None True
+1099 500 0.002 37 rescued True
+1098 500 0.001 37 rescued True
+1097 500 0.001 37 rescued True
+1096 500 0.001 37 rescued True
+1095 500 0.002 37 rescued True
+1094 500 0.001 37 rescued True
+1093 500 0.001 37 rescued True
+1092 500 0.001 37 rescued True
+1091 500 0.001 37 rescued True
+1090 500 0.001 37 rescued True
+1089 500 0.001 37 rescued True
+1088 500 0.001 37 rescued True
+1087 500 0.001 37 rescued True
+1086 500 0.001 37 rescued True
+1085 500 0.001 37 rescued True
+12 500 6.707 17 None True
+Server exit: 0
+Listeners in range after: []
+Port rebind succeeded: 21000
+Run seconds: 59.972
+Depth counts: {'lost': 2, 'rescued': 15, 'whole': 103} held marker occurrences: 1 failed inputs: []

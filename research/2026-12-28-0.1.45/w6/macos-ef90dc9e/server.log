@@ -1,0 +1,495 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.44 serving <W6>/site
+http://127.0.0.1:21000/
+api http://127.0.0.1:21000/.rusterpret/api and mcp http://127.0.0.1:21000/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 417 ms (ready, 1079 library functions kept, 70 translated, 1149 sent)
+GET /?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+open 
+GET /?x=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+line
+rest 
+GET /?x=3 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+GET /?x=4 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwtail 
+GET /?x=5 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=11 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyytail-mark
+GET /?x=6 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=memory X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyhead
+restmore
+GET /?x=7 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=memory X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1099 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1098 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1097 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1096 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1095 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1094 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1093 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1092 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1091 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1090 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1089 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1088 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1087 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1086 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.
+GET /?x=1085 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=1084 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=1083 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1082 -> 200 OK X-Rusterpret-Steps=14830 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1081 -> 200 OK X-Rusterpret-Steps=14819 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1080 -> 200 OK X-Rusterpret-Steps=14808 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1079 -> 200 OK X-Rusterpret-Steps=14797 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1078 -> 200 OK X-Rusterpret-Steps=14786 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1077 -> 200 OK X-Rusterpret-Steps=14775 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1076 -> 200 OK X-Rusterpret-Steps=14764 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1075 -> 200 OK X-Rusterpret-Steps=14753 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1074 -> 200 OK X-Rusterpret-Steps=14742 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1073 -> 200 OK X-Rusterpret-Steps=14731 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1072 -> 200 OK X-Rusterpret-Steps=14720 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1071 -> 200 OK X-Rusterpret-Steps=14709 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1070 -> 200 OK X-Rusterpret-Steps=14698 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1069 -> 200 OK X-Rusterpret-Steps=14687 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1068 -> 200 OK X-Rusterpret-Steps=14676 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1067 -> 200 OK X-Rusterpret-Steps=14665 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1066 -> 200 OK X-Rusterpret-Steps=14654 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1065 -> 200 OK X-Rusterpret-Steps=14643 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1064 -> 200 OK X-Rusterpret-Steps=14632 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1063 -> 200 OK X-Rusterpret-Steps=14621 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1062 -> 200 OK X-Rusterpret-Steps=14610 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1061 -> 200 OK X-Rusterpret-Steps=14599 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1060 -> 200 OK X-Rusterpret-Steps=14588 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1059 -> 200 OK X-Rusterpret-Steps=14577 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1058 -> 200 OK X-Rusterpret-Steps=14566 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1057 -> 200 OK X-Rusterpret-Steps=14555 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1056 -> 200 OK X-Rusterpret-Steps=14544 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1055 -> 200 OK X-Rusterpret-Steps=14533 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1054 -> 200 OK X-Rusterpret-Steps=14522 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1053 -> 200 OK X-Rusterpret-Steps=14511 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1052 -> 200 OK X-Rusterpret-Steps=14500 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1051 -> 200 OK X-Rusterpret-Steps=14489 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1050 -> 200 OK X-Rusterpret-Steps=14478 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1049 -> 200 OK X-Rusterpret-Steps=14467 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1048 -> 200 OK X-Rusterpret-Steps=14456 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1047 -> 200 OK X-Rusterpret-Steps=14445 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1046 -> 200 OK X-Rusterpret-Steps=14434 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1045 -> 200 OK X-Rusterpret-Steps=14423 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1044 -> 200 OK X-Rusterpret-Steps=14412 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1043 -> 200 OK X-Rusterpret-Steps=14401 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1042 -> 200 OK X-Rusterpret-Steps=14390 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1041 -> 200 OK X-Rusterpret-Steps=14379 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1040 -> 200 OK X-Rusterpret-Steps=14368 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1039 -> 200 OK X-Rusterpret-Steps=14357 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1038 -> 200 OK X-Rusterpret-Steps=14346 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1037 -> 200 OK X-Rusterpret-Steps=14335 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1036 -> 200 OK X-Rusterpret-Steps=14324 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1035 -> 200 OK X-Rusterpret-Steps=14313 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1034 -> 200 OK X-Rusterpret-Steps=14302 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1033 -> 200 OK X-Rusterpret-Steps=14291 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1032 -> 200 OK X-Rusterpret-Steps=14280 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1031 -> 200 OK X-Rusterpret-Steps=14269 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1030 -> 200 OK X-Rusterpret-Steps=14258 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1029 -> 200 OK X-Rusterpret-Steps=14247 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1028 -> 200 OK X-Rusterpret-Steps=14236 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1027 -> 200 OK X-Rusterpret-Steps=14225 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1026 -> 200 OK X-Rusterpret-Steps=14214 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1025 -> 200 OK X-Rusterpret-Steps=14203 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1024 -> 200 OK X-Rusterpret-Steps=14192 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1023 -> 200 OK X-Rusterpret-Steps=14181 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1022 -> 200 OK X-Rusterpret-Steps=14170 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1021 -> 200 OK X-Rusterpret-Steps=14159 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1020 -> 200 OK X-Rusterpret-Steps=14148 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1019 -> 200 OK X-Rusterpret-Steps=14137 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1018 -> 200 OK X-Rusterpret-Steps=14126 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1017 -> 200 OK X-Rusterpret-Steps=14115 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1016 -> 200 OK X-Rusterpret-Steps=14104 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1015 -> 200 OK X-Rusterpret-Steps=14093 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1014 -> 200 OK X-Rusterpret-Steps=14082 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1013 -> 200 OK X-Rusterpret-Steps=14071 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1012 -> 200 OK X-Rusterpret-Steps=14060 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1011 -> 200 OK X-Rusterpret-Steps=14049 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1010 -> 200 OK X-Rusterpret-Steps=14038 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1009 -> 200 OK X-Rusterpret-Steps=14027 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1008 -> 200 OK X-Rusterpret-Steps=14016 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1007 -> 200 OK X-Rusterpret-Steps=14005 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1006 -> 200 OK X-Rusterpret-Steps=13994 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1005 -> 200 OK X-Rusterpret-Steps=13983 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1004 -> 200 OK X-Rusterpret-Steps=13972 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1003 -> 200 OK X-Rusterpret-Steps=13961 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1002 -> 200 OK X-Rusterpret-Steps=13950 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1001 -> 200 OK X-Rusterpret-Steps=13939 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=1000 -> 200 OK X-Rusterpret-Steps=13928 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=999 -> 200 OK X-Rusterpret-Steps=13917 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=998 -> 200 OK X-Rusterpret-Steps=13906 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=997 -> 200 OK X-Rusterpret-Steps=13895 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=996 -> 200 OK X-Rusterpret-Steps=13884 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=995 -> 200 OK X-Rusterpret-Steps=13873 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=994 -> 200 OK X-Rusterpret-Steps=13862 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=993 -> 200 OK X-Rusterpret-Steps=13851 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=992 -> 200 OK X-Rusterpret-Steps=13840 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=991 -> 200 OK X-Rusterpret-Steps=13829 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=990 -> 200 OK X-Rusterpret-Steps=13818 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=989 -> 200 OK X-Rusterpret-Steps=13807 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=988 -> 200 OK X-Rusterpret-Steps=13796 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=987 -> 200 OK X-Rusterpret-Steps=13785 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=986 -> 200 OK X-Rusterpret-Steps=13774 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=985 -> 200 OK X-Rusterpret-Steps=13763 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=984 -> 200 OK X-Rusterpret-Steps=13752 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=983 -> 200 OK X-Rusterpret-Steps=13741 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=982 -> 200 OK X-Rusterpret-Steps=13730 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=981 -> 200 OK X-Rusterpret-Steps=13719 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+thirty-seven bytes stand in a buffer.head
+rest more
+GET /?x=980 -> 200 OK X-Rusterpret-Steps=13708 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+held by the lock 
+GET /?x=12 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+
+[stream bytes=134245486, SHA-256=1ab917bfbb71b3497a2c968daf26a59ed4e30a73e0a4c8ecf06a6069bd0c352c, repetitive bytes omitted=134217600, held marker occurrences=1]

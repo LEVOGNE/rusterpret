@@ -1,0 +1,6 @@
+a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+a_setting_of_rusterpret_written_under_env_while_cargo_waits_reaches_none_of_its_processes	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_socket_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering	platform-proc	the test not run: its kind platform-proc is switched off by RUSTERPRET_TEST_SKIP
+a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share	duration	the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+a_standard_library_that_another_process_prepares_is_waited_for_with_a_line_and_a_limit	duration	the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+a_switch_of_cargo_that_ends_it_with_a_stack_overflow_is_switched_off	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP

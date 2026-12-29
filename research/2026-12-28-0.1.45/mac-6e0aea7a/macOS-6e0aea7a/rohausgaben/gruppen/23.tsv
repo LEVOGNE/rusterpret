@@ -1,0 +1,8 @@
+behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

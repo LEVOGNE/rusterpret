@@ -1,0 +1,108 @@
+diff --git a/src/main.rs b/src/main.rs
+index 08cd0d6d..407f46ba 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -7652,11 +7652,13 @@ impl<'tcx> Lowering<'tcx> {
+ 
+     fn buffered(&self) -> Option<Buffered> {
+         let tcx = self.tcx;
++        let mut probe = Probe::new();
+         let library = tcx
+             .crates(())
+             .iter()
+             .find(|krate| tcx.crate_name(**krate).as_str() == "std")?
+             .as_def_id();
++        probe.mark("crates");
+         let definition = Self::STANDARD_OUTPUT
+             .iter()
+             .try_fold(library, |module, name| {
+@@ -7665,16 +7667,20 @@ impl<'tcx> Lowering<'tcx> {
+                     .find(|child| child.ident.name.as_str() == *name)
+                     .and_then(|child| child.res.opt_def_id())
+             })?;
++        probe.mark("children");
+         let key = format!("{:?}", tcx.def_path_hash(definition));
+         let address = self
+             .statics
+             .get(&definition)
+             .or_else(|| self.stock.statics.get(&key))
+             .copied()?;
++        probe.mark("address");
+         let ty =
+             tcx.normalize_erasing_regions(self.env, tcx.type_of(definition).instantiate_identity());
++        probe.mark("type");
+         let (once, guard) = self.reached(ty, Self::ONCE)?;
+         let (_, inner) = self.reached(guard, Self::STATE)?;
++        probe.mark("layout-once");
+         let ty::Adt(state, _) = inner.kind() else {
+             return None;
+         };
+@@ -7690,10 +7696,13 @@ impl<'tcx> Lowering<'tcx> {
+                 }
+                 _ => None,
+             })?;
++        probe.mark("complete");
+         let (inside, width) = self.leaf(guard)?;
++        probe.mark("leaf");
+         let (held, cell) = self.reached(ty, Self::HELD)?;
+         let (writer, buffer) = self.reached(cell, Self::WRITER)?;
+         let (vector, list) = self.reached(buffer, Self::BUFFER)?;
++        probe.mark("layout-held");
+         let ty::Adt(writing, _) = buffer.kind() else {
+             return None;
+         };
+@@ -7704,14 +7713,19 @@ impl<'tcx> Lowering<'tcx> {
+                 tcx.associated_items(*implemented)
+                     .filter_by_name_unhygienic(Symbol::intern(Self::FLUSH))
+             })
+-            .map(|item| tcx.def_path_str(item.def_id))
+             .next()?;
++        probe.mark("impls");
++        let _ = tcx.visible_parent_map(());
++        probe.mark("visible-parents");
++        let flushing = tcx.def_path_str(flushing.def_id);
++        probe.mark("path-str");
+         let slot = |from: u64, within: Ty<'tcx>, path: &[&str]| {
+             let (at, found) = self.reached(within, path)?;
+             let (inner, size) = self.leaf(found)?;
+             Some((address + held + from + at + inner, size))
+         };
+         let list_at = writer + vector;
++        probe.mark("slots");
+         Some(Buffered {
+             state: (address + once + inside, width),
+             complete,
+@@ -28379,3 +28393,33 @@ impl Cli {
+ fn main() -> ExitCode {
+     Cli::run()
+ }
++
++struct Probe {
++    last: Instant,
++    began: Instant,
++    marks: Vec<(&'static str, Duration)>,
++}
++
++impl Probe {
++    fn new() -> Probe {
++        Probe { last: Instant::now(), began: Instant::now(), marks: Vec::new() }
++    }
++
++    fn mark(&mut self, name: &'static str) {
++        let now = Instant::now();
++        self.marks.push((name, now - self.last));
++        self.last = now;
++    }
++}
++
++impl Drop for Probe {
++    fn drop(&mut self) {
++        if let Some(path) = std::env::var_os("PROBE_BUFFERED") {
++            use std::io::Write;
++            let line: Vec<String> = self.marks.iter().map(|(name, taken)| format!("{name}={:.3}", taken.as_secs_f64() * 1000.0)).collect();
++            if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
++                let _ = writeln!(file, "total={:.3} {}", self.began.elapsed().as_secs_f64() * 1000.0, line.join(" "));
++            }
++        }
++    }
++}

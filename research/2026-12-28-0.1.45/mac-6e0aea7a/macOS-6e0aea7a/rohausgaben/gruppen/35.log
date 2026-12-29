@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test tangle_an_optional_library_behind_a_feature ... ok
+test tangle_an_optional_library_whose_feature_is_off_and_then_on ... ok
+test tangle_destructors_of_two_libraries_write_to_a_static_of_a_third ... ok
+test tangle_modules_of_the_same_name_in_two_libraries ... ok
+test tangle_one_library_by_a_relative_and_by_an_absolute_path_is_one_package_as_cargo_takes_it ... ok
+test tangle_one_library_under_two_names_fails_as_cargo_fails ... ok
+test tangle_one_name_for_two_libraries_in_two_crates ... ok
+test tangle_the_default_features_of_a_library_switched_off_and_on ... ok
+test tangle_the_features_of_a_shared_library_are_united ... ok
+test tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back ... ok
+test tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired ... ok
+test tangle_the_lints_of_the_page_do_not_reach_a_library ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 96.64s
+

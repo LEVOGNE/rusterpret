@@ -1,0 +1,21 @@
+Startordner und Server-PWD: <pruefpfad>/f26-server
+Manifest: <pruefpfad>/f26-project/Cargo.toml
+cargo run PWD: <pruefpfad>/f26-project
+Optionen: [] HTTP: 200 PWD: <pruefpfad>/f26-project
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefpfad>/f26-project with cargo ...
+prepared the dependencies of <pruefpfad>/f26-project in 1003 ms (ready, no dependencies)
+rusterpret 0.1.44 serving <pruefpfad>/f26-project
+http://127.0.0.1:27759/
+prepared index.rs version 1 in 157 ms (ready, 1079 library functions kept, 9 translated, 1088 sent)
+GET / -> 200 OK X-Rusterpret-Steps=599 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+AZ5-bind pid=PID-84 requested=27759 port=27759
+Optionen: ['--analysis-memory', '4096'] HTTP: 200 PWD: <pruefpfad>/f26-project
+rusterpret: `--analysis-memory 4096` is taken, and macOS has no limit of address space to set: an analysis process is not bounded here
+rusterpret: preparing the dependencies of <pruefpfad>/f26-project with cargo ...
+prepared the dependencies of <pruefpfad>/f26-project in 941 ms (ready, no dependencies)
+rusterpret 0.1.44 serving <pruefpfad>/f26-project
+http://127.0.0.1:27759/
+prepared index.rs version 1 in 30 ms (ready, 1079 library functions kept, 9 translated, 1088 sent)
+GET / -> 200 OK X-Rusterpret-Steps=599 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+AZ5-bind pid=PID-85 requested=27759 port=27759

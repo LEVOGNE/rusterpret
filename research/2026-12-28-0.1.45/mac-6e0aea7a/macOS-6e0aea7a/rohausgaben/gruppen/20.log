@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test an_excluded_folder_is_met_by_cargo_in_its_copy_and_a_member_named_by_itself_is_not_excluded ... ok
+test an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer ... ok
+test an_inner_library_that_takes_a_module_back_under_an_outer_one_answers_like_native_rust ... ok
+test an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run ... ok
+test an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use ... ok
+test an_option_and_its_value_may_be_one_argument ... ok
+test an_outer_library_is_compiled_again_after_its_inner_library_when_the_name_of_the_inner_one_stays ... ok
+test an_unstable_feature_is_answered_by_what_the_native_program_makes_of_it ... ok
+test an_unstable_feature_of_cargo_in_the_manifest_of_a_crate_names_the_crate ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 71.75s
+

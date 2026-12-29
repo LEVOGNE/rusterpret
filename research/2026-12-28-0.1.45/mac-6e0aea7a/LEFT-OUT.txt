@@ -1,0 +1,3 @@
+From the archive macOS-6e0aea7a.tar.gz (sha256 057e9a0d19a04ca6d453d6af1fcb0f679110ae04fa6b35f6988bf20da76427c1), 147 files were taken over.
+Left out:
+- nothing

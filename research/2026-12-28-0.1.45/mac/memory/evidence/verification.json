@@ -1,0 +1,68 @@
+{
+  "series-1": {
+    "checkpoints": 25,
+    "requests": 100000,
+    "server_ready": 100000,
+    "workers_pid_start": [
+      [
+        6826,
+        "Mon Dec 28 02:30:35 2026"
+      ],
+      [
+        6835,
+        "Mon Dec 28 02:30:35 2026"
+      ],
+      [
+        6836,
+        "Mon Dec 28 02:30:35 2026"
+      ],
+      [
+        6837,
+        "Mon Dec 28 02:30:35 2026"
+      ]
+    ],
+    "footprint_worker_samples": {
+      "footprint": 100
+    },
+    "cleanup": {
+      "exit": -15,
+      "remaining_group_pids": [],
+      "loopback_port": 22061,
+      "lsof_exit": 1,
+      "listener": false
+    }
+  },
+  "series-2": {
+    "checkpoints": 25,
+    "requests": 100000,
+    "server_ready": 100000,
+    "workers_pid_start": [
+      [
+        8020,
+        "Mon Dec 28 02:51:31 2026"
+      ],
+      [
+        8029,
+        "Mon Dec 28 02:51:31 2026"
+      ],
+      [
+        8030,
+        "Mon Dec 28 02:51:31 2026"
+      ],
+      [
+        8031,
+        "Mon Dec 28 02:51:31 2026"
+      ]
+    ],
+    "footprint_worker_samples": {
+      "footprint": 100
+    },
+    "cleanup": {
+      "exit": -15,
+      "remaining_group_pids": [],
+      "loopback_port": 22060,
+      "lsof_exit": 1,
+      "listener": false
+    }
+  }
+}

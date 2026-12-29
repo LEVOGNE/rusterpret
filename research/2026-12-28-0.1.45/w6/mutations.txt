@@ -1,0 +1,56 @@
+Mutations of the rescue of the buffer of standard output, each against the test what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else, on the state of the code that is committed, Linux, 2026-12-28. Six turn it red; no-state-check stays green, because the fields of a standard output that was never set up are zero, so its length is 0 and nothing is written with or without the check: the check is a second layer there.
+
+no-rescue: thread 'what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else' (977991) panicked at tests/acceptance.rs:12002:9: assertion `left == right` failed: 6   left: Number("67108998")  right: Number("67108868") -- 
+rescue-only-when-borrowed: thread 'what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else' (978399) panicked at tests/acceptance.rs:12037:17: 991: {"status":500,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Error":"runtime","X-Rusterpret-Error-Kind":"stack","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"rusterpret: runtime error in `deep`: call depth
+buffer-without-length-check: thread 'what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else' (979058) panicked at tests/acceptance.rs:12018:9: 10000
+no-flush-frame-check: thread 'what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else' (979585) panicked at tests/acceptance.rs:12002:9: assertion `left == right` failed: 6   left: Number("67108936")  right: Number("67108868") -- 
+no-freed-check: thread 'what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else' (980022) panicked at tests/acceptance.rs:12018:9: 20000
+state-never-complete: thread 'what_a_page_stopped_inside_a_write_had_written_is_logged_once_and_nothing_else' (980644) panicked at tests/acceptance.rs:12002:9: assertion `left == right` failed: 6   left: Number("67108998")  right: Number("67108868") -- 
+no-state-check: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 564 filtered out; finished in 72.91s  
+
+The mutations, as changes of src/main.rs:
+--- no-rescue
+4153c4153
+<         let Some(buffered) = &program.buffered else {
+---
+>         let Some(buffered) = None::<&Buffered> else {
+--- rescue-only-when-borrowed
+4168a4169,4171
+>         if !borrowed {
+>             return Ok(false);
+>         }
+--- buffer-without-length-check
+4211,4212c4211
+<         let within = length <= capacity
+<             && capacity > 0
+---
+>         let within = capacity > 0
+--- no-flush-frame-check
+4169c4169
+<         if borrowed && flushing {
+---
+>         if borrowed && flushing && false {
+--- no-freed-check
+4216c4216
+<             && self.heap.free.iter().enumerate().all(|(class, blocks)| {
+---
+>             && (true || self.heap.free.iter().enumerate().all(|(class, blocks)| {
+4222c4222
+<             })
+---
+>             }))
+--- state-never-complete
+4161c4161
+<         if value(buffered.state) != Some(buffered.complete) {
+---
+>         if value(buffered.state) != Some(buffered.complete.wrapping_add(1)) {
+--- no-state-check
+4161,4163d4160
+<         if value(buffered.state) != Some(buffered.complete) {
+<             return Ok(false);
+<         }
+
+After the split of the test into two (the cases a page reaches without unsafe, and a_buffer_of_standard_output_a_page_altered_by_hand_is_not_logged for the length above the capacity and the freed buffer), the two mutations that the altered buffers catch were run again against the second test alone, on the same mutated sources:
+buffer-without-length-check: red, panicked at the assertion `refused > 0` for 10000 (21.05 s)
+no-freed-check: red, panicked at the assertion `refused > 0` for 20000 (21.28 s)
+The other four were not run again: the cases they turn red (6, 7 and the sweep 100 + depth) stand unchanged in the first test.

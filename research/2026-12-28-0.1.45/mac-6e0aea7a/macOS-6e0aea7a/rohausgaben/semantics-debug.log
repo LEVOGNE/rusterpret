@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/recheck-debug/debug/build/rusterpret/b74c5344460a148b/out/acceptance-b74c5344460a148b)
+
+running 3 tests
+test panics_are_caught_and_destructors_run_like_native_rust ... ok
+test parameter_program_answers_like_native_rust ... ok
+test plain_pairs_of_number_and_flag_answer_like_native_rust ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 558 filtered out; finished in 2.62s
+

@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... ignored, routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source ... AZ5-bind pid=PID-603 requested=0 port=27740
+ok
+test a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch ... AZ5-bind pid=PID-603 requested=0 port=27741
+ok
+test a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything ... ok
+test a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected ... ok
+test a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it ... ok
+test a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively ... ok
+test a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link ... ok
+test a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported ... ok
+test a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory ... ok
+test a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number ... ok
+test a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 549 filtered out; finished in 6.91s
+

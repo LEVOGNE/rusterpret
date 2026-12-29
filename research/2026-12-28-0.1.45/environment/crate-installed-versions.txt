@@ -1,0 +1,65 @@
+== 0.1.038
+test a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_the_server ... FAILED
+   crate: CARGO_ENCODED_RUSTFLAGS=Some('') where cargo run gives CARGO_ENCODED_RUSTFLAGS=None
+   crate: CARGO_TARGET_DIR=Some('<tmp>/wt43/target/tmp/cache/0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/efd8f9a11e9a6a14') where cargo run gives CARGO_TARGET_DIR=None
+   crate: CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=Some('/nonexistent/rusterpret-links-no-native-code') where cargo run gives CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=None
+   crate: PWD=Some('<tmp>/wt43/target/tmp/cache/0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/efd8f9a11e9a6a14/calls/2651619-1/apart') where cargo run gives PWD=Some('<tmp>/wt43/target/tmp/
+   crate: RUSTC=Some('/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc') where cargo run gives RUSTC=None
+   crate: RUSTC_WRAPPER=Some('<tmp>/pub038/inst-line/bin/rusterpret') where cargo run gives RUSTC_WRAPPER=None
+   crate: RUSTERPRET_CALLS=Some('<tmp>/wt43/target/tmp/cache/0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/efd8f9a11e9a6a14/calls/2651619-1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_BARE=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_COPY=Some('<tmp>/wt43/target/tmp/cache/0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/efd8f9a11e9a6a14/manifests/2651619-1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_HOMES=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_LIBRARY=Some('<tmp>/wt43/target/tmp/cache/0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_OWNED=Some('<tmp>/wt43/target/tmp/rusterpret-2651598-mirrored-false-false/site/mylib'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_SHARED=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_STOOD=Some('<tmp>/wt43/target/tmp/rusterpret-2651598-mirrored-false-false/site'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_ANSWERS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_FIXED=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_LARDER=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_READS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_SEEDS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_SNAPSHOT=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_STARTS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_STOCK=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_HOST=Some('x86_64-unknown-linux-gnu'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_MARK=Some('1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_TARGET=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_TETHER=Some('1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_TOOLCHAIN=Some('/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu'), a name Rusterpret reads for itself
+   page: PWD=Some('<tmp>/wt43/target/tmp/rusterpret-2651598-mirrored-false-false/site') where cargo run gives PWD=Some('<tmp>/wt43/target/tmp/rusterpret-2651598-mirrored-elsewhere')
+== 0.1.044
+test a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_the_server ... FAILED
+   crate: CARGO_ENCODED_RUSTFLAGS=Some('') where cargo run gives CARGO_ENCODED_RUSTFLAGS=None
+   crate: CARGO_TARGET_DIR=Some('<tmp>/wt43/target/tmp/cache/0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b7611a30e6369265') where cargo run gives CARGO_TARGET_DIR=None
+   crate: CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=Some('/nonexistent/rusterpret-links-no-native-code') where cargo run gives CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=None
+   crate: PWD=Some('<tmp>/wt43/target/tmp/cache/0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b7611a30e6369265/calls/2652701-1/apart') where cargo run gives PWD=Some('<tmp>/wt43/target/tmp/
+   crate: RUSTC=Some('/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc') where cargo run gives RUSTC=None
+   crate: RUSTC_WRAPPER=Some('<tmp>/pub044/inst-line/bin/rusterpret') where cargo run gives RUSTC_WRAPPER=None
+   crate: RUSTERPRET_CALLS=Some('<tmp>/wt43/target/tmp/cache/0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b7611a30e6369265/calls/2652701-1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_BARE=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_COPY=Some('<tmp>/wt43/target/tmp/cache/0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b7611a30e6369265/manifests/2652701-1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_HOMES=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_LIBRARY=Some('<tmp>/wt43/target/tmp/cache/0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_MARKS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_OWNED=Some('<tmp>/wt43/target/tmp/rusterpret-2652680-mirrored-false-false/site/mylib'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_SEEN=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_SHARED=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_CALLS_STOOD=Some('<tmp>/wt43/target/tmp/rusterpret-2652680-mirrored-false-false/site'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_ANSWERS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_FIXED=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_LARDER=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_MARKS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_READS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_SEEDS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_SNAPSHOT=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_STARTS=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_GATE_STOCK=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_HOST=Some('x86_64-unknown-linux-gnu'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_MARK=Some('1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_TARGET=Some(''), a name Rusterpret reads for itself
+   crate: RUSTERPRET_TETHER=Some('1'), a name Rusterpret reads for itself
+   crate: RUSTERPRET_TOOLCHAIN=Some('/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu'), a name Rusterpret reads for itself
+   page: PWD=Some('<tmp>/wt43/target/tmp/rusterpret-2652680-mirrored-false-false/site') where cargo run gives PWD=Some('<tmp>/wt43/target/tmp/rusterpret-2652680-mirrored-elsewhere')

@@ -1,0 +1,20 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system ... ok
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test a_page_of_a_visitor_reaches_nothing_outside_its_session ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_page_prints_what_the_native_program_prints_until_its_end ... ok
+test a_page_reaches_files_only_inside_its_folder ... ok
+test a_page_reaches_no_hidden_file_while_the_interface_is_on ... ok
+test a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_page_returns_to_the_analysis_process_that_keeps_its_functions ... AZ5-bind pid=PID-775 requested=0 port=27740
+ok
+test a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively ... ok
+test a_page_that_ends_the_process_prints_what_the_native_program_prints ... ok
+test a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target ... ok
+test a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own ... ok
+
+test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 549 filtered out; finished in 40.21s
+

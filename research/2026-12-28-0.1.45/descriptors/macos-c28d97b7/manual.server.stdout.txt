@@ -1,0 +1,5 @@
+rusterpret 0.1.44 serving <TESTROOT>/manual/live.rs
+http://127.0.0.1:22339/
+prepared <TESTROOT>/manual/live.rs version 1 in 90 ms (ready, 1079 library functions kept, 78 translated, 1157 sent)
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=45000805 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?x=0 -> 200 OK X-Rusterpret-Steps=101697 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

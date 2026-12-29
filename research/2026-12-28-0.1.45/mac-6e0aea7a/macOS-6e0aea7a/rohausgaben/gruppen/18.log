@@ -1,0 +1,20 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named ... AZ5-bind pid=PID-901 requested=0 port=27740
+ok
+test a_value_aligned_beyond_a_page_on_the_stack_is_reported ... ok
+test a_value_of_the_configuration_never_steers_the_wrapper_of_rusterpret ... ok
+test a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_with_its_name ... ok
+test a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively ... ok
+test a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing ... ok
+test a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_starts ... ignored, swaps a configuration while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_weekly_run_of_full_keeps_the_schedule_of_nightly_and_a_missed_night_stays_stale ... ok
+test a_workspace_above_a_local_library_is_either_not_read_by_cargo_or_refused_before_cargo_runs ... ok
+test a_workspace_above_that_excludes_the_project_leaves_the_sentence_about_the_lockfile ... ok
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... ok
+test a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 549 filtered out; finished in 26.76s
+

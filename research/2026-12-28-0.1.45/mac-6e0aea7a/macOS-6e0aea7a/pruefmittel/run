@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+d="$(cd "$(dirname "$0")" && pwd -P)"
+r=$(cat "$d/short")
+exec /usr/bin/env -i HOME="$r/home" USER=rptest RUST_TEST_THREADS=1 LOGNAME=rptest LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 PATH="<home>/.cargo/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" RUSTUP_HOME="<home>/.rustup" RUSTUP_TOOLCHAIN=nightly-2026-11-14 CARGO_HOME="$r/cache" CARGO_TARGET_DIR="$r/target" TMPDIR="$r/tmp" AZ5_BIND_FIRST=27740 AZ5_BIND_LAST=27759 AZ5_BIND_LOG="$d/raw/bindings.tsv" RUSTERPRET_TEST_SKIPS="$d/raw/ground-skips.tsv" RUSTERPRET_TEST_SKIP=compiler-redirect,copy-staging,device-files,duration,fifo,foreign-target,fs-race,guest-network,isolation-probe,limit-memory,limit-time,native-hooks,platform-elf,platform-proc,process-control CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER="/usr/bin/env DYLD_INSERT_LIBRARIES=$r/ports.dylib" "$@"

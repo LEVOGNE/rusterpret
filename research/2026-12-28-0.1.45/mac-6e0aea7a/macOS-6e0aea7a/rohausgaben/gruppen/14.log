@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused ... ok
+test a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page ... ok
+test a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names ... ok
+test a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason ... ok
+test a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them ... ok
+test a_playground_that_cannot_prepare_the_standard_library_ends_with_the_reason ... ok
+test a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read ... ok
+test a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again ... ok
+test a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything ... ok
+test a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again ... AZ5-bind pid=PID-847 requested=0 port=27740
+ok
+test a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_for_everything ... AZ5-bind pid=PID-847 requested=0 port=27741
+ok
+test a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 9.46s
+

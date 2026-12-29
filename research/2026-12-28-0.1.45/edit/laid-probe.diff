@@ -1,0 +1,15 @@
+--- wt43/src/main.rs	2026-12-28 20:46:43.423961029 +0100
++++ wab-t/src/main.rs	2026-12-28 20:46:58.072025137 +0100
+@@ -7696,6 +7696,12 @@
+ 
+     fn laid(&self, definition: DefId) -> Option<Buffered> {
+         let tcx = self.tcx;
++        if let Some(path) = std::env::var_os("PROBE_LAID") {
++            use std::io::Write;
++            if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
++                let _ = writeln!(file, "laid pid={} at={:?}", std::process::id(), SystemTime::now());
++            }
++        }
+         let ty =
+             tcx.normalize_erasing_regions(self.env, tcx.type_of(definition).instantiate_identity());
+         let (once, guard) = self.reached(ty, Self::ONCE)?;

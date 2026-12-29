@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+d="$(cd "$(dirname "$0")" && pwd -P)"
+cd "$d/src"
+: > "$d/raw/ground-skips.tsv"
+options=()
+while IFS=$'\t' read -r name note; do
+  options+=(--skip "$name")
+done < "$d/raw/filters.tsv"
+set +e
+"$d/run" cargo test --release --locked --test acceptance -- "${options[@]}" > "$d/raw/suite.log" 2>&1
+rc=$?
+printf '%s\n' "$rc" > "$d/raw/suite.exit"
+exit "$rc"

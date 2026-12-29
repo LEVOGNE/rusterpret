@@ -83,6 +83,184 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.45
+
+0.1.45, bir sayfanın ve bir crate'in ortamdan hangi değerleri okuduğunu, bir projenin birkaç
+sınırının nasıl yanıtlandığını ve yorumlayıcının bir sayfayı durdurduktan sonra standart çıktının
+tamponundan neyi dışarı yazdığını (W6) değiştirir. Bu kurtarma, analizin standart kütüphanenin
+yerleşiminde bulduğu tampon alanlarının yerlerine ihtiyaç duyar; bu yüzden bir hazırlığın yoluna
+dokunur. Etiketin kodu `e27d2df0` üzerinde, kurulu programların sırayla turları olarak ve
+`measure.py` betiğinin her aşamasıyla ölçüldü; analiz sürecinin arenaları bu sürüm için ölçülmedi.
+
+### 0.1.45'te sırayla kurulu programlar
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-28, 22:53'ten 22:59'a kadar |
+| Donanım | Linux test makinesi, bkz. "Nasıl ölçülür" |
+| Programlar | crates.io'dan kuruldukları haliyle 0.1.40 ve 0.1.44, 0.1.45 ise `e27d2df0` commit'inin paketlenmiş crate'inden checkout'un dışına kuruldu, 2,830,048 bayt, checkout'un bir release derlemesiyle aynı baytlar |
+| Yük | `fib(27)`, ısınmak için 3 istekten sonra 30 istek, ve adım sınırının sona erdirdiği 5 istek; her program her turda yeniden başlatıldı |
+| Çalıştırmalar | sırayla 15 tur, iki kez, ikincisi ters sırayla; turların medyanlarının medyanı |
+| Makine | sakin: başka hiçbir süreç bir işlemcinin yüzde 1'inin üzerinde değil, yük 0.95 ila 0.97, diskin baskısı yüzde 0.01 ila 0.16, 60 s boyunca (`research/2026-12-28-0.1.45/measurement/`) |
+
+| Program | fib(27), ilk geçiş, ms | ters, ms | adım sınırı, ilk geçiş, ms | ters, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.501 (31.034 ila 31.868) | 31.496 (31.368 ila 31.692) | 466.291 | 478.431 |
+| 0.1.44 | 31.955 (31.579 ila 32.515) | 32.124 (31.727 ila 32.879) | 483.788 | 485.420 |
+| 0.1.45 | 31.788 (31.475 ila 32.612) | 31.884 (31.668 ila 32.328) | 482.883 | 483.691 |
+
+- **fib(27):** 0.1.45, 0.1.44'ün yüzde 0.5 ve 0.7 altında, sabit sürüm 0.1.40'ın yüzde 0.9 ve 1.2
+  üzerindedir.
+- **Adım sınırının durdurduğu istek:** 0.1.44'ün yüzde 0.2 ve 0.4 altında; 0.1.40'ın yanında,
+  medyanların medyanı olarak 483.3 ms, 472.4 ms'ye karşı, yüzde 2.3 daha yüksek (iki çalıştırmada
+  yüzde 3.6 ve 1.1). Hepsi yüzde 4'lük eşiğin altında: bu ölçümün söyleyebileceği bir fark yok.
+
+### 0.1.45'in tam ölçümü
+
+Sakin bir makinede, etiketten önce 2026-12-28 23:00'ten 00:37'ye kadar ölçüldü. `measure.py`
+betiğinin her aşaması iki program kurulu olarak çalıştı: crates.io'dan 2,762,608 baytlık 0.1.44 ve
+paketlenmiş crate'inden 2,830,048 baytlık 0.1.45 (`research/2026-12-28-0.1.45/measurement/`). 0.9'un
+altında bir yük için 37 beklemenin hepsi ona ulaştı, en uzunu 125 s sonra, ve başka süreçler bir
+çalıştırma sırasında 0.11 işlemciye kadar kullandı. Çekirdeğin bildirdiği girdi ve çıktı baskısı,
+tüm çalıştırma boyunca her 30 s'de bir okundu: medyanda son 10 s'nin yüzde 0.1'i, p95'te yüzde 28.4
+ve en fazla yüzde 55.2 idi. Sırayla üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+her birinden önce kütüphaneler sayfa önbelleğinden çıkarılarak, milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.44 medyan | 0.1.44 p95 | 0.1.45 medyan | 0.1.45 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.974 ila 7.784 | 9.999 ila 11.043 | 7.028 ila 7.173 | 7.685 ila 11.003 |
+| yeni bir sürecin ilk isteği | 20 | 35.262 ila 37.382 | 49.304 ila 58.307 | 36.252 ila 36.917 | 50.879 ila 59.642 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.167 ila 0.200 | 0.197 ila 0.252 | 0.148 ila 0.176 | 0.181 ila 0.231 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.143 ila 6.203 | 9.105 ila 9.381 | 6.208 ila 6.450 | 7.504 ila 8.737 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.769 ila 7.912 | 8.497 ila 8.912 | 7.876 ila 8.159 | 9.009 ila 11.254 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.445 ila 10.482 | 11.168 ila 11.411 | 10.469 ila 10.522 | 13.318 ila 15.243 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.239 ila 35.772 | 44.437 ila 47.943 | 35.422 ila 35.684 | 42.924 ila 47.300 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.710 ila 24.878 | 32.844 ila 34.179 | 24.653 ila 24.690 | 33.160 ila 34.858 |
+| fib(27) isteği, yorumlanmış | 30 | 31.613 ila 32.749 | 33.185 ila 37.940 | 31.078 ila 31.655 | 32.827 ila 33.251 |
+| adım sınırının durdurduğu istek | 10 | 475.449 ila 491.510 | 495.587 ila 503.619 | 476.523 ila 486.511 | 492.364 ila 579.681 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 67.011 ila 67.030 | 68.068 ila 78.263 | 67.008 ila 67.049 | 67.997 ila 92.767 |
+| zaten saklanmış bir kayıt için form | 300 | 0.408 ila 0.444 | 0.772 ila 0.785 | 0.433 ila 0.442 | 0.701 ila 0.803 |
+| depodan okunan liste | 300 | 0.378 ila 0.398 | 0.424 ila 0.671 | 0.376 ila 0.436 | 0.432 ila 0.477 |
+
+- **Küçük bir sayfanın düzenlemesinden sonraki istek 0.1.44'ün üzerindedir,** en düşük medyan en
+  düşüğe ve en yüksek en yükseğe karşı: 7 satır için 6.208 ila 6.450 ms, 6.143 ila 6.203 ms'nin
+  yanında; 59 satır için 7.876 ila 8.159 ms, 7.769 ila 7.912 ms'nin yanında; 0.065 ila 0.247 ms ya
+  da yüzde 1.1 ila 4.0 daha fazla. Kütüphaneler hemen önce sayfa önbelleğine yazılmışken 5.496 ila
+  5.643 ms, 5.461 ila 5.566 ms'nin yanında, ve 7.266 ila 7.369 ms, 7.181 ila 7.269 ms'nin yanında;
+  0.035 ila 0.100 ms ya da yüzde 0.6 ila 1.4 daha fazla. Her hazırlıkta kalan standart çıktı adresi
+  araması, aşağıdaki yoklamaya göre yaklaşık 0.05 ms'yi açıklar; geri kalanı açıklanmış değildir ve
+  0.1.46 için açıktır (`CONTRIBUTING.md` içinde M18). W6'nın ilk hâlinin 4 ila 5 ms'lik bedeli
+  ortadan kalktı; bkz. "Etiketten önce bulunan bir bedel".
+- **Yorumlayıcının satırları örtüşür ya da daha düşüktür:** fib(27) 31.078 ila 31.655 ms sürer,
+  31.613 ila 32.749 ms'nin yanında; adım sınırının durdurduğu istek 476.523 ila 486.511 ms, 475.449
+  ila 491.510 ms'nin yanında. Bu, yukarıdaki sırayla turlarla uyuşur.
+- **On bir örnek programdan biri dışarıda kalır,** `records.rs` ile birlikte `vorgaenge.rs`: aynı
+  adımlarla 0.1.45 ile 0.335 ila 0.340 ms, 0.1.44 ile 0.316 ila 0.331 ms'nin yanında, yüzde 2.7 ila
+  6.0 daha fazla. Aralıklar örtüşmez. Yorumlayıcısı aynı kod olan `5fd440a0` ölçümünde 0.1.44'ün
+  altındaydı (0.327 ila 0.342 ms, 0.341 ila 0.373 ms'nin yanında); bu, çalıştırmalar arasındaki bir
+  dağılımı düşündürür ama onu göstermez. Karar verilmedi; 0.1.46 için açıktır (`CONTRIBUTING.md`
+  içinde M18).
+- **Boş bir önbellek klasörüyle ilk başlatma** 0.1.45 ile 14.25, 14.83 ve 14.78 s, 0.1.44 ile 14.91,
+  14.98 ve 14.58 s sürer; her biri için sırayla üçer başlatma.
+- **İkili dosya, kurulduğu haliyle 0.1.44'ünkinden 67,440 bayt daha büyüktür:** 2,830,048 bayt,
+  2,762,608 baytın yanında; bir sebep ileri sürülmez.
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.4 ila 35.7
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.5 ila 35.7 ms ve her işlemci meşgulken
+  100.3 ila 102.5 ms sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 62.5 ila 63.6 MiB
+  anonim bellek tutar.
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.45 ile 133.8 MiB, 0.1.44 ile 134.6
+  MiB.
+- **Uzun çalıştırma, dört sayfada dört istemci,** 0.1.45 ile 100,000 ve 0.1.44 ile 20,000 hazırlık:
+  20,000'den sonra analiz süreçleri birlikte 292.7 MiB anonim bellek tutar, 0.1.44 ise 277.7 MiB, ve
+  100,000'den sonra 353.5 MiB; sunucuyla birlikte 319.9, 306.1 ve 380.4 MiB. Bunlar 0.1.44 altında
+  anlatılan dağılımdan (M1) tek tek çalıştırmalardır; sürümler arasında hiçbir fark göstermezler.
+- **Arayüz:** 8 satırlık sayfanın bir değişikliğinden sonraki ilk istek, dört yol ve üç çalıştırma
+  üzerinden medyanda 5.985 ila 6.776 ms sürer; `5fd440a0` ölçümü ise ilk çalıştırmasında 10.078 ila
+  11.129 ms vermişti.
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 21.99 ila 22.33 ms sürer; bir oturumun iki süreci ilk önizlemesinden sonra 131.0 ila
+  131.1 MiB tutar. Aşamanın yaptığı gibi, `e27d2df0` checkout'unun release derlemesiyle ölçüldü.
+- **Bir crate'li bir proje, üç çalıştırma:** ilk başlatma bağımlılıkları 396 ila 423 ms'de hazırlar,
+  sonraki başlatmalar 134.16 ila 137.40 ms sürer; sayfanın bir değişikliğinden sonraki istek
+  medyanda 6.86 ila 7.14 ms, `Cargo.toml` değişikliğinden sonra 132.59 ila 133.25 ms sürer. Başka
+  taşma denetimlerine sahip bir paketle sonraki başlatmalar 246.58 ila 255.86 ms, `Cargo.toml`
+  değişikliğinden sonraki istek 245.54 ila 248.78 ms sürer.
+
+### 0.1.45'in başlatılması
+
+0.1.45 sunucunun başlatılmasında hiçbir şeyi değiştirmez ve ölçüm de bir değişiklik göstermez: süreç
+başlangıcından portun açılmasına kadar 7.028 ila 7.173 ms, 6.974 ila 7.784 ms'nin yanında; yeni bir
+sürecin ilk isteği 36.252 ila 36.917 ms, 35.262 ila 37.382 ms'nin yanında; boş bir önbellek
+klasörüyle ilk başlatma 14.25 ila 14.83 s, 14.58 ila 14.98 s'nin yanında. `pause` aşaması, ilk
+istekten önceki duraklama başına 15 başlatma, milisaniye cinsinden medyanlar:
+
+| İlk istekten önceki duraklama, s | 0.1.44 | 0.1.45 |
+| ---: | ---: | ---: |
+| 0.0 | 35.1 | 35.3 |
+| 0.2 | 24.5 | 24.2 |
+| 0.5 | 24.7 | 24.4 |
+| 1.0 | 24.3 | 24.5 |
+
+### Etiketten önce bulunan bir bedel
+
+0.1.45'in ilk adayı `5fd440a0`, aynı akşam aynı şekilde, 17:46'dan itibaren ölçüldü
+(`research/2026-12-28-0.1.45/measurement-5fd440a0/`), ve düzenlemeden sonraki isteği 7 satır için
+9.798 ila 11.651 ms ve 59 satır için 11.480 ila 13.283 ms sürdü; 0.1.44 ise 5.457 ila 6.189 ms ve
+7.235 ila 8.022 ms sürdü. Yorumlayıcının satırları, başlatma ve 196 satırlık program değişmemişti.
+Bu sayılar 0.1.45'in sayıları değildir; düzeltmenin gerekçesidir. Sebep, W6 kurtarmasının ilk
+hâliydi: standart çıktının yerleşimini her hazırlıkta arıyordu ve `flush_buf` adı için derleyiciye
+her crate'in görünür yollarını hesaplatıyordu. `164c2e36`, `ef90dc9e` ve düzeltmeden aynı şekilde
+derlenmiş programlar, her biri 100 düzenlemelik sırayla 5 tur, milisaniye cinsinden medyan
+(`research/2026-12-28-0.1.45/edit/`):
+
+| Program | kurtarmadan önce | kurtarmanın ilk hâli | 0.1.45 |
+| --- | ---: | ---: | ---: |
+| 7 satır | 5.435 | 9.588 | 5.505 |
+| 59 satır | 6.963 | 11.163 | 6.989 |
+| 196 satır | 32.768 | 33.240 | 32.773 |
+
+Aramanın her parçasının bir yoklaması, 7 satırlık sayfa için `visible_parent_map` için 2.97 ms ve
+kilidin yerleşimi için 0.46 ms verdi; hazırlığı bu tabloyu zaten hesaplamış olan 196 satırlık sayfa
+için toplam 0.32 ms. Her hazırlıkta kalan adres araması orada 0.05 ms sürdü. 196 satırlık programın
+tabloyu nasıl daha önce hesapladığı ayrıca çalıştırılmadı.
+
+### Analiz sürecinin arenaları
+
+0.1.45 için ölçülmedi. `5fd440a0` üzerinde bir çalıştırma var
+(`research/2026-12-28-0.1.45/measurement-5fd440a0/arenas/`) ve bu sürüm için bir sonuç olarak
+okunmaz; ölçüm 0.1.46 ile gelir.
+
+### macOS'ta analiz süreçlerinin belleği (kurulduğu haliyle 0.1.44, 0.1.45 için ölçüldü)
+
+"Rusterpret Debugger" ajanı tarafından bir Mac17,6 üzerinde (Apple M5 Max, 18 mantıksal işlemci, 64
+GiB), macOS 27.3, 2026-12-28 tarihinde 02:30'dan itibaren,
+`cargo +nightly-2026-11-14 install rusterpret@0.1.44 --locked` ile kurulmuş `rusterpret` 0.1.44 ile
+çalıştırıldı (`research/2026-12-28-0.1.45/mac/memory/evidence/`). `measure.py` betiğinin `long`
+aşamasının yöntemi: dört istemci, her biri 196 satırlık bir sayfanın kendi kopyasını kaydeder ve onu
+sorar, toplam 100,000 hazırlık, her 4,000 hazırlıktan sonra bir örnek. İki seri. Her hazırlık
+sunucunun günlüğünde doğrulandı, 200 dışında hiçbir yanıt ve hiçbir aktarım hatası olmadı. Mac'in
+tamamı, ölçüm dahil, 10 s boyunca işlemcilerinin yüzde 13.4 ila 56.3'ünü kullandı, medyan 19.1.
+
+macOS'ta Linux'taki gibi okunacak bir anonim bellek yoktur. Onun yerine iki sayı durur: ayak izi
+(`phys_footprint`, sistemin bir sürece yüklediği bellek) ve `ps` komutunun yerleşik boyutu. İkisi de
+yukarıdaki Linux satırlarının anonim belleğiyle karşılaştırılamaz, ve buradaki hiçbir toplam
+sunucuyu içermez.
+
+| | seri 1 | seri 2 |
+| --- | ---: | ---: |
+| hazırlıklar, süre | 100,000, 1,237.3 s içinde | 100,000, 1,004.6 s içinde |
+| 20,000 hazırlıktan itibaren her analiz sürecinin ayak izi, MiB | 24.8 ila 31.8 | 28.4 ila 33.1 |
+| 20,000'de ve 100,000'de dördünün birlikte ayak izi, MiB | 108.4 ve 105.8 | 117.3 ve 115.2 |
+| 20,000'de ve 100,000'de dördünün birlikte yerleşik boyutu, MiB | 433.2 ve 501.5 | 481.3 ve 533.7 |
+| 100,000'de sunucunun yerleşik boyutu, MiB | 50.7 | 52.3 |
+
+Ayak izi süreç başına 24.8 ile 33.1 MiB arasında kalır ve ölçümün kuralına göre hiçbir basamak
+göstermez (kendi dağılımı en çok 0.25 MiB olan iki nokta çifti arasında en az 1 MiB uzaklık); her
+seride iki süreç tek noktalarda 3 MiB'den fazla dağıldı ve geri döndü, kural bunu açık olarak okur.
+Yerleşik boyut iki seride de artar, 20,000'den 100,000 hazırlığa kadar süreç başına 12.3 ila 20.3
+MiB, ve çalıştırma içinde dengelenmez. Neyden oluştuğu incelenmedi; açıktır.
+
 ## 0.1.44
 
 0.1.44, kararsız bir özelliğin birkaç durumunda bir projenin sayfasının ne yanıtladığını değiştirir,

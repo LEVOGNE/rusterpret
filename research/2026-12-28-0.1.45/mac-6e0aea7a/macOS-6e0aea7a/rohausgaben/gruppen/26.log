@@ -1,0 +1,184 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test details_of_the_language_answer_like_native_rust ... FAILED
+test diagnostics_of_any_size_stay_within_their_limits_through_every_way ... ok
+test diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_character ... ok
+test documents_and_installer_stay_in_step ... ok
+test edit_is_live_and_the_prepared_version_is_reused ... FAILED
+test endurance ... ignored, measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`
+test every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it ... ok
+test every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state ... ok
+test every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes ... ok
+test every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name ... ok
+test every_way_with_the_interface_names_the_library_by_its_placeholder ... ok
+test example_is_served_at_the_root_like_native_rust ... ok
+
+failures:
+
+---- details_of_the_language_answer_like_native_rust stdout ----
+
+thread 'details_of_the_language_answer_like_native_rust' (41543550) panicked at tests/acceptance.rs:1179:17:
+assertion `left == right` failed: x=-2147483648: rusterpret: runtime error in `integers`: panicked at <pruefpfad>/target/tmp/rusterpret-15571-details/live.rs:162:18:
+attempt to multiply with overflow
+  left: 500
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-15571-details/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-15571-details/live.rs version 1 in 79 ms (ready, 1079 library functions kept, 628 translated, 1707 sent)
+GET /?x=-60 -> 200 OK X-Rusterpret-Steps=82068 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?x=-59 -> 200 OK X-Rusterpret-Steps=84614 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-58 -> 200 OK X-Rusterpret-Steps=85922 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-57 -> 200 OK X-Rusterpret-Steps=81253 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-56 -> 200 OK X-Rusterpret-Steps=86358 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-55 -> 200 OK X-Rusterpret-Steps=84929 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-54 -> 200 OK X-Rusterpret-Steps=82404 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-53 -> 200 OK X-Rusterpret-Steps=84806 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-52 -> 200 OK X-Rusterpret-Steps=85955 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-51 -> 200 OK X-Rusterpret-Steps=80104 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-50 -> 200 OK X-Rusterpret-Steps=85551 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-49 -> 200 OK X-Rusterpret-Steps=80556 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-48 -> 200 OK X-Rusterpret-Steps=85572 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-47 -> 200 OK X-Rusterpret-Steps=84391 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-46 -> 200 OK X-Rusterpret-Steps=81868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-45 -> 200 OK X-Rusterpret-Steps=84566 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-44 -> 200 OK X-Rusterpret-Steps=85843 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-43 -> 200 OK X-Rusterpret-Steps=80887 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-42 -> 200 OK X-Rusterpret-Steps=85775 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-41 -> 200 OK X-Rusterpret-Steps=84677 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-40 -> 200 OK X-Rusterpret-Steps=82514 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-39 -> 200 OK X-Rusterpret-Steps=85085 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-38 -> 200 OK X-Rusterpret-Steps=86158 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-37 -> 200 OK X-Rusterpret-Steps=81239 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-36 -> 200 OK X-Rusterpret-Steps=85987 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-35 -> 200 OK X-Rusterpret-Steps=84722 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-34 -> 200 OK X-Rusterpret-Steps=81381 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-33 -> 200 OK X-Rusterpret-Steps=84274 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-32 -> 200 OK X-Rusterpret-Steps=81773 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-31 -> 200 OK X-Rusterpret-Steps=84331 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-30 -> 200 OK X-Rusterpret-Steps=85512 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-29 -> 200 OK X-Rusterpret-Steps=80595 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-28 -> 200 OK X-Rusterpret-Steps=85811 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-27 -> 200 OK X-Rusterpret-Steps=84522 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-26 -> 200 OK X-Rusterpret-Steps=82072 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-25 -> 200 OK X-Rusterpret-Steps=84554 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-24 -> 200 OK X-Rusterpret-Steps=85814 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-23 -> 200 OK X-Rusterpret-Steps=81241 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-22 -> 200 OK X-Rusterpret-Steps=86302 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-21 -> 200 OK X-Rusterpret-Steps=84801 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-20 -> 200 OK X-Rusterpret-Steps=82392 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-19 -> 200 OK X-Rusterpret-Steps=84762 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-18 -> 200 OK X-Rusterpret-Steps=85847 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-17 -> 200 OK X-Rusterpret-Steps=80092 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-16 -> 200 OK X-Rusterpret-Steps=85491 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-15 -> 200 OK X-Rusterpret-Steps=80410 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-14 -> 200 OK X-Rusterpret-Steps=85514 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-13 -> 200 OK X-Rusterpret-Steps=84289 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-12 -> 200 OK X-Rusterpret-Steps=81718 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-11 -> 200 OK X-Rusterpret-Steps=84528 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-10 -> 200 OK X-Rusterpret-Steps=85732 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-9 -> 200 OK X-Rusterpret-Steps=80347 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-8 -> 200 OK X-Rusterpret-Steps=85335 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-7 -> 200 OK X-Rusterpret-Steps=84181 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-6 -> 200 OK X-Rusterpret-Steps=81942 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-5 -> 200 OK X-Rusterpret-Steps=84614 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-4 -> 200 OK X-Rusterpret-Steps=85591 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-3 -> 200 OK X-Rusterpret-Steps=80640 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-2 -> 200 OK X-Rusterpret-Steps=85491 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-1 -> 200 OK X-Rusterpret-Steps=84198 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=0 -> 200 OK X-Rusterpret-Steps=79418 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=82095 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=2 -> 200 OK X-Rusterpret-Steps=83743 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=3 -> 200 OK X-Rusterpret-Steps=78937 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=4 -> 200 OK X-Rusterpret-Steps=83382 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=5 -> 200 OK X-Rusterpret-Steps=82972 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=6 -> 200 OK X-Rusterpret-Steps=80150 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=7 -> 200 OK X-Rusterpret-Steps=82082 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=8 -> 200 OK X-Rusterpret-Steps=83594 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=9 -> 200 OK X-Rusterpret-Steps=78656 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=10 -> 200 OK X-Rusterpret-Steps=83581 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=11 -> 200 OK X-Rusterpret-Steps=82928 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=12 -> 200 OK X-Rusterpret-Steps=79976 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=13 -> 200 OK X-Rusterpret-Steps=82236 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=14 -> 200 OK X-Rusterpret-Steps=83825 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=15 -> 200 OK X-Rusterpret-Steps=78767 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=16 -> 200 OK X-Rusterpret-Steps=83345 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=17 -> 200 OK X-Rusterpret-Steps=78528 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=18 -> 200 OK X-Rusterpret-Steps=84215 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=19 -> 200 OK X-Rusterpret-Steps=82719 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=20 -> 200 OK X-Rusterpret-Steps=80609 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=21 -> 200 OK X-Rusterpret-Steps=83259 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=22 -> 200 OK X-Rusterpret-Steps=84157 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=23 -> 200 OK X-Rusterpret-Steps=79556 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=24 -> 200 OK X-Rusterpret-Steps=84177 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=25 -> 200 OK X-Rusterpret-Steps=82513 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=26 -> 200 OK X-Rusterpret-Steps=80296 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=27 -> 200 OK X-Rusterpret-Steps=82970 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=28 -> 200 OK X-Rusterpret-Steps=83664 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=29 -> 200 OK X-Rusterpret-Steps=78901 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=30 -> 200 OK X-Rusterpret-Steps=83866 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=31 -> 200 OK X-Rusterpret-Steps=82279 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=32 -> 200 OK X-Rusterpret-Steps=79987 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=33 -> 200 OK X-Rusterpret-Steps=82728 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=34 -> 200 OK X-Rusterpret-Steps=79267 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=35 -> 200 OK X-Rusterpret-Steps=83143 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=36 -> 200 OK X-Rusterpret-Steps=84352 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=37 -> 200 OK X-Rusterpret-Steps=79098 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=38 -> 200 OK X-Rusterpret-Steps=84469 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=39 -> 200 OK X-Rusterpret-Steps=83540 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=40 -> 200 OK X-Rusterpret-Steps=80279 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=41 -> 200 OK X-Rusterpret-Steps=83089 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=42 -> 200 OK X-Rusterpret-Steps=84146 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=43 -> 200 OK X-Rusterpret-Steps=78753 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=44 -> 200 OK X-Rusterpret-Steps=84148 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=45 -> 200 OK X-Rusterpret-Steps=83015 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=46 -> 200 OK X-Rusterpret-Steps=79624 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=47 -> 200 OK X-Rusterpret-Steps=82794 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=48 -> 200 OK X-Rusterpret-Steps=83928 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=49 -> 200 OK X-Rusterpret-Steps=78415 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=50 -> 200 OK X-Rusterpret-Steps=83887 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=51 -> 200 OK X-Rusterpret-Steps=78618 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=52 -> 200 OK X-Rusterpret-Steps=83850 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=53 -> 200 OK X-Rusterpret-Steps=83248 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=54 -> 200 OK X-Rusterpret-Steps=80699 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=55 -> 200 OK X-Rusterpret-Steps=82910 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=56 -> 200 OK X-Rusterpret-Steps=84702 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=57 -> 200 OK X-Rusterpret-Steps=79646 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=58 -> 200 OK X-Rusterpret-Steps=83812 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=59 -> 200 OK X-Rusterpret-Steps=83058 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=60 -> 200 OK X-Rusterpret-Steps=80370 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (15572) panicked at <pruefpfad>/target/tmp/rusterpret-15571-details/live.rs:162:18:
+attempt to multiply with overflow
+GET /?x=-2147483648 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1035 requested=0 port=27740
+
+---- edit_is_live_and_the_prepared_version_is_reused stdout ----
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (41544148) panicked at tests/acceptance.rs:1236:9:
+assertion `left == right` failed: native Rust must run with overflow checks
+  left: Ok(-2147483648)
+ right: Err("attempt to add with overflow")
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-15571-edit/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-15571-edit/live.rs version 1 in 36 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=7 -> 200 OK X-Rusterpret-Steps=485 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared <pruefpfad>/target/tmp/rusterpret-15571-edit/live.rs version 2 in 9 ms (ready, 1080 library functions kept, 0 translated, 0 sent)
+GET /?x=7 -> 200 OK X-Rusterpret-Steps=485 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET /?x=8 -> 200 OK X-Rusterpret-Steps=485 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1041 requested=0 port=27740
+
+
+failures:
+    details_of_the_language_answer_like_native_rust
+    edit_is_live_and_the_prepared_version_is_reused
+
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 549 filtered out; finished in 49.89s
+
+error: test failed, to rerun pass `--test acceptance`

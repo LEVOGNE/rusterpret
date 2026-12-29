@@ -1,0 +1,6 @@
+a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	platform-proc	memory part not run on this platform: the peak of the server is read from /proc
+a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	platform-proc	memory part not run on this platform: the peak of the server is read from /proc
+a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	platform-proc	memory part not run on this platform: the peak of the server is read from /proc
+a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

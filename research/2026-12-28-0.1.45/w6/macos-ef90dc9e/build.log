@@ -1,0 +1,5 @@
+   Compiling rusterpret v0.1.44 (<W6>/src)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.50s
+real 10.52
+user 16.73
+sys 1.35

@@ -1,0 +1,15 @@
+19:50:27 round 1 load 5.41 some avg10=0.00 avg60=0.03 avg300=0.33 total=93568517899
+19:51:50 round 2 load 5.54 some avg10=0.00 avg60=0.00 avg300=0.24 total=93568617251
+19:53:14 round 3 load 4.97 some avg10=0.06 avg60=0.03 avg300=0.18 total=93568755955
+19:54:38 round 4 load 5.22 some avg10=0.00 avg60=0.00 avg300=0.12 total=93568834826
+19:56:02 round 5 load 4.98 some avg10=0.00 avg60=0.02 avg300=0.10 total=93568991784
+19:57:26 round 6 load 5.05 some avg10=0.00 avg60=0.00 avg300=0.07 total=93569066157
+19:58:49 round 7 load 4.85 some avg10=0.00 avg60=0.00 avg300=0.04 total=93569159855
+20:00:13 round 8 load 5.22 some avg10=0.00 avg60=0.00 avg300=0.03 total=93569297107
+20:01:37 round 9 load 4.89 some avg10=0.61 avg60=0.19 avg300=0.07 total=93569566451
+20:03:01 round 10 load 4.79 some avg10=0.00 avg60=0.04 avg300=0.05 total=93569665725
+20:04:24 round 11 load 4.80 some avg10=0.00 avg60=0.00 avg300=0.03 total=93569756788
+20:05:48 round 12 load 5.02 some avg10=0.00 avg60=0.01 avg300=0.02 total=93569897524
+20:07:11 round 13 load 5.13 some avg10=0.00 avg60=0.00 avg300=0.00 total=93569957938
+20:08:35 round 14 load 5.01 some avg10=0.00 avg60=0.00 avg300=0.00 total=93570049134
+20:09:59 round 15 load 5.10 some avg10=0.08 avg60=0.05 avg300=0.01 total=93570172085

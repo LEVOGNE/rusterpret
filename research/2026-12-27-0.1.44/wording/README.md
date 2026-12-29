@@ -73,3 +73,13 @@ through a link, is refused before cargo runs, with and without the interface (te
 limit stands as a second barrier, in case that refusal is ever loosened: without it the reader would
 read files outside the served folder behind the interface. A mutation that removes it survives
 every test, and that is known (coordinator, 2026-12-27).
+
+## Read for 0.1.45: the settings of a profile that need a feature of cargo
+
+From the same sources of cargo, `src/workspace/parser/mod.rs`, `validate_profile_layer`, lines 2741
+to 2770: a profile with `codegen-backend` needs the feature `codegen-backend`, one with `rustflags`
+the feature `profile-rustflags`, one with `panic = "immediate-abort"` the feature
+`panic-immediate-abort`; each is let pass when the manifest names the feature or the unstable
+setting of the same name is on. The refusal is written in `src/workspace/features.rs`, line 760:
+``"feature `{}` is required"``. The names of the unstable settings stand in the same file, lines
+1427, 1464 and 1479.

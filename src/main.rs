@@ -1175,6 +1175,34 @@ struct Found {
     output: Output,
 }
 
+#[derive(Clone)]
+struct Buffered {
+    state: (u64, u64),
+    complete: u64,
+    borrow: (u64, u64),
+    pointer: (u64, u64),
+    capacity: (u64, u64),
+    length: (u64, u64),
+    flushing: String,
+}
+
+wire!(struct Buffered { state, complete, borrow, pointer, capacity, length, flushing });
+
+impl Buffered {
+    fn at(&self, address: u64) -> Buffered {
+        let placed = |(offset, size): (u64, u64)| (address + offset, size);
+        Buffered {
+            state: placed(self.state),
+            complete: self.complete,
+            borrow: placed(self.borrow),
+            pointer: placed(self.pointer),
+            capacity: placed(self.capacity),
+            length: placed(self.length),
+            flushing: self.flushing.clone(),
+        }
+    }
+}
+
 #[derive(Default)]
 struct Shared(Arc<[Function]>);
 
@@ -1230,9 +1258,10 @@ struct Program {
     kept: u32,
     added: u32,
     seal: Seal,
+    buffered: Option<Buffered>,
 }
 
-wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal });
+wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal, buffered });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -1399,6 +1428,7 @@ struct Stood {
     trace: Trace,
     located: bool,
     said: Option<String>,
+    lost: Option<&'static str>,
 }
 
 impl Trace {
@@ -1606,7 +1636,11 @@ impl fmt::Display for Failure {
             out,
             "rusterpret: runtime error in `{}`: {}",
             self.function, self.fault
-        )
+        )?;
+        match self.stood.lost {
+            Some(lost) => write!(out, "\n{lost}"),
+            None => Ok(()),
+        }
     }
 }
 
@@ -3991,6 +4025,7 @@ impl<'p> Machine<'p> {
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
         let mut said = None;
+        let mut lost = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
             said = machine.released().ok().flatten().filter(|_| silent);
             let placed = match (&said, place) {
@@ -4032,7 +4067,7 @@ impl<'p> Machine<'p> {
                 | Fault::Hidden(_)
                 | Fault::Waited(_))
         ) {
-            machine.closing();
+            lost = machine.closing();
         }
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
         match (outcome, culprit) {
@@ -4050,6 +4085,7 @@ impl<'p> Machine<'p> {
                     trace,
                     located,
                     said,
+                    lost,
                 }),
             }),
         }
@@ -4113,10 +4149,93 @@ impl<'p> Machine<'p> {
     }
 
     const CLOSING: u64 = 1_000_000;
+    const FLUSHING: &'static str = "rusterpret: what stood in the buffer of standard output is not logged: the page was stopped while it wrote that buffer out, and how much of it had gone out is not known";
+    const STRAYED: &'static str = "rusterpret: what stood in the buffer of standard output is not logged: its length, its capacity or its place is not the one of a live buffer";
 
-    fn closing(&mut self) {
-        self.limits.steps = self.steps.saturating_add(Self::CLOSING);
-        let _ = self.call(self.program.around[Program::CLOSER], &[]);
+    fn closing(&mut self) -> Option<&'static str> {
+        match self.rescued() {
+            Ok(false) => {
+                self.limits.steps = self.steps.saturating_add(Self::CLOSING);
+                let _ = self.call(self.program.around[Program::CLOSER], &[]);
+                None
+            }
+            Ok(true) => None,
+            Err(lost) => Some(lost),
+        }
+    }
+
+    fn rescued(&mut self) -> Result<bool, &'static str> {
+        let program = self.program;
+        let Some(buffered) = &program.buffered else {
+            return Ok(false);
+        };
+        let value = |(at, size): (u64, u64)| {
+            u8::try_from(size)
+                .ok()
+                .and_then(|size| self.read(Self::place(at), size, false).ok())
+        };
+        if value(buffered.state) != Some(buffered.complete) {
+            return Ok(false);
+        }
+        let borrowed = value(buffered.borrow).is_some_and(|borrow| borrow != 0);
+        let flushing = self
+            .frames
+            .iter()
+            .any(|frame| program.function(frame.function).name == buffered.flushing);
+        if borrowed && flushing {
+            return Err(Self::FLUSHING);
+        }
+        let read = (
+            value(buffered.pointer),
+            value(buffered.capacity),
+            value(buffered.length),
+        );
+        let refused = match borrowed {
+            true => Err(Self::STRAYED),
+            false => Ok(false),
+        };
+        let (Some(pointer), Some(capacity), Some(length)) = read else {
+            return refused;
+        };
+        if length == 0 {
+            return Ok(borrowed);
+        }
+        if !self.live(pointer, capacity, length) {
+            return refused;
+        }
+        let Ok(bytes) = self.bytes(Self::place(pointer), length as usize) else {
+            return refused;
+        };
+        let bytes = bytes.to_vec();
+        let (place, size) = buffered.length;
+        let Ok(size) = u8::try_from(size) else {
+            return refused;
+        };
+        if self.write(Self::place(place), size, 0).is_err() {
+            return refused;
+        }
+        if !self.hushed(1, &bytes) {
+            self.printed.extend_from_slice(&bytes);
+        }
+        Ok(borrowed)
+    }
+
+    fn live(&self, pointer: u64, capacity: u64, length: u64) -> bool {
+        let start = Self::BASE + self.heap.start as u64;
+        let top = Self::BASE + self.heap.top as u64;
+        let end = pointer.checked_add(capacity);
+        let within = length <= capacity
+            && capacity > 0
+            && pointer >= start
+            && end.is_some_and(|end| end <= top);
+        within
+            && self.heap.free.iter().enumerate().all(|(class, blocks)| {
+                blocks.iter().all(|block| {
+                    let first = Self::BASE + *block as u64;
+                    let last = first.saturating_add(1u64 << class);
+                    pointer.saturating_add(capacity) <= first || pointer >= last
+                })
+            })
     }
 
     fn part(&mut self) -> Result<(), Fault> {
@@ -6328,9 +6447,10 @@ struct Stock {
     veil: Vec<(String, String)>,
     seal: Seal,
     crates: HashMap<u64, u128>,
+    buffered: Option<Option<Buffered>>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal, crates });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal, crates, buffered });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -7512,6 +7632,7 @@ impl<'tcx> Lowering<'tcx> {
         image.resize(image.len() + 16, 0);
         let mut reasons = self.stock.reasons.clone();
         reasons.extend(std::mem::take(&mut self.reasons));
+        let buffered = self.buffered();
         Ok(Program {
             shared: Shared::default(),
             functions,
@@ -7529,7 +7650,146 @@ impl<'tcx> Lowering<'tcx> {
                 true => self.stock.seal,
                 false => Seal::default(),
             },
+            buffered,
         })
+    }
+
+    const STANDARD_OUTPUT: &'static [&'static str] = &["io", "stdio", "STDOUT"];
+    const ONCE: &'static [&'static str] = &["once"];
+    const STATE: &'static [&'static str] = &["inner"];
+    const COMPLETE: &'static str = "COMPLETE";
+    const HELD: &'static [&'static str] = &["value", "value", "value", "value", "data"];
+    const BORROW: &'static [&'static str] = &["borrow"];
+    const WRITER: &'static [&'static str] = &["value", "value", "inner"];
+    const BUFFER: &'static [&'static str] = &["buf"];
+    const POINTER: &'static [&'static str] = &["buf", "inner", "ptr"];
+    const CAPACITY: &'static [&'static str] = &["buf", "inner", "cap"];
+    const LENGTH: &'static [&'static str] = &["len"];
+    const FLUSH: &'static str = "flush_buf";
+
+    fn buffered(&mut self) -> Option<Buffered> {
+        let tcx = self.tcx;
+        let library = tcx
+            .crates(())
+            .iter()
+            .find(|krate| tcx.crate_name(**krate).as_str() == "std")?
+            .as_def_id();
+        let definition = Self::STANDARD_OUTPUT
+            .iter()
+            .try_fold(library, |module, name| {
+                tcx.module_children(module)
+                    .iter()
+                    .find(|child| child.ident.name.as_str() == *name)
+                    .and_then(|child| child.res.opt_def_id())
+            })?;
+        let key = format!("{:?}", tcx.def_path_hash(definition));
+        let address = self
+            .statics
+            .get(&definition)
+            .or_else(|| self.stock.statics.get(&key))
+            .copied()?;
+        if self.stock.buffered.is_none() {
+            self.stock.buffered = Some(self.laid(definition));
+        }
+        Some(self.stock.buffered.as_ref()?.as_ref()?.at(address))
+    }
+
+    fn laid(&self, definition: DefId) -> Option<Buffered> {
+        let tcx = self.tcx;
+        let ty =
+            tcx.normalize_erasing_regions(self.env, tcx.type_of(definition).instantiate_identity());
+        let (once, guard) = self.reached(ty, Self::ONCE)?;
+        let (_, inner) = self.reached(guard, Self::STATE)?;
+        let ty::Adt(state, _) = inner.kind() else {
+            return None;
+        };
+        let complete = tcx
+            .module_children(tcx.parent(state.did()))
+            .iter()
+            .find(|child| child.ident.name.as_str() == Self::COMPLETE)
+            .and_then(|child| child.res.opt_def_id())
+            .and_then(|constant| tcx.const_eval_poly(constant).ok())
+            .and_then(|value| match value {
+                mir::ConstValue::Scalar(Scalar::Int(number)) => {
+                    u64::try_from(number.to_bits_unchecked()).ok()
+                }
+                _ => None,
+            })?;
+        let (inside, width) = self.leaf(guard)?;
+        let (held, cell) = self.reached(ty, Self::HELD)?;
+        let (writer, buffer) = self.reached(cell, Self::WRITER)?;
+        let (vector, list) = self.reached(buffer, Self::BUFFER)?;
+        let ty::Adt(writing, _) = buffer.kind() else {
+            return None;
+        };
+        let flushing = tcx
+            .inherent_impls(writing.did())
+            .iter()
+            .flat_map(|implemented| {
+                tcx.associated_items(*implemented)
+                    .filter_by_name_unhygienic(Symbol::intern(Self::FLUSH))
+            })
+            .map(|item| tcx.def_path_str(item.def_id))
+            .next()?;
+        let slot = |from: u64, within: Ty<'tcx>, path: &[&str]| {
+            let (at, found) = self.reached(within, path)?;
+            let (inner, size) = self.leaf(found)?;
+            Some((held + from + at + inner, size))
+        };
+        let list_at = writer + vector;
+        Some(Buffered {
+            state: (once + inside, width),
+            complete,
+            borrow: slot(0, cell, Self::BORROW)?,
+            pointer: slot(list_at, list, Self::POINTER)?,
+            capacity: slot(list_at, list, Self::CAPACITY)?,
+            length: slot(list_at, list, Self::LENGTH)?,
+            flushing,
+        })
+    }
+
+    fn reached(&self, ty: Ty<'tcx>, path: &[&str]) -> Option<(u64, Ty<'tcx>)> {
+        let tcx = self.tcx;
+        path.iter().try_fold((0, ty), |(offset, ty), name| {
+            let ty::Adt(definition, arguments) = ty.kind() else {
+                return None;
+            };
+            if definition.is_enum() {
+                return None;
+            }
+            let fields = &definition.non_enum_variant().fields;
+            let (index, field) = fields
+                .iter_enumerated()
+                .find(|(_, field)| field.name.as_str() == *name)?;
+            let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+            let at = layout.fields.offset(index.as_usize()).bytes();
+            Some((
+                offset + at,
+                tcx.normalize_erasing_regions(self.env, field.ty(tcx, *arguments)),
+            ))
+        })
+    }
+
+    fn leaf(&self, ty: Ty<'tcx>) -> Option<(u64, u64)> {
+        let tcx = self.tcx;
+        let mut offset = 0;
+        let mut ty = ty;
+        loop {
+            match ty.kind() {
+                ty::Int(_) | ty::Uint(_) | ty::RawPtr(..) => {
+                    let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+                    return Some((offset, layout.size.bytes()));
+                }
+                ty::Adt(definition, arguments) if definition.is_struct() => {
+                    let field = definition.non_enum_variant().fields.iter().next()?;
+                    let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+                    offset += layout.fields.offset(0).bytes();
+                    ty = tcx.normalize_erasing_regions(self.env, field.ty(tcx, *arguments));
+                }
+                ty::Pat(base, _) => ty = *base,
+                _ => return None,
+            }
+        }
     }
 
     fn pure(&self, instance: Instance<'tcx>) -> bool {
@@ -12971,6 +13231,19 @@ struct Environment;
 
 impl Environment {
     const WITHHELD: char = '\u{1f}';
+    const OWN: [&'static str; 9] = [
+        Worker::ICE,
+        "RUSTERPRET_CACHE",
+        "RUSTERPRET_HOST",
+        "RUSTERPRET_MARK",
+        "RUSTERPRET_SESSION",
+        "RUSTERPRET_TARGET",
+        "RUSTERPRET_TETHER",
+        "RUSTERPRET_TOKEN",
+        "RUSTERPRET_TOOLCHAIN",
+    ];
+    const OWNED: [&'static str; 2] = ["RUSTERPRET_CALLS", "RUSTERPRET_GATE"];
+    const OPERATED: [&'static str; 2] = ["RUSTERPRET_CACHE", "RUSTERPRET_TOKEN"];
     const PLUMBING: [&'static str; 8] = [
         "PATH",
         "LD_LIBRARY_PATH",
@@ -13039,7 +13312,11 @@ impl Environment {
     }
 
     fn plumbing(name: &str) -> bool {
-        Self::PLUMBING.contains(&name) || name.starts_with(Self::WITHHELD)
+        Self::PLUMBING.contains(&name) || name.starts_with(Self::WITHHELD) || Self::own(name)
+    }
+
+    fn own(name: &str) -> bool {
+        Self::OWN.contains(&name) || Self::OWNED.iter().any(|prefix| name.starts_with(prefix))
     }
 
     fn outcome(place: &str, name: &str) -> (Trouble, String) {
@@ -13052,6 +13329,20 @@ impl Environment {
                         position: None,
                         text: format!(
                             "a question with `env!` or `option_env!` for {name}, which cargo sets for the compiler and a project behind the interface does not get"
+                        ),
+                    }],
+                ),
+            );
+        }
+        if Self::own(name) {
+            return (
+                Trouble::Unsupported,
+                Frontend::unsupported(
+                    place,
+                    &[Finding {
+                        position: None,
+                        text: format!(
+                            "a question with `env!` or `option_env!` for {name}, which Rusterpret sets or reads for itself, so the page would get a value the native program does not"
                         ),
                     }],
                 ),
@@ -13339,6 +13630,8 @@ impl Shim {
     const SHARED: &'static str = "RUSTERPRET_CALLS_SHARED";
     const LISTED: &'static str = "--emit=mir=/dev/null";
     const STANDING: &'static str = "PWD";
+    const KEPT: &'static str = "RUSTERPRET_CALLS_KEPT_";
+    const SET: &'static str = "RUSTERPRET_CALLS_SET_";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -13468,18 +13761,56 @@ impl Shim {
             .any(|spoken| name == *spoken || (spoken.ends_with('_') && name.starts_with(spoken)))
     }
 
+    fn decoded(value: OsString) -> Option<OsString> {
+        use std::os::unix::ffi::OsStringExt;
+        value
+            .into_vec()
+            .strip_prefix(b"=")
+            .map(|kept| OsString::from_vec(kept.to_vec()))
+    }
+
+    fn kept() -> Vec<(OsString, Option<OsString>)> {
+        std::env::vars_os()
+            .filter_map(|(name, value)| {
+                let name = name.to_str()?.strip_prefix(Self::KEPT)?.to_owned();
+                if !Crates::RESTORED.contains(&name.as_str()) && name != Library::linker() {
+                    return None;
+                }
+                let set = std::env::var_os(format!("{}{name}", Self::SET)).map(Self::decoded)?;
+                (std::env::var_os(&name) == set)
+                    .then(|| (OsString::from(name), Self::decoded(value)))
+            })
+            .collect()
+    }
+
+    fn stood(&self) -> Option<OsString> {
+        let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty())?;
+        let current = std::env::var_os(Self::STANDING)?;
+        self.shelled(&current).then_some(stood)
+    }
+
+    fn shelled(&self, value: &OsString) -> bool {
+        let apart = self.folder.join(Frozen::APART);
+        let value = Path::new(value);
+        value == apart
+            || fs::canonicalize(value)
+                .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
+    }
+
     fn record(&self, crate_name: &str, arguments: &[String]) -> io::Result<()> {
         let base = self.base();
         let mut environment = Vec::new();
         let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty());
-        let apart = self.folder.join(Frozen::APART);
-        let shelled = |value: &OsString| {
-            let value = Path::new(value);
-            value == apart
-                || fs::canonicalize(value)
-                    .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
-        };
-        for (name, value) in std::env::vars_os() {
+        let shelled = |value: &OsString| self.shelled(value);
+        let kept = Self::kept();
+        let listed: Vec<(OsString, OsString)> = std::env::vars_os()
+            .filter(|(name, _)| !kept.iter().any(|(own, _)| own == name))
+            .chain(
+                kept.iter()
+                    .filter_map(|(name, value)| Some((name.clone(), value.clone()?))),
+            )
+            .collect();
+        for (name, value) in listed {
             let value = match &stood {
                 Some(stood) if name == Self::STANDING && shelled(&value) => stood.clone(),
                 _ => value,
@@ -13664,7 +13995,28 @@ impl Shim {
         }
         let enclosed = self.bare && !member && !asking;
         let mut command = match (enclosed, std::env::current_exe()) {
-            (false, _) => Command::new(&rustc),
+            (false, _) => {
+                let mut command = Command::new(&rustc);
+                for (name, _) in std::env::vars_os() {
+                    let own = name.to_str().is_some_and(|name| {
+                        (Environment::own(name) || Gate::HOOKS.contains(&name))
+                            && !Environment::OPERATED.contains(&name)
+                    });
+                    if own {
+                        command.env_remove(name);
+                    }
+                }
+                for (name, value) in Self::kept() {
+                    match value {
+                        Some(value) => command.env(name, value),
+                        None => command.env_remove(name),
+                    };
+                }
+                if let Some(stood) = self.stood() {
+                    command.env(Self::STANDING, stood);
+                }
+                command
+            }
             (true, Ok(own)) => {
                 let mut command = Command::new(own);
                 command
@@ -13801,6 +14153,7 @@ struct Worker {
 }
 
 impl Worker {
+    const ICE: &'static str = "RUSTC_ICE";
     const FLAG: &'static str = "--worker";
     const TEARDOWN: Duration = Duration::from_secs(1);
 
@@ -13823,6 +14176,7 @@ impl Worker {
                 command
                     .args(["-c", Workers::BOUNDED, Workers::SHELL])
                     .arg(Workers::blocks(memory))
+                    .arg(Workers::placed(bare, given))
                     .arg(own);
                 command
             }
@@ -13837,7 +14191,7 @@ impl Worker {
                 None => command.env_remove(hook),
             };
         }
-        command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
+        command.env(Self::ICE, "0").arg(Self::FLAG).arg(library);
         if bare {
             command.arg(within).arg(home);
         }
@@ -14014,7 +14368,21 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
     const MEMORY: &'static str = "--analysis-memory";
     const SHELL: &'static str = "/bin/sh";
-    const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && exec \"$@\"";
+    const PLACED: &'static str = "PWD";
+    const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && case \"$1\" in =*) PWD=\"${1#=}\" && export PWD ;; *) unset PWD ;; esac && shift && exec \"$@\"";
+
+    fn placed(bare: bool, given: &[String]) -> OsString {
+        let handed = Environment::handed(given)
+            .find(|(name, _)| *name == Self::PLACED)
+            .map(|(_, value)| OsString::from(value));
+        let own = std::env::var_os(Self::PLACED).filter(|_| !bare);
+        let mut placed = OsString::new();
+        if let Some(value) = handed.or(own) {
+            placed.push("=");
+            placed.push(value);
+        }
+        placed
+    }
     const PROBED: &'static str = "ulimit -v \"$1\"";
     const LEAST: u64 = 1024;
     const MOST: u64 = 1024 * 1024;
@@ -17337,6 +17705,7 @@ struct Crates {
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     rustflags: Mutex<Option<String>>,
+    defaulted: Mutex<Vec<(String, String)>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
     ready: Condvar,
@@ -17351,6 +17720,16 @@ impl Crates {
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
     const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
     const WRAPPED: &'static str = "RUSTC_WRAPPER";
+    const RESTORED: [&'static str; 8] = [
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_DIR",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "CARGO_BUILD_RUSTC_WRAPPER",
+        "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+        "CARGO_BUILD_TARGET",
+    ];
     const VEILED: &'static [u8] = b"\0interface";
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
@@ -17520,6 +17899,7 @@ impl Crates {
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             rustflags: Mutex::default(),
+            defaulted: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
             ready: Condvar::new(),
@@ -18594,8 +18974,12 @@ impl Crates {
             .env(Shim::MARKS, "")
             .env(Shim::SEEN, "");
         for hook in Gate::HOOKS {
-            command.env(hook, std::env::var_os(hook).unwrap_or_default());
+            match std::env::var_os(hook) {
+                Some(value) => command.env(hook, value),
+                None => command.env_remove(hook),
+            };
         }
+
         if !*self
             .unwrapped
             .lock()
@@ -18667,10 +19051,7 @@ impl Crates {
                 format!("resolver.lockfile-path={}", Self::quoted_text(&lockfile)),
             ],
         };
-        let linker = format!(
-            "CARGO_TARGET_{}_LINKER",
-            Library::HOST.to_uppercase().replace(['-', '.'], "_")
-        );
+        let linker = Library::linker();
         let stood = match (alive, self.root.as_deref() == Some(root)) {
             (true, _) => OsString::new(),
             (false, true) => self.given.clone().into_os_string(),
@@ -18692,7 +19073,7 @@ impl Crates {
                     .flat_map(|setting| ["--config", setting]),
             )
             .args(arguments)
-            .env(linker, Self::UNLINKED)
+            .env(&linker, Self::UNLINKED)
             .envs(
                 self.rustflags
                     .lock()
@@ -18713,6 +19094,16 @@ impl Crates {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if !self.bare {
+            Self::restoring(
+                &mut command,
+                &linker,
+                &self
+                    .defaulted
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner),
+            );
+        }
         Shim::based(&calls, &command, self.bare)?;
         let mut child = command.spawn()?;
         if let Some(pipe) = child.stdin.take() {
@@ -18887,6 +19278,20 @@ impl Crates {
         }
     }
 
+    fn defaulted(settings: &Json) -> Vec<(String, String)> {
+        let set = settings.get("env").and_then(Json::members);
+        set.into_iter()
+            .flatten()
+            .filter_map(|(name, value)| {
+                let text = value
+                    .as_text()
+                    .or_else(|| value.get("value").and_then(Json::as_text))?;
+                (!matches!(value.get("force"), Some(Json::Flag(true))))
+                    .then(|| (name.clone(), text.to_owned()))
+            })
+            .collect()
+    }
+
     fn effective(&self, settings: &Json) -> Option<String> {
         let given = std::env::vars_os().any(|(name, _)| {
             name.to_str().is_some_and(|name| {
@@ -18990,6 +19395,22 @@ impl Crates {
             if name.starts_with(Self::RESERVED) {
                 findings.push(format!(
                     "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"
+                ));
+            }
+            let unplaced = settings
+                .get("env")
+                .and_then(|table| table.get(name))
+                .is_some_and(|value| {
+                    matches!(value.get("relative"), Some(Json::Flag(true)))
+                        && !matches!(value.get("force"), Some(Json::Flag(true)))
+                });
+            if unplaced
+                && !self.bare
+                && (Self::RESTORED.contains(&name.as_str()) || *name == Library::linker())
+                && std::env::var_os(name).is_none()
+            {
+                findings.push(format!(
+                    "a configuration of cargo sets `{name}` under `[env]` relative to a folder Rusterpret does not know, a variable Rusterpret sets for cargo: cargo run gives the compiler and the program the path joined to the folder of that configuration"
                 ));
             }
             if Environment::loading(name) {
@@ -19533,6 +19954,10 @@ impl Crates {
     const LOCKED: &'static str = "E0725";
     const FEATURES: &'static str = "cargo-features";
     const BARRED: &'static str = "not in the list of allowed features";
+    const REQUIRED: &'static str = "` is required";
+    const NEEDING: [(&'static str, &'static str); 1] = [("rustflags", "profile-rustflags")];
+    const STORES: usize = 8;
+    const SHIPPED: usize = 4096;
     const UNSTABLE_TABLE: &'static str = "unstable";
     const UNSTABLE_SET: &'static str = "CARGO_UNSTABLE_";
     const UNNAMED: &'static str = "a Cargo.toml in a folder above the project is a workspace that does not name the project, and natively cargo refuses the project as well";
@@ -19581,7 +20006,7 @@ impl Crates {
                 Self::STALE,
                 "Run cargo generate-lockfile or cargo build in the folder of the project once.",
             )
-        } else if has(Self::BARRED) || has("` is required") {
+        } else if has(Self::BARRED) {
             (
                 Self::UNSTABLE,
                 "Remove cargo-features and the settings that need them from the Cargo.toml that names them; it may be the one of a folder above the project, where cargo looks for a workspace.",
@@ -19626,14 +20051,22 @@ impl Crates {
             true => self.asked(),
             false => None,
         };
-        let classed = |report: String| match &asked {
-            Some(found) => (
+        let required = Self::required(&error);
+        let needed = required.as_deref().and_then(|feature| self.needed(feature));
+        let classed = |report: String| match (&asked, &needed) {
+            (Some(found), _) => (
                 Trouble::Unsupported,
                 format!(
                     "rusterpret: {found} asks for an unstable feature of cargo, which Rusterpret does not allow: cargo is started with `-Zallow-features=`, and it refused. Take the feature out; whether the project builds natively is not said by this.\n\n{report}"
                 ),
             ),
-            None => (Trouble::Diagnostic, report),
+            (None, Some(found)) => (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {found}, which Rusterpret does not allow: cargo is started without the unstable settings of a configuration, and it refused. Take the setting out; whether the project builds natively is not said by this.\n\n{report}"
+                ),
+            ),
+            (None, None) => (Trouble::Diagnostic, report),
         };
         let message = format!("{rendered}{}", error.trim_end());
         let heading = |shown: &str| {
@@ -19650,6 +20083,18 @@ impl Crates {
             (None, None) if Self::outside(&error, place) => {
                 (String::from(Self::UNNAMED), Self::UNNAMED_ADVICE)
             }
+            (None, None) if required.is_some() => (
+                format!(
+                    "a manifest uses a setting that needs the unstable feature `{}` of cargo, which Rusterpret does not allow",
+                    required.as_deref().unwrap_or_default()
+                ),
+                match needed.is_some() {
+                    true => "Take the setting out of the profile.",
+                    false => {
+                        "Take the setting out of the profile; natively cargo refuses the project as well as long as nothing unlocks that feature."
+                    }
+                },
+            ),
             (None, None) => {
                 let (kind, advice) = Self::kind(&error);
                 (kind.to_owned(), advice)
@@ -20007,7 +20452,7 @@ impl Crates {
                     return Err(report);
                 }
                 if let Some(above) = Self::claimed(&message, &inner) {
-                    return Err((Trouble::Unsupported, self.claim(above)));
+                    return Err((Trouble::Unsupported, self.claim(above, &inner)));
                 }
                 paths = Self::quoted(&message);
                 if paths.is_empty() {
@@ -20026,7 +20471,7 @@ impl Crates {
                         .and_then(|told| told.get("workspace_root")),
                 );
                 if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
-                    return Err((Trouble::Unsupported, self.claim(workspace)));
+                    return Err((Trouble::Unsupported, self.claim(workspace, &inner)));
                 }
                 if folder.as_os_str().is_empty() {
                     let top = Graph::items(described.as_ref(), "packages")
@@ -20372,7 +20817,24 @@ impl Crates {
         (folder != inner && inner.starts_with(folder)).then(|| folder.display().to_string())
     }
 
-    fn claim(&self, workspace: String) -> String {
+    fn claim(&self, workspace: String, inner: &Path) -> String {
+        let own = Path::new(&workspace).starts_with(inner);
+        let pointing = own
+            && self.root.as_ref().is_some_and(|root| {
+                Self::regular(&root.join(Self::MANIFEST))
+                    .ok()
+                    .and_then(|bytes| Manifest::read(&bytes, true))
+                    .is_some_and(|paths| {
+                        paths.iter().any(|path| {
+                            path.len() == 3 && path[0] == "package" && path[1] == "workspace"
+                        })
+                    })
+            });
+        if pointing {
+            return Self::refusal(&[String::from(
+                "Cargo.toml names the workspace of the project with `package.workspace`, and a project that belongs to a workspace named so is not supported yet",
+            )]);
+        }
         let above = match self.bare {
             true => String::from("a folder above the cache folder"),
             false => workspace,
@@ -20459,13 +20921,7 @@ impl Crates {
             .collect()
     }
 
-    fn asked(&self) -> Option<String> {
-        let root = self.root.as_ref()?;
-        let features = |manifest: &Path| {
-            Self::regular(manifest)
-                .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
-        };
-        let rooted = Self::heading;
+    fn manifests(&self, root: &Path) -> Vec<PathBuf> {
         let mut read = vec![root.join(Self::MANIFEST)];
         let mut at = 0;
         while at < read.len() && read.len() < Self::INCLUDED {
@@ -20480,6 +20936,178 @@ impl Crates {
             }
             at += 1;
         }
+        read
+    }
+
+    fn tracked(&self, root: &Path) -> (Vec<(PathBuf, Vec<u8>)>, Vec<PathBuf>) {
+        let seeds: Vec<(PathBuf, Vec<u8>)> = self
+            .watched
+            .iter()
+            .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
+            .collect();
+        let included = self.reached(root, &seeds).files;
+        (seeds, included)
+    }
+
+    fn settings(seeds: &[(PathBuf, Vec<u8>)], included: &[PathBuf]) -> Vec<(PathBuf, Vec<String>)> {
+        let held = included
+            .iter()
+            .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)));
+        seeds
+            .iter()
+            .cloned()
+            .chain(held)
+            .flat_map(|(file, bytes)| {
+                Manifest::read(&bytes, true)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(move |path| (file.clone(), path))
+            })
+            .collect()
+    }
+
+    fn plain(name: &str) -> bool {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|sign| sign.is_ascii_alphanumeric() || sign == '-' || sign == '_')
+    }
+
+    fn shipped(
+        &self,
+        root: &Path,
+        seeds: &[(PathBuf, Vec<u8>)],
+        included: &[PathBuf],
+    ) -> Option<String> {
+        let locked = Manifest::read(&Self::regular(&root.join(Self::LOCK)).ok()?, true)?;
+        let valued = |key: &str| {
+            let key = key.to_owned();
+            move |path: &Vec<String>| {
+                (path.len() == 3 && path[0] == "package" && path[1] == key).then(|| path[2].clone())
+            }
+        };
+        let names = locked.iter().filter_map(valued("name"));
+        let versions = locked.iter().filter_map(valued("version"));
+        let mut stores: Vec<PathBuf> = fs::read_dir(self.home.join("registry/src"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .take(Self::STORES)
+            .collect();
+        for (file, path) in Self::settings(seeds, included) {
+            if path.len() == 4 && path[0] == "source" && path[2] == "directory" {
+                let folder = file.parent().unwrap_or(Path::new(""));
+                let base = match folder.ends_with(".cargo") {
+                    true => folder.parent().unwrap_or(folder),
+                    false => folder,
+                };
+                stores.push(base.join(&path[3]));
+            }
+        }
+        names
+            .zip(versions)
+            .take(Self::SHIPPED)
+            .filter(|(name, version)| {
+                Self::plain(name) && Self::plain(&version.replace(['.', '+'], "-"))
+            })
+            .find(|(name, version)| {
+                stores.iter().take(Self::STORES * 2).any(|store| {
+                    let kept = Path::new(&format!("{name}-{version}")).join(Self::MANIFEST);
+                    let manifest = store.join(&kept);
+                    let direct = fs::canonicalize(store).is_ok_and(|real| {
+                        fs::canonicalize(&manifest).is_ok_and(|found| found == real.join(&kept))
+                    });
+                    direct
+                        && Self::regular(&manifest).is_ok_and(|bytes| {
+                            !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty()
+                        })
+                })
+            })
+            .map(|(name, _)| name)
+    }
+
+    fn restoring(command: &mut Command, linker: &str, defaulted: &[(String, String)]) {
+        let encoded = |value: Option<&std::ffi::OsStr>| {
+            let mut kept = OsString::new();
+            if let Some(value) = value {
+                kept.push("=");
+                kept.push(value);
+            }
+            kept
+        };
+        for name in Self::RESTORED.iter().copied().chain([linker]) {
+            let server = std::env::var_os(name).or_else(|| {
+                defaulted
+                    .iter()
+                    .find(|(given, _)| given == name)
+                    .map(|(_, value)| OsString::from(value))
+            });
+            let set = command
+                .get_envs()
+                .find(|(own, _)| *own == name)
+                .map_or(server.as_deref(), |(_, value)| value)
+                .map(std::ffi::OsStr::to_os_string);
+            if set == server {
+                continue;
+            }
+            command.env(format!("{}{name}", Shim::KEPT), encoded(server.as_deref()));
+            command.env(format!("{}{name}", Shim::SET), encoded(set.as_deref()));
+        }
+    }
+
+    fn needed(&self, feature: &str) -> Option<String> {
+        let root = self.root.as_ref()?;
+        let (key, _) = Self::NEEDING
+            .iter()
+            .find(|(_, needed)| *needed == feature)?;
+        let uses = |path: &Vec<String>| {
+            path.len() >= 4
+                && path[0] == "profile"
+                && (2..path.len() - 1).any(|at| path[at] == *key && path[at - 1] != "package")
+        };
+        let used = self.manifests(root).into_iter().find(|manifest| {
+            Self::regular(manifest)
+                .ok()
+                .and_then(|bytes| Manifest::read(&bytes, true))
+                .is_some_and(|paths| paths.iter().any(uses))
+        })?;
+        let (seeds, included) = self.tracked(root);
+        let (unlocking, _) = Self::settings(&seeds, &included)
+            .into_iter()
+            .find(|(_, path)| {
+                path.len() == 3
+                    && path[0] == Self::UNSTABLE_TABLE
+                    && path[1] == feature
+                    && path[2] == "true"
+            })?;
+        let shown = |path: &Path, outer: &str| match (path.strip_prefix(root), self.bare) {
+            (Ok(inner), _) => inner.display().to_string(),
+            (Err(_), true) => String::from(outer),
+            (Err(_), false) => path.display().to_string(),
+        };
+        Some(format!(
+            "{} sets `{key}` in a profile, which needs the unstable feature `{feature}` of cargo, and {} unlocks that feature",
+            shown(&used, "a Cargo.toml outside the served folder"),
+            shown(&unlocking, Self::OUTER_CONFIGURATION),
+        ))
+    }
+
+    fn required(error: &str) -> Option<String> {
+        let (before, _) = error.split_once(Self::REQUIRED)?;
+        let name = before.rsplit('`').next()?;
+        (Self::plain(name) && before.ends_with(&format!("feature `{name}")))
+            .then(|| name.to_owned())
+    }
+
+    fn asked(&self) -> Option<String> {
+        let root = self.root.as_ref()?;
+        let features = |manifest: &Path| {
+            Self::regular(manifest)
+                .is_ok_and(|bytes| !Manifest::listed(&bytes, &[Self::FEATURES]).is_empty())
+        };
+        let rooted = Self::heading;
+        let mut read = self.manifests(root);
         let pointed = Self::regular(&read[0])
             .ok()
             .and_then(|bytes| Manifest::read(&bytes, true))
@@ -20513,14 +21141,12 @@ impl Crates {
         }
         let found = read.iter().find(|manifest| features(manifest));
         let Some(found) = found else {
-            let seeds: Vec<(PathBuf, Vec<u8>)> = self
-                .watched
-                .iter()
-                .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
-                .collect();
-            let reach = self.reached(root, &seeds);
+            let (seeds, included) = self.tracked(root);
+            if let Some(name) = self.shipped(root, &seeds, &included) {
+                return Some(format!("the manifest of the crate `{name}`"));
+            }
             return self
-                .unlocked(root, &seeds, &reach.files)
+                .unlocked(root, &seeds, &included)
                 .first()
                 .map(|file| format!("{file}, with a table `{}`,", Self::UNSTABLE_TABLE));
         };
@@ -20610,6 +21236,10 @@ impl Crates {
             .rustflags
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = self.effective(&settings);
+        *self
+            .defaulted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Self::defaulted(&settings);
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
         {
@@ -26759,6 +27389,13 @@ impl Library {
     const TOOLCHAIN: &'static str = env!("RUSTERPRET_TOOLCHAIN");
     const HOST: &'static str = env!("RUSTERPRET_HOST");
 
+    fn linker() -> String {
+        format!(
+            "CARGO_TARGET_{}_LINKER",
+            Self::HOST.to_uppercase().replace(['-', '.'], "_")
+        )
+    }
+
     fn name() -> String {
         Path::new(Self::TOOLCHAIN)
             .file_name()
@@ -27126,13 +27763,7 @@ impl Library {
             .env("RUSTC", toolchain.join("bin/rustc"))
             .env("CARGO_ENCODED_RUSTFLAGS", Self::encoded(toolchain, placed))
             .env("CARGO_HOME", folder.join("cargo"))
-            .env(
-                format!(
-                    "CARGO_TARGET_{}_LINKER",
-                    Self::HOST.to_uppercase().replace(['-', '.'], "_")
-                ),
-                Self::LINKER,
-            )
+            .env(Self::linker(), Self::LINKER)
             .process_group(0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

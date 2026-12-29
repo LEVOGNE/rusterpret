@@ -1,0 +1,14 @@
+{
+  "started": "2026-12-28T01:30:16.973083+00:00",
+  "binary": "rusterpret 0.1.44",
+  "binary_sha256": "555101b52c98d998e24b74f887877ab8e63e3fec0116d70affcfb87ab6e8bb99",
+  "fixture_sha256": "653bb541c4e101eeb5a625db436efa315d93e48a984b279e19eee2094fe2cdcf",
+  "disk_free_bytes": 625344405504,
+  "macOS": "27.3",
+  "build": "26C62",
+  "arch": "arm64",
+  "hardware_model": "Mac17,6",
+  "chip": "Apple M5 Max",
+  "cpu_count": 18,
+  "memory_bytes": 68719476736
+}

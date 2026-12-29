@@ -1,0 +1,360 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused ... ok
+test overflow_is_a_runtime_error ... ok
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+test panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library ... ok
+test panics_are_caught_and_destructors_run_like_native_rust ... FAILED
+test parallel_requests_share_one_prepared_version ... ok
+test parameter_program_answers_like_native_rust ... FAILED
+test parameters_are_taken_from_the_address_by_name ... ok
+test paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test plain_pairs_of_number_and_flag_answer_like_native_rust ... FAILED
+test prepared_page_answers_while_another_page_is_in_analysis ... AZ5-bind pid=PID-1209 requested=0 port=27740
+ok
+
+failures:
+
+---- panics_are_caught_and_destructors_run_like_native_rust stdout ----
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:35:14:
+plain text
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa150 - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:36:14:
+formatted -59
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa1dc - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:36:14:
+formatted -59
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa150 - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:37:20:
+index out of bounds: the len is 3 but the index is 5
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa1dc - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:37:20:
+index out of bounds: the len is 3 but the index is 5
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa150 - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:38:14:
+Box<dyn Any>
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa1dc - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:38:14:
+Box<dyn Any>
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+stack backtrace:
+   0:        0x1013dd85c - <<std[5df19f23fe3cf1db]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[3631b23e1f3b4ab3]::fmt::Display>::fmt
+   1:        0x1013f57b0 - core[3631b23e1f3b4ab3]::fmt::write
+   2:        0x1013e2b88 - <alloc[2618ce4d633282d6]::vec::Vec<u8> as core[3631b23e1f3b4ab3]::io::write::Write>::write_fmt
+   3:        0x1013bc6a8 - std[5df19f23fe3cf1db]::panicking::default_hook::{closure#0}
+   4:        0x1013d48c4 - std[5df19f23fe3cf1db]::panicking::default_hook
+   5:        0x1013851a8 - test[effe46356b574209]::test_main_inner::{closure#0}
+   6:        0x1013d4e14 - std[5df19f23fe3cf1db]::panicking::panic_with_hook
+   7:        0x1013bc75c - std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}
+   8:        0x1013b4840 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_end_short_backtrace::<std[5df19f23fe3cf1db]::panicking::panic_handler::{closure#0}, !>
+   9:        0x1013bd49c - __rustc[ac0920a55196cbae]::rust_begin_unwind
+  10:        0x101411058 - core[3631b23e1f3b4ab3]::panicking::panic_fmt
+  11:        0x1014063fc - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop::{closure#0}
+  12:        0x101409f2c - <acceptance[93fe6a5f47d05c6c]::unwinding::Calm as core[3631b23e1f3b4ab3]::ops::drop::Drop>::drop
+  13:        0x1014033f4 - core[3631b23e1f3b4ab3]::ptr::drop_glue::<acceptance[93fe6a5f47d05c6c]::unwinding::Calm>
+  14:        0x1011fa630 - acceptance[93fe6a5f47d05c6c]::unwinding::inner
+  15:        0x1011fa150 - acceptance[93fe6a5f47d05c6c]::unwinding::run
+  16:        0x1011734d0 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text
+  17:        0x101173870 - <acceptance[93fe6a5f47d05c6c]::Live>::agrees_on_text_samples
+  18:        0x101271ec0 - <acceptance[93fe6a5f47d05c6c]::panics_are_caught_and_destructors_run_like_native_rust::{closure#0} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once
+  19:        0x10137a3d8 - test[effe46356b574209]::__rust_begin_short_backtrace::<core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>, fn() -> core[3631b23e1f3b4ab3]::result::Result<(), alloc[2618ce4d633282d6]::string::String>>
+  20:        0x101385638 - test[effe46356b574209]::run_test::{closure#0}
+  21:        0x101381200 - std[5df19f23fe3cf1db]::sys::backtrace::__rust_begin_short_backtrace::<test[effe46356b574209]::run_test::{closure#1}, ()>
+  22:        0x101387954 - <std[5df19f23fe3cf1db]::thread::lifecycle::spawn_unchecked<test[effe46356b574209]::run_test::{closure#1}, ()>::{closure#1} as core[3631b23e1f3b4ab3]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  23:        0x1013dc304 - <std[5df19f23fe3cf1db]::sys::thread::unix::Thread>::new::thread_start
+  24:        0x1849f5ce4 - __pthread_exit
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/programs/unwinding.rs:25:44:
+inside a destructor
+
+thread 'panics_are_caught_and_destructors_run_like_native_rust' (41628937) panicked at tests/acceptance.rs:1180:17:
+assertion `left == right` failed: x=-57
+  left: "number -57 | str attempt to add with overflow | [\"inner unwinding\", \"calm true\", \"boxed unwinding\", \"first unwinding\", \"inner unwinding\", \"calm true\", \"again unwinding\"] | false"
+ right: "number -57 | ok -2147483646 | [\"inner unwinding\", \"calm true\", \"boxed unwinding\", \"first unwinding\", \"inner leaving\", \"calm true\", \"again leaving\"] | false"
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs version 1 in 43 ms (ready, 1079 library functions kept, 118 translated, 1197 sent)
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:35:14:
+plain text
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:36:14:
+formatted -59
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+GET /?x=-60 -> 200 OK X-Rusterpret-Steps=42609 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:36:14:
+formatted -59
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:37:20:
+index out of bounds: the len is 3 but the index is 5
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+GET /?x=-59 -> 200 OK X-Rusterpret-Steps=44314 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:37:20:
+index out of bounds: the len is 3 but the index is 5
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:38:14:
+Box<dyn Any>
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+GET /?x=-58 -> 200 OK X-Rusterpret-Steps=41166 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:38:14:
+Box<dyn Any>
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:39:14:
+attempt to add with overflow
+
+thread 'main' (36997) panicked at <pruefpfad>/target/tmp/rusterpret-31700-unwinding/live.rs:25:44:
+inside a destructor
+stack backtrace:
+GET /?x=-57 -> 200 OK X-Rusterpret-Steps=39807 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1204 requested=0 port=27740
+
+---- parameter_program_answers_like_native_rust stdout ----
+
+thread 'parameter_program_answers_like_native_rust' (41629312) panicked at tests/acceptance.rs:1236:9:
+assertion `left == right` failed: native Rust must run with overflow checks
+  left: Ok(-2147483648)
+ right: Err("attempt to add with overflow")
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-31700-doubled/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-31700-doubled/live.rs version 1 in 35 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=7 -> 200 OK X-Rusterpret-Steps=485 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?x=-1 -> 200 OK X-Rusterpret-Steps=482 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /run?x=7 -> 200 OK X-Rusterpret-Steps=485 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1206 requested=0 port=27740
+
+---- plain_pairs_of_number_and_flag_answer_like_native_rust stdout ----
+
+thread 'plain_pairs_of_number_and_flag_answer_like_native_rust' (41629351) panicked at tests/acceptance.rs:1236:9:
+assertion `left == right` failed: native Rust must run with overflow checks
+  left: Ok(-2147483648)
+ right: Err("attempt to add with overflow")
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-31700-pair/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-31700-pair/live.rs version 1 in 31 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET /?x=21 -> 200 OK X-Rusterpret-Steps=483 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+AZ5-bind pid=PID-1208 requested=0 port=27740
+
+
+failures:
+    panics_are_caught_and_destructors_run_like_native_rust
+    parameter_program_answers_like_native_rust
+    plain_pairs_of_number_and_flag_answer_like_native_rust
+
+test result: FAILED. 8 passed; 3 failed; 1 ignored; 0 measured; 549 filtered out; finished in 49.47s
+
+error: test failed, to rerun pass `--test acceptance`

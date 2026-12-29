@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test workspace_a_glob_that_meets_a_folder_without_a_manifest_fails_as_cargo_fails ... ok
+test workspace_a_glob_with_an_excluded_folder_whose_manifest_is_broken ... ok
+test workspace_a_member_nobody_uses_arrives_and_goes ... ok
+test workspace_a_member_nobody_uses_that_stops_compiling ... ok
+test workspace_a_member_the_page_uses ... ok
+test workspace_a_profile_at_the_root_holds_for_a_member ... ok
+test workspace_a_profile_in_a_member_is_not_looked_at ... ok
+test workspace_an_empty_workspace_table_with_a_path_dependency ... ok
+test workspace_env_of_the_configuration_reaches_a_member ... ok
+test workspace_flags_of_the_environment_reach_a_member ... ok
+test workspace_members_by_a_glob ... ok
+test workspace_members_change_version_and_features ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 35.34s
+

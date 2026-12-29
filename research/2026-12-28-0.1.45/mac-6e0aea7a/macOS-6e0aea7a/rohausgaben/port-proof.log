@@ -1,0 +1,6 @@
+AZ5-bind pid=PID-1 requested=0 port=27740
+parent PID-1 bound 127.0.0.1:27740
+AZ5-bind pid=PID-2 requested=0 port=27741
+child PID-2 bound 127.0.0.1:27741
+native runner argument: port-proof
+exit=7

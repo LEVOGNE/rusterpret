@@ -1,0 +1,3 @@
+text_pages_answer_like_native_rust	duration	the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions	fifo	named pipes not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+the_control_of_the_processes_fails_where_it_would_hold_nothing	process-control	the test not run: its kind process-control is switched off by RUSTERPRET_TEST_SKIP

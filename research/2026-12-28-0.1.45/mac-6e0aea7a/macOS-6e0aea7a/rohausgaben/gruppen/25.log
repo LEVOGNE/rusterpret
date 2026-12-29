@@ -1,0 +1,45 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_of_a_library_removed_while_the_server_runs_prepares_it_again_at_the_next_change ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_of_two_servers_on_one_cache_prepares_once_and_a_lock_given_back_is_followed ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... ignored, cold start: prepares the standard library about twenty times, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names ... ignored, cold start: prepares the standard library once and copies the packages of the toolchain, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test command_line_rejects_bad_invocations ... ok
+test compiler_failures_are_answered_and_the_next_request_is_served ... AZ5-bind pid=PID-1025 requested=0 port=27740
+ok
+test compiler_suite_for_arithmetic_answers_like_native_rust ... ok
+test constructs_beyond_the_promised_scope_answer_like_native_rust ... FAILED
+test deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused ... ignored
+test default_members_beside_the_root_unite_their_features_as_cargo_run_and_one_with_a_binary_is_refused ... ok
+
+failures:
+
+---- constructs_beyond_the_promised_scope_answer_like_native_rust stdout ----
+
+thread 'constructs_beyond_the_promised_scope_answer_like_native_rust' (41537784) panicked at tests/acceptance.rs:1236:9:
+assertion `left == right` failed: native Rust must run with overflow checks
+  left: Ok(-2147483648)
+ right: Err("attempt to add with overflow")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:27741:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-13699-extras/live.rs
+http://127.0.0.1:27741/
+prepared <pruefpfad>/target/tmp/rusterpret-13699-extras/live.rs version 1 in 41 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=-1 -> 200 OK X-Rusterpret-Steps=582 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?x=0 -> 200 OK X-Rusterpret-Steps=569 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=4 -> 200 OK X-Rusterpret-Steps=634 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=41 -> 200 OK X-Rusterpret-Steps=1259 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1028 requested=0 port=27741
+
+
+failures:
+    constructs_beyond_the_promised_scope_answer_like_native_rust
+
+test result: FAILED. 4 passed; 1 failed; 7 ignored; 0 measured; 549 filtered out; finished in 14.75s
+
+error: test failed, to rerun pass `--test acceptance`

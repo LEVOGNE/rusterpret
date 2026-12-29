@@ -1,0 +1,8 @@
+a_build_folder_or_a_lockfile_named_in_the_environment_of_the_server_is_refused	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+a_configuration_that_moves_the_lockfile_or_the_build_folder_of_cargo_is_refused_and_nothing_is_written_outside	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_copy_of_a_file_is_what_the_native_program_makes_of_it	copy-staging	the probe of the reserved name not run: its kind copy-staging is switched off by RUSTERPRET_TEST_SKIP
+a_copy_of_a_file_is_what_the_native_program_makes_of_it	copy-staging	the probe of the reserved name not run: its kind copy-staging is switched off by RUSTERPRET_TEST_SKIP

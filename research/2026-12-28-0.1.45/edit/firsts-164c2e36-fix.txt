@@ -1,0 +1,5 @@
+load 3.40, one warming round, then 15 rounds in turn, each a new server on a cache with the library prepared, ms
+a-164c2e36	first request 22.522 to 36.761, median 23.452	first edit 6.734 to 11.118, median 7.327
+fix	first request 22.619 to 37.379, median 23.636	first edit 6.775 to 11.612, median 7.596
+laid-probe	first request 22.934 to 29.205, median 23.471	first edit 6.498 to 10.882, median 7.825
+load 5.44 at the end

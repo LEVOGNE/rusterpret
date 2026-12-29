@@ -1,0 +1,49 @@
+warning: manifest has no description, license, license-file, documentation, homepage or repository
+  |
+  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info
+   Packaging rusterpret-test-f27-probe v0.1.0 (<pruefpfad>/f27/author)
+    Packaged 4 files, 1.2KiB (814B compressed)
+   Verifying rusterpret-test-f27-probe v0.1.0 (<pruefpfad>/f27/author)
+   Compiling rusterpret-test-f27-probe v0.1.0 (<pruefpfad>/f27/pack-target/package/rusterpret-test-f27-probe-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.20s
+Cargo-Paket und 4 enthaltene Dateien mit echten SHA-256-Prüfsummen.
+     Locking 1 package to highest Rust 1.102.0-nightly compatible version
+cargo run, nur Präsenzwerte: - - -
+Optionen: [] HTTP: 200 nur Präsenzwerte: - - -
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefpfad>/f27/site with cargo ...
+prepared the dependencies of <pruefpfad>/f27/site in 1008 ms (ready: rusterpret-test-f27-probe 0.1.0)
+rusterpret 0.1.44 serving <pruefpfad>/f27/site
+http://127.0.0.1:27759/
+prepared index.rs version 1 in 137 ms (ready, 1079 library functions kept, 48 translated, 1127 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1229 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+AZ5-bind pid=PID-116 requested=27759 port=27759
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefpfad>/f27/site with cargo ...
+prepared the dependencies of <pruefpfad>/f27/site in 25 ms (unsupported)
+rusterpret 0.1.44 serving <pruefpfad>/f27/site
+http://127.0.0.1:27759/
+api http://127.0.0.1:27759/.rusterpret/api and mcp http://127.0.0.1:27759/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+AZ5-bind pid=PID-145 requested=27759 port=27759
+rusterpret: the environment of the server sets CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER, and while the interface for programs is on cargo runs without the environment of the server, so the project is refused
+Traceback (most recent call last):
+  File "<prüfordner>/native-f27.py", line 62, in <module>
+    with urllib.request.urlopen("http://127.0.0.1:27759/", timeout=120) as response:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/urllib/request.py", line 495, in open
+    response = meth(req, response)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/urllib/request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/urllib/request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 501: Not Implemented

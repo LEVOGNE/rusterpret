@@ -1,0 +1,43 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test seed_of_an_analysis_process_is_kept_in_the_cache_folder ... ok
+test server_ends_when_its_starter_is_gone ... ok
+test shared_module_updates_every_page_that_uses_it ... ok
+test slow_client_gets_a_timeout ... ok
+test supported_scope_answers_like_native_rust ... FAILED
+test tangle_a_build_script_in_the_leaf_of_a_chain_is_refused_and_named ... ok
+test tangle_a_cfg_from_a_configuration_reaches_the_page_a_library_and_a_crate ... ok
+test tangle_a_cfg_from_rustflags_reaches_the_page_a_library_and_a_crate ... ok
+test tangle_a_chain_of_three_libraries_follows_its_leaf ... ok
+test tangle_a_const_behind_a_generic_function_of_the_leaf ... ok
+test tangle_a_crate_from_the_registry_comes_into_a_library_and_goes_and_the_lockfile_follows ... ok
+test tangle_a_crate_from_the_registry_with_a_crate_of_its_own ... ok
+
+failures:
+
+---- supported_scope_answers_like_native_rust stdout ----
+
+thread 'supported_scope_answers_like_native_rust' (41639478) panicked at tests/acceptance.rs:1236:9:
+assertion `left == right` failed: native Rust must run with overflow checks
+  left: Ok(-2147483648)
+ right: Err("attempt to add with overflow")
+the log of the server at 127.0.0.1:27740:
+rusterpret 0.1.44 serving <pruefpfad>/target/tmp/rusterpret-39457-scope/live.rs
+http://127.0.0.1:27740/
+prepared <pruefpfad>/target/tmp/rusterpret-39457-scope/live.rs version 1 in 38 ms (ready, 1079 library functions kept, 2 translated, 1081 sent)
+GET /?x=0 -> 200 OK X-Rusterpret-Steps=562 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?x=3 -> 200 OK X-Rusterpret-Steps=601 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=-4 -> 200 OK X-Rusterpret-Steps=629 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?x=9 -> 200 OK X-Rusterpret-Steps=709 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+AZ5-bind pid=PID-1234 requested=0 port=27740
+
+
+failures:
+    supported_scope_answers_like_native_rust
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 549 filtered out; finished in 57.03s
+
+error: test failed, to rerun pass `--test acceptance`

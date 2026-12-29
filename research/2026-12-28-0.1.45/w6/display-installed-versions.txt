@@ -1,0 +1,35 @@
+A page stopped inside its own Display, with the installed 0.1.43 and 0.1.44, Linux, 2026-12-28:
+
+use std::fmt;
+
+struct Endless;
+
+impl fmt::Display for Endless {
+    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut n = 0u64;
+        loop {
+            n = n.wrapping_add(1);
+            if n == u64::MAX {
+                return Ok(());
+            }
+        }
+    }
+}
+
+pub fn run(x: i32) -> i32 {
+    print!("held by the lock {x} {}", Endless);
+    x
+}
+
+$ curl "http://127.0.0.1:<port>/?x=5"
+rusterpret: runtime error in `<Endless as std::fmt::Display>::fmt`: step limit of 100000000 exceeded
+
+log of the installed 0.1.43:
+held by the lock 5 
+GET /?x=5 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+log of the installed 0.1.44:
+held by the lock 5 
+GET /?x=5 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+Both write the text before the Display to the log: the buffer is borrowed only while bytes are written, and the closing of the standard library writes it out.

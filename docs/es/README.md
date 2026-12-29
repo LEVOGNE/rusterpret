@@ -118,13 +118,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.44
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.45
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.44`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.45`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.44 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.45 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -249,7 +249,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.44 serving hello.rs
+rusterpret 0.1.45 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -681,7 +681,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.44 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.45 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -740,9 +740,16 @@ manifiestos que cargo lee para el proyecto (el suyo, los de sus bibliotecas loca
 apunta `package.workspace` o los de las carpetas superiores hasta el primer workspace) en busca de
 `cargo-features` y los archivos de configuración en busca de una tabla `unstable`; y cargo dice que
 la característica no está en la lista de características permitidas. Un proyecto con una línea así
-cuyo cargo falla por otro motivo conserva su 500 y su mensaje. Un crate de un registry cuyo propio
-manifiesto pide una característica inestable de cargo no se lee en busca de ella y sigue siendo un
-500 con el mensaje de cargo. Los
+cuyo cargo falla por otro motivo conserva su 500 y su mensaje. Desde la 0.1.45 también un crate de
+un registry cuyo propio manifiesto pide una característica inestable de cargo se lee en busca de
+ella y se nombra en la respuesta, «the manifest of the crate `…`», también donde está bajo
+`registry/src` de la carpeta de cargo (hasta la 0.1.44 un 500 con el mensaje de cargo). Y desde la
+0.1.45 `rustflags` en un perfil, junto a `[unstable] profile-rustflags = true` en una configuración
+de cargo, que compila de forma nativa, se responde con un 501 que nombra el archivo; sin el
+desbloqueo sigue siendo el 500 que también da `cargo run`. `codegen-backend` y
+`panic = "immediate-abort"` en un perfil siguen siendo un 500 cuando una configuración los
+desbloquea: de forma nativa el primero necesita un backend real del compilador, y `cargo run`
+rechaza el segundo sin una biblioteca estándar compilada para ello. Los
 ajustes inestables de cargo que podrían hacer lo mismo o cambiar el enlazador, de una configuración
 o del entorno, se desactivan en cada llamada. Cargo lee una copia privada exactamente del
 `Cargo.toml` y el `Cargo.lock` que leyó Rusterpret, así que un archivo escrito mientras cargo
@@ -890,7 +897,16 @@ variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, recibe el valor 
 `cargo run`, y sin la interfaz también un nombre de `[env]` de la configuración de cargo; una
 variable que cargo y la toolchain fijan para la propia compilación, como `LD_LIBRARY_PATH`, recibe
 un 501 que la nombra (los nombres de macOS son `DYLD_LIBRARY_PATH` y
-`DYLD_FALLBACK_LIBRARY_PATH`; el segundo se ejecutó en un Mac con la 0.1.42, el primero no). Desde la 0.1.20 diez flags para el compilador se toman como los toma
+`DYLD_FALLBACK_LIBRARY_PATH`; el segundo se ejecutó en un Mac con la 0.1.42, el primero no). Una
+pregunta por una variable que Rusterpret fija o lee para sí mismo, `RUSTC_ICE` o uno de los nombres
+`RUSTERPRET_…` que lee el programa, recibe un 501 que la nombra cuando el proceso de análisis la
+tiene, y `None` cuando no la tiene (desde la 0.1.45; hasta la 0.1.44 una página recibía
+`Some("0")` para `RUSTC_ICE`). Desde la 0.1.45 un crate que cargo compila para el proyecto lee
+`RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, el enlazador del target y
+sus parientes tal como los da `cargo run` en el entorno del servidor, y no los valores que
+Rusterpret da a cargo; `PATH` y `RUST_RECURSION_COUNT` son tal como los da el cargo de la
+toolchain, sin el proxy de rustup, y `RUST_TARGET_PATH` es una carpeta vacía de Rusterpret (véase
+Límites conocidos). Desde la 0.1.20 diez flags para el compilador se toman como los toma
 `cargo run`, de `build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de
 `RUSTFLAGS` y sus parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint
 `-A`, `-W`, `-D`, `-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y
@@ -921,7 +937,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.44. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.45. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -972,12 +988,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.44
+## Qué puede ejecutar la 0.1.45
 
-Rusterpret 0.1.44 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.45 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.44 |
+| Área | Admitido en la 0.1.45 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1384,7 +1400,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.44 serving /home/you/site
+rusterpret 0.1.45 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1574,7 +1590,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.44 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.45 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1625,7 +1641,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.44 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.45 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1748,7 +1764,7 @@ carpetas de otras versiones que ningún servidor usa y ningún arranque prepara:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.44-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.45-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1787,7 +1803,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.44: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.45: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1924,7 +1940,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.44
+## Límites conocidos de la 0.1.45
 
 - **En macOS, desde la 0.1.43, `fs::copy` lo hace el propio sistema, a través de una carpeta
   propia,** para que los atributos extendidos, los flags y el resource fork de un archivo se copien
@@ -2026,12 +2042,21 @@ están en inglés.
 - Un hilo por conexión, sin keep-alive. Es un servidor de desarrollo para una sola máquina.
 - Cuando el propio intérprete detiene una página, en un límite o ante algo que no puede ejecutar, la
   salida que aún quedaba en el búfer de la salida estándar se escribe en el log desde la 0.1.41;
-  hasta la 0.1.40 se perdía tras el último salto de línea. Se sigue perdiendo cuando la página se
-  detiene mientras imprime, dentro de un `Display` propio por ejemplo, porque la salida estándar
-  está bloqueada entonces. Para ello el cierre de la biblioteca estándar se ejecuta después de la
-  detención, con un margen de 1,000,000 de pasos. Un asignador global de la página puede ejecutarse
-  en él cuando se libera el búfer, y lo que hace allí ocurre: puede escribir un archivo en la
-  carpeta servida o imprimir un segundo mensaje. La respuesta sigue siendo la de la detención.
+  hasta la 0.1.40 se perdía tras el último salto de línea. Desde la 0.1.45 también cuando la página
+  se detiene mientras la biblioteca estándar escribe en ese búfer o toma el bloqueo de la salida
+  estándar. Cuando la página se detuvo mientras el búfer salía, se omite y el mensaje lo dice, para
+  que ningún byte se escriba dos veces. La salida sigue siendo más corta que de forma nativa, donde
+  ningún límite detiene el programa. Salvo que la página se detuviera dentro de una escritura, el
+  cierre de la biblioteca estándar se ejecuta también después de la detención, con un margen de
+  1,000,000 de pasos. Un asignador global de la página puede ejecutarse en él cuando se libera el
+  búfer, y lo que hace allí ocurre: puede escribir un archivo en la carpeta servida o imprimir un
+  segundo mensaje. La respuesta sigue siendo la de la detención.
+- Una página puede abrir a la vez menos archivos que el programa nativo, nunca más: tantos como
+  permite el límite blando del proceso del servidor (por defecto 1,024 en Linux y 256 en macOS),
+  menos lo que mantiene el propio servidor, unos 8 descriptores más que un programa nativo, y como
+  mucho 1,021 (medido en Linux y macOS). Las páginas que se ejecutan a la vez comparten esa reserva, y una
+  petición que llega mientras una página mantiene todos los descriptores se responde con 500
+  `Too many open files`; el servidor responde como de costumbre en cuanto la página termina.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
   0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.
@@ -2172,6 +2197,18 @@ están en inglés.
   `Cargo.toml`, en cualquier escritura, no buscando la palabra: una dependencia que se llama ella
   misma `patch`, `replace` o `lints` funciona. Un `Cargo.toml` cuya forma Rusterpret no puede seguir
   se rechaza.
+- Un crate lee `PATH` y `RUST_RECURSION_COUNT` tal como los da el cargo de la toolchain fijada, no
+  como `cargo run` a través del proxy de rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y
+  cuenta uno más, y `RUST_TARGET_PATH` como una carpeta vacía de Rusterpret, que el compilador lee
+  él mismo. Igual en Linux y en macOS; la comparación de todo el entorno con `cargo run` solo se
+  ejecuta en Linux, porque lee `/proc`.
+- Un proyecto cuyo `Cargo.toml` nombra su workspace con `package.workspace` se responde con 501,
+  «a project that belongs to a workspace named so is not supported yet», también donde de forma
+  nativa se ejecuta.
+- En macOS, Rust compilado de forma nativa en el perfil release responde `sin` y `cos` de un mismo
+  valor hasta 1 ULP distinto de las mismas funciones preguntadas por separado, porque el
+  compilador las une en `__sincos_stret` de Apple. Rusterpret responde como la compilación de
+  depuración y como las funciones preguntadas por separado.
 - `panic = "abort"` en un perfil se responde con 501. La página toma `overflow-checks` y
   `debug-assertions` del perfil de su paquete, como una biblioteca local.
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y

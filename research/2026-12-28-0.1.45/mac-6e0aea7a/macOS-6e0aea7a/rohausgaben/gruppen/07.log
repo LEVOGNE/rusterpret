@@ -1,0 +1,20 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test a_library_that_takes_a_module_back_and_then_changes_it_answers_like_native_rust ... ok
+test a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust ... ok
+test a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving ... AZ5-bind pid=PID-640 requested=0 port=27740
+ok
+test a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward ... ok
+test a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder ... ok
+test a_link_that_leads_nowhere_is_the_diagnostic_of_the_compiler_behind_the_interface ... ok
+test a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access ... ok
+test a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_local_build_dependency_without_a_build_script_does_not_change_the_page ... ok
+test a_local_dependency_used_only_for_tests_does_not_change_the_page ... ok
+test a_local_library_compiled_five_times_leaves_one_library_and_one_file_of_dependencies ... ok
+test a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 549 filtered out; finished in 12.27s
+

@@ -1,0 +1,21 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefpfad>/target/release/build/rusterpret/844c0655f701b14f/out/acceptance-844c0655f701b14f)
+
+running 12 tests
+test waiting_for_an_analysis_process_counts_against_the_limit ... AZ5-bind pid=PID-1521 requested=0 port=27740
+ok
+test warnings_and_diagnostics_reach_every_way_as_data_with_the_version_they_belong_to ... ok
+test what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text ... ok
+test what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively ... ok
+test what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_changed_library_is_new ... ok
+test what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page ... ok
+test while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start ... AZ5-bind pid=PID-1521 requested=0 port=27741
+ok
+test while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach ... ok
+test while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start ... ok
+test while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system ... ok
+test while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start ... ok
+test while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 549 filtered out; finished in 10.95s
+
