@@ -873,7 +873,8 @@ and their relatives as `cargo run` gives them in the environment of the server, 
 Rusterpret gives cargo. For `PATH` and `RUST_RECURSION_COUNT` the measure is `cargo run` with the
 cargo of the pinned toolchain started by its path, as Rusterpret starts it, and not through the
 proxy of rustup, which puts `$CARGO_HOME/bin` in front of `PATH` and counts the second up by one;
-`RUST_TARGET_PATH` is an empty folder of Rusterpret's (see Known limits). Since 0.1.20
+for a crate from a registry `RUST_TARGET_PATH` is an empty folder of Rusterpret's, and a local
+library reads it as natively on Linux (see Known limits). Since 0.1.20
 ten flags for the compiler are taken as `cargo run` takes them, from `build.rustflags` or
 `target.<…>.rustflags` in a configuration of cargo and from `RUSTFLAGS` and its relatives in the
 environment of the server: `--cfg`, `--check-cfg`, the lint levels `-A`, `-W`, `-D`, `-F` and
@@ -2225,9 +2226,10 @@ English.
 - A crate reads `PATH` and `RUST_RECURSION_COUNT` as the cargo of the pinned toolchain started by
   its path gives them, which is the measure since 0.1.47 and compared so, and not as `cargo run`
   through the proxy of rustup does, which puts `$CARGO_HOME/bin` in front of `PATH` and counts up
-  by one. It reads `RUST_TARGET_PATH` as an empty folder of Rusterpret's, which the compiler reads
-  itself. Linux and macOS alike; the comparison of the whole environment with
-  `cargo run` runs only on Linux, because it reads `/proc`.
+  by one. A crate from a registry reads `RUST_TARGET_PATH` as an empty folder of Rusterpret's,
+  which the compiler reads itself; a local library reads it as natively, run on Linux. Linux and
+  macOS alike; the comparison of the whole environment with `cargo run` runs only on Linux,
+  because it reads `/proc`.
 - A project whose `Cargo.toml` names its workspace with `package.workspace` is answered with 501,
   "a project that belongs to a workspace named so is not supported yet", also where natively it
   runs.
