@@ -2291,10 +2291,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Bir crate, `PATH` ve `RUST_RECURSION_COUNT` değerlerini, `PATH`'in önüne `$CARGO_HOME/bin` koyan
   ve bir artıran rustup proxy'si üzerinden `cargo run` gibi değil, sabitlenmiş toolchain'in yoluyla
   başlatılan cargo'sunun verdiği gibi okur; 0.1.47'den beri ölçü budur ve öyle karşılaştırılır.
-  Bir registry'den gelen crate `RUST_TARGET_PATH`'i derleyicinin kendisinin okuduğu, Rusterpret'e
-  ait boş bir klasör olarak okur; yerel bir kütüphane ise Linux'ta çalıştırıldığında onu native
-  olarak okur. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile karşılaştırılması
-  yalnızca Linux'ta çalışır, çünkü `/proc` okur.
+  Bir registry'den gelen crate `RUST_TARGET_PATH`'i, `cargo run`'ın hiçbir şey okumadığı yerde
+  Rusterpret'e ait boş bir klasör olarak okur, çünkü derleyici bir hedefin tanımını aramak için aynı
+  adı kendisi okur ve o olmadan projenin kopyasında arardı; yerel bir kütüphane ise Linux'ta
+  çalıştırıldığında onu native olarak okur. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile
+  karşılaştırılması yalnızca Linux'ta çalışır, çünkü `/proc` okur.
 - `Cargo.toml` dosyası workspace'ini `package.workspace` ile adlandıran bir proje, native olarak
   çalıştığı yerde de 501 ile yanıtlanır, "a project that belongs to a workspace named so is not
   supported yet".

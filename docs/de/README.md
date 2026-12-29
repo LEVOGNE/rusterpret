@@ -2383,9 +2383,10 @@ Compilers sind englisch.
   der festgelegten Toolchain sie gibt, was seit 0.1.47 der Maßstab ist und so verglichen wird, und
   nicht wie `cargo run` über den Proxy von rustup, der `$CARGO_HOME/bin` vor `PATH` setzt und um
   eins hochzählt. Ein Crate aus einer Registry liest `RUST_TARGET_PATH` als leeren Ordner von
-  Rusterpret, den der Compiler selbst liest; eine lokale Bibliothek liest es wie nativ, unter Linux
-  ausgeführt. Unter Linux und macOS gleich; der Vergleich der ganzen Umgebung mit `cargo run`
-  läuft nur unter Linux, weil er `/proc` liest.
+  Rusterpret, wo `cargo run` nichts liest, weil der Compiler denselben Namen selbst liest, um nach
+  der Beschreibung eines Ziels zu suchen, und ohne ihn in der Kopie des Projekts suchen würde; eine
+  lokale Bibliothek liest es wie nativ, unter Linux ausgeführt. Unter Linux und macOS gleich; der
+  Vergleich der ganzen Umgebung mit `cargo run` läuft nur unter Linux, weil er `/proc` liest.
 - Ein Projekt, dessen `Cargo.toml` seinen Workspace mit `package.workspace` nennt, wird mit 501
   beantwortet, „a project that belongs to a workspace named so is not supported yet“, auch wo es
   nativ läuft.

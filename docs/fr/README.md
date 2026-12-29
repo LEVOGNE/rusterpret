@@ -2369,10 +2369,11 @@ compilateur sont en anglais.
 - Un crate lit `PATH` et `RUST_RECURSION_COUNT` tels que les donne le cargo de la toolchain épinglée
   lancé par son chemin, ce qui est la mesure depuis la 0.1.47 et comparé ainsi, et non comme le fait
   `cargo run` par le proxy de rustup, qui place `$CARGO_HOME/bin` devant `PATH` et compte un de
-  plus. Un crate d'un registre lit `RUST_TARGET_PATH` comme un dossier vide de Rusterpret, que le
-  compilateur lit lui-même ; une bibliothèque locale le lit comme nativement, exécutée sous Linux.
-  Linux et macOS de même ; la comparaison de tout l'environnement avec `cargo run` ne
-  tourne que sous Linux, parce qu'elle lit `/proc`.
+  plus. Un crate d'un registre lit `RUST_TARGET_PATH` comme un dossier vide de Rusterpret là où
+  `cargo run` ne lit rien, parce que le compilateur lit lui-même ce même nom pour chercher la
+  description d'une cible, et sans lui chercherait dans la copie du projet ; une bibliothèque locale
+  le lit comme nativement, exécutée sous Linux. Linux et macOS de même ; la comparaison de tout
+  l'environnement avec `cargo run` ne tourne que sous Linux, parce qu'elle lit `/proc`.
 - Un projet dont le `Cargo.toml` nomme son workspace avec `package.workspace` reçoit un 501, « a
   project that belongs to a workspace named so is not supported yet », aussi là où il tourne en
   natif.
