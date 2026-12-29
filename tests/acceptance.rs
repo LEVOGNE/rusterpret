@@ -14279,8 +14279,22 @@ impl Booth {
     }
 
     fn started(name: &str, options: &[&str], cache: Option<&Path>) -> Booth {
+        Self::bounded(name, options, cache, None)
+    }
+
+    fn bounded(name: &str, options: &[&str], cache: Option<&Path>, limits: Option<&str>) -> Booth {
         let directory = Live::directory(name);
-        let mut command = Live::server();
+        let mut command = match limits {
+            None => Live::server(),
+            Some(limits) => {
+                let binary = Live::server().get_program().to_owned();
+                let mut command = Live::plain_of(Command::new("/bin/sh"));
+                command
+                    .args(["-c", &format!("{limits} && exec \"$0\" \"$@\"")])
+                    .arg(binary);
+                command
+            }
+        };
         if let Some(cache) = cache {
             command.env("RUSTERPRET_CACHE", cache);
         }
@@ -14558,6 +14572,47 @@ impl Booth {
 
     fn untouched(&self) -> String {
         playground::liste(&self.home.join("none")).body
+    }
+}
+
+#[test]
+fn a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program() {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"index.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+    let booth = Booth::bounded(
+        "playground-descriptors",
+        &[],
+        None,
+        Some("ulimit -S -n 256"),
+    );
+    let visitor = booth.open();
+    booth.write(&visitor, page);
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.body.as_str()),
+        (200, "253 Some(24)"),
+        "{}",
+        booth.live.told()
+    );
+    let playground = booth.live.child.id().to_string();
+    assert_eq!(Live::files_of(&playground), "256");
+    let sessions: Vec<String> = fs::read_dir(format!("/proc/{playground}/task"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|task| {
+            fs::read_to_string(task.path().join("children"))
+                .unwrap_or_default()
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(!sessions.is_empty(), "no process of a session");
+    for session in sessions {
+        assert_eq!(Live::files_of(&session), "320", "{session}");
     }
 }
 

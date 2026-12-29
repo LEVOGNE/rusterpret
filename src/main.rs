@@ -28341,7 +28341,6 @@ impl Cli {
             }
             _ => {}
         }
-        let descriptors = Descriptors::settled();
         let arguments = Self::parted(arguments);
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
         if let [flag] = arguments.as_slice()
@@ -28402,7 +28401,7 @@ impl Cli {
             }
             journal.note(Workers::promised(memory));
         }
-        if let Some(note) = &descriptors.note {
+        if let Some(note) = &Descriptors::settled().note {
             journal.note(note);
         }
         let guarded = options.api || !served;
