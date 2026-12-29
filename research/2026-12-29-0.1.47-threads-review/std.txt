@@ -1,0 +1,48 @@
+same  0: native `1600` | served `1600` | 0.3 s, steps 371521
+same  1: native `200 34900 [0, 0, 0, 0, 1, 1, 1, 1]` | served `200 34900 [0, 0, 0, 0, 1, 1, 1, 1]` | 0.0 s, steps 151484
+same  2: native `6` | served `6` | 0.0 s, steps 17715
+same  3: native `[[0, 3, 6, 9, 12, 15, 18, 21, 24, 27], [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], [2, 5, 8, 11, 14, 17, 20, 23, 26, 29]]` | served `[[0, 3, 6, 9, 12, 15, 18, 21, 24, 27], [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], [2, 5, 8, 11, 14, 17, 20, 23, 26, 29]]` | 0.0 s, steps 33420
+same  4: native `1` | served `1` | 0.0 s, steps 13578
+same  5: native `600 1529700` | served `600 1529700` | 0.0 s, steps 318366
+same  6: native `[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]` | served `[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]` | 0.0 s, steps 39066
+same  7: native `90 10305` | served `90 10305` | 0.0 s, steps 218592
+same  8: native `1 true` | served `1 true` | 0.0 s, steps 19726
+OTHER 9: native `9 1` | served `8 1` | 0.0 s, steps 19171
+same  10: native `2400` | served `2400` | 0.0 s, steps 700063
+same  11: native `[2, 2, 2, 2, 2] 165 0` | served `[2, 2, 2, 2, 2] 165 0` | 0.0 s, steps 18296
+same  12: native `[10, 20, 30, 40, 50, 60, 70, 80] 32` | served `[10, 20, 30, 40, 50, 60, 70, 80] 32` | 0.0 s, steps 14400
+same  13: native `309` | served `309` | 0.0 s, steps 29037
+OTHER 14: native `HANGS` | served `7` | 0.0 s, steps 6131
+same  15: native `parked and woken` | served `parked and woken` | 0.0 s, steps 4040
+same  16: native `None Some(17)` | served `None Some(17)` | 0.0 s, steps 15814
+same  17: native `true true 1005` | served `true true 1005` | 0.0 s, steps 10842
+same  18: native `Some("worker-a") None Some("main")` | served `Some("worker-a") None Some("main")` | 0.0 s, steps 9607
+same  19: native `5 true` | served `5 true` | 0.0 s, steps 13590
+same  20: native `text [1, 2, 3] 9` | served `text [1, 2, 3] 9` | 0.0 s, steps 5529
+same  21: native `359400` | served `359400` | 0.0 s, steps 1118320
+named 22: native `44850` | served `500 unwrap_err: `run::{closure#25}`: panicked at R/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/thread/functions.rs:131:29: failed to spawn thread: Os { code: 11, kind: WouldBlo` | 0.0 s, steps None
+named 23: native `HANGS` | served `500 deadlock: `run`: every thread of the page waits and none can wake another` | 0.0 s, steps None
+same  25: native `Ok(1) true` | served `Ok(1) true` | 0.0 s, steps 7712
+named 26: native `HANGS` | served `500 deadlock: `run`: every thread of the page waits and none can wake another` | 0.0 s, steps None
+named 27: native `3` | served `501 unsupported: `run::{closure#28}`: the program reached a call to the foreign function `libc::unix::linux_like::linux::clock_nanosleep`, which is not supported yet` | 0.0 s, steps None
+named 28: native `Err(Timeout)` | served `501 unsupported: `run`: the program reached a wait for another thread with a limit of time, which is not supported yet` | 0.0 s, steps None
+named 29: native `timed park over` | served `501 unsupported: `run`: the program reached a wait for another thread with a limit of time, which is not supported yet` | 0.0 s, steps None
+named 30: native `true` | served `501 unsupported: `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux_l4re_shared::sched_getaffinity`, which is not supported yet` | 0.0 s, steps None
+same  31: native `true` | served `true` | 0.0 s, steps 3609
+named 32: native `busy wait over` | served `500 steps: `run`: step limit of 100000000 exceeded` | 0.5 s, steps None
+same  34: native `true` | served `true` | 0.0 s, steps 17540
+same  37: native `122340` | served `122340` | 0.0 s, steps 74559
+same  39: native `[(0, 10), (0, 11), (0, 12), (0, 13)] 1 5` | served `[(0, 10), (0, 11), (0, 12), (0, 13)] 1 5` | 0.0 s, steps 17413
+same  40: native `5` | served `5` | 0.0 s, steps 7055
+same  41: native `true 1` | served `true 1` | 0.0 s, steps 3757
+same  42: native `true` | served `true` | 0.0 s, steps 3736
+OTHER 43: native `thread 1 prints
+thread 0 prints
+thread 3 prints
+thread 2 prints
+4` | served `4` | 0.0 s, steps 25226
+same  44: native `true` | served `true` | 0.0 s, steps 11262
+same  45: native `200` | served `200` | 0.0 s, steps 5654
+same  46: native `true` | served `true` | 0.0 s, steps 8340
+server alive: True | rss KiB: ['46308']
+{'same': 31, 'named': 8, 'OTHER': 3}

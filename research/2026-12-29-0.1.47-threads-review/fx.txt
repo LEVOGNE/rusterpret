@@ -1,0 +1,12 @@
+named 0: native `-1/22` | served `500 deadlock: `run`: every thread of the page waits and none can wake another` | 0.0 s, steps None
+named 1: native `-1/14` | served `500 access: `run`: invalid memory access at address 0x8` | 0.0 s, steps None
+named 2: native `-1/22` | served `500 deadlock: `run`: every thread of the page waits and none can wake another` | 0.0 s, steps None
+named 3: native `-1/110` | served `501 unsupported: `run`: the program reached a wait for another thread with a limit of time, which is not supported yet` | 0.0 s, steps None
+same  4: native `0 true 3` | served `0 true 3` | 0.0 s, steps 4384
+named 5: native `true true 3` | served `501 unsupported: `run`: the program reached the operation 10 of the system call 202, which is not supported yet` | 0.0 s, steps None
+OTHER 6: native `HANGS` | served `true 1` | 0.0 s, steps 3497
+named 7: native `exit -6 ` | served `500 abort: `panics`: the program aborted` | 0.0 s, steps None
+named 8: native `-1/11` | served `501 unsupported: `run`: the program reached the operation 265 of the system call 202, which is not supported yet` | 0.0 s, steps None
+same  9: native `0` | served `0` | 0.0 s, steps 1043
+server alive: True | rss KiB: ['38992']
+{'same': 2, 'named': 7, 'OTHER': 1}

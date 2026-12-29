@@ -1,0 +1,31 @@
+same  0: native `0 0 5` | served `0 0 5` | 0.1 s, steps 1820
+named 1: native `0 0 7` | served `501 unsupported: `run`: the program reached a call to the foreign function `pthread_join` that takes what the thread returned, which is not supported yet` | 0.0 s, steps None
+same  2: native `0 0 true` | served `0 0 true` | 0.0 s, steps 9955
+named 3: native `true true` | served `501 unsupported: `run`: the program reached a call to the foreign function `pthread_equal`, which is not supported yet` | 0.0 s, steps None
+named 4: native `0 0 0 1048576 0 0 0 2` | served `501 unsupported: `run`: the program reached a call to the foreign function `pthread_attr_getstacksize`, which is not supported yet` | 0.0 s, steps None
+same  5: native `22` | served `22` | 0.0 s, steps 1060
+named 6: native `true true` | served `501 unsupported: `run`: the program reached a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones, which is not supported yet` | 0.0 s, steps None
+same  7: native `0` | served `0` | 0.0 s, steps 1046
+named 8: native `-1/11` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 9: native `-1/11` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202, which is not supported yet` | 0.0 s, steps None
+same  10: native `-1/11` | served `-1/11` | 0.0 s, steps 1592
+named 11: native `-1/11` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 12: native `-1/110` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 13: native `-1/38` | served `501 unsupported: `run`: the program reached the operation 99 of the system call 202, which is not supported yet` | 0.0 s, steps None
+same  14: native `0` | served `0` | 0.0 s, steps 1045
+named 15: native `woken true` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 16: native `true` | served `501 unsupported: `run`: the program reached the system call 39, which is not supported yet` | 0.0 s, steps None
+same  17: native `true` | served `true` | 0.0 s, steps 940
+named 18: native `-1/38` | served `501 unsupported: `run`: the program reached the system call 100000, which is not supported yet` | 0.0 s, steps None
+named 19: native `0` | served `501 unsupported: `run`: the program reached the operation 5 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 20: native `0` | served `501 unsupported: `run`: the program reached the operation 3 of the system call 202, which is not supported yet` | 0.0 s, steps None
+same  21: native `35` | served `35` | 0.0 s, steps 1058
+same  22: native `0` | served `0` | 0.0 s, steps 1068
+named 23: native `exit -6 ` | served `501 unsupported: `exiting`: the program reached a call to the foreign function `pthread_exit`, which is not supported yet` | 0.0 s, steps None
+named 24: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `pthread_kill`, which is not supported yet` | 0.0 s, steps None
+named 25: native `true` | served `501 unsupported: `run`: the program reached a call to the foreign function `pthread_cancel`, which is not supported yet` | 0.0 s, steps None
+named 26: native `0 0` | served `501 unsupported: `run`: the program reached a call to the foreign function `pthread_attr_setdetachstate`, which is not supported yet` | 0.0 s, steps None
+named 27: native `-1/14` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202, which is not supported yet` | 0.0 s, steps None
+same  28: native `0` | served `0` | 0.0 s, steps 1046
+server alive: True | rss KiB: ['38828']
+{'same': 10, 'named': 19, 'OTHER': 0}
