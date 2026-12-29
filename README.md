@@ -1176,9 +1176,12 @@ pub fn run(x: u64) -> u64 {
 
 The steps of all threads count against the one limit of the request, and so does their memory: the
 stack of a started thread has 2 MiB, or what `Builder::stack_size` asks for, and is taken from the
-64 MiB of the heap. A request holds at most 256 threads that have not ended. Where the memory or
-that number is used up, `spawn` fails as it does on a system at its limit, with
-`Os { code: 11, kind: WouldBlock, .. }`. Results are compared with native Rust where the program
+64 MiB of the heap. So with the default stack a request holds 31 threads at a time, and only a
+page that asks for smaller stacks reaches the other limit, 256 threads that have not ended. Where
+the memory or that number is used up, `spawn` fails as it does on a system at its limit, with
+`Os { code: 11, kind: WouldBlock, .. }`. A program that handles this error goes on with fewer
+threads, and one that uses `thread::spawn` panics: a page that starts 400 threads which all wait
+counts 400 started natively and 31 here. Results are compared with native Rust where the program
 fixes them: what a thread returns to `join`, what a lock, a channel or an atomic holds at the end.
 
 Five things differ from a native program, and each is a limit of this version:
@@ -1223,8 +1226,12 @@ limit in time.
 
 Not supported in a thread: everything that waits for a time, which is answered with 501
 (`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), and
-`available_parallelism`. On macOS the start of a thread is answered with 501
-`the start of a thread`, as before 0.1.47.
+`available_parallelism`. A page that calls the system call `futex` by hand gets 501 for every
+operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes here. On
+macOS the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
+
+Not checked yet: a page with threads under `--analysis-memory`, threads in a local library or in a
+crate, Linux on aarch64, and macOS.
 
 ## MCP and API
 

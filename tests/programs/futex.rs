@@ -20,7 +20,11 @@ static WOKEN: AtomicU32 = AtomicU32::new(0);
 struct Futex;
 
 impl Futex {
-    const NUMBER: i64 = if cfg!(target_arch = "aarch64") { 98 } else { 202 };
+    const NUMBER: i64 = if cfg!(target_arch = "aarch64") {
+        98
+    } else {
+        202
+    };
     const WAKE: i32 = 1;
     const WAIT: i32 = 9;
     const PRIVATE: i32 = 128;
@@ -37,7 +41,17 @@ impl Futex {
     }
 
     fn wait(address: usize, operation: i32, value: u32, bits: u32) -> i64 {
-        unsafe { syscall(Self::NUMBER, address, operation, value, 0usize, 0usize, bits) }
+        unsafe {
+            syscall(
+                Self::NUMBER,
+                address,
+                operation,
+                value,
+                0usize,
+                0usize,
+                bits,
+            )
+        }
     }
 
     fn wake(address: usize, operation: i32, count: i32) -> i64 {
@@ -60,7 +74,12 @@ impl Futex {
     fn started(bits: usize) -> usize {
         let mut thread = 0;
         unsafe {
-            pthread_create(&mut thread, std::ptr::null(), Self::waits, bits as *mut c_void);
+            pthread_create(
+                &mut thread,
+                std::ptr::null(),
+                Self::waits,
+                bits as *mut c_void,
+            );
         }
         thread
     }
@@ -93,7 +112,11 @@ pub fn run(case: i32) -> String {
         3 => Futex::said(Futex::wait(Futex::word(), private, 5, 0)),
         4 => Futex::said(Futex::wait(Futex::word() + 3, private, 5, Futex::EVERY)),
         5 => Futex::said(Futex::wait(Futex::word(), private, 5, Futex::EVERY)),
-        6 => Futex::said(Futex::wake(Futex::word() + 1, Futex::WAKE | Futex::PRIVATE, 1)),
+        6 => Futex::said(Futex::wake(
+            Futex::word() + 1,
+            Futex::WAKE | Futex::PRIVATE,
+            1,
+        )),
         7 => Futex::said(Futex::wake(Futex::word(), Futex::WAKE | Futex::PRIVATE, 1)),
         8 => {
             let threads = [1, 2, 4].map(Futex::started);

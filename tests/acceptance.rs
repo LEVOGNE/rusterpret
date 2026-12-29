@@ -44832,7 +44832,11 @@ impl Strands {
     const PRIVATE: i32 = 9;
     const TOGETHER: i32 = 8;
     const SHARED: [(i32, u32); 3] = [(9, 1), (10, 1), (11, 9)];
-    const NUMBER: u32 = if cfg!(target_arch = "aarch64") { 98 } else { 202 };
+    const NUMBER: u32 = if cfg!(target_arch = "aarch64") {
+        98
+    } else {
+        202
+    };
     const LIMIT: &'static str = "use std::thread;\n\npub fn run(x: usize) -> String {\n    let mut held = Vec::new();\n    let failed = loop {\n        let built = match x {\n            0 => thread::Builder::new(),\n            size => thread::Builder::new().stack_size(size),\n        };\n        match built.spawn(thread::park) {\n            Ok(handle) => held.push(handle),\n            Err(error) => break error,\n        }\n    };\n    format!(\"{} {:?} {:?}\", held.len(), failed.kind(), failed.raw_os_error())\n}\n";
     const PANICKING: &'static str = "use std::thread;\n\npub fn run(x: usize) -> usize {\n    let mut held = Vec::new();\n    loop {\n        held.push(thread::spawn(thread::park));\n        if held.len() > 100_000 {\n            return x;\n        }\n    }\n}\n";
     const FOREIGN: &'static str = include_str!("programs/strands.rs");
@@ -44937,7 +44941,10 @@ fn threads_behind_the_interface_answer_as_without_it_and_a_deadlock_comes_as_dat
     }
     let stuck = Parsed::parse(
         &live
-            .api("run", "{\"page\":\"/stuck\",\"arguments\":{\"case\":0,\"x\":7}}")
+            .api(
+                "run",
+                "{\"page\":\"/stuck\",\"arguments\":{\"case\":0,\"x\":7}}",
+            )
             .body,
     );
     assert_eq!(stuck.get("status"), &Parsed::Number(String::from("500")));
@@ -44963,7 +44970,10 @@ fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
                 (200, threads::run(case, 6).as_str()),
                 "case {case}"
             );
-            (reply.body.clone(), String::from(reply.header("x-rusterpret-steps")))
+            (
+                reply.body.clone(),
+                String::from(reply.header("x-rusterpret-steps")),
+            )
         })
         .collect();
     thread::scope(|scope| {
@@ -44975,7 +44985,10 @@ fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
                     let reply = live.get(&format!("/?case={case}&x=6"));
                     assert_eq!(
                         (reply.body.as_str(), reply.header("x-rusterpret-steps")),
-                        (alone[case as usize].0.as_str(), alone[case as usize].1.as_str()),
+                        (
+                            alone[case as usize].0.as_str(),
+                            alone[case as usize].1.as_str()
+                        ),
                         "client {client}, case {case}"
                     );
                 }
