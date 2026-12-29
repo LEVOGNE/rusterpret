@@ -44827,6 +44827,7 @@ impl Strands {
     const LIMIT: &'static str = "use std::thread;\n\npub fn run(x: usize) -> String {\n    let mut held = Vec::new();\n    let failed = loop {\n        let built = match x {\n            0 => thread::Builder::new(),\n            size => thread::Builder::new().stack_size(size),\n        };\n        match built.spawn(thread::park) {\n            Ok(handle) => held.push(handle),\n            Err(error) => break error,\n        }\n    };\n    format!(\"{} {:?} {:?}\", held.len(), failed.kind(), failed.raw_os_error())\n}\n";
     const PANICKING: &'static str = "use std::thread;\n\npub fn run(x: usize) -> usize {\n    let mut held = Vec::new();\n    loop {\n        held.push(thread::spawn(thread::park));\n        if held.len() > 100_000 {\n            return x;\n        }\n    }\n}\n";
     const FOREIGN: &'static str = include_str!("programs/strands.rs");
+    const PANICKED: &'static str = "use std::thread;\n\nstruct Slow(i32);\n\nimpl Drop for Slow {\n    fn drop(&mut self) {\n        for _ in 0..self.0 {\n            thread::yield_now();\n        }\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    thread::spawn(move || {\n        let _slow = Slow(x + 5);\n        panic!(\"the child gave up\");\n    });\n    let _slow = Slow(1);\n    panic!(\"the first thread gave up at {x}\");\n}\n";
     const TIMED: &'static str = "use std::time::Duration;\n\npub fn run(x: u64) -> u64 {\n    std::thread::park_timeout(Duration::from_millis(x));\n    x\n}\n";
     const ENDLESS: &'static str = "use std::thread;\n\nfn deep(level: u64) -> u64 {\n    let room = [level; 4096];\n    match level {\n        0 => room[0],\n        _ => deep(level - 1) + std::hint::black_box(room)[1],\n    }\n}\n\npub fn run(x: u64) -> String {\n    let handle = thread::spawn(move || match x {\n        0 => loop {\n            std::hint::spin_loop();\n        },\n        level => deep(level),\n    });\n    format!(\"{:?}\", handle.join().ok())\n}\n";
 
@@ -44925,10 +44926,11 @@ fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_nam
         (1, "0x0"),
         (5, "-1 Some(11)"),
         (6, "true"),
-        (7, "35"),
+        (7, "true 35"),
         (9, "3 3"),
         (10, "1 1 0 [Some(0), Some(0)]"),
         (300, "300"),
+        (-300, "300"),
     ] {
         assert_eq!(live.run(x).body, answer, "x={x}");
     }
@@ -44957,6 +44959,21 @@ fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_nam
         );
         assert!(reply.body.contains(named), "x={x}: {}", reply.body);
     }
+    live.write(Strands::PANICKED);
+    let reply = live.run(7);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "panic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("live.rs:19:5:\nthe first thread gave up at 7"),
+        "{}",
+        reply.body
+    );
     live.write(Strands::TIMED);
     let reply = live.run(5);
     assert_eq!(reply.status, 501, "{}", reply.body);

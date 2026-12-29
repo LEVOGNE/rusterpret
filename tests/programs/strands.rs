@@ -113,9 +113,13 @@ pub fn run(x: i32) -> String {
                 .ok();
             format!("{}", other.is_some_and(|other| other != own))
         }
-        7 => format!("{}", unsafe {
-            pthread_join(pthread_self(), std::ptr::null_mut())
-        }),
+        7 => {
+            let own = unsafe { pthread_self() };
+            let other = thread::spawn(|| unsafe { pthread_self() }).join().ok();
+            format!("{} {}", other.is_some_and(|other| other != own), unsafe {
+                pthread_join(own, std::ptr::null_mut())
+            })
+        }
         8 => {
             let own = unsafe { pthread_self() };
             let other = thread::spawn(|| unsafe { pthread_self() }).join().ok();
@@ -129,6 +133,15 @@ pub fn run(x: i32) -> String {
             unsafe { pthread_detach(77_777) }
         ),
         10 => Strands::woken(),
+        loose if loose < 0 => format!(
+            "{}",
+            (loose..0)
+                .map(|round| {
+                    drop(thread::spawn(move || round));
+                    thread::yield_now();
+                })
+                .count()
+        ),
         _ => format!(
             "{}",
             (0..x)
