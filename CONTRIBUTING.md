@@ -602,13 +602,20 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    by hand: `allocator-symbols`, `case-folding`, `compiler-redirect`, `copy-staging` (since 0.1.43),
    `device-files`, `duration`, `fifo`, `foreign-target`, `fs-hard-links`, `fs-links`, `fs-permissions`, `fs-race`,
    `guest-network`, `isolation-probe`, `limit-memory`, `limit-time`, `native-hooks`,
-   `platform-elf`, `platform-proc` and `process-control` (`guest-network` and `device-files` since
+   `platform-elf`, `platform-linux` (since 0.1.46), `platform-proc` and `process-control` (`guest-network` and `device-files` since
    0.1.29). Only the tests read it, never the program. A test of a kind switched off
    writes its line as above; a kind that is not in the list stops the test that reads it, and
    `testctl.py` starts nothing. The test
    `the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_kind` holds the
    program, the tests and `testctl.py` to this. The kinds come from the table the agent of the Mac
    made of the 90 tests left out in 0.1.27 (`research/2026-12-21-0.1.28/mac-switches/`).
+
+   Since 0.1.46 that test also reads the tests themselves: a test that returns behind
+   `cfg!(target_…)` or `Foreign::apple()` without `Ground::skipped` before the return fails it.
+   It reads a condition on one line with the return on the next; a part left out in another shape
+   is still found by reading only. Not checked on macOS in 0.1.46:
+   `a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read`, which the
+   agent of the Mac does not run because it swaps a link under a running cargo.
 
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 

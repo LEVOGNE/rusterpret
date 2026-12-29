@@ -256,6 +256,7 @@ class Switches:
         "limit-time",
         "native-hooks",
         "platform-elf",
+        "platform-linux",
         "platform-proc",
         "process-control",
     )
