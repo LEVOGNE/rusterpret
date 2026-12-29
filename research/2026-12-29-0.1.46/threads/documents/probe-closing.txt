@@ -1,0 +1,24 @@
+== closing?x=0
+HTTP/1.1 200 OK
+X-Rusterpret-Steps: 3209
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+0
+
+== closing?x=1
+HTTP/1.1 500 Internal Server Error
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: panic
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+rusterpret: runtime error in `run`: panicked at closing.rs:28:14:
+gave up
+
+== closing?x=2
+HTTP/1.1 500 Internal Server Error
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: exit
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+rusterpret: runtime error in `run`: the program ended the process with exit code 3
+

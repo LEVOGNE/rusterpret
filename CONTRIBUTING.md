@@ -645,6 +645,32 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    `RandomState` with 501, because it does not answer `CCRandomGenerateBytes`, and the benchmark
    has such a page.
 
+6. **The threads and the thread-local values of 0.1.47**, from a checkout of that version. On a
+   Mac no thread starts: the nine functions of the thread library and `futex` are rows on Linux
+   only, and the start of a thread is answered with 501 as before. What changed on a Mac is the
+   way to every thread-local value, which now goes through a cell of the image. So the block
+   checks that the refusal is the old one, that pages with thread-local values answer as natively,
+   and that they execute as many steps as with the version before:
+
+   ```console
+   $ cd ~/rusterpret-check
+   $ cargo test --bin rusterpret the_rows_of_threads_are_rows_on_linux_only 2>&1 | tee ~/rusterpret-results/threads-rows.txt
+   $ cargo test --test acceptance threads_give_what_native_rust 2>&1 | tee ~/rusterpret-results/threads-refused.txt
+   $ cargo test --test acceptance thread_locals_answer_like_native_rust 2>&1 | tee ~/rusterpret-results/threads-locals.txt
+   $ cargo test --test acceptance a_page_prints_what_the_native_program_prints 2>&1 | tee ~/rusterpret-results/threads-printing.txt
+   $ cargo install rusterpret@0.1.46 --root ~/rusterpret-0.1.46
+   $ cargo build --release
+   $ python3 research/2026-12-29-0.1.46/threads/cells/steps.py ~/rusterpret-0.1.46/bin/rusterpret 8787 ~/rusterpret-results/steps-before | tee ~/rusterpret-results/steps-before.txt
+   $ python3 research/2026-12-29-0.1.46/threads/cells/steps.py target/release/rusterpret 8787 ~/rusterpret-results/steps-after | tee ~/rusterpret-results/steps-after.txt
+   ```
+
+   Expected: every test passes; the second one passes because each of its 100 requests is
+   answered with 501 and `X-Rusterpret-Error: unsupported`. The two files of steps name the same
+   number for each of the three pages and the same answer, apart from their last line, the end of
+   the log of the server. The numbers themselves need not be those of Linux (219,346, 16,337 and
+   7,968 there). Not run on a Mac so far; until it is, the documents say that the cells are not
+   checked on macOS.
+
 To report: the folder `~/rusterpret-results` as it is, and the output of `sw_vers`, `uname -m` and
 `sysctl -n machdep.cpu.brand_string`. What passed goes into the changelog of the next version with
 the Mac named, what failed becomes a finding with its output.
@@ -3434,6 +3460,11 @@ open on purpose, "later" for a later series.
 | P50 | The second layer behind the reader of the configuration: a value of `[env]` with `relative = true` for one of the names Rusterpret restores before the compiler, reaching Rusterpret still relative while the server lacks the name, is answered with 501 (`Crates::flagged`). No project reaches it, so no test turns red without it (the review of `6e0aea7a` let a relative value pass there, and every test stayed green), like the second layer of P2. It rests on two answers of cargo 1.102.0-nightly (`ede6cefea`, 2026-11-11, of the pinned toolchain): `cargo config get --show-origin` names the file for a relative value from a file of the project, also an included one, and the reader resolves it there; `CARGO_ENV_<NAME>_VALUE` and `_RELATIVE` set nothing under `[env]` ("config value `env` is not set"), so the only origin without a file is `--config`, which Rusterpret alone gives (`research/2026-12-28-0.1.45/environment/empty-environment-and-origins.txt`) | 0.1.45, the review of `6e0aea7a` (T18) | `a_relative_value_under_env_reaches_rusterpret_only_from_a_file_of_the_configuration` holds both answers and turns red when an update of the toolchain changes one of them | **decided in 0.1.45** (coordinator, 2026-12-28): stays a second layer without a test of its own; reachable again, and then in need of one, when the guard test turns red |
 | P51 | Above a soft limit of 1,024 a page stops at 1,021 open files where the native program goes on to its limit: 1,021 against 4,093 under 4,096 and against 16,381 under 16,384. The answer is the one of the native program at its limit, error code 24 | 0.1.46, decision of the coordinator of 2026-12-29: the fixed bound of P33 stays | `a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reserve`: 1,021 under 4,096 and under 16,384 | on purpose; README, known limits |
 | P52 | Under `--analysis-memory` three things are known and open. The value below which the standard library is not prepared, 2304 MiB (`Workers::LIBRARY`, refused at `Workers::REFUSED`, 2176), was measured on one machine with 32 processors (`Workers::MEASURED`) and depends on that number, because the compiler starts a thread per processor and each stack counts; no other number of processors was run. A failure of cargo under the option always carries the sentence, also where the limit was not the cause, and keeps its kind, so 500 with a diagnostic can stand where 503 would be more exact. The field `memory_limit_mib` carries the limit of the server alone, and only where the report ends with the sentence for that value; foreign text at the end of a report that copies that sentence for exactly the limit in force would give the field with the true value, which is accepted. And an analysis process that meets its limit inside the compiler is answered with the diagnostic of the compiler and without the sentence, as the README says since 0.1.41 | 0.1.46; `research/2026-12-29-0.1.46/h8/` | the two tests of H8 hold the sentence and the line at the start | on purpose: the cause of a failed compiler cannot be told for sure; a second machine would give a second number |
+| P53 | Threads take turns and none is interrupted: a thread that waits for another without a system call, `yield_now` or `spin_loop` (`while !flag.load(..) {}`) ends at the step limit where the native program finishes. It fails, it does not compute another value | 0.1.47, design `research/2026-12-29-0.1.46/threads/DESIGN.md` on the branch `design-threads`, accepted by the coordinator on 2026-12-29 | `the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_named` (a thread that spins alone ends with `steps`); cases `spun` and `yielded` of `tests/programs/threads.rs` | on purpose in 0.1.47; README, "Threads". Later: a change of thread after a number of steps, which gives up the same way on every run only if the number is fixed |
+| P54 | The stack of a started thread has the native size, 2 MiB or what `Builder::stack_size` asks for, but other frames: a deep recursion can reach the stack limit earlier than natively, never later (as P33 for files) | 0.1.47, decision 1 of the coordinator of 2026-12-29 | the same test: `stack limit of 2 MiB exceeded` at a depth of 100,000 | on purpose; README, "Threads" |
+| P55 | When the first thread ends, the others are dropped. After `run` has returned they go on only while the end of the request waits for one of them; after `exit` or an error in the first thread they are dropped at once. What the end of a request does when it needs a lock a dropped thread holds is not compared with native Rust; a probe of 2026-12-29 answered the panic and the exit of the first thread | 0.1.47, decision of the developer accepted by the coordinator on 2026-12-29 | the same test: the panic of the first thread at its line while a child still runs a destructor; no test for the lock | on purpose; README, "Threads". Open: a test for the lock |
+| P56 | The order of output that several threads write at once is one of the orders a native program may show and the same on every run, and it is not compared | 0.1.47, order of the coordinator of 2026-12-29: compared is what is defined | none on purpose | on purpose; README, "Threads" |
+| P57 | A started thread does not run before the one that started it waits or yields: 40 threads started and dropped in a loop hold their stacks at once and `spawn` fails at the 32nd with `EAGAIN`, where natively each ends before the next starts. At most 256 threads of a request have not ended, and their stacks come out of the 64 MiB of the heap | 0.1.47, found with the case `many` of `tests/programs/threads.rs`, which yields after each start for this reason | the same test: `31 WouldBlock Some(11)` with stacks of 2 MiB, `255 WouldBlock Some(11)` with stacks of 16384 bytes | on purpose; README, "Threads". Later: run a started thread to its first wait when the memory is short |
 
 #### Convenience
 
@@ -3454,7 +3485,7 @@ open on purpose, "later" for a later series.
 | C13 | Parameters of `run` and `post`: a 128-bit integer or `&mut str` ends with 501, `Option` wraps `&str` only, a form is `application/x-www-form-urlencoded` of at most 64 KiB without files, and a page chooses its status and a `Location`, no other header and no cookie | README, known limits; this section | `the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes` | **in part in 0.1.35:** `i128` and `u128` are parameters, read as `parse` of native Rust reads them (`a_parameter_of_128_bits_is_read_as_native_rust_parses_it`); `&mut str`, `Option` of other types and files in forms stay |
 | C14 | An error as data is less exact than it could be: an error of the interpreter itself comes without `error`; `access` and a limit reached inside a function come without a line; `function` is the innermost function of the page also for a panic in a local library; `unwrap_err` stands for four methods; the findings of a page beyond what the interpreter runs (501) are text, not data; types are named by their full path; a dependency of a directory source is named `<outside>`; the text of the diagnostics of one preparation ends after 128 KiB; the page of the playground does nothing with `error` | "Left open by 0.1.23"; 0.1.16; README, known limits | `the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small` | **in part in 0.1.35:** the findings of a 501 come as data in `error.findings`, with line and column where the text names them (`what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text`); the rest on purpose or with a decision |
 | C15 | The interface: the MCP server sends no notifications, `pages` and the resources are cut at 5,000 files without a cursor, and the interface cannot start or stop a server | README; this section | no test found that holds them as open | later: notifications need a watch on the folder |
-| C16 | The language and the system, answered with 501: threads, `Condvar`, `Barrier`, `available_parallelism`, standard input, the environment at run time, calls of foreign functions, `f16`, `f128`, the fast-math intrinsics, vector operations outside `Scope::vector`, inline assembly, `handle_alloc_error`, `chown`, `copy_file_range` and `sendfile` with positions, and the creation time of a file. A panic has no backtrace. An operation outside the scope refuses a page when it is prepared and a local library only when the operation is reached | README; "The language: what is proven and what is open"; "Questions about the whole program" | `rust_outside_the_scope_is_reported`, `Suite::DIFFERENT` | later: the series of the roadmap |
+| C16 | The language and the system, answered with 501: threads on macOS, in a thread everything that waits for a time, `available_parallelism` (threads on Linux, `Condvar` and `Barrier` run from 0.1.47, rows P53 to P57), standard input, the environment at run time, calls of foreign functions, `f16`, `f128`, the fast-math intrinsics, vector operations outside `Scope::vector`, inline assembly, `handle_alloc_error`, `chown`, `copy_file_range` and `sendfile` with positions, and the creation time of a file. A panic has no backtrace. An operation outside the scope refuses a page when it is prepared and a local library only when the operation is reached | README; "The language: what is proven and what is open"; "Questions about the whole program" | `rust_outside_the_scope_is_reported`, `Suite::DIFFERENT` | later: the series of the roadmap |
 | C17 | Files: a link a page makes may not hold `..` (501 where native Rust makes it); on a file system that names no open folder, permissions, links and paths through a link end with 501; a file whose path changed between the check and the delivery answers 404; a wait for a lock is up to 16 ms late; `util` stays refused on macOS | this section; README | `a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward`, `the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not` | on purpose |
 | C18 | The playground: only `index.rs` can be edited, no highlighting and no completion, a file over 1 MiB is not taken, an indentation with the tab key is not undone by every browser's undo, the page has no icon for an installed application, the files of the page are sent without compression and with `no-store`, a `Location` is rewritten from the root, a link from the root leaves the preview (404), and a playground that is killed leaves the folders of its sessions until the next one starts at that port | 0.1.13; README | no test found that holds them as open | later, with the owner's look at the page |
 | C19 | Leftovers after a hard end: the folder `locals/<process>` of each analysis process, the empty folders of a start that was refused, and a draft of a seed another process pruned (it is computed again) | this section | `the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed` holds the orderly end | **closed in 0.1.35** for `locals/<process>`: every analysis process holds `locals/<process>.lock`, and the next one removes the folders and locks whose lock is free (`two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended`); the empty folders of a refused start stay, a draft of a seed is computed again |
@@ -4732,8 +4763,8 @@ in six languages.
 - **A `println!` costs about 2,100 steps.** 60,000 lines end a request at the limit of steps.
   Look at where the steps go: the formatting, the line buffer, the lock.
 - **What the review of 0.1.3 reached and is still answered with 501:** `Condvar` and `Barrier`
-  (the system call `futex`, whose further arguments the interpreter does not get, because a
-  function with a variable number of arguments is passed its fixed ones only),
+  until 0.1.47 (the system call `futex`; from 0.1.47 its row names the seven sizes of its
+  arguments, and the further ones are read only after the branch on the operation),
   `available_parallelism`, which asks the system for the processors of the process
   (`sched_getaffinity`) and, prepared for Miri, would not see the quota of a cgroup, standard input, and the vector
   operations that are not in `Scope::vector`.
@@ -4821,6 +4852,11 @@ Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorg
 - `std::thread::current()` with its name and number, `std::alloc::System` with blocks of six
   sizes and alignments, and the keys of the thread library, compared in the same way
   (`tests/programs/process.rs`)
+- from 0.1.47, on Linux: threads that take turns in the one machine of a request, with `spawn`,
+  `Builder`, `scope`, `join`, `park`, `Mutex`, `RwLock`, `Condvar`, `Barrier`, `Once`, channels,
+  atomics and thread-local values of each thread, 25 cases with four inputs compared with the
+  native run where the program fixes the result (`tests/programs/threads.rs`), and four pages
+  that hang natively and end as a deadlock (`tests/programs/stuck.rs`)
 
 Open, in the order planned:
 
@@ -4829,7 +4865,10 @@ Open, in the order planned:
    settings of that preparation tracked for the cache.
 2. **Platform input and output.** Files, directories, the environment, the clock in all its forms.
    Each is an operating system call the interpreter must make itself and name as such.
-3. **Threads.** `std::thread`, with atomics and locks that are then really shared.
+3. **Threads.** `std::thread`, with atomics and locks that are then really shared. From 0.1.47
+   on Linux, one thread at a time (rows P53 to P57). Open: macOS, every wait with a limit of
+   time, `available_parallelism` (it will answer 1 through `sched_getaffinity` with a mask of
+   one processor, decision of the coordinator of 2026-12-29), and a check that finds a race.
 4. **The rest of `async`.** `async` closures, and a runtime from a crate once crates are supported.
 5. **Foreign functions and `unsafe` with defined behaviour.** Calls into C libraries, and a check of
    pointer accesses against the allocation they belong to.

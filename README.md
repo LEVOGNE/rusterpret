@@ -962,6 +962,7 @@ Rusterpret 0.1.45 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()`, `#[track_caller]` and `Location::caller()` |
 | Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` with a clock of its own that never goes back, `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, of a local library or of a crate from crates.io, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
+| Threads | on Linux, from 0.1.47: `std::thread::spawn`, `Builder` with a name and a stack size, `scope`, `join`, `park` and `unpark`, `yield_now`, `Mutex` and `RwLock` between threads with poisoning, `Condvar`, `Barrier`, `Once` and `OnceLock`, the channels of `std::sync::mpsc`, atomics and `thread_local!` values of each thread. The threads of a request take turns in the one interpreter, see [Threads](#threads). Not on macOS, and nothing that waits for a time |
 | Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links (a link the page makes, also as a hard link of a link, holds no `..` in its target), `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
@@ -985,7 +986,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Not supported yet: files outside the served folder, the owner
-of a file, the environment, processes and sockets, threads, `async` closures, crates with a build
+of a file, the environment, processes and sockets, threads on macOS, in a thread everything that
+waits for a time (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) and
+`available_parallelism`, `async` closures, crates with a build
 script or a procedural macro, workspaces without a package at their root, crates from git or from another registry than
 crates.io, foreign functions, inline assembly, vector operations beyond the ones the library uses
 for text, `f16`, `f128` and the fast-math intrinsics. Refused when the page is prepared, in the
@@ -1143,6 +1146,86 @@ steps, because the page does no work while it waits, and has a limit of its own 
 seconds, or `--lock-limit`. The limit of an analysis belongs to
 the preparation of the page and is measured in time.
 
+### Threads
+
+From 0.1.47 a page may start threads on Linux. They are threads of the interpreter, not of the
+system: all threads of a request run in the one machine of that request, one at a time. A thread
+runs until it waits (for a lock, a `Condvar`, a channel, a `join`, `park`), until it yields
+(`yield_now`, `spin_loop`) or until it ends, and then the next one that can run goes on. No thread
+is interrupted anywhere else. So two requests for the same page with the same input take the same
+way, with the same number of steps, and what a page computes does not depend on a race.
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+pub fn run(x: u64) -> u64 {
+    let sum = Arc::new(Mutex::new(0));
+    let workers: Vec<_> = (1..=4)
+        .map(|part| {
+            let sum = Arc::clone(&sum);
+            thread::spawn(move || *sum.lock().unwrap() += part * x)
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+    *sum.lock().unwrap()
+}
+```
+
+The steps of all threads count against the one limit of the request, and so does their memory: the
+stack of a started thread has 2 MiB, or what `Builder::stack_size` asks for, and is taken from the
+64 MiB of the heap. A request holds at most 256 threads that have not ended. Where the memory or
+that number is used up, `spawn` fails as it does on a system at its limit, with
+`Os { code: 11, kind: WouldBlock, .. }`. Results are compared with native Rust where the program
+fixes them: what a thread returns to `join`, what a lock, a channel or an atomic holds at the end.
+
+Five things differ from a native program, and each is a limit of this version:
+
+1. **A thread that waits without saying so never gets its answer.** A loop like
+   `while !flag.load(Ordering::SeqCst) {}` waits for another thread without a system call, without
+   `yield_now` and without `spin_loop`. Natively the other thread sets the flag meanwhile. Here it
+   never runs, and the request ends at the step limit with 500. It fails; it never computes a
+   wrong value. With `std::hint::spin_loop()` or `thread::yield_now()` in the loop it runs as
+   natively.
+2. **A stack limit can come earlier than natively.** The stack of a thread has the size it has
+   natively, but a frame of the interpreter is not the frame of the compiled function. A deep
+   recursion in a thread can end with `stack limit of 2 MiB exceeded` where the native thread still
+   has room, never the other way round.
+3. **When the first thread ends, the others are dropped.** After `run` has returned, started
+   threads go on only while the end of the request waits for one of them. A thread nobody joined
+   stops where it stood, and what it would have done later does not happen, where natively it
+   might have run on. After `exit` and after an error in the first thread the others are dropped
+   at once, and the answer is that exit or that error. What the end of such a request does when
+   it needs a lock a dropped thread holds is not compared with native Rust, where that thread
+   would have released it.
+4. **The order of output written by several threads at once is not compared.** It follows the
+   order above and is the same on every run, but it is one of the orders a native program may
+   show, not the one it shows.
+5. **A started thread does not run before the one that started it waits or yields.** A loop that
+   starts 40 threads and drops their handles holds 40 stacks at once and fails at the 32nd with
+   `WouldBlock`, where natively each thread ends before the next starts:
+
+   ```rust
+   for round in 0..40 {
+       drop(thread::spawn(move || round));
+   }
+   ```
+
+   With a `join`, or a `thread::yield_now()` after each start, all 40 run.
+
+A page whose threads all wait, with none left that could wake another, would hang natively. Here
+it ends at once with 500, `X-Rusterpret-Error: runtime` and `X-Rusterpret-Error-Kind: deadlock`:
+`every thread of the page waits and none can wake another`. This is on purpose not what the native
+program does, which waits forever; `lock` stays the kind of a wait for a file lock that reached its
+limit in time.
+
+Not supported in a thread: everything that waits for a time, which is answered with 501
+(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), and
+`available_parallelism`. On macOS the start of a thread is answered with 501
+`the start of a thread`, as before 0.1.47.
+
 ## MCP and API
 
 Everything you do by hand with Rusterpret, a program can do too: list the pages, read and write the
@@ -1198,7 +1281,8 @@ answer with both stays below 1 MiB, also through MCP, which writes the result tw
 Since 0.1.23 an answer that is no answer of the page itself also carries `error`: why, as data.
 `class` is the value of `X-Rusterpret-Error`. `kind` says what happened: `panic`, `overflow`,
 `division`, `index`, `unwrap_none`, `expect_none` and `unwrap_err` for a panic; `stack`, `steps`,
-`memory` and `lock` for a limit of a request; `abort`, `exit` and `access` for an end;
+`memory` and `lock` for a limit of a request; from 0.1.47 `deadlock` for a page whose threads
+all wait; `abort`, `exit` and `access` for an end;
 `unsupported`, `outside` and `hidden` for what a page cannot do here; `response` for a status or a
 location an answer cannot carry; and `diagnostic`, `unsupported` and `compiler` for a page that was
 not run. The kind of a panic is read from the function of the standard library that raised it, not
@@ -1809,7 +1893,7 @@ another port, and every `curl` asked that port:
 | `rusterpret serve` in a copy of `examples/ablage`, then `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge`, then `GET /vorgaenge` | `303 See Other` with `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` holds `A-101`, and the list shows A-101 as done |
 | the same server stopped with Ctrl+C and started again, then `GET /vorgaenge` | A-101 is still done |
 | `chmod 555 .daten`, then `curl -i -d id=A-102` on the same address, then `GET /vorgaenge` | 500 with `Nicht gespeichert` and `Permission denied (os error 13)`, then the list as before |
-| a page that changes the owner of a file, one that reads the environment and one that starts a thread | status 501 with the name of the function that was reached, and for the thread `the start of a thread` |
+| a page that changes the owner of a file and one that reads the environment | status 501 with the name of the function that was reached |
 | a page that copies a file, lists its folder and asks for its working folder | the number of copied bytes, the sorted names of the folder and the served folder as the working folder |
 | a page that changes its working folder, reads a file there and sets its time of modification | `true`, the content of the file and the time it set |
 | a page that reads `../outside.txt` | status 501 and `which lies outside the served folder` |
@@ -1951,8 +2035,9 @@ English.
 - A request that waits for a file lock tries again every 1 to 16 ms, so it may take up to 16 ms
   longer than a native program to get a lock that was released, and its wait does not show in
   `/proc/locks`. After 30 seconds, or `--lock-limit`, it ends with an error.
-- The environment, threads and foreign functions are not supported yet. `Condvar`
-  and standard input are not supported either. The changelog of 0.1.3 lists what else
+- The environment and foreign functions are not supported yet, and standard input is not
+  either. From 0.1.47 threads run on Linux, one at a time and with the five limits listed under
+  [Threads](#threads); on macOS the start of a thread is answered with 501. The changelog of 0.1.3 lists what else
   its review found unsupported, and the one of 0.1.4 which of these work now.
 - In a few places a page shows something else than the same file built as a native program:
   `std::any::type_name` and `module_path!` name the crate of a page `rusterpret_source`, unless
