@@ -279,7 +279,30 @@ The first start took 4.3 seconds longer than that of 0.1.44 two days before, and
 installing through cargo about 5 seconds longer. The two versions did not run in turn, and the
 system's cache of files was not emptied before either; the reviewer reads no loss of a version
 from it. On Linux the first start is the same with both versions (see "The full measurement of
-0.1.45"). Not decided for macOS: a run of both versions in turn on the Mac is asked for.
+0.1.45").
+
+Both versions then ran in turn on that Mac (Mac17,6, Apple M5 Max, 18 processors, 64 GiB of
+memory), each installed from its tag with `cargo install --locked --path`, by a script of the
+reviewer and not by `measure.py` (`research/2026-12-28-0.1.45/mac/coldstart-ab/`). The page is
+`pub fn run() -> i32 { 6 * 7 }`. Every start had a new empty cache folder, the system's cache of
+files was left as it was, the order within a pair changed from pair to pair, and two starts per
+series that warmed up are not counted. One series used the toolchain of rustup and one a copy of
+it. Ten pairs per series, the median and the whole range in seconds; with ten runs no p95 is
+given. Every start answered 200 with `42`.
+
+| Series | Until | 0.1.44 | Range | 0.1.45 | Range | Change |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| toolchain of rustup | the address is printed | 9.132 | 8.805 to 9.793 | 9.081 | 8.839 to 9.400 | −0.55 % |
+| toolchain of rustup | the first answer is complete | 9.307 | 8.969 to 9.963 | 9.252 | 9.002 to 9.566 | −0.59 % |
+| a copy of the toolchain | the address is printed | 8.868 | 8.659 to 10.297 | 8.824 | 8.680 to 9.553 | −0.50 % |
+| a copy of the toolchain | the first answer is complete | 9.037 | 8.829 to 10.503 | 8.991 | 8.842 to 9.734 | −0.51 % |
+
+No loss is to be seen on the Mac. The rule set before the run reads a loss from more than 5
+percent in the median with ranges apart, and "not decided" as soon as foreign load is recognized
+in a counted start. Virtual machines and a browser of other work ran during every one of the 40
+counted starts, with a load of 7.4 to 12.6 over one minute, so the verdict by the rule is "not
+decided". The 12.1 and 12.5 seconds of the acceptance did not belong to the version; the cause of
+those two starts is not known.
 
 ## 0.1.44
 

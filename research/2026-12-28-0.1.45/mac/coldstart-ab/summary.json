@@ -1,0 +1,146 @@
+{
+  "haupt-5": {
+    "address_seconds": {
+      "pairs": 5,
+      "median44": 9.242443375,
+      "median45": 9.017665917,
+      "percent": -2.432013363565777,
+      "range44": [
+        9.061841375,
+        9.793093833
+      ],
+      "range45": [
+        8.883566959,
+        9.399691292
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    },
+    "http_seconds": {
+      "pairs": 5,
+      "median44": 9.409549708,
+      "median45": 9.190363208,
+      "percent": -2.329404772830379,
+      "range44": [
+        9.230943375,
+        9.963002
+      ],
+      "range45": [
+        9.0542025,
+        9.566236292
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    }
+  },
+  "haupt-10": {
+    "address_seconds": {
+      "pairs": 10,
+      "median44": 9.131944271,
+      "median45": 9.081398208500001,
+      "percent": -0.553508223440613,
+      "range44": [
+        8.805256458,
+        9.793093833
+      ],
+      "range45": [
+        8.839050917,
+        9.399691292
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    },
+    "http_seconds": {
+      "pairs": 10,
+      "median44": 9.3071379165,
+      "median45": 9.252365479000002,
+      "percent": -0.5884992571443037,
+      "range44": [
+        8.969057833,
+        9.963002
+      ],
+      "range45": [
+        9.002484459,
+        9.566236292
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    }
+  },
+  "privat-5": {
+    "address_seconds": {
+      "pairs": 5,
+      "median44": 8.824363417,
+      "median45": 8.744260292,
+      "percent": -0.9077496156344123,
+      "range44": [
+        8.658747625,
+        8.873151917
+      ],
+      "range45": [
+        8.680004834,
+        8.851901208
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    },
+    "http_seconds": {
+      "pairs": 5,
+      "median44": 8.989816542,
+      "median45": 8.907218375,
+      "percent": -0.9187970256579248,
+      "range44": [
+        8.828946958,
+        9.042652584
+      ],
+      "range45": [
+        8.842170417,
+        9.020711
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    }
+  },
+  "privat-10": {
+    "address_seconds": {
+      "pairs": 10,
+      "median44": 8.8678487295,
+      "median45": 8.823734708,
+      "percent": -0.4974602391812355,
+      "range44": [
+        8.658747625,
+        10.296768709
+      ],
+      "range45": [
+        8.680004834,
+        9.552956125
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    },
+    "http_seconds": {
+      "pairs": 10,
+      "median44": 9.037104584000001,
+      "median45": 8.990702375000001,
+      "percent": -0.5134632289434227,
+      "range44": [
+        8.828946958,
+        10.503221
+      ],
+      "range45": [
+        8.842170417,
+        9.733552459
+      ],
+      "overlap": true,
+      "external_load": true,
+      "verdict": "nicht entschieden"
+    }
+  }
+}

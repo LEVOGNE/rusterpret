@@ -1,0 +1,12 @@
+rusterpret 0.1.44
+c809132be098a55bb721198a29bbdf772802591f96100d4c584572a62657a006  install44/bin/rusterpret
+toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib (offset 12)
+rusterpret 0.1.45
+e8c438abe84fc8e491ad4492eed895ccc21930213b7246427217a9727504a009  install45/bin/rusterpret
+toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib (offset 12)
+rusterpret 0.1.44
+a9e7e15da09c45e44f15d458571ece134a8cfad2a8697c3ea768a89faef1ea10  install-private44/bin/rusterpret
+toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib (offset 12)
+rusterpret 0.1.45
+30a3172975349372272e7c9dbe463944c613848a7b4effad7ea4033e997d782c  install-private45/bin/rusterpret
+toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib (offset 12)

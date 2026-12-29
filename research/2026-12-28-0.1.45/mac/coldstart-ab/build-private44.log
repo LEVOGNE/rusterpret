@@ -1,0 +1,9 @@
+    Blocking waiting for file lock on package cache
+  Installing rusterpret v0.1.44 (<PRUEFORDNER>/src44)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling rusterpret v0.1.44 (<PRUEFORDNER>/src44)
+    Finished `release` profile [optimized] target(s) in 24.89s
+  Installing <PRUEFORDNER>/install-private44/bin/rusterpret
+   Installed package `rusterpret v0.1.44 (<PRUEFORDNER>/src44)` (executable `rusterpret`)
+warning: be sure to add `<PRUEFORDNER>/install-private44/bin` to your PATH to be able to run the installed binaries
