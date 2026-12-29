@@ -926,7 +926,8 @@ wenn er sie nicht hat (seit 0.1.45; bis 0.1.44 bekam eine Seite `Some("0")` für
 Für `PATH` und `RUST_RECURSION_COUNT` ist der Maßstab `cargo run` mit dem cargo der festgelegten
 Toolchain, über seinen Pfad gestartet, wie Rusterpret es startet, und nicht über den Proxy von
 rustup, der `$CARGO_HOME/bin` vor `PATH` setzt und den zweiten Wert um eins hochzählt;
-`RUST_TARGET_PATH` ist ein leerer Ordner von Rusterpret (siehe Bekannte Grenzen).
+für ein Crate aus einer Registry ist `RUST_TARGET_PATH` ein leerer Ordner von Rusterpret, und eine
+lokale Bibliothek liest es unter Linux wie nativ (siehe Bekannte Grenzen).
 Seit 0.1.20 werden
 zehn Flags für den Compiler so übernommen, wie `cargo run` sie übernimmt, aus `build.rustflags` oder
 `target.<…>.rustflags` in einer Konfiguration von cargo und aus `RUSTFLAGS` und seinen Verwandten in
@@ -2381,8 +2382,9 @@ Compilers sind englisch.
 - Ein Crate liest `PATH` und `RUST_RECURSION_COUNT` so, wie das über seinen Pfad gestartete cargo
   der festgelegten Toolchain sie gibt, was seit 0.1.47 der Maßstab ist und so verglichen wird, und
   nicht wie `cargo run` über den Proxy von rustup, der `$CARGO_HOME/bin` vor `PATH` setzt und um
-  eins hochzählt. `RUST_TARGET_PATH` liest es als leeren Ordner von Rusterpret, den der Compiler
-  selbst liest. Unter Linux und macOS gleich; der Vergleich der ganzen Umgebung mit `cargo run`
+  eins hochzählt. Ein Crate aus einer Registry liest `RUST_TARGET_PATH` als leeren Ordner von
+  Rusterpret, den der Compiler selbst liest; eine lokale Bibliothek liest es wie nativ, unter Linux
+  ausgeführt. Unter Linux und macOS gleich; der Vergleich der ganzen Umgebung mit `cargo run`
   läuft nur unter Linux, weil er `/proc` liest.
 - Ein Projekt, dessen `Cargo.toml` seinen Workspace mit `package.workspace` nennt, wird mit 501
   beantwortet, „a project that belongs to a workspace named so is not supported yet“, auch wo es

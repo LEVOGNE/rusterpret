@@ -917,7 +917,8 @@ liens de la cible et leurs parents tels que `cargo run` les donne dans l'environ
 et non les valeurs que Rusterpret donne à cargo. Pour `PATH` et `RUST_RECURSION_COUNT`, la mesure
 est `cargo run` avec le cargo de la toolchain épinglée lancé par son chemin, comme Rusterpret le
 lance, et non par le proxy de rustup, qui place `$CARGO_HOME/bin` devant `PATH` et compte le second
-un de plus ; `RUST_TARGET_PATH` est un dossier vide de Rusterpret (voir Limites connues). Depuis la
+un de plus ; pour un crate d'un registre, `RUST_TARGET_PATH` est un dossier vide de Rusterpret, et
+une bibliothèque locale le lit comme nativement sous Linux (voir Limites connues). Depuis la
 0.1.20, dix flags
 pour le compilateur sont repris comme `cargo run` les reprend, depuis `build.rustflags` ou
 `target.<…>.rustflags` dans une configuration de cargo et depuis `RUSTFLAGS` et ses parents dans
@@ -2368,8 +2369,9 @@ compilateur sont en anglais.
 - Un crate lit `PATH` et `RUST_RECURSION_COUNT` tels que les donne le cargo de la toolchain épinglée
   lancé par son chemin, ce qui est la mesure depuis la 0.1.47 et comparé ainsi, et non comme le fait
   `cargo run` par le proxy de rustup, qui place `$CARGO_HOME/bin` devant `PATH` et compte un de
-  plus. Il lit `RUST_TARGET_PATH` comme un dossier vide de Rusterpret, que le compilateur lit
-  lui-même. Linux et macOS de même ; la comparaison de tout l'environnement avec `cargo run` ne
+  plus. Un crate d'un registre lit `RUST_TARGET_PATH` comme un dossier vide de Rusterpret, que le
+  compilateur lit lui-même ; une bibliothèque locale le lit comme nativement, exécutée sous Linux.
+  Linux et macOS de même ; la comparaison de tout l'environnement avec `cargo run` ne
   tourne que sous Linux, parce qu'elle lit `/proc`.
 - Un projet dont le `Cargo.toml` nomme son workspace avec `package.workspace` reçoit un 501, « a
   project that belongs to a workspace named so is not supported yet », aussi là où il tourne en

@@ -899,8 +899,9 @@ proje için derlediği bir crate, `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`,
 değerler olarak değil, `cargo run` sunucunun ortamında onları nasıl veriyorsa öyle okur. `PATH` ve
 `RUST_RECURSION_COUNT` için ölçü, sabitlenmiş toolchain'in yoluyla başlatılan cargo'suyla,
 Rusterpret'in başlattığı gibi çalıştırılan `cargo run`'dır; `PATH`'in önüne `$CARGO_HOME/bin` koyan
-ve ikincisini bir artıran rustup proxy'si üzerinden değil; `RUST_TARGET_PATH` Rusterpret'e ait boş
-bir klasördür (bkz. bilinen sınırlar).
+ve ikincisini bir artıran rustup proxy'si üzerinden değil; bir registry'den gelen
+crate için `RUST_TARGET_PATH` Rusterpret'e ait boş bir klasördür, yerel bir kütüphane ise onu
+Linux'ta native olarak okur (bkz. bilinen sınırlar).
 0.1.20'den beri on derleyici bayrağı, `cargo run` nasıl alıyorsa öyle alınır; bir cargo
 yapılandırmasındaki `build.rustflags` ya da `target.<…>.rustflags` ayarından ve sunucunun
 ortamındaki `RUSTFLAGS` ile akrabalarından: `--cfg`, `--check-cfg`, lint düzeyleri `-A`, `-W`, `-D`,
@@ -2290,9 +2291,10 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Bir crate, `PATH` ve `RUST_RECURSION_COUNT` değerlerini, `PATH`'in önüne `$CARGO_HOME/bin` koyan
   ve bir artıran rustup proxy'si üzerinden `cargo run` gibi değil, sabitlenmiş toolchain'in yoluyla
   başlatılan cargo'sunun verdiği gibi okur; 0.1.47'den beri ölçü budur ve öyle karşılaştırılır.
-  `RUST_TARGET_PATH`'i ise derleyicinin kendisinin okuduğu, Rusterpret'e ait boş bir klasör olarak
-  okur. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile karşılaştırılması yalnızca Linux'ta
-  çalışır, çünkü `/proc` okur.
+  Bir registry'den gelen crate `RUST_TARGET_PATH`'i derleyicinin kendisinin okuduğu, Rusterpret'e
+  ait boş bir klasör olarak okur; yerel bir kütüphane ise Linux'ta çalıştırıldığında onu native
+  olarak okur. Linux'ta ve macOS'ta aynı; tüm ortamın `cargo run` ile karşılaştırılması
+  yalnızca Linux'ta çalışır, çünkü `/proc` okur.
 - `Cargo.toml` dosyası workspace'ini `package.workspace` ile adlandıran bir proje, native olarak
   çalıştığı yerde de 501 ile yanıtlanır, "a project that belongs to a workspace named so is not
   supported yet".
