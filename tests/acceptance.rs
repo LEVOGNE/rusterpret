@@ -12315,7 +12315,7 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
     let output = Command::new("/bin/sh")
         .args([
             "-c",
-            "ulimit -v 3000000 && exec \"$0\" serve x.rs --port 0 --analysis-memory 4096",
+            "ulimit -n 256 && ulimit -v 3000000 && exec \"$0\" serve x.rs --port 0 --analysis-memory 4096",
             Live::BINARY,
         ])
         .current_dir(&folder)
@@ -12459,9 +12459,16 @@ fn a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start() {
         return;
     }
     let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
-    for (soft, hard, reserve) in [(256u32, 256u32, 0u32), (256, 264, 8)] {
+    for (soft, hard, raised, said) in [
+        (256u32, 256u32, 0u32, true),
+        (256, 264, 8, true),
+        (1056, 1056, 0, true),
+        (4096, 4096, 0, false),
+    ] {
+        let most = soft.min(1024) - 3;
+        let spare = hard - soft.min(1024);
         let live = Live::bounded(
-            &format!("descriptors-hard-{hard}"),
+            &format!("descriptors-hard-{soft}-{hard}"),
             page,
             &format!("ulimit -S -n {soft} && ulimit -H -n {hard}"),
         );
@@ -12472,7 +12479,7 @@ fn a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start() {
         let interpreted: u32 = count.parse().expect("a count");
         assert_eq!(code, "Some(24)", "{hard}");
         assert!(
-            interpreted <= soft - 3 && interpreted + 16 >= soft - 3 + reserve.min(16),
+            interpreted <= most && interpreted + 16 >= most + spare.min(16),
             "{hard}: interpreted {interpreted}"
         );
         assert_eq!(Live::files_of(&server), hard.to_string());
@@ -12480,12 +12487,14 @@ fn a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start() {
             assert_eq!(Live::files_of(&analyser), hard.to_string(), "{hard}");
         }
         let told = live.told();
-        assert!(
+        assert_eq!(
             told.contains(&format!(
-                "rusterpret: the soft limit of open files of this process is {soft} and could be raised by {reserve} for the server itself, not by 64, the hard limit is {hard}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program"
+                "rusterpret: the soft limit of open files of this process is {soft} and could be raised by {raised} for the server itself, not by 64, the hard limit is {hard}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program"
             )),
+            said,
             "{hard}: {told}"
         );
+        assert_eq!(told.contains("could be raised by"), said, "{hard}: {told}");
     }
 }
 

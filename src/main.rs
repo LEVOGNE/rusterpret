@@ -2476,7 +2476,8 @@ impl Descriptors {
             0 => after.soft.saturating_sub(limit.soft),
             _ => 0,
         };
-        let note = (reserve < Self::RESERVE).then(|| {
+        let spare = reserve.saturating_add(limit.soft.saturating_sub(Self::FIXED as u64));
+        let note = (spare < Self::RESERVE).then(|| {
             format!(
                 "rusterpret: the soft limit of open files of this process is {} and could be raised by {reserve} for the server itself, not by {}{}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program",
                 limit.soft,
@@ -28388,9 +28389,6 @@ impl Cli {
             hosts
         });
         let journal = Arc::new(Journal::new(served));
-        if let Some(note) = &descriptors.note {
-            journal.note(note);
-        }
         if let Some(memory) = options.memory {
             if let Some(reason) = Workers::ENFORCED
                 .then(|| Workers::bounded(memory).err())
@@ -28403,6 +28401,9 @@ impl Cli {
                 return ExitCode::from(2);
             }
             journal.note(Workers::promised(memory));
+        }
+        if let Some(note) = &descriptors.note {
+            journal.note(note);
         }
         let guarded = options.api || !served;
         let cache = match Library::settled(guarded.then(|| site.folder())) {
