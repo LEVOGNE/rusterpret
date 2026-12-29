@@ -257,6 +257,53 @@ macOS no tiene una memoria anónima que leer como la tiene Linux. Dos números o
 
 El footprint se queda entre 24.8 y 33.1 MiB por proceso y no muestra ningún escalón según la regla de la medición (una distancia de al menos 1 MiB entre dos pares de puntos cuya propia dispersión es como mucho 0.25 MiB); dos procesos de cada serie se dispersaron más de 3 MiB en puntos sueltos y volvieron, lo que la regla lee como abierto. El tamaño residente sube en ambas series, de 12.3 a 20.3 MiB por proceso de 20,000 a 100,000 preparaciones, y no se estabiliza dentro de la ejecución. De qué se compone no se investigó; está abierto.
 
+### La 0.1.45 en un Mac, añadida el 2026-12-29
+
+Ejecuciones sueltas de la 0.1.45 publicada en un Mac con Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), tomadas por el agente «Rusterpret Debugger» en la aceptación de la
+etiqueta, no por `measure.py` y no en una máquina de la que se sepa que estaba en reposo
+(`research/2026-12-28-0.1.45/mac/v0.1.45/`).
+
+| Qué | Segundos | 0.1.44, dos días antes |
+| --- | ---: | ---: |
+| instalador de la etiqueta, en un lugar vacío | 25.205 | 25.90 |
+| `cargo install --locked rusterpret --version 0.1.45` | 23.674 | 18.87 |
+| la línea única del README | 25.068 | 19.10 |
+| primer arranque con una carpeta de caché vacía, hasta que se imprime la dirección | 12.143 | 7.872 |
+| el mismo arranque, hasta que la primera respuesta está completa | 12.347 | 8.015 |
+| un segundo arranque con una carpeta de caché vacía, hasta que se imprime la dirección | 12.531 | no ejecutado |
+| el mismo arranque, hasta que la primera respuesta está completa | 12.740 | no ejecutado |
+
+El primer arranque tardó 4.3 segundos más que el de la 0.1.44 dos días antes, y las dos maneras de
+instalar a través de cargo alrededor de 5 segundos más. Las dos versiones no se ejecutaron por
+turnos, y la caché de archivos del sistema no se vació antes de ninguna de ellas; el revisor no lee
+de ello ninguna pérdida de una versión. En Linux el primer arranque es el mismo con ambas versiones
+(véase «La medición completa de la 0.1.45»).
+
+Después ambas versiones se ejecutaron por turnos en ese Mac (Mac17,6, Apple M5 Max, 18 procesadores,
+64 GiB de memoria), cada una instalada desde su etiqueta con `cargo install --locked --path`, por un
+script del revisor y no por `measure.py` (`research/2026-12-28-0.1.45/mac/coldstart-ab/`). La página
+es `pub fn run() -> i32 { 6 * 7 }`. Cada arranque tuvo una carpeta de caché vacía nueva, la caché de
+archivos del sistema se dejó como estaba, el orden dentro de un par cambió de un par a otro, y dos
+arranques por serie que sirvieron de calentamiento no se cuentan. Una serie usó la toolchain de
+rustup y otra una copia de ella. Diez pares por serie, la mediana y el intervalo completo en
+segundos; con diez ejecuciones no se da ningún p95, y el cambio se calcula con las medianas antes
+de redondearlas. Cada arranque respondió 200 con `42`.
+
+| Serie | Hasta que | 0.1.44 | Intervalo | 0.1.45 | Intervalo | Cambio |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| toolchain de rustup | se imprime la dirección | 9.132 | 8.805 a 9.793 | 9.081 | 8.839 a 9.400 | −0.55 % |
+| toolchain de rustup | la primera respuesta está completa | 9.307 | 8.969 a 9.963 | 9.252 | 9.002 a 9.566 | −0.59 % |
+| una copia de la toolchain | se imprime la dirección | 8.868 | 8.659 a 10.297 | 8.824 | 8.680 a 9.553 | −0.50 % |
+| una copia de la toolchain | la primera respuesta está completa | 9.037 | 8.829 a 10.503 | 8.991 | 8.842 a 9.734 | −0.51 % |
+
+En el Mac no se ve ninguna pérdida. La regla fijada antes de la ejecución lee una pérdida a partir
+de más de un 5 por ciento en la mediana con intervalos separados, y «sin decidir» en cuanto se
+reconoce carga ajena en un arranque contado. Máquinas virtuales y un navegador de otro trabajo se
+ejecutaron durante cada uno de los 40 arranques contados, con una carga de 7.4 a 12.6 en un minuto,
+así que el veredicto según la regla es «sin decidir». Los 12.1 y 12.5 segundos de la aceptación no
+pertenecían a la versión; la causa de esos dos arranques no se conoce.
+
 ## 0.1.44
 
 La 0.1.44 cambia lo que responde una página de un proyecto en unos pocos casos de una característica

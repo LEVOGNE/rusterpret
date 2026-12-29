@@ -280,6 +280,55 @@ points isolés et sont revenus, ce que la règle lit comme ouvert. La taille ré
 les deux séries, de 12.3 à 20.3 MiB par processus de 20,000 à 100,000 préparations, et ne se
 stabilise pas au cours de l'exécution. Ce dont elle se compose n'a pas été examiné ; c'est ouvert.
 
+### La 0.1.45 sur un Mac, ajoutée le 2026-12-29
+
+Des exécutions isolées de la 0.1.45 publiée sur un Mac avec Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), faites par l'agent « Rusterpret Debugger » lors de la réception du tag, non
+par `measure.py` et non sur une machine connue pour être calme
+(`research/2026-12-28-0.1.45/mac/v0.1.45/`).
+
+| Quoi | Secondes | 0.1.44, deux jours avant |
+| --- | ---: | ---: |
+| installateur du tag, dans un emplacement vide | 25.205 | 25.90 |
+| `cargo install --locked rusterpret --version 0.1.45` | 23.674 | 18.87 |
+| l'installeur en une ligne du README | 25.068 | 19.10 |
+| premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 12.143 | 7.872 |
+| le même démarrage, jusqu'à ce que la première réponse soit complète | 12.347 | 8.015 |
+| un deuxième démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 12.531 | non exécuté |
+| le même démarrage, jusqu'à ce que la première réponse soit complète | 12.740 | non exécuté |
+
+Le premier démarrage a pris 4.3 secondes de plus que celui de la 0.1.44 deux jours avant, et les
+deux façons d'installer passant par cargo environ 5 secondes de plus. Les deux versions n'ont pas
+tourné à tour de rôle, et le cache des fichiers du système n'a été vidé avant aucune d'elles ;
+l'examinateur n'y lit aucune perte d'une version. Sous Linux, le premier démarrage est le même avec
+les deux versions (voir « La mesure complète de la 0.1.45 »).
+
+Les deux versions ont ensuite tourné à tour de rôle sur ce Mac (Mac17,6, Apple M5 Max, 18
+processeurs, 64 GiB de mémoire), chacune installée depuis son tag avec
+`cargo install --locked --path`, par un script de l'examinateur et non par `measure.py`
+(`research/2026-12-28-0.1.45/mac/coldstart-ab/`). La page est `pub fn run() -> i32 { 6 * 7 }`.
+Chaque démarrage avait un nouveau dossier de cache vide, le cache des fichiers du système a été
+laissé tel quel, l'ordre au sein d'une paire changeait d'une paire à l'autre, et deux démarrages
+d'échauffement par série ne sont pas comptés. Une série a utilisé la toolchain de rustup et une
+autre une copie de celle-ci. Dix paires par série, la médiane et l'étendue entière en secondes ;
+avec dix exécutions, aucun p95 n'est donné, et la variation est calculée sur les médianes avant
+leur arrondi. Chaque démarrage a répondu 200 avec `42`.
+
+| Série | Jusqu'à | 0.1.44 | Étendue | 0.1.45 | Étendue | Variation |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| toolchain de rustup | l'affichage de l'adresse | 9.132 | 8.805 à 9.793 | 9.081 | 8.839 à 9.400 | −0.55 % |
+| toolchain de rustup | la première réponse complète | 9.307 | 8.969 à 9.963 | 9.252 | 9.002 à 9.566 | −0.59 % |
+| une copie de la toolchain | l'affichage de l'adresse | 8.868 | 8.659 à 10.297 | 8.824 | 8.680 à 9.553 | −0.50 % |
+| une copie de la toolchain | la première réponse complète | 9.037 | 8.829 à 10.503 | 8.991 | 8.842 à 9.734 | −0.51 % |
+
+Aucune perte n'est visible sur le Mac. La règle fixée avant l'exécution lit une perte à partir de
+plus de 5 pour cent en médiane avec des étendues qui ne se chevauchent pas, et « non tranché » dès
+qu'une charge d'autres travaux est reconnue dans un démarrage compté. Des machines virtuelles et un
+navigateur d'autres travaux ont tourné pendant chacun des 40 démarrages comptés, avec une charge de
+7.4 à 12.6 sur une minute, si bien que le verdict selon la règle est « non tranché ». Les 12.1 et
+12.5 secondes de la réception ne tenaient pas à la version ; la cause de ces deux démarrages n'est
+pas connue.
+
 ## 0.1.44
 
 La 0.1.44 change ce que répond une page d'un projet dans quelques cas d'une fonctionnalité instable

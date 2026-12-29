@@ -261,6 +261,53 @@ seride iki süreç tek noktalarda 3 MiB'den fazla dağıldı ve geri döndü, ku
 Yerleşik boyut iki seride de artar, 20,000'den 100,000 hazırlığa kadar süreç başına 12.3 ila 20.3
 MiB, ve çalıştırma içinde dengelenmez. Neyden oluştuğu incelenmedi; açıktır.
 
+### Bir Mac'te 0.1.45, 2026-12-29'da eklendi
+
+Yayımlanan 0.1.45'in Apple Silicon'lu bir Mac'te (macOS 27.3, `aarch64-apple-darwin`) tek tek
+çalıştırmaları; "Rusterpret Debugger" ajanı tarafından etiketin kabulünde alındı, `measure.py` ile
+değil ve sakin olduğu bilinen bir makinede değil
+(`research/2026-12-28-0.1.45/mac/v0.1.45/`).
+
+| Ne | Saniye | 0.1.44, iki gün önce |
+| --- | ---: | ---: |
+| etiketin kurucusu, boş bir yere | 25.205 | 25.90 |
+| `cargo install --locked rusterpret --version 0.1.45` | 23.674 | 18.87 |
+| README'deki tek satır | 25.068 | 19.10 |
+| boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 12.143 | 7.872 |
+| aynı başlatma, ilk yanıt tamamlanana kadar | 12.347 | 8.015 |
+| boş bir önbellek klasörüyle ikinci bir başlatma, adres yazdırılana kadar | 12.531 | çalıştırılmadı |
+| aynı başlatma, ilk yanıt tamamlanana kadar | 12.740 | çalıştırılmadı |
+
+İlk başlatma, iki gün önceki 0.1.44'ünkinden 4.3 saniye, cargo üzerinden iki kurulum yolu yaklaşık 5
+saniye daha uzun sürdü. İki sürüm sırayla çalışmadı ve sistemin dosya önbelleği hiçbirinden önce
+boşaltılmadı; inceleyici bundan bir sürümün kaybını okumaz. Linux'ta ilk başlatma iki sürümle de
+aynıdır (bkz. "0.1.45'in tam ölçümü").
+
+Ardından iki sürüm o Mac'te sırayla çalıştı (Mac17,6, Apple M5 Max, 18 işlemci, 64 GiB bellek), her
+biri kendi etiketinden `cargo install --locked --path` ile kuruldu, `measure.py` ile değil,
+inceleyicinin bir betiğiyle (`research/2026-12-28-0.1.45/mac/coldstart-ab/`). Sayfa
+`pub fn run() -> i32 { 6 * 7 }`. Her başlatmanın yeni ve boş bir önbellek klasörü vardı, sistemin
+dosya önbelleği olduğu gibi bırakıldı, bir çiftin içindeki sıra çiftten çifte değişti, ve her
+serinin ısınma amaçlı iki başlatması sayılmadı. Bir seri rustup'ın araç zincirini, bir seri onun
+bir kopyasını kullandı. Seri başına on çift, saniye cinsinden medyan ve tüm aralık; on çalıştırmayla p95
+verilmez, ve değişim medyanların yuvarlanmadan önceki değerlerinden hesaplanmıştır. Her başlatma
+200 ile `42` yanıtını verdi.
+
+| Seri | Ne zamana kadar | 0.1.44 | Aralık | 0.1.45 | Aralık | Değişim |
+| --- | --- | ---: | --- | ---: | --- | ---: |
+| rustup'ın araç zinciri | adres yazdırılana kadar | 9.132 | 8.805 ila 9.793 | 9.081 | 8.839 ila 9.400 | −0.55 % |
+| rustup'ın araç zinciri | ilk yanıt tamamlanana kadar | 9.307 | 8.969 ila 9.963 | 9.252 | 9.002 ila 9.566 | −0.59 % |
+| araç zincirinin bir kopyası | adres yazdırılana kadar | 8.868 | 8.659 ila 10.297 | 8.824 | 8.680 ila 9.553 | −0.50 % |
+| araç zincirinin bir kopyası | ilk yanıt tamamlanana kadar | 9.037 | 8.829 ila 10.503 | 8.991 | 8.842 ila 9.734 | −0.51 % |
+
+Mac'te bir kayıp görülmüyor. Çalıştırmadan önce konan kural, aralıklar ayrıyken medyanda yüzde 5'ten
+fazlasını bir kayıp olarak okur, ve sayılan bir başlatmada başka işlerin yükü tanınır tanınmaz
+"karar verilmedi" der. Sayılan 40 başlatmanın her birinde başka işlerin sanal makineleri ve bir
+tarayıcısı çalıştı, bir dakika boyunca 7.4 ila 12.6 yükle; bu yüzden kurala göre hüküm "karar
+verilmedi"dir. Kabuldeki 12.1 ve 12.5 saniye sürüme ait değildi; bu iki başlatmanın nedeni
+bilinmiyor.
+
+
 ## 0.1.44
 
 0.1.44, kararsız bir özelliğin birkaç durumunda bir projenin sayfasının ne yanıtladığını değiştirir,

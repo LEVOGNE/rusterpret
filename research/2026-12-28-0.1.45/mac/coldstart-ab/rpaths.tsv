@@ -1,0 +1,4 @@
+install44	SHARED_TOOLCHAIN/lib
+install45	SHARED_TOOLCHAIN/lib
+install-private44	PRIVATE_TOOLCHAIN/lib
+install-private45	PRIVATE_TOOLCHAIN/lib
