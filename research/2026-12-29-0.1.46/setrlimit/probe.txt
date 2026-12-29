@@ -1,0 +1,16 @@
+The one block of the draft for 0.1.46, compiled alone with the pinned toolchain, Linux x86_64 (the tower), 2026-12-29.
+
+rustup run nightly-2026-11-14 rustc --edition 2024 -D warnings probe.rs -o probe
+  no output: the functions declared `safe` in the one `unsafe extern "C"` block are called without `unsafe`,
+  and `#![deny(unsafe_code)]` with `#[allow(unsafe_code)]` on the block alone accepts the file.
+
+(ulimit -Sn 256; ./probe)
+read 0: soft 256 hard 524288
+set 0: soft 320 hard 524288
+
+(ulimit -n 256; ./probe)      soft and hard limit both 256: nothing can be raised
+read 0: soft 256 hard 256
+set 0: soft 256 hard 256
+
+RLIMIT_NOFILE is 7 in /usr/include/x86_64-linux-gnu/bits/resource.h:61; rlim_t is an unsigned 64-bit type there
+(bits/types.h:157, bits/typesizes.h). Not run on macOS.
