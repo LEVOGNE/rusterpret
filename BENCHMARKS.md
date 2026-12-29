@@ -80,6 +80,174 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.46
+
+0.1.46 raises the limit of open files of the server at its start, removes what an ended server of
+the same process number left in the cache folder, and lets the shell that starts cargo set the
+limit of `--analysis-memory`. None of it is on the path of the interpreter; the last is on the path
+of every call of cargo. Measured on `a17d97c7`, whose `src` is that of the candidate `88d3e346`, as
+rounds in turn of installed programs, as the price of the limit for cargo, with every phase of
+`measure.py`, and with the arenas of the analysis process that were left open by 0.1.45.
+
+### The installed programs in turn in 0.1.46
+
+| | |
+| --- | --- |
+| Date | 2026-12-29, 20:27 to 20:33 |
+| Hardware | the Linux test machine, see "How to measure" |
+| Programs | 0.1.40 and 0.1.45 as installed from crates.io, 0.1.46 installed from its packaged crate of `a17d97c7` outside the checkout, 2,839,176 bytes, the same bytes as a release build of the checkout |
+| Load | `fib(27)`, 30 requests; 5 requests that the step limit ends; 300 requests of `/vorgaenge?status=offen` (`vorgaenge.rs` with `records.rs`); each program started anew in every round |
+| Runs | 15 rounds in turn, twice, the second time in reverse order; the median of the medians of the rounds |
+| The machine | quiet: load 0.93 to 1.96, pressure of the disk at most 9.3 percent over 300 s (`research/2026-12-29-0.1.46/rounds/`) |
+
+| Program | fib(27), first run, ms | reversed, ms | step limit, first run, ms | reversed, ms | `vorgaenge.rs`, first run, ms | reversed, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.558 (31.088 to 32.078) | 31.407 (30.955 to 31.740) | 478.137 | 478.544 | 0.434 | 0.434 |
+| 0.1.45 | 31.498 (31.095 to 34.898) | 31.545 (31.115 to 32.340) | 477.627 | 480.040 | 0.434 | 0.434 |
+| 0.1.46 | 31.548 (31.129 to 32.026) | 31.633 (31.235 to 32.449) | 481.770 | 473.865 | 0.435 | 0.434 |
+
+- **fib(27):** 0.1.46 lies 0.2 and 0.3 percent above 0.1.45; beside the fixed version 0.1.40 it lies
+  0.03 percent below and 0.7 percent above.
+- **The request stopped by the step limit:** 0.9 percent above and 1.3 percent below 0.1.45, 0.8
+  percent above and 1.0 percent below 0.1.40. All below the threshold of 4 percent: no difference
+  this measurement can tell.
+- **`vorgaenge.rs`:** the three versions take 0.434 to 0.435 ms with the same 9957 steps. The 2.7 to
+  6.0 percent by which 0.1.45 lay above 0.1.44 in its full measurement did not come again; M18 in
+  `CONTRIBUTING.md` is closed with it.
+
+### The full measurement of 0.1.46
+
+Measured from 20:46 to 22:25 on 2026-12-29 on a quiet machine, before the tag. Every phase of
+`measure.py` ran with both programs installed, 0.1.45 from crates.io with 2,830,128 bytes and 0.1.46
+from its packaged crate with 2,839,176 bytes (`research/2026-12-29-0.1.46/measurement/`). All 30
+waits for a load below 0.9 reached it, the longest after 285 s, and other processes used up to 0.10
+processors during a run. The pressure of input and output the kernel reports was read by hand about
+every five minutes: 0.1 to 13.3 percent over 300 s, and at most 45.0 percent over 10 s. The lowest
+and the highest median and p95 of three runs in turn, with the libraries dropped from the page cache
+before each, milliseconds.
+
+| Measurement | Samples | 0.1.45 median | 0.1.45 p95 | 0.1.46 median | 0.1.46 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.997 to 7.311 | 8.180 to 11.377 | 7.068 to 7.201 | 7.848 to 8.171 |
+| first request of a fresh process | 20 | 35.705 to 37.110 | 44.177 to 59.278 | 36.459 to 37.914 | 49.530 to 57.041 |
+| request on a reused version, 7 lines | 5,000 | 0.148 to 0.168 | 0.183 to 0.229 | 0.150 to 0.162 | 0.188 to 0.225 |
+| request after an edit, 7 lines | 300 | 6.282 to 6.403 | 7.329 to 9.128 | 6.272 to 6.375 | 7.085 to 9.417 |
+| request after an edit, 59 lines | 300 | 7.936 to 8.070 | 8.894 to 11.032 | 7.917 to 8.168 | 8.571 to 11.116 |
+| request after an edit, type error | 300 | 10.476 to 10.597 | 11.764 to 15.763 | 10.401 to 10.448 | 11.093 to 14.923 |
+| request after an edit, 196 lines | 300 | 35.375 to 35.526 | 43.731 to 46.322 | 35.508 to 35.813 | 45.976 to 47.815 |
+| request after an edit of a module, 101 lines | 300 | 24.610 to 24.863 | 32.120 to 33.874 | 24.678 to 24.789 | 31.890 to 33.917 |
+| request fib(27) interpreted | 30 | 30.489 to 31.093 | 32.079 to 32.649 | 31.459 to 31.646 | 32.876 to 33.165 |
+| request stopped by the step limit | 10 | 464.662 to 480.367 | 482.516 to 490.815 | 480.947 to 490.833 | 492.264 to 504.371 |
+| form that stores a case (`sync_all`) | 300 | 78.066 to 78.204 | 79.087 to 79.418 | 77.936 to 78.194 | 79.072 to 113.157 |
+| form for a case that is stored already | 300 | 0.401 to 0.422 | 0.487 to 0.754 | 0.437 to 0.439 | 0.773 to 0.780 |
+| list read from the store | 300 | 0.375 to 0.398 | 0.400 to 0.458 | 0.374 to 0.403 | 0.430 to 0.458 |
+
+- **The requests after an edit overlap,** for 7, 59 and 196 lines and the module; the type error
+  lies lower, 10.401 to 10.448 ms beside 10.476 to 10.597 ms, 0.7 to 1.4 percent less. The 1.1 to
+  4.0 percent by which 0.1.45 lay above 0.1.44 in these rows (M18) were taken apart before with
+  programs built alike, 20 rounds in turn and 20 reversed: 1.0 and 1.2 percent for 7 lines, below
+  the threshold of 2 percent (`CONTRIBUTING.md`).
+- **The rows of the interpreter lie apart in this measurement:** fib(27) 31.459 to 31.646 ms beside
+  30.489 to 31.093 ms, 1.8 to 3.2 percent more, and the request stopped by the step limit 480.947 to
+  490.833 ms beside 464.662 to 480.367 ms, 2.2 to 3.5 percent more. Below the threshold of 4
+  percent. The rounds in turn above, made for this question, give 0.2 and 0.3 percent for fib(27);
+  and 0.1.45 took 31.078 to 31.655 ms in its own full measurement the day before. No cause is
+  claimed.
+- **The eleven example programs overlap,** `vorgaenge.rs` with `records.rs` 0.323 to 0.369 ms with
+  0.1.46 beside 0.334 to 0.369 ms with 0.1.45, with the same steps.
+- **The form for a case that is stored already** takes 0.437 to 0.439 ms beside 0.401 to 0.422 ms,
+  ranges apart, 0.017 to 0.036 ms more; the list read from the same store overlaps. Not looked into.
+- **The binary is 9,048 bytes larger** than that of 0.1.45 as installed, 2,839,176 beside 2,830,128
+  bytes; no cause is claimed.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.1 to 35.4 ms in median with one
+  client and 35.6 to 35.8 ms with four clients on four pages on a quiet machine, and 100.1 to 100.9
+  ms while every processor is busy. After 5,001 preparations of one client the analysis process
+  holds 63.2 to 63.8 MiB of anonymous memory.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 134.2 MiB with 0.1.46 and
+  136.1 MiB with 0.1.45.
+- **The long run, four clients on four pages,** 100,000 preparations with 0.1.46 and 20,000 with
+  0.1.45: after 20,000 the analysis processes together hold 290.7 MiB of anonymous memory where
+  0.1.45 holds 292.5 MiB, and 314.1 MiB after 100,000; with the server 316.8, 318.2 and 344.4 MiB.
+  One analysis process held 73.5 MiB at 44,000 preparations and 93.0 MiB at 52,000, and stayed near
+  that, a step of the kind described under 0.1.44 (M1).
+- **The interface:** the first request after a change of the page of 8 lines takes 5.976 to 6.633 ms
+  in median over the four ways and three runs, where 0.1.45 gave 5.985 to 6.776 ms.
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 21.30 to
+  21.56 ms in median; both processes of a session hold 131.1 to 131.2 MiB after its first preview.
+  Measured with the release build of the checkout of `a17d97c7`, as the phase does.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 435 to 443
+  ms, later starts take 134.71 to 138.18 ms; the request after a change of the page takes 6.87 to
+  7.02 ms in median, after a change of `Cargo.toml` 133.35 to 134.08 ms. With one package of other
+  overflow checks later starts take 250.61 to 252.41 ms and the request after a change of
+  `Cargo.toml` 246.81 to 247.12 ms. The first preparation of the dependencies took 396 to 423 ms
+  with 0.1.45 the evening before; the two were not run in turn, and the price of the limit below
+  was measured in turn.
+
+### The start of 0.1.46
+
+The start raises the limit of open files with two calls of the system; the measurement shows no
+change: the process start until the port is open takes 7.068 to 7.201 ms beside 6.997 to 7.311 ms,
+the first request of a fresh process 36.459 to 37.914 ms beside 35.705 to 37.110 ms. The phase
+`pause`, 15 starts per pause before the first request, medians in milliseconds:
+
+| Pause before the first request, s | 0.1.45 | 0.1.46 |
+| ---: | ---: | ---: |
+| 0.0 | 36.2 | 36.5 |
+| 0.2 | 24.8 | 24.8 |
+| 0.5 | 24.7 | 24.6 |
+| 1.0 | 24.8 | 24.8 |
+
+### The price of the limit of memory for cargo (H8)
+
+Every call of cargo now goes through a shell that sets the limit or, without the option, nothing.
+The installed 0.1.45, the installed 0.1.46, and 0.1.46 with `--analysis-memory 4096`, on the project
+with one crate of `research/2026-12-04-first-crate/project`: 15 rounds in turn after one to warm
+up, then 15 in reverse order; per round the first request after the start of a server and the
+median of 10 requests after an edit of `Cargo.toml`, which runs cargo again
+(`research/2026-12-29-0.1.46/h8-price/`). Medians of the rounds, milliseconds.
+
+| Program | after an edit of `Cargo.toml`, first run | reversed | first request, first run | reversed |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.45 | 124.9 | 125.6 | 37.8 | 38.6 |
+| 0.1.46 | 125.6 | 125.8 | 37.3 | 37.7 |
+| 0.1.46 with `--analysis-memory 4096` | 126.4 | 125.9 | 38.0 | 38.5 |
+
+The request after an edit of `Cargo.toml` takes 0.2 and 0.6 percent more without the option and 0.2
+and 1.2 percent more with it. The first start with an empty cache folder, which prepares the
+standard library through the same shell, until the answer `42`, three times in turn: 14.14, 15.06
+and 15.07 s with 0.1.45, 14.96, 14.95 and 14.79 s with 0.1.46, 15.00, 14.73 and 14.82 s with the
+option; no difference the measurement can show, with three runs.
+
+### The arenas of the analysis process
+
+Measured for the question left open by 0.1.45 (M1 in `CONTRIBUTING.md`): what it costs in time to
+bound the arenas of glibc in the analysis process with `MALLOC_ARENA_MAX`. Nothing was changed in
+0.1.46; these are measurements. The installed 0.1.45 from its packaged crate of `e27d2df0`, the
+variable set for the server and so inherited by the analysis process, five settings per round: none,
+1, 2, 4 and none again, the two without as the control. 15 rounds and 15 more in reverse order, on
+2026-12-29 from 19:36 to 20:23, the pressure of the disk at most 10.6 percent over 300 s
+(`research/2026-12-29-0.1.46/arenas/`). Per round: the first request of a fresh process that
+prepares `forms.rs`, the largest program of the tests, the median of 30 edits of a page of 196
+lines, the median of 10 edits of the page of the project with a crate, and the preparations per
+second of four and of eight clients, each on a page of its own. A setting has a price when it is
+worse than the mean of the two controls by more than they lie apart.
+
+| Setting | edit, ms | first request, ms | edit with a crate, ms | four clients, per s | eight clients, per s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| none (A), first run / reversed | 34.64 / 34.71 | 113.08 / 114.52 | 7.06 / 6.97 | 109.33 / 108.57 | 103.63 / 103.56 |
+| none (B) | 35.05 / 34.54 | 114.00 / 114.61 | 6.91 / 6.93 | 109.68 / 108.87 | 104.67 / 103.79 |
+| 1 | 39.53 / 39.52 | 127.28 / 127.55 | 6.87 / 6.98 | 97.62 / 97.53 | 94.72 / 94.88 |
+| 2 | 34.10 / 34.58 | 112.40 / 110.68 | 6.98 / 6.89 | 109.36 / 110.10 | 107.51 / 106.71 |
+| 4 | 34.66 / 34.81 | 114.07 / 114.60 | 6.92 / 7.01 | 108.75 / 108.40 | 103.78 / 103.56 |
+
+The two controls lie 0.08 to 2.07 percent apart. One arena costs 8.5 to 14.1 percent in every
+measure but the edit with a crate. Two arenas cost nothing in any measure and either order: −3.4 to
++0.1 percent, and eight clients prepare 2.9 and 3.2 percent more per second. Four arenas lie within
+the distance of the controls. By the rule, two is the smallest number without a price. The second
+part of the rule, the memory after 100,000 preparations with two arenas against none, was not
+measured; it decides whether 0.1.47 sets the variable for the analysis process.
+
 ## 0.1.45
 
 0.1.45 changes which values a page and a crate read from the environment, how a few limits of a
