@@ -1200,9 +1200,10 @@ Five things differ from a native program, and each is a limit of this version:
    threads go on only while the end of the request waits for one of them. A thread nobody joined
    stops where it stood, and what it would have done later does not happen, where natively it
    might have run on. After `exit` and after an error in the first thread the others are dropped
-   at once, and the answer is that exit or that error. What the end of such a request does when
-   it needs a lock a dropped thread holds is not compared with native Rust, where that thread
-   would have released it.
+   at once, and the answer is that exit or that error. Where the end of a request needs a lock a
+   dropped thread holds, the native program hangs, because that thread never releases it. Here a
+   request that returned ends as a deadlock, and one that ended with a panic or with `exit` keeps
+   that answer.
 4. **The order of output written by several threads at once is not compared.** It follows the
    order above and is the same on every run, but it is one of the orders a native program may
    show, not the one it shows.

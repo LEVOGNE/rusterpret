@@ -82,6 +82,10 @@ mod stuck;
 mod futex;
 
 #[allow(clippy::all)]
+#[path = "programs/closing.rs"]
+mod closing;
+
+#[allow(clippy::all)]
 #[path = "programs/abstractions.rs"]
 mod abstractions;
 
@@ -529,6 +533,7 @@ impl Live {
     const THREADS: &'static str = include_str!("programs/threads.rs");
     const STUCK: &'static str = include_str!("programs/stuck.rs");
     const FUTEX: &'static str = include_str!("programs/futex.rs");
+    const CLOSING: &'static str = include_str!("programs/closing.rs");
     const ABSTRACTIONS: &'static str = include_str!("programs/abstractions.rs");
     const SYSTEM: &'static str = include_str!("programs/system.rs");
     const WAITING: &'static str = include_str!("programs/waiting.rs");
@@ -44896,6 +44901,12 @@ impl Strands {
     const HUNG: Duration = Duration::from_millis(400);
     const PRIVATE: i32 = 9;
     const TOGETHER: i32 = 8;
+    const CLOSED: [(i32, &'static str); 4] = [
+        (20, "deadlock"),
+        (21, "panic"),
+        (22, "exit"),
+        (23, "deadlock"),
+    ];
     const CALLER: &'static str =
         "pub fn run(case: i32, x: i32) -> String {\n    mylib::run(case, x)\n}\n";
     const SHARED: [(i32, u32); 3] = [(9, 1), (10, 1), (11, 9)];
@@ -44952,6 +44963,10 @@ fn threads_give_what_native_rust_gives_where_the_program_fixes_the_result() {
 #[test]
 fn a_page_whose_threads_all_wait_ends_as_a_deadlock_where_native_rust_hangs() {
     if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
         return;
     }
     let live = Live::start("stuck", Live::STUCK);
@@ -44983,6 +44998,10 @@ fn a_page_whose_threads_all_wait_ends_as_a_deadlock_where_native_rust_hangs() {
 #[test]
 fn threads_behind_the_interface_answer_as_without_it_and_a_deadlock_comes_as_data() {
     if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
         return;
     }
     let live = Live::interface(
@@ -45026,6 +45045,10 @@ fn threads_behind_the_interface_answer_as_without_it_and_a_deadlock_comes_as_dat
 #[test]
 fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
     if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
         return;
     }
     let live = Live::start("threads-together", Live::THREADS);
@@ -45067,6 +45090,10 @@ fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
 #[test]
 fn threads_in_a_local_library_answer_as_in_the_page() {
     if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
         return;
     }
     let project = Local::project("threads-library");
@@ -45084,8 +45111,42 @@ fn threads_in_a_local_library_answer_as_in_the_page() {
 }
 
 #[test]
+fn the_end_of_a_request_that_needs_a_lock_of_a_dropped_thread_ends_where_native_rust_hangs() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(closing::run(Strands::CLOSED[3].0)));
+    assert!(
+        receiver.recv_timeout(Strands::HUNG).is_err(),
+        "the destructor that needs the lock ends natively"
+    );
+    let live = Live::start("closing", Live::CLOSING);
+    for (x, kind) in Strands::CLOSED {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, kind),
+            "x={x}: {}",
+            reply.body
+        );
+    }
+    for x in [0, 10] {
+        assert_eq!(live.run(x).body, x.to_string(), "x={x}");
+    }
+}
+
+#[test]
 fn a_futex_called_by_hand_answers_like_the_system_and_a_shared_one_is_refused() {
     if Foreign::apple() || !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
         return;
     }
     let live = Live::start("futex", Live::FUTEX);
@@ -45125,6 +45186,10 @@ fn a_futex_called_by_hand_answers_like_the_system_and_a_shared_one_is_refused() 
 #[test]
 fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_named() {
     if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
         return;
     }
     let live = Live::start("strands", Strands::LIMIT);
