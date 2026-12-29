@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything ... ok
+test a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again ... ok
+test a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_for_everything ... ok
+test a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process ... ok
+test a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes ... ok
+test a_project_inside_the_workspace_of_a_folder_above_is_refused ... ok
+test a_project_that_points_to_its_workspace_is_refused_with_its_own_sentence ... ok
+test a_prune_leaves_the_folder_another_prune_is_removing ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 7.89s
+

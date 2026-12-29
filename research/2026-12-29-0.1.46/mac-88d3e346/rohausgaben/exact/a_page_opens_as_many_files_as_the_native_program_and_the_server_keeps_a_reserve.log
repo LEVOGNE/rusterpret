@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 1 test
+test a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reserve ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 573 filtered out; finished in 37.68s
+

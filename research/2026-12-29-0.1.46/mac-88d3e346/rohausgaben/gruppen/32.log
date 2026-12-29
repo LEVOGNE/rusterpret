@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test analysis_that_never_ends_is_stopped_at_the_limit ... ok
+test api_is_closed_without_its_switch_its_token_and_its_own_origin ... ok
+test api_moves_files_and_removes_empty_folders ... ok
+test api_runs_reads_and_writes_what_a_browser_and_an_editor_do ... ok
+test arithmetic_catalogue_answers_like_native_rust ... ok
+test arithmetic_of_the_standard_library_answers_as_cargo_run_with_overflow_checks_on_and_off ... ok
+test assembly_a_naked_function_and_a_fixed_symbol_name_are_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... ignored, the assembly of these cases writes the sections of ELF
+test behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 566 filtered out; finished in 4.90s
+

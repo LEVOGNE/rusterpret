@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... ok
+test cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write ... ok
+test catalogue_of_calls_answers_like_native_rust ... ok
+test clock_of_a_page_is_the_clock_of_the_machine ... ok
+test closed_standard_streams_answer_like_native_rust ... ok
+test closures_as_function_pointers_and_thread_locals_answer_like_native_rust ... ok
+test cold_start_a_configuration_above_the_cache_and_not_above_the_project_refuses_the_project ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 566 filtered out; finished in 5.44s
+

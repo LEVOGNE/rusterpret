@@ -1,0 +1,6 @@
+Summierte Gruppenbilanz (70 Cargo-Läufe): 522 passed; 0 failed; 37 ignored; 0 measured; 15 scoped exclusions.
+nicht ausgeführt (Filter)	15
+nicht ausgeführt (Gate)	127
+bestanden im macOS-Testzweig	375
+ignoriert	37
+teilweise bestanden	20

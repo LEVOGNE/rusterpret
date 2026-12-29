@@ -1,0 +1,10 @@
+ CHANGELOG.md         |   2 +
+ CONTRIBUTING.md      |   9 ++-
+ docs/ar/CHANGELOG.md |   2 +
+ docs/de/CHANGELOG.md |   2 +
+ docs/es/CHANGELOG.md |   2 +
+ docs/fr/CHANGELOG.md |   2 +
+ docs/tr/CHANGELOG.md |   2 +
+ testctl.py           |   1 +
+ tests/acceptance.rs  | 181 ++++++++++++++++++++++++++++++++++-----------------
+ 9 files changed, 144 insertions(+), 59 deletions(-)

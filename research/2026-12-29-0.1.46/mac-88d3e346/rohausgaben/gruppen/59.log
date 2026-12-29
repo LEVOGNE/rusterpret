@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run ... ok
+test the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder ... ok
+test the_playground_keeps_the_application_and_the_previews_apart ... ok
+test the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction ... ok
+test the_playground_takes_no_more_sessions_than_it_was_started_for ... ok
+test the_prepared_library_holds_no_path_of_the_toolchain ... ok
+test the_process_number_is_the_server_and_no_output_is_a_terminal ... ok
+test the_processes_a_server_leaves_are_found_through_ps_as_through_proc ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 6.74s
+

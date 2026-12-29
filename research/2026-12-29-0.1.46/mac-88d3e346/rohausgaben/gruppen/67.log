@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it ... ok
+test without_the_interface_a_page_reads_the_pwd_of_the_server_also_through_the_shell_of_a_limit ... ok
+test without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it ... ok
+test workspace_a_circle_over_the_page_fails_as_cargo_fails ... ok
+test workspace_a_dependency_of_the_workspace_for_tests_and_build_scripts ... ok
+test workspace_a_dependency_of_the_workspace_with_a_path ... ok
+test workspace_a_dependency_of_the_workspace_with_features_taken_as_optional ... ok
+test workspace_a_feature_a_member_nobody_uses_asks_for_with_the_resolver_1 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 12.97s
+

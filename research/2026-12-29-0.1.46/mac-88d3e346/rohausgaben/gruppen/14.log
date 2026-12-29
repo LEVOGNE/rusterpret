@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link ... ok
+test a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks ... ignored, swaps a manifest while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks ... ignored, swaps a manifest while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read ... ok
+test a_member_or_a_library_named_in_another_form_of_a_letter_answers_as_cargo_run_where_the_file_system_takes_the_two_for_one ... ok
+test a_member_that_arrives_below_a_pattern_is_seen_also_when_the_time_of_the_folder_is_set_back ... ok
+test a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again ... ok
+test a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 566 filtered out; finished in 14.26s
+

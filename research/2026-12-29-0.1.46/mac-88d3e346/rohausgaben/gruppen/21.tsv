@@ -1,0 +1,6 @@
+a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused	limit-time	the test not run: its kind limit-time is switched off by RUSTERPRET_TEST_SKIP
+a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page	duration	the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names	isolation-probe	the cases with a function of the page named like the hook of the library not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again	duration	the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP

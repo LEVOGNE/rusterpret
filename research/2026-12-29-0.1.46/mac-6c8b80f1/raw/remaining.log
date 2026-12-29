@@ -1,0 +1,31 @@
+RUSTERPRET_TEST_SKIP=copy-staging
+cargo test --locked --test acceptance -- [six exact names listed below] --exact --nocapture --test-threads=1
+a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start
+cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve
+a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program
+a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it
+a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later
+no_page_reaches_the_folder_a_copy_is_made_through_under_any_name
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<PRUEFORDNER>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 6 tests
+test a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start ... a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start: platform-linux: the test not run on this platform: the limits of open files it sets and expects are those of Linux
+ok
+test a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program ... a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program: platform-proc: the test not run on this platform: the sessions of the playground are found in /proc
+ok
+test a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it ... a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it: platform-linux: the test not run on this platform: it was written and run on Linux only
+ok
+test a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later ... a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later: limit-memory: the test not run on this platform: the limit of memory bounds nothing here
+ok
+test cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve ... cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve: platform-proc: the test not run on this platform: the limits of the processes are read from /proc
+ok
+test no_page_reaches_the_folder_a_copy_is_made_through_under_any_name ... no_page_reaches_the_folder_a_copy_is_made_through_under_any_name: copy-staging: the test not run: its kind copy-staging is switched off by RUSTERPRET_TEST_SKIP
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 568 filtered out; finished in 0.00s
+
+real 0.03
+user 0.01
+sys 0.01
+exit=0

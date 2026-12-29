@@ -1,0 +1,4 @@
+lsof TCP listen status: 1
+lsof UDP status: 1
+All 20 assigned loopback ports bindable and TCP-listenable on IPv4 and IPv6, UDP bindable on both.
+Private probe socket removed.

@@ -1,0 +1,5 @@
+analysis_that_never_ends_is_stopped_at_the_limit	limit-time	the test not run: its kind limit-time is switched off by RUSTERPRET_TEST_SKIP
+api_is_closed_without_its_switch_its_token_and_its_own_origin	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+api_moves_files_and_removes_empty_folders	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+api_runs_reads_and_writes_what_a_browser_and_an_editor_do	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly	fs-links	the test not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test random_changes_of_the_files_of_a_local_library_answer_like_native_rust ... ok
+test random_requests_never_take_the_server_down ... ok
+test records_page_is_filtered_edited_broken_and_repaired ... ok
+test reductions_over_vector_lanes_answer_like_native_rust ... ok
+test registry_entry_and_plugin_stay_in_step ... ok
+test remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened ... ok
+test remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened ... ok
+test request_after_a_module_change_never_gets_the_older_module ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 12.18s
+

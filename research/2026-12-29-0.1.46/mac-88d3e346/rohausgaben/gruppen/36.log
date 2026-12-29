@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... ignored, tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+test behind_the_interface_the_text_of_a_diagnostic_names_the_toolchain_by_its_placeholder ... ok
+test benchmark ... ignored, benchmark: run with `cargo test --release --test acceptance benchmark -- --ignored --nocapture`
+test borrow_error_is_a_diagnostic ... ok
+test caller_locations_and_constructors_as_functions_answer_like_native_rust ... ok
+test cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve ... ok
+test cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script ... ignored, routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it
+
+test result: ok. 5 passed; 0 failed; 3 ignored; 0 measured; 566 filtered out; finished in 1.77s
+

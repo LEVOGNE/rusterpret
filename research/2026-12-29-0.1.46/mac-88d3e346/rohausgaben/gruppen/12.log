@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_local_library_reached_through_a_link_inside_the_served_folder_is_refused_before_cargo ... ok
+test a_local_library_that_another_local_library_uses_runs_like_native_rust_and_a_change_of_it_alone_gives_the_new_result ... ok
+test a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface ... ok
+test a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused ... ok
+test a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does ... ok
+test a_local_library_with_a_build_script_is_refused_before_cargo_checks_anything ... ok
+test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... ok
+test a_lockfile_that_cannot_be_read_is_named_and_neither_taken_for_a_missing_one_nor_replaced ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 6.48s
+

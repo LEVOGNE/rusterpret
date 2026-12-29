@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test workspace_a_feature_a_member_nobody_uses_asks_for_with_the_resolver_3 ... ok
+test workspace_a_folder_below_a_glob_gets_its_manifest_later ... ok
+test workspace_a_glob_that_meets_a_folder_without_a_manifest_fails_as_cargo_fails ... ok
+test workspace_a_glob_with_an_excluded_folder_whose_manifest_is_broken ... ok
+test workspace_a_member_nobody_uses_arrives_and_goes ... ok
+test workspace_a_member_nobody_uses_that_stops_compiling ... ok
+test workspace_a_member_the_page_uses ... ok
+test workspace_a_profile_at_the_root_holds_for_a_member ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 16.35s
+

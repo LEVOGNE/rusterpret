@@ -1,0 +1,6 @@
+probe: 6 Bindungen im Loopback-Bereich 27540–27559
+exact: 5 Bindungen im Loopback-Bereich 27540–27559
+suite: 1143 Bindungen im Loopback-Bereich 27540–27559
+h8: 3 Bindungen im Loopback-Bereich 27540–27559
+h8-registry: 1 Bindungen im Loopback-Bereich 27540–27559
+TCP und UDP: alle 20 zugewiesenen Loopback-Ports wieder bindbar.

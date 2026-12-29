@@ -1,0 +1,3 @@
+option port=27541 GET /?x=5 HTTP 200 body='7'
+option POST about HTTP 200 {"analysis_memory_mib": 1024, "analysis_memory_enforced": false}
+rusterpret: `--analysis-memory 1024` is taken, and macOS has no limit of address space to set: an analysis process is not bounded here
