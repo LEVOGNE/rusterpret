@@ -1,0 +1,8 @@
+== 0
+closed unset in Some("child")|answer true first|printed by the first and by the childclosed unset in Some("main")| [exit 0]
+== 1
+printed by the first and by the childclosed unset in Some("child")| [exit 3]
+== 2
+|thread 'child' (106704) has overflowed its stack|fatal runtime error: stack overflow, aborting| [exit 134]
+== 4
+ [exit 134]

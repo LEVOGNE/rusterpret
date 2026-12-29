@@ -1,0 +1,20 @@
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+test a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page ... ok
+
+failures:
+
+---- an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit stdout ----
+
+thread 'an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit' (3809485) panicked at tests/acceptance.rs:956:14:
+rusterpret must start: Os { code: 26, kind: ExecutableFileBusy, message: "Text file busy" }
+
+
+failures:
+    an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_the_limit
+
+test result: FAILED. 390 passed; 1 failed; 10 ignored; 0 measured; 183 filtered out; finished in 172.39s
+
+error: test failed, to rerun pass `--test acceptance`
+budget 552 s, load at the start 1.70
+pressure of the disk at the start 65.56 percent, above 25: a red test of time under this pressure says nothing about the code
+incomplete foreign-new     failed (exit 101), 390 tests new or changed since v0.1.45 run under aarch64-apple-darwin, 172.5 s, .teststatus/logs/foreign-new-20261229T130539Z.log; an early warning, never

@@ -1,0 +1,3 @@
+Two changes of the end of a request after an error, one at a time, against five tests of threads (search run under other load, 2026-12-29). Both live: no test turns red. What going home changes shows only when a child ends the request; see ../closing/child/.
+0 the end after an error does not go home and drops no thread: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 579 filtered out; finished in 12.84s
+1 going home keeps the threads: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 579 filtered out; finished in 12.49s

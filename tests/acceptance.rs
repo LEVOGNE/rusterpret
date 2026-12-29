@@ -12276,7 +12276,12 @@ fn an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_
     );
     let own = directory.join("own").join("rusterpret");
     fs::create_dir_all(own.parent().expect("the folder of the copy")).expect("that folder");
-    fs::copy(Live::server().get_program(), &own).expect("a copy of the program");
+    let copied = Command::new("cp")
+        .arg(Live::server().get_program())
+        .arg(&own)
+        .status()
+        .expect("cp must run");
+    assert!(copied.success(), "a copy of the program");
     let mut command = Live::plain_of(Command::new(&own));
     command
         .current_dir(&site)

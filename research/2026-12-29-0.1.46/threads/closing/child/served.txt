@@ -1,0 +1,5 @@
+0 (200, None, 'true first')
+1 (500, 'exit', 'rusterpret: runtime error in `run::{closure#2}`: the program ended the process with exit code 3')
+2 (500, 'stack', 'rusterpret: runtime error in `deep`: stack limit of 2 MiB exceeded')
+3 (500, 'steps', 'rusterpret: runtime error in `run::{closure#2}`: step limit of 100000000 exceeded')
+4 (500, 'abort', 'rusterpret: runtime error in `run::{closure#2}`: the program aborted')
