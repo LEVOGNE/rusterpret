@@ -1997,10 +1997,15 @@ fn an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed() 
     let mut open = vec![PathBuf::new()];
     while let Some(inner) = open.pop() {
         fs::create_dir_all(own.join(&inner)).expect("a folder of the copy");
-        for entry in fs::read_dir(shared.join(&inner))
-            .expect("a folder")
-            .flatten()
-        {
+        let Ok(listed) = fs::read_dir(shared.join(&inner)) else {
+            assert!(
+                fs::symlink_metadata(shared.join(&inner)).is_err(),
+                "{}",
+                inner.display()
+            );
+            continue;
+        };
+        for entry in listed.flatten() {
             let name = entry.file_name();
             let text = name.to_string_lossy();
             if inner.as_os_str().is_empty() && (text == "crates" || text.starts_with("seed-")) {
