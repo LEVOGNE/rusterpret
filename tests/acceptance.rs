@@ -567,6 +567,10 @@ impl Live {
     }
 
     fn under(name: &str, source: &str, soft: u32) -> Live {
+        Self::bounded(name, source, &format!("ulimit -S -n {soft}"))
+    }
+
+    fn bounded(name: &str, source: &str, limits: &str) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
         fs::write(&file, source).expect("source file");
@@ -574,7 +578,7 @@ impl Live {
         let mut command = Self::plain_of(Command::new("/bin/sh"));
         command
             .current_dir(&directory)
-            .args(["-c", &format!("ulimit -S -n {soft} && exec \"$0\" \"$@\"")])
+            .args(["-c", &format!("{limits} && exec \"$0\" \"$@\"")])
             .arg(binary)
             .arg("serve")
             .arg(&file)
@@ -716,6 +720,16 @@ impl Live {
             command.env(switch, "1");
         }
         Self::launch(command, directory, site.join("index.rs"))
+    }
+
+    fn files_of(process: &str) -> String {
+        fs::read_to_string(format!("/proc/{process}/limits"))
+            .unwrap_or_default()
+            .lines()
+            .find_map(|line| line.strip_prefix("Max open files"))
+            .and_then(|rest| rest.split_whitespace().next())
+            .unwrap_or_default()
+            .to_owned()
     }
 
     fn analysers(&self) -> Vec<String> {
@@ -12333,8 +12347,8 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
 }
 
 #[test]
-fn a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_holds() {
-    let page = "pub fn run(x: u64) -> String {\n    if x == 1 {\n        let mut n = 0u64;\n        while n < 5_000_000 {\n            n = n.wrapping_add(1);\n        }\n        return n.to_string();\n    }\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+fn a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reserve() {
+    let page = "pub fn run(x: u64) -> String {\n    if x == 1 {\n        let mut n = 0u64;\n        while n < 5_000_000 {\n            n = n.wrapping_add(1);\n        }\n        return n.to_string();\n    }\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => {\n                let mut n = 0u64;\n                while x == 2 && n < 5_000_000 {\n                    n = n.wrapping_add(1);\n                }\n                return format!(\"{} {:?}\", held.len(), error.raw_os_error());\n            }\n        }\n    }\n}\n";
     let work = Live::directory("descriptors-native");
     fs::write(work.join("live.rs"), page).expect("the page");
     fs::write(
@@ -12398,14 +12412,80 @@ fn a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_ho
         assert_eq!(reply.status, 200, "{soft}: {}", reply.body);
         let (interpreted, code) = counted(&reply.body);
         assert_eq!(code, "Some(24)", "{soft}");
-        let bound = native.min(1021);
-        assert!(
-            interpreted <= bound && interpreted + held >= bound,
-            "{soft}: interpreted {interpreted}, native {native}, held by the server {held}"
+        assert_eq!(
+            interpreted,
+            native.min(1021),
+            "{soft}: native {native}, held by the server {held}"
         );
-        if soft == 4096 {
-            assert_eq!(interpreted, 1021, "{soft}");
+        assert!(
+            held <= 64,
+            "{soft}: the server holds {held}, more than its reserve"
+        );
+        thread::scope(|scope| {
+            let holding = scope.spawn(|| live.run(2));
+            thread::sleep(Duration::from_millis(300));
+            let beside = live.run(1);
+            assert_eq!(
+                (beside.status, beside.body.as_str()),
+                (200, "5000000"),
+                "{soft}: a request while a page holds every file it may open"
+            );
+            let held = holding.join().expect("the holding request");
+            assert_eq!(
+                counted(&held.body),
+                (native.min(1021), String::from("Some(24)")),
+                "{soft}"
+            );
+        });
+        if cfg!(target_os = "linux") {
+            assert_eq!(Live::files_of(&server.to_string()), (soft + 64).to_string());
+            let analysers = live.analysers();
+            assert!(!analysers.is_empty(), "{soft}: an analysis process");
+            for analyser in analysers {
+                assert_eq!(Live::files_of(&analyser), (soft + 64).to_string(), "{soft}");
+            }
         }
+        assert!(
+            !live.told().contains("could be raised by"),
+            "{soft}: {}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start() {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+    for (soft, hard, reserve) in [(256u32, 256u32, 0u32), (256, 264, 8)] {
+        let live = Live::bounded(
+            &format!("descriptors-hard-{hard}"),
+            page,
+            &format!("ulimit -S -n {soft} && ulimit -H -n {hard}"),
+        );
+        let server = live.child.id().to_string();
+        let reply = live.get("/");
+        assert_eq!(reply.status, 200, "{hard}: {}", reply.body);
+        let (count, code) = reply.body.split_once(' ').expect("a count and a code");
+        let interpreted: u32 = count.parse().expect("a count");
+        assert_eq!(code, "Some(24)", "{hard}");
+        assert!(
+            interpreted <= soft - 3 && interpreted + 16 >= soft - 3 + reserve.min(16),
+            "{hard}: interpreted {interpreted}"
+        );
+        assert_eq!(Live::files_of(&server), hard.to_string());
+        for analyser in live.analysers() {
+            assert_eq!(Live::files_of(&analyser), hard.to_string(), "{hard}");
+        }
+        let told = live.told();
+        assert!(
+            told.contains(&format!(
+                "rusterpret: the soft limit of open files of this process is {soft} and could be raised by {reserve} for the server itself, not by 64, the hard limit is {hard}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program"
+            )),
+            "{hard}: {told}"
+        );
     }
 }
 
@@ -12634,6 +12714,97 @@ fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
             .any(|line| line.trim() == "codegen-units = 1"),
         "{profile}"
     );
+}
+
+#[test]
+fn cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve() {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let directory = Live::directory("descriptors-cargo");
+    let site = directory.join("site");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ndep = { path = \"dep\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    dep::seven()\n}\n"),
+        (
+            "dep/Cargo.toml",
+            "[package]\nname = \"dep\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("dep/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let mut command = Live::plain_of(Command::new("/bin/sh"));
+    command
+        .current_dir(&site)
+        .args(["-c", "ulimit -S -n 256 && exec \"$0\" \"$@\""])
+        .arg(binary)
+        .args(["serve", ".", "--port", "0"]);
+    let live = Live::launch(command, directory, site.join("index.rs"));
+    let server = live.child.id();
+    let below = |process: u32| -> Vec<u32> {
+        let mut found = Vec::new();
+        let mut open = vec![process];
+        while let Some(next) = open.pop() {
+            let children: String = fs::read_dir(format!("/proc/{next}/task"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|task| fs::read_to_string(task.path().join("children")).unwrap_or_default())
+                .collect::<Vec<_>>()
+                .join(" ");
+            for child in children
+                .split_whitespace()
+                .filter_map(|child| child.parse().ok())
+            {
+                found.push(child);
+                open.push(child);
+            }
+        }
+        found
+    };
+    let mut seen: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    for round in 0..40 {
+        thread::scope(|scope| {
+            let asking = scope.spawn(|| live.get("/"));
+            while !asking.is_finished() {
+                for process in below(server) {
+                    let name = fs::read_to_string(format!("/proc/{process}/comm"))
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned();
+                    let files = Live::files_of(&process.to_string());
+                    if !files.is_empty() && !name.is_empty() {
+                        seen.insert(name, files);
+                    }
+                }
+            }
+            let reply = asking.join().expect("the request");
+            assert_eq!((reply.status, reply.body.as_str()), (200, "7"), "{round}");
+        });
+        if seen.contains_key("cargo") && seen.contains_key("rusterpret") {
+            break;
+        }
+        Live::put(
+            &live.site("Cargo.toml"),
+            format!("[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ndep = {{ path = \"dep\" }}\n# {round}\n").as_bytes(),
+        );
+    }
+    assert_eq!(
+        seen.get("cargo").map(String::as_str),
+        Some("320"),
+        "{seen:?}"
+    );
+    assert_eq!(
+        seen.get("rusterpret").map(String::as_str),
+        Some("320"),
+        "{seen:?}"
+    );
+    assert!(seen.values().all(|files| files == "320"), "{seen:?}");
 }
 
 #[test]
