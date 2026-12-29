@@ -12192,7 +12192,7 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
     let promised = if cfg!(target_os = "macos") {
         "`--analysis-memory 4096` is taken, and macOS has no limit of address space to set"
     } else {
-        "an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)"
+        "an analysis process, cargo and each compiler cargo starts get at most 4096 MiB of address space (`--analysis-memory`)"
     };
     let served = live.through(&gate, "/ok?x=4", "ok.rs");
     assert!(live.told().contains(promised), "{}", live.told());
