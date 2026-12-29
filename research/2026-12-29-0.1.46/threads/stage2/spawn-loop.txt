@@ -1,0 +1,8 @@
+A page that starts and joins a thread in a loop until the limit of steps, against a loop without threads.
+Debug build of the working copy after T3, one server, requests in turn, the tower under other load: an orientation, not a measurement.
+warning: 2 warnings emitted
+prepared spawns.rs version 1 in 49 ms (ready, 975 library functions kept, 168 translated, 168 sent)
+GET /spawns?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /plain?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /spawns?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+curl: plain 26.03 s (with the preparation), spawns 9.34 s, plain 10.60 s, spawns 9.33 s; VmHWM of the server 49100 kB

@@ -438,6 +438,76 @@ impl Threads {
         }
         format!("{} {}", flag.load(Ordering::SeqCst), setter.join().is_ok())
     }
+
+    fn tangled(x: i32) -> String {
+        let handles: Vec<_> = (0..3)
+            .map(|worker| {
+                thread::spawn(move || {
+                    let _slow = Slow(x);
+                    if worker != 1 {
+                        panic!("worker {worker} of {x}");
+                    }
+                    let caught = std::panic::catch_unwind(|| {
+                        let _slow = Slow(x);
+                        panic!("inside {worker}");
+                    });
+                    caught
+                        .err()
+                        .and_then(|payload| payload.downcast_ref::<&str>().copied())
+                })
+            })
+            .collect();
+        let ended: Vec<String> = handles
+            .into_iter()
+            .map(|handle| match handle.join() {
+                Ok(caught) => format!("ok {caught:?}"),
+                Err(payload) => format!("err {:?}", payload.downcast_ref::<String>()),
+            })
+            .collect();
+        format!("{ended:?}")
+    }
+
+    fn errors(x: i32) -> String {
+        let missing = thread::spawn(move || {
+            let opened = std::fs::File::open(format!("no-such-file-{x}"));
+            thread::yield_now();
+            thread::yield_now();
+            let last = std::io::Error::last_os_error().raw_os_error();
+            (opened.is_err(), last)
+        });
+        let present = thread::spawn(|| {
+            thread::yield_now();
+            let made = std::fs::create_dir(".");
+            thread::yield_now();
+            let last = std::io::Error::last_os_error().raw_os_error();
+            (made.is_err(), last)
+        });
+        format!("{:?} {:?}", missing.join().ok(), present.join().ok())
+    }
+
+    fn many(x: i32) -> String {
+        let mut sum = 0;
+        for round in 0..40 + x {
+            sum += thread::spawn(move || round * 2).join().unwrap_or(0);
+        }
+        let dropped = (0..40 + x)
+            .map(|round| {
+                drop(thread::spawn(move || round));
+                thread::yield_now();
+            })
+            .count();
+        format!("{sum} {dropped}")
+    }
+}
+
+struct Slow(i32);
+
+impl Drop for Slow {
+    fn drop(&mut self) {
+        for _ in 0..self.0 {
+            thread::yield_now();
+        }
+    }
 }
 
 pub fn run(case: i32, x: i32) -> String {
@@ -464,6 +534,9 @@ pub fn run(case: i32, x: i32) -> String {
         19 => Threads::detached(x),
         20 => Threads::spun(x),
         21 => Threads::yielded(x),
+        22 => Threads::tangled(x),
+        23 => Threads::errors(x),
+        24 => Threads::many(x),
         _ => String::from("no such case"),
     }
 }

@@ -492,6 +492,7 @@ enum Host {
     Myself,
     Symbol,
     Yield,
+    Detach,
 }
 
 impl Host {
@@ -545,6 +546,17 @@ impl Host {
     const SYMBOL: &'static [u8] = b"__pthread_get_minstack\0";
     const SEARCH: u64 = 3;
     const DEADLOCK: u64 = 35;
+    const THREADS: [&'static str; 9] = [
+        "pthread_attr_init",
+        "pthread_attr_destroy",
+        "pthread_attr_setstacksize",
+        "pthread_create",
+        "pthread_join",
+        "pthread_detach",
+        "pthread_self",
+        "pthread_setname_np",
+        "dlsym",
+    ];
     const SYSTEM: [(&'static str, &'static [u32], u32, Host); 107] = [
         ("pthread_attr_init", &[8], 4, Host::Attribute),
         ("pthread_attr_destroy", &[8], 4, Host::Nothing),
@@ -556,7 +568,7 @@ impl Host {
         ),
         ("pthread_create", &[8, 8, 8, 8], 4, Host::Spawn),
         ("pthread_join", &[8, 8], 4, Host::Join),
-        ("pthread_detach", &[8], 4, Host::Nothing),
+        ("pthread_detach", &[8], 4, Host::Detach),
         ("pthread_self", &[], 8, Host::Myself),
         ("pthread_setname_np", &[8, 8], 4, Host::Nothing),
         ("dlsym", &[8, 8], 8, Host::Symbol),
@@ -677,6 +689,10 @@ impl Host {
     const MODIFIED: u32 = 0x400;
     const ACCESSED: u32 = 0x1000;
     const MODULE: &'static str = "__dso_handle";
+
+    fn known(name: &str, darwin: bool) -> Option<(&'static [u32], u32, Host)> {
+        Self::system(name).filter(|_| !(darwin && Self::THREADS.contains(&name)))
+    }
 
     fn system(name: &str) -> Option<(&'static [u32], u32, Host)> {
         Self::SYSTEM
@@ -802,6 +818,7 @@ wire!(enum Host {
     92 => Myself,
     93 => Symbol,
     94 => Yield,
+    95 => Detach,
 });
 
 #[derive(Clone, Copy)]
@@ -1904,12 +1921,19 @@ struct Strand {
     stack: (u64, usize),
     block: (u64, usize, usize),
     locals: Vec<u64>,
+    serial: u64,
+    loose: bool,
 }
 
 impl Strand {
+    const FIRST: u64 = 1;
     const CELL: usize = 16;
     const STACK: usize = 2 * 1024 * 1024;
-    const LEAST: usize = 16384;
+    const LEAST: usize = if cfg!(target_arch = "aarch64") {
+        131072
+    } else {
+        16384
+    };
     const LIMIT: usize = 256;
     const ALIGN: usize = 16;
 }
@@ -4113,6 +4137,8 @@ struct Machine<'p> {
     queue: VecDeque<usize>,
     waiting: Vec<(u64, usize)>,
     pace: Pace,
+    spare: Vec<usize>,
+    serials: u64,
 }
 
 #[derive(Default)]
@@ -4209,6 +4235,8 @@ impl<'p> Machine<'p> {
             queue: VecDeque::new(),
             waiting: Vec::new(),
             pace: Pace::Ready,
+            spare: Vec::new(),
+            serials: Strand::FIRST,
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let alarm = machine.panics.pop();
@@ -4297,7 +4325,8 @@ impl<'p> Machine<'p> {
         ) {
             lost = machine.closing();
         }
-        arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
+        let dirty = machine.deepest.min(start);
+        arenas.give(std::mem::take(&mut machine.memory), dirty, start);
         match (outcome, culprit) {
             (Ok(answer), _) => Ok(Run {
                 answer,
@@ -4748,6 +4777,7 @@ impl<'p> Machine<'p> {
         self.strands.clear();
         self.queue.clear();
         self.waiting.clear();
+        self.spare.clear();
         self.pace = Pace::Ready;
         changed
     }
@@ -4763,10 +4793,12 @@ impl<'p> Machine<'p> {
                 .map(|_| ());
         }
         self.strands[current].pace = Pace::Ended;
+        let mut awaited = self.strands[current].loose;
         for index in 0..self.strands.len() {
-            if matches!(self.strands[index].pace, Pace::Join(awaited) if awaited == current) {
+            if matches!(self.strands[index].pace, Pace::Join(joined) if joined == current) {
                 self.strands[index].pace = Pace::Ready;
                 self.queue.push_back(index);
+                awaited = true;
             }
         }
         self.frames.clear();
@@ -4775,7 +4807,28 @@ impl<'p> Machine<'p> {
         if block != 0 {
             self.release(block, room, align);
         }
+        self.strands[current].locals.clear();
+        if awaited {
+            self.vacate(current);
+        }
         self.next()
+    }
+
+    fn vacate(&mut self, index: usize) {
+        self.strands[index].serial = 0;
+        self.spare.push(index);
+    }
+
+    fn found(&self, thread: u64) -> Option<usize> {
+        self.strands
+            .iter()
+            .position(|strand| thread != 0 && strand.serial == thread)
+    }
+
+    fn own(&self) -> u64 {
+        self.strands
+            .get(self.current)
+            .map_or(Strand::FIRST, |strand| strand.serial)
     }
 
     fn spawn(&mut self, native: u64, attribute: u64, start: u64, data: u64) -> Result<u64, Fault> {
@@ -4794,12 +4847,8 @@ impl<'p> Machine<'p> {
             0 => Strand::STACK,
             asked => asked,
         };
-        let living = self
-            .strands
-            .iter()
-            .filter(|strand| !matches!(strand.pace, Pace::Ended))
-            .count();
-        if living >= Strand::LIMIT {
+        let held = (self.strands.len() - self.spare.len()).max(1);
+        if held >= Strand::LIMIT {
             return Ok(again);
         }
         let stack = match self.allocate(size, Strand::ALIGN) {
@@ -4857,10 +4906,13 @@ impl<'p> Machine<'p> {
             self.write(base + *offset as usize, (*width).min(8) as u8, data)?;
         }
         if self.strands.is_empty() {
-            self.strands.push(Strand::default());
+            self.strands.push(Strand {
+                serial: Strand::FIRST,
+                ..Strand::default()
+            });
         }
-        let index = self.strands.len();
-        self.strands.push(Strand {
+        self.serials += 1;
+        let strand = Strand {
             frames: vec![Frame {
                 function,
                 pc: 0,
@@ -4872,10 +4924,21 @@ impl<'p> Machine<'p> {
             stack: (stack, size),
             block: (block, room, widest),
             locals,
+            serial: self.serials,
             ..Strand::default()
-        });
+        };
+        let index = match self.spare.pop() {
+            Some(index) => {
+                self.strands[index] = strand;
+                index
+            }
+            None => {
+                self.strands.push(strand);
+                self.strands.len() - 1
+            }
+        };
         self.queue.push_back(index);
-        self.write(Self::place(native), 8, index as u64 + 1)?;
+        self.write(Self::place(native), 8, self.serials)?;
         Ok(0)
     }
 
@@ -6346,7 +6409,7 @@ impl<'p> Machine<'p> {
             }
             Host::Kernel => match word(self, 0)? {
                 Host::THREAD => {
-                    let number = u64::from(std::process::id()) + self.current as u64;
+                    let number = u64::from(std::process::id()) + self.own() - Strand::FIRST;
                     self.write(target, 8, number)
                 }
                 Host::FUTEX if !self.files.platform.apple => {
@@ -6382,20 +6445,46 @@ impl<'p> Machine<'p> {
                 self.write(target, 4, answer)
             }
             Host::Join => {
-                let awaited = (word(self, 0)? as usize).wrapping_sub(1);
-                let own = awaited == self.current;
-                match self.strands.get(awaited).map(|strand| &strand.pace) {
-                    _ if own => self.write(target, 4, Host::DEADLOCK),
-                    None => self.write(target, 4, Host::SEARCH),
-                    Some(Pace::Ended) => self.write(target, 4, 0),
-                    Some(_) => {
+                let (thread, taken) = (word(self, 0)?, word(self, 1)?);
+                if taken != 0 {
+                    return Err(Fault::Unsupported(String::from(
+                        "a call to the foreign function `pthread_join` that takes what the thread returned",
+                    )));
+                }
+                let awaited = self.found(thread);
+                let state =
+                    awaited.map(|index| (&self.strands[index].pace, self.strands[index].loose));
+                match (awaited, state) {
+                    _ if thread == self.own() => self.write(target, 4, Host::DEADLOCK),
+                    (Some(_), Some((_, true))) => self.write(target, 4, Host::INVALID),
+                    (Some(index), Some((Pace::Ended, _))) => {
+                        self.vacate(index);
+                        self.write(target, 4, 0)
+                    }
+                    (Some(index), Some(_)) => {
                         self.write(target, 4, 0)?;
-                        self.pace = Pace::Join(awaited);
+                        self.pace = Pace::Join(index);
                         Err(Fault::Parked)
                     }
+                    _ => self.write(target, 4, Host::SEARCH),
                 }
             }
-            Host::Myself => self.write(target, 8, self.current as u64 + 1),
+            Host::Detach => {
+                let awaited = self.found(word(self, 0)?);
+                match awaited.map(|index| (index, matches!(self.strands[index].pace, Pace::Ended)))
+                {
+                    Some((index, true)) => {
+                        self.vacate(index);
+                        self.write(target, 4, 0)
+                    }
+                    Some((index, false)) => {
+                        self.strands[index].loose = true;
+                        self.write(target, 4, 0)
+                    }
+                    None => self.write(target, 4, Host::SEARCH),
+                }
+            }
+            Host::Myself => self.write(target, 8, self.own()),
             Host::Symbol => {
                 let (handle, name) = (word(self, 0)?, Self::place(word(self, 1)?));
                 let known = self
@@ -9077,7 +9166,7 @@ impl<'tcx> Lowering<'tcx> {
             let name = self.tcx.item_name(definition).to_string();
             let start = self.reserve(8, 8);
             let address = Machine::BASE + start as u64;
-            let value = match Host::system(&name) {
+            let value = match Host::known(&name, self.tcx.sess.target.is_like_darwin) {
                 Some((parameters, result, host)) => {
                     let function = self.symbol(name, parameters, result, host, result);
                     Machine::FUNCTIONS + 16 * u64::from(self.shelve(function))
@@ -9231,9 +9320,10 @@ impl<'tcx> Lowering<'tcx> {
         let item = tcx.item_name(instance.def_id());
         let linked = tcx.codegen_fn_attrs(instance.def_id()).symbol_name;
         let sizes: Vec<u32> = parameters.iter().map(|(_, size)| *size).collect();
+        let darwin = tcx.sess.target.is_like_darwin;
         let system = linked
-            .and_then(|linked| Host::system(linked.as_str()))
-            .or_else(|| Host::system(item.as_str()));
+            .and_then(|linked| Host::known(linked.as_str(), darwin))
+            .or_else(|| Host::known(item.as_str(), darwin));
         if let Some((listed, _, host)) = system {
             let sizes = match signature.c_variadic() && listed.len() > sizes.len() {
                 true => listed,
@@ -29111,7 +29201,36 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod limits {
-    use super::{Descriptors, Limit, Mistake, Notices, Trouble, Workers, getrlimit, setrlimit};
+    use super::{
+        Descriptors, Host, Limit, Mistake, Notices, Trouble, Workers, getrlimit, setrlimit,
+    };
+
+    #[test]
+    fn the_rows_of_threads_are_rows_on_linux_only() {
+        for name in Host::THREADS {
+            assert!(Host::known(name, false).is_some(), "{name} on Linux");
+            assert!(Host::known(name, true).is_none(), "{name} on macOS");
+        }
+        let threaded: Vec<&str> = Host::SYSTEM
+            .iter()
+            .filter(|(_, _, _, host)| {
+                matches!(
+                    host,
+                    Host::Attribute
+                        | Host::AttributeStack
+                        | Host::Spawn
+                        | Host::Join
+                        | Host::Detach
+                        | Host::Myself
+                        | Host::Symbol
+                )
+            })
+            .map(|(name, ..)| *name)
+            .collect();
+        for name in threaded {
+            assert!(Host::THREADS.contains(&name), "{name} is a row of threads");
+        }
+    }
 
     #[test]
     fn the_limit_of_memory_is_data_only_where_the_server_has_that_limit_and_said_the_sentence() {

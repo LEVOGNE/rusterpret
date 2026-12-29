@@ -44820,13 +44820,13 @@ fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_th
 struct Strands;
 
 impl Strands {
-    const CASES: i32 = 22;
+    const CASES: i32 = 25;
     const INPUTS: [i32; 4] = [0, 1, 3, 6];
     const STUCK: i32 = 4;
     const HUNG: Duration = Duration::from_millis(400);
     const LIMIT: &'static str = "use std::thread;\n\npub fn run(x: usize) -> String {\n    let mut held = Vec::new();\n    let failed = loop {\n        let built = match x {\n            0 => thread::Builder::new(),\n            size => thread::Builder::new().stack_size(size),\n        };\n        match built.spawn(thread::park) {\n            Ok(handle) => held.push(handle),\n            Err(error) => break error,\n        }\n    };\n    format!(\"{} {:?} {:?}\", held.len(), failed.kind(), failed.raw_os_error())\n}\n";
     const PANICKING: &'static str = "use std::thread;\n\npub fn run(x: usize) -> usize {\n    let mut held = Vec::new();\n    loop {\n        held.push(thread::spawn(thread::park));\n        if held.len() > 100_000 {\n            return x;\n        }\n    }\n}\n";
-    const FOREIGN: &'static str = "use std::ffi::{c_long, c_void};\n\nunsafe extern \"C\" {\n    fn syscall(number: c_long, ...) -> c_long;\n    fn dlsym(handle: *mut c_void, name: *const u8) -> *mut c_void;\n}\n\npub fn run(x: i32) -> String {\n    let word = 0u32;\n    match x {\n        0 => format!(\"{}\", unsafe { syscall(999, &raw const word, 9i32, 0u32, 0usize, 0usize, 7u32) }),\n        1 => format!(\"{:?}\", unsafe { dlsym(std::ptr::null_mut(), c\"__pthread_get_minstack\".as_ptr().cast()) }),\n        2 => format!(\"{:?}\", unsafe { dlsym(std::ptr::null_mut(), c\"__pthread_get_minstacks\".as_ptr().cast()) }),\n        3 => format!(\"{:?}\", unsafe { dlsym(std::ptr::dangling_mut(), c\"__pthread_get_minstack\".as_ptr().cast()) }),\n        5 => format!(\"{} {:?}\", unsafe { syscall(202, &raw const word, 137i32, 1u32, 0usize, 0usize, 7u32) }, std::io::Error::last_os_error().raw_os_error()),\n        _ => format!(\"{}\", unsafe { syscall(202, &raw const word, 5i32, 1i32) }),\n    }\n}\n";
+    const FOREIGN: &'static str = include_str!("programs/strands.rs");
     const TIMED: &'static str = "use std::time::Duration;\n\npub fn run(x: u64) -> u64 {\n    std::thread::park_timeout(Duration::from_millis(x));\n    x\n}\n";
     const ENDLESS: &'static str = "use std::thread;\n\nfn deep(level: u64) -> u64 {\n    let room = [level; 4096];\n    match level {\n        0 => room[0],\n        _ => deep(level - 1) + std::hint::black_box(room)[1],\n    }\n}\n\npub fn run(x: u64) -> String {\n    let handle = thread::spawn(move || match x {\n        0 => loop {\n            std::hint::spin_loop();\n        },\n        level => deep(level),\n    });\n    format!(\"{:?}\", handle.join().ok())\n}\n";
 
@@ -44921,8 +44921,17 @@ fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_nam
         reply.body
     );
     live.write(Strands::FOREIGN);
-    assert_eq!(live.run(1).body, "0x0");
-    assert_eq!(live.run(5).body, "-1 Some(11)");
+    for (x, answer) in [
+        (1, "0x0"),
+        (5, "-1 Some(11)"),
+        (6, "true"),
+        (7, "35"),
+        (9, "3 3"),
+        (10, "1 1 0 [Some(0), Some(0)]"),
+        (300, "300"),
+    ] {
+        assert_eq!(live.run(x).body, answer, "x={x}");
+    }
     for (x, named) in [
         (0, "the system call 999"),
         (
@@ -44934,6 +44943,10 @@ fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_nam
             "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
         ),
         (4, "the operation 5 of the system call 202"),
+        (
+            8,
+            "a call to the foreign function `pthread_join` that takes what the thread returned",
+        ),
     ] {
         let reply = live.run(x);
         assert_eq!(
