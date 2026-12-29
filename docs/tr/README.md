@@ -1233,9 +1233,10 @@ Beş şey native bir programdan farklıdır ve her biri bu sürümün bir sını
    yalnızca isteğin sonu onlardan birini beklerken devam eder. Kimsenin join etmediği bir thread
    durduğu yerde kalır ve daha sonra yapacağı şey gerçekleşmez; native olarak ise çalışmaya devam
    edebilirdi. İlk thread'deki `exit`'ten ve bir hatadan sonra ötekiler hemen bırakılır ve yanıt o
-   çıkış ya da o hatadır. Böyle bir isteğin sonunun, bırakılmış bir thread'in tuttuğu bir kilide
-   ihtiyaç duyduğunda ne yaptığı, o thread'in kilidi serbest bırakmış olacağı native Rust ile
-   karşılaştırılmaz.
+   çıkış ya da o hatadır. Bir isteğin sonunun, bırakılmış bir thread'in tuttuğu bir kilide ihtiyaç
+   duyduğu yerde native program askıda kalır, çünkü o thread kilidi asla serbest bırakmaz. Burada
+   dönen bir istek bir kilitlenme olarak biter, panik ya da `exit` ile biten bir istek ise o yanıtı
+   korur.
 4. **Aynı anda birkaç thread'in yazdığı çıktının sırası karşılaştırılmaz.** Yukarıdaki sırayı izler
    ve her çalıştırmada aynıdır, ama native bir programın gösterebileceği sıralardan biridir, onun
    gösterdiği sıra değil.

@@ -1266,9 +1266,10 @@ Cinq choses diffèrent d'un programme natif, et chacune est une limite de cette 
    les threads démarrés ne continuent que tant que la fin de la requête attend l'un d'eux. Un thread
    que personne n'a joint s'arrête là où il était, et ce qu'il aurait fait plus tard n'a pas lieu,
    là où en natif il aurait pu continuer. Après `exit` et après une erreur dans le premier thread,
-   les autres sont abandonnés aussitôt, et la réponse est cette sortie ou cette erreur. Ce que
-   fait la fin d'une telle requête quand elle a besoin d'un verrou que tient un thread abandonné
-   n'est pas comparé avec Rust natif, où ce thread l'aurait relâché.
+   les autres sont abandonnés aussitôt, et la réponse est cette sortie ou cette erreur. Là où la fin
+   d'une requête a besoin d'un verrou que tient un thread abandonné, le programme natif reste
+   bloqué, parce que ce thread ne le relâche jamais. Ici, une requête terminée par un retour finit
+   en interblocage, et une qui s'est terminée par une panique ou par `exit` garde cette réponse.
 4. **L'ordre de la sortie écrite par plusieurs threads à la fois n'est pas comparé.** Il suit
    l'ordre ci-dessus et est le même à chaque exécution, mais c'est l'un des ordres qu'un programme
    natif peut montrer, pas celui qu'il montre.
