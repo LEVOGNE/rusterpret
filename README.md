@@ -870,9 +870,10 @@ it when the analysis process has it, and with `None` when it does not (since 0.1
 page got `Some("0")` for `RUSTC_ICE`). Since 0.1.45 a crate cargo compiles for the project reads
 `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, the linker of the target
 and their relatives as `cargo run` gives them in the environment of the server, and not the values
-Rusterpret gives cargo; `PATH` and `RUST_RECURSION_COUNT` are as the cargo of the toolchain gives
-them, without the proxy of rustup, and `RUST_TARGET_PATH` is an empty folder of Rusterpret's (see
-Known limits). Since 0.1.20
+Rusterpret gives cargo. For `PATH` and `RUST_RECURSION_COUNT` the measure is `cargo run` with the
+cargo of the pinned toolchain started by its path, as Rusterpret starts it, and not through the
+proxy of rustup, which puts `$CARGO_HOME/bin` in front of `PATH` and counts the second up by one;
+`RUST_TARGET_PATH` is an empty folder of Rusterpret's (see Known limits). Since 0.1.20
 ten flags for the compiler are taken as `cargo run` takes them, from `build.rustflags` or
 `target.<…>.rustflags` in a configuration of cargo and from `RUSTFLAGS` and its relatives in the
 environment of the server: `--cfg`, `--check-cfg`, the lint levels `-A`, `-W`, `-D`, `-F` and
@@ -2221,10 +2222,11 @@ English.
 - `[patch]` and `[replace]` are found by the heads of the tables and the keys of the `Cargo.toml`,
   in every spelling, not by a search for the word: a dependency that is itself named `patch`,
   `replace` or `lints` runs. A `Cargo.toml` whose form Rusterpret cannot follow is refused.
-- A crate reads `PATH` and `RUST_RECURSION_COUNT` as the cargo of the pinned toolchain gives them,
-  not as `cargo run` through the proxy of rustup does, which puts `$CARGO_HOME/bin` in front of
-  `PATH` and counts up by one, and `RUST_TARGET_PATH` as an empty folder of Rusterpret's, which the
-  compiler reads itself. Linux and macOS alike; the comparison of the whole environment with
+- A crate reads `PATH` and `RUST_RECURSION_COUNT` as the cargo of the pinned toolchain started by
+  its path gives them, which is the measure since 0.1.47 and compared so, and not as `cargo run`
+  through the proxy of rustup does, which puts `$CARGO_HOME/bin` in front of `PATH` and counts up
+  by one. It reads `RUST_TARGET_PATH` as an empty folder of Rusterpret's, which the compiler reads
+  itself. Linux and macOS alike; the comparison of the whole environment with
   `cargo run` runs only on Linux, because it reads `/proc`.
 - A project whose `Cargo.toml` names its workspace with `package.workspace` is answered with 501,
   "a project that belongs to a workspace named so is not supported yet", also where natively it

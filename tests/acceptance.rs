@@ -44694,7 +44694,16 @@ fn with_a_limit_a_project_reads_the_pwd_cargo_gives_it_also_when_the_server_has_
 struct Mirrored;
 
 impl Mirrored {
-    const LIMITS: [&'static str; 3] = ["RUST_TARGET_PATH", "RUST_RECURSION_COUNT", "PATH"];
+    const LIMITS: [&'static str; 1] = ["RUST_TARGET_PATH"];
+
+    fn cargo() -> PathBuf {
+        let toolchain = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .expect("rustc must run");
+        PathBuf::from(String::from_utf8_lossy(&toolchain.stdout).trim()).join("bin/cargo")
+    }
 
     fn names() -> Vec<String> {
         let host = Cold::host().to_uppercase().replace(['-', '.'], "_");
@@ -44822,7 +44831,7 @@ fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_th
         let environ = fs::read(format!("/proc/{}/environ", live.child.id()))
             .expect("the environment of the server");
         let folder = fs::read_link(format!("/proc/{}/cwd", live.child.id())).expect("its folder");
-        let mut native = Command::new("cargo");
+        let mut native = Command::new(Mirrored::cargo());
         native.env_clear().current_dir(&folder);
         if !interface {
             for entry in environ
