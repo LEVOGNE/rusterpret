@@ -1,0 +1,44 @@
+beforeclosing local
+closed local 0
+GET /held?x=0 -> 200 OK X-Rusterpret-Steps=4485 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+beforeclosing local
+closed local 0
+GET /held?x=0 -> 200 OK X-Rusterpret-Steps=4485 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (3127241) panicked at held.rs:53:14:
+gave up
+beforeclosing local
+closed local 0
+GET /held?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+beforeclosing local
+closed local 0
+GET /held?x=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (3127241) panicked at held.rs:57:13:
+gave up with a value
+closing own
+closed own 0
+beforeclosing local
+closed local 0
+GET /held?x=3 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /held?x=10 -> 200 OK X-Rusterpret-Steps=4501 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (3127241) panicked at held.rs:53:14:
+gave up
+GET /held?x=11 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /held?x=12 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+beforeclosing local
+GET /held?x=20 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=deadlock X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (3127241) panicked at held.rs:53:14:
+gave up
+beforeclosing local
+GET /held?x=21 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+beforeclosing local
+GET /held?x=22 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (3127241) panicked at held.rs:57:13:
+gave up with a value
+closing own
+before
+GET /held?x=23 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=deadlock X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
