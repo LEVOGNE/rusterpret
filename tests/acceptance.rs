@@ -5072,7 +5072,14 @@ pub fn run(way: &str, path: &str) -> String {
 }
 "#;
     const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
-    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
+    if !Foreign::apple() {
+        Ground::skipped(
+            "foreign-target",
+            "the test not run on this platform: the folder of a copy exists on macOS only, and the test runs there and under that target",
+        );
+        return;
+    }
+    if !Ground::runs("the test", &["copy-staging"]) {
         return;
     }
     let gate = Gate::open();
@@ -12485,6 +12492,10 @@ fn a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reser
 #[test]
 fn a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start() {
     if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: the limits of open files it sets and expects are those of Linux",
+        );
         return;
     }
     let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
@@ -12757,6 +12768,10 @@ fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
 #[test]
 fn cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve() {
     if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the limits of the processes are read from /proc",
+        );
         return;
     }
     let directory = Live::directory("descriptors-cargo");
@@ -14683,6 +14698,10 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
 #[test]
 fn a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program() {
     if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the sessions of the playground are found in /proc",
+        );
         return;
     }
     let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"index.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
@@ -14724,6 +14743,10 @@ fn a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_progr
 #[test]
 fn a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it() {
     if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: it was written and run on Linux only",
+        );
         return;
     }
     let page = "pub fn run() -> String {\n    format!(\n        \"{}\\n{}\\n{}\",\n        std::env::current_dir().unwrap().display(),\n        std::fs::canonicalize(\".\").unwrap().display(),\n        std::path::absolute(\"index.rs\").unwrap().display()\n    )\n}\n";
@@ -39566,8 +39589,12 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
 
 #[test]
 fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_says_so() {
-    if !cfg!(target_os = "linux") {
-        return;
+    let bounds = cfg!(target_os = "linux");
+    if !bounds {
+        Ground::skipped(
+            "limit-memory",
+            "the parts under a limit not run on this platform: the limit of memory bounds nothing here; the answer without the option is run",
+        );
     }
     let said = |memory: u32| {
         format!(
@@ -39575,6 +39602,16 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
         )
     };
     let asked = "{\"page\":\"/\",\"arguments\":{\"x\":9}}";
+    assert_eq!(
+        Live::start("memory-library", Live::DOUBLED).run(7).body,
+        "14"
+    );
+    assert_eq!(
+        Live::interface("memory-library-interface", &[("index.rs", Live::DOUBLED)])
+            .get("/?x=7")
+            .body,
+        "14"
+    );
     for interface in [false, true] {
         let project = Mistaken::project(&format!("memory-cargo-{interface}"));
         let source = project
@@ -39583,30 +39620,6 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
             .join(Mistaken::FAULTY)
             .join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the crate");
-        fs::write(
-            &source,
-            format!(
-                "pub const WIDE: usize = {{\n    let held = [0u8; 1_200_000_000];\n    held.len()\n}};\n\npub fn wide() -> usize {{\n    WIDE\n}}\n{original}"
-            ),
-        )
-        .expect("a crate whose compiler needs more than 1024 MiB");
-        Mistaken::summed(&project);
-        let target = project.directory.join("native").display().to_string();
-        let native = project.cargo(&[
-            "run",
-            "--locked",
-            "--offline",
-            "-q",
-            "--target-dir",
-            &target,
-            "--",
-            "9",
-        ]);
-        assert!(
-            native.status.success(),
-            "{}",
-            String::from_utf8_lossy(&native.stderr)
-        );
         let options = |memory: &'static str| {
             let mut options = vec!["--analysis-memory", memory];
             if interface {
@@ -39628,43 +39641,69 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
             fs::create_dir_all(&spare).expect("a folder the server may take away");
             Live::launch(command, spare, project.site.join("index.rs"))
         };
-        let bounded = spared(&project, &options("1024"), "bounded");
-        let reply = bounded.get("/?x=9");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error-kind")),
-            (500, "diagnostic"),
-            "interface {interface}: {}",
-            reply.body
-        );
-        assert!(
-            reply.body.ends_with(&said(1024)),
-            "interface {interface}: {}",
-            reply.body
-        );
-        if interface {
-            let ran = bounded.api("run", asked);
+        if bounds {
+            fs::write(
+                &source,
+                format!(
+                    "pub const WIDE: usize = {{\n    let held = [0u8; 1_200_000_000];\n    held.len()\n}};\n\npub fn wide() -> usize {{\n    WIDE\n}}\n{original}"
+                ),
+            )
+            .expect("a crate whose compiler needs more than 1024 MiB");
+            Mistaken::summed(&project);
+            let target = project.directory.join("native").display().to_string();
+            let native = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
             assert!(
-                ran.body.contains("\"memory_limit_mib\":1024"),
+                native.status.success(),
                 "{}",
-                ran.body
+                String::from_utf8_lossy(&native.stderr)
             );
-        } else {
-            assert!(
-                reply.body.contains("more memory than available"),
-                "{}",
+            let bounded = spared(&project, &options("1024"), "bounded");
+            let reply = bounded.get("/?x=9");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error-kind")),
+                (500, "diagnostic"),
+                "interface {interface}: {}",
                 reply.body
             );
+            assert!(
+                reply.body.ends_with(&said(1024)),
+                "interface {interface}: {}",
+                reply.body
+            );
+            if interface {
+                let ran = bounded.api("run", asked);
+                assert!(
+                    ran.body.contains("\"memory_limit_mib\":1024"),
+                    "{}",
+                    ran.body
+                );
+            } else {
+                assert!(
+                    reply.body.contains("more memory than available"),
+                    "{}",
+                    reply.body
+                );
+            }
+            drop(bounded);
+            let wide = spared(&project, &options("4096"), "wide");
+            let reply = wide.get("/?x=9");
+            assert_eq!(
+                (reply.status, reply.body.as_bytes()),
+                (200, native.stdout.trim_ascii_end()),
+                "interface {interface}: {}",
+                wide.told()
+            );
+            drop(wide);
         }
-        drop(bounded);
-        let wide = spared(&project, &options("4096"), "wide");
-        let reply = wide.get("/?x=9");
-        assert_eq!(
-            (reply.status, reply.body.as_bytes()),
-            (200, native.stdout.trim_ascii_end()),
-            "interface {interface}: {}",
-            wide.told()
-        );
-        drop(wide);
         let project = Mistaken::project(&format!("memory-plain-{interface}"));
         let source = project
             .home
@@ -39688,6 +39727,9 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
             assert!(!ran.body.contains("memory_limit_mib"), "{}", ran.body);
         }
         drop(free);
+        if !bounds {
+            continue;
+        }
         let again = project.serve(&options("4096"), &Project::TOKEN);
         let failed = again.get("/?x=9");
         assert_eq!(failed.status, 500, "{}", failed.body);
@@ -39719,6 +39761,10 @@ fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_say
 fn a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later()
 {
     if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "limit-memory",
+            "the test not run on this platform: the limit of memory bounds nothing here",
+        );
         return;
     }
     let said =
@@ -40488,7 +40534,7 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 20] = [
+    const KINDS: [&'static str; 21] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
@@ -40507,6 +40553,7 @@ impl Ground {
         "limit-time",
         "native-hooks",
         "platform-elf",
+        "platform-linux",
         "platform-proc",
         "process-control",
     ];
@@ -40762,6 +40809,24 @@ fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_ki
         "testctl.py and the tests know the same kinds"
     );
     let source = include_str!("acceptance.rs");
+    let lines: Vec<&str> = source.lines().collect();
+    let silent: Vec<String> = lines
+        .windows(2)
+        .enumerate()
+        .filter(|(_, pair)| {
+            let asked = pair[0].trim();
+            asked.starts_with("if ")
+                && asked.ends_with('{')
+                && (asked.contains("cfg!(target_") || asked.contains("Foreign::apple()"))
+                && pair[1].trim() == "return;"
+        })
+        .map(|(at, pair)| format!("line {}: {}", at + 1, pair[0].trim()))
+        .collect();
+    assert_eq!(
+        silent,
+        Vec::<String>::new(),
+        "a test that returns on a platform writes its line with Ground::skipped first"
+    );
     let named: Vec<&str> = source
         .split("Ground::runs(")
         .skip(1)
