@@ -1,0 +1,13 @@
+diff --git a/src/main.rs b/src/main.rs
+index 862ff686..41e7dc22 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -17918,7 +17918,7 @@ impl Crates {
+     const OUTWARD: [(&'static str, &'static str); 2] =
+         [("resolver", "lockfile-path"), ("build", "build-dir")];
+     const SHELL: &'static str = "/bin/sh";
+-    const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
++    const GUARD: &'static str = "if [ -r /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/h8/limit ]; then ulimit -v \"$(cat /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/h8/limit)\" || exit 97; fi; exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
+     const MEMBER: &'static str = "believes it's in a workspace";
+     const WORKSPACE: &'static str = "by workspace at `";
+     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];

@@ -567,6 +567,10 @@ impl Live {
     }
 
     fn under(name: &str, source: &str, soft: u32) -> Live {
+        Self::bounded(name, source, &format!("ulimit -S -n {soft}"))
+    }
+
+    fn bounded(name: &str, source: &str, limits: &str) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
         fs::write(&file, source).expect("source file");
@@ -574,7 +578,7 @@ impl Live {
         let mut command = Self::plain_of(Command::new("/bin/sh"));
         command
             .current_dir(&directory)
-            .args(["-c", &format!("ulimit -S -n {soft} && exec \"$0\" \"$@\"")])
+            .args(["-c", &format!("{limits} && exec \"$0\" \"$@\"")])
             .arg(binary)
             .arg("serve")
             .arg(&file)
@@ -716,6 +720,16 @@ impl Live {
             command.env(switch, "1");
         }
         Self::launch(command, directory, site.join("index.rs"))
+    }
+
+    fn files_of(process: &str) -> String {
+        fs::read_to_string(format!("/proc/{process}/limits"))
+            .unwrap_or_default()
+            .lines()
+            .find_map(|line| line.strip_prefix("Max open files"))
+            .and_then(|rest| rest.split_whitespace().next())
+            .unwrap_or_default()
+            .to_owned()
     }
 
     fn analysers(&self) -> Vec<String> {
@@ -1957,10 +1971,15 @@ fn an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed() 
     let mut open = vec![PathBuf::new()];
     while let Some(inner) = open.pop() {
         fs::create_dir_all(own.join(&inner)).expect("a folder of the copy");
-        for entry in fs::read_dir(shared.join(&inner))
-            .expect("a folder")
-            .flatten()
-        {
+        let Ok(listed) = fs::read_dir(shared.join(&inner)) else {
+            assert!(
+                fs::symlink_metadata(shared.join(&inner)).is_err(),
+                "{}",
+                inner.display()
+            );
+            continue;
+        };
+        for entry in listed.flatten() {
             let name = entry.file_name();
             let text = name.to_string_lossy();
             if inner.as_os_str().is_empty() && (text == "crates" || text.starts_with("seed-")) {
@@ -1971,9 +1990,18 @@ fn an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed() 
                 open.push(inner.join(&name));
             } else if kind.is_file() {
                 let target = own.join(&inner).join(&name);
-                match entry.metadata().expect("a size").len() > 65_536 {
-                    true => fs::hard_link(entry.path(), &target).expect("a link"),
-                    false => fs::copy(entry.path(), &target).map(|_| ()).expect("a copy"),
+                let laid = entry
+                    .metadata()
+                    .and_then(|found| match found.len() > 65_536 {
+                        true => fs::hard_link(entry.path(), &target),
+                        false => fs::copy(entry.path(), &target).map(|_| ()),
+                    });
+                if let Err(error) = laid {
+                    assert!(
+                        fs::symlink_metadata(entry.path()).is_err(),
+                        "{}: {error}",
+                        entry.path().display()
+                    );
                 }
             }
         }
@@ -5029,7 +5057,14 @@ pub fn run(way: &str, path: &str) -> String {
 }
 "#;
     const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
-    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
+    if !Foreign::apple() {
+        Ground::skipped(
+            "foreign-target",
+            "the test not run on this platform: the folder of a copy exists on macOS only, and the test runs there and under that target",
+        );
+        return;
+    }
+    if !Ground::runs("the test", &["copy-staging"]) {
         return;
     }
     let gate = Gate::open();
@@ -12169,7 +12204,7 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
     let promised = if cfg!(target_os = "macos") {
         "`--analysis-memory 4096` is taken, and macOS has no limit of address space to set"
     } else {
-        "an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)"
+        "an analysis process, cargo and each compiler cargo starts get at most 4096 MiB of address space (`--analysis-memory`)"
     };
     let served = live.through(&gate, "/ok?x=4", "ok.rs");
     assert!(live.told().contains(promised), "{}", live.told());
@@ -12221,7 +12256,12 @@ fn an_analysis_process_that_cannot_start_is_answered_without_the_sentence_about_
     );
     let own = directory.join("own").join("rusterpret");
     fs::create_dir_all(own.parent().expect("the folder of the copy")).expect("that folder");
-    fs::copy(Live::server().get_program(), &own).expect("a copy of the program");
+    let copied = Command::new("cp")
+        .arg(Live::server().get_program())
+        .arg(&own)
+        .status()
+        .expect("cp must run");
+    assert!(copied.success(), "a copy of the program");
     let mut command = Live::plain_of(Command::new(&own));
     command
         .current_dir(&site)
@@ -12301,7 +12341,7 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
     let output = Command::new("/bin/sh")
         .args([
             "-c",
-            "ulimit -v 3000000 && exec \"$0\" serve x.rs --port 0 --analysis-memory 4096",
+            "ulimit -n 256 && ulimit -v 3000000 && exec \"$0\" serve x.rs --port 0 --analysis-memory 4096",
             Live::BINARY,
         ])
         .current_dir(&folder)
@@ -12333,8 +12373,8 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
 }
 
 #[test]
-fn a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_holds() {
-    let page = "pub fn run(x: u64) -> String {\n    if x == 1 {\n        let mut n = 0u64;\n        while n < 5_000_000 {\n            n = n.wrapping_add(1);\n        }\n        return n.to_string();\n    }\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+fn a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reserve() {
+    let page = "pub fn run(x: u64) -> String {\n    if x == 1 {\n        let mut n = 0u64;\n        while n < 5_000_000 {\n            n = n.wrapping_add(1);\n        }\n        return n.to_string();\n    }\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => {\n                let mut n = 0u64;\n                while x == 2 && n < 5_000_000 {\n                    n = n.wrapping_add(1);\n                }\n                return format!(\"{} {:?}\", held.len(), error.raw_os_error());\n            }\n        }\n    }\n}\n";
     let work = Live::directory("descriptors-native");
     fs::write(work.join("live.rs"), page).expect("the page");
     fs::write(
@@ -12357,7 +12397,7 @@ fn a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_ho
         let (count, code) = answer.split_once(' ').expect("a count and a code");
         (count.parse().expect("a count"), code.to_owned())
     };
-    for soft in [64, 256, 1024, 4096] {
+    for soft in [64, 256, 1024, 4096, 16384] {
         let ran = Command::new("/bin/sh")
             .args(["-c", &format!("ulimit -S -n {soft} && exec \"$0\"")])
             .arg(work.join("native"))
@@ -12398,14 +12438,93 @@ fn a_page_opens_files_up_to_the_soft_limit_of_the_server_less_what_the_server_ho
         assert_eq!(reply.status, 200, "{soft}: {}", reply.body);
         let (interpreted, code) = counted(&reply.body);
         assert_eq!(code, "Some(24)", "{soft}");
-        let bound = native.min(1021);
-        assert!(
-            interpreted <= bound && interpreted + held >= bound,
-            "{soft}: interpreted {interpreted}, native {native}, held by the server {held}"
+        assert_eq!(
+            interpreted,
+            native.min(1021),
+            "{soft}: native {native}, held by the server {held}"
         );
-        if soft == 4096 {
-            assert_eq!(interpreted, 1021, "{soft}");
+        assert!(
+            held <= 64,
+            "{soft}: the server holds {held}, more than its reserve"
+        );
+        thread::scope(|scope| {
+            let holding = scope.spawn(|| live.run(2));
+            thread::sleep(Duration::from_millis(300));
+            let beside = live.run(1);
+            assert_eq!(
+                (beside.status, beside.body.as_str()),
+                (200, "5000000"),
+                "{soft}: a request while a page holds every file it may open"
+            );
+            let held = holding.join().expect("the holding request");
+            assert_eq!(
+                counted(&held.body),
+                (native.min(1021), String::from("Some(24)")),
+                "{soft}"
+            );
+        });
+        if cfg!(target_os = "linux") {
+            assert_eq!(Live::files_of(&server.to_string()), (soft + 64).to_string());
+            let analysers = live.analysers();
+            assert!(!analysers.is_empty(), "{soft}: an analysis process");
+            for analyser in analysers {
+                assert_eq!(Live::files_of(&analyser), (soft + 64).to_string(), "{soft}");
+            }
         }
+        assert!(
+            !live.told().contains("could be raised by"),
+            "{soft}: {}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_hard_limit_of_open_files_that_leaves_no_reserve_is_said_at_the_start() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: the limits of open files it sets and expects are those of Linux",
+        );
+        return;
+    }
+    let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"live.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+    for (soft, hard, raised, said) in [
+        (256u32, 256u32, 0u32, true),
+        (256, 264, 8, true),
+        (1056, 1056, 0, true),
+        (4096, 4096, 0, false),
+    ] {
+        let most = soft.min(1024) - 3;
+        let spare = hard - soft.min(1024);
+        let live = Live::bounded(
+            &format!("descriptors-hard-{soft}-{hard}"),
+            page,
+            &format!("ulimit -S -n {soft} && ulimit -H -n {hard}"),
+        );
+        let server = live.child.id().to_string();
+        let reply = live.get("/");
+        assert_eq!(reply.status, 200, "{hard}: {}", reply.body);
+        let (count, code) = reply.body.split_once(' ').expect("a count and a code");
+        let interpreted: u32 = count.parse().expect("a count");
+        assert_eq!(code, "Some(24)", "{hard}");
+        assert!(
+            interpreted <= most && interpreted + 16 >= most + spare.min(16),
+            "{hard}: interpreted {interpreted}"
+        );
+        assert_eq!(Live::files_of(&server), hard.to_string());
+        for analyser in live.analysers() {
+            assert_eq!(Live::files_of(&analyser), hard.to_string(), "{hard}");
+        }
+        let told = live.told();
+        assert_eq!(
+            told.contains(&format!(
+                "rusterpret: the soft limit of open files of this process is {soft} and could be raised by {raised} for the server itself, not by 64, the hard limit is {hard}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program"
+            )),
+            said,
+            "{hard}: {told}"
+        );
+        assert_eq!(told.contains("could be raised by"), said, "{hard}: {told}");
     }
 }
 
@@ -12634,6 +12753,124 @@ fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
             .any(|line| line.trim() == "codegen-units = 1"),
         "{profile}"
     );
+}
+
+#[test]
+fn cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the limits of the processes are read from /proc",
+        );
+        return;
+    }
+    let directory = Live::directory("descriptors-cargo");
+    let site = directory.join("site");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ndep = { path = \"dep\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    dep::seven()\n}\n"),
+        (
+            "dep/Cargo.toml",
+            "[package]\nname = \"dep\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("dep/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let mut command = Live::plain_of(Command::new("/bin/sh"));
+    command
+        .current_dir(&site)
+        .args(["-c", "ulimit -S -n 256 && exec \"$0\" \"$@\""])
+        .arg(binary)
+        .args(["serve", ".", "--port", "0"]);
+    let live = Live::launch(command, directory, site.join("index.rs"));
+    let server = live.child.id();
+    let below = |process: u32| -> Vec<u32> {
+        let mut found = Vec::new();
+        let mut open = vec![process];
+        while let Some(next) = open.pop() {
+            let children: String = fs::read_dir(format!("/proc/{next}/task"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|task| fs::read_to_string(task.path().join("children")).unwrap_or_default())
+                .collect::<Vec<_>>()
+                .join(" ");
+            for child in children
+                .split_whitespace()
+                .filter_map(|child| child.parse().ok())
+            {
+                found.push(child);
+                open.push(child);
+            }
+        }
+        found
+    };
+    let mut seen: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    for round in 0..40 {
+        thread::scope(|scope| {
+            let asking = scope.spawn(|| live.get("/"));
+            while !asking.is_finished() {
+                for process in below(server) {
+                    let name = fs::read_to_string(format!("/proc/{process}/comm"))
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned();
+                    let files = Live::files_of(&process.to_string());
+                    if !files.is_empty() && !name.is_empty() {
+                        seen.insert(name, files);
+                    }
+                }
+            }
+            let reply = asking.join().expect("the request");
+            assert_eq!((reply.status, reply.body.as_str()), (200, "7"), "{round}");
+        });
+        if seen.contains_key("cargo") && seen.contains_key("rusterpret") {
+            break;
+        }
+        Live::put(
+            &live.site("Cargo.toml"),
+            format!("[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ndep = {{ path = \"dep\" }}\n# {round}\n").as_bytes(),
+        );
+    }
+    assert_eq!(
+        seen.get("cargo").map(String::as_str),
+        Some("320"),
+        "{seen:?}"
+    );
+    assert_eq!(
+        seen.get("rusterpret").map(String::as_str),
+        Some("320"),
+        "{seen:?}"
+    );
+    assert!(seen.values().all(|files| files == "320"), "{seen:?}");
+}
+
+#[test]
+fn the_program_holds_one_unsafe_block_the_two_calls_for_the_limit_of_open_files() {
+    let source = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs"))
+        .expect("src/main.rs must be readable");
+    assert_eq!(source.lines().next(), Some("#![deny(unsafe_code)]"));
+    let joined = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    let block = "#[allow(unsafe_code)] unsafe extern \"C\" { safe fn getrlimit(resource: i32, limit: &mut Limit) -> i32; safe fn setrlimit(resource: i32, limit: &Limit) -> i32; }";
+    assert_eq!(
+        joined.matches(block).count(),
+        1,
+        "the one block, word for word"
+    );
+    assert_eq!(
+        joined.matches("unsafe_code").count(),
+        2,
+        "the lint is named at the head and at the one block, nowhere else"
+    );
+    assert_eq!(joined.matches("unsafe extern").count(), 1);
+    for other in ["unsafe {", "unsafe fn", "unsafe impl", "unsafe trait"] {
+        assert_eq!(joined.matches(other).count(), 0, "{other}");
+    }
 }
 
 #[test]
@@ -14076,8 +14313,22 @@ impl Booth {
     }
 
     fn started(name: &str, options: &[&str], cache: Option<&Path>) -> Booth {
+        Self::bounded(name, options, cache, None)
+    }
+
+    fn bounded(name: &str, options: &[&str], cache: Option<&Path>, limits: Option<&str>) -> Booth {
         let directory = Live::directory(name);
-        let mut command = Live::server();
+        let mut command = match limits {
+            None => Live::server(),
+            Some(limits) => {
+                let binary = Live::server().get_program().to_owned();
+                let mut command = Live::plain_of(Command::new("/bin/sh"));
+                command
+                    .args(["-c", &format!("{limits} && exec \"$0\" \"$@\"")])
+                    .arg(binary);
+                command
+            }
+        };
         if let Some(cache) = cache {
             command.env("RUSTERPRET_CACHE", cache);
         }
@@ -14356,6 +14607,164 @@ impl Booth {
     fn untouched(&self) -> String {
         playground::liste(&self.home.join("none")).body
     }
+}
+
+#[test]
+fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
+    let directory = Live::directory("run-left-behind");
+    let site = directory.join("site");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+        (
+            "left/Cargo.toml",
+            "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let mut first = Live::plain_of(Command::new(&binary));
+    first.current_dir(&site).args(["serve", ".", "--port", "0"]);
+    let earlier = Live::launch(first, directory, site.join("index.rs"));
+    let reply = earlier.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
+    let lock = format!("{}.lock", earlier.child.id());
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let mut places = Vec::new();
+    for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
+        for place in fs::read_dir(folder.path().join("crates"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let calls = place.path().join("calls");
+            if calls.join(&lock).exists() {
+                places.push(calls);
+            }
+        }
+    }
+    assert!(!places.is_empty(), "no place of the server");
+    let mut second = Live::plain_of(Command::new("/bin/sh"));
+    second
+        .current_dir(&site)
+        .args([
+            "-c",
+            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" \"$place/../manifests/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\" && echo left > \"$place/../manifests/$$-$n/build.rs\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
+        ])
+        .arg(binary)
+        .args(&places);
+    let live = Live::launch(
+        second,
+        Live::directory("run-left-behind-second"),
+        site.join("index.rs"),
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "7"),
+        "{}",
+        live.told()
+    );
+    let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
+    for round in ["first", "second"] {
+        let grown = format!("{manifest}\n[features]\n{round} = []\n");
+        fs::write(site.join("Cargo.toml"), grown).expect("a change of the manifest");
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "7"),
+            "{round}: {}",
+            live.told()
+        );
+    }
+    assert_eq!(live.told().matches("prepared the dependencies").count(), 3);
+}
+
+#[test]
+fn a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the sessions of the playground are found in /proc",
+        );
+        return;
+    }
+    let page = "pub fn run() -> String {\n    let mut held = Vec::new();\n    loop {\n        match std::fs::File::open(\"index.rs\") {\n            Ok(file) => held.push(file),\n            Err(error) => return format!(\"{} {:?}\", held.len(), error.raw_os_error()),\n        }\n    }\n}\n";
+    let booth = Booth::bounded(
+        "playground-descriptors",
+        &[],
+        None,
+        Some("ulimit -S -n 256"),
+    );
+    let visitor = booth.open();
+    booth.write(&visitor, page);
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.body.as_str()),
+        (200, "253 Some(24)"),
+        "{}",
+        booth.live.told()
+    );
+    let playground = booth.live.child.id().to_string();
+    assert_eq!(Live::files_of(&playground), "256");
+    let sessions: Vec<String> = fs::read_dir(format!("/proc/{playground}/task"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|task| {
+            fs::read_to_string(task.path().join("children"))
+                .unwrap_or_default()
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(!sessions.is_empty(), "no process of a session");
+    for session in sessions {
+        assert_eq!(Live::files_of(&session), "320", "{session}");
+    }
+}
+
+#[test]
+fn a_page_of_a_session_of_the_playground_reads_the_path_of_its_folder_as_about_names_it() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: it was written and run on Linux only",
+        );
+        return;
+    }
+    let page = "pub fn run() -> String {\n    format!(\n        \"{}\\n{}\\n{}\",\n        std::env::current_dir().unwrap().display(),\n        std::fs::canonicalize(\".\").unwrap().display(),\n        std::path::absolute(\"index.rs\").unwrap().display()\n    )\n}\n";
+    let booth = Booth::start("playground-path", &[]);
+    let visitor = booth.open();
+    booth.write(&visitor, page);
+    let serving = booth
+        .api(&visitor, "about", "{}")
+        .get("serving")
+        .text()
+        .to_owned();
+    let folder = fs::canonicalize(&booth.home)
+        .expect("the folder of the sessions")
+        .join(
+            visitor
+                .mount
+                .rsplit('/')
+                .next()
+                .expect("the name of the session"),
+        );
+    assert_eq!(serving, folder.display().to_string());
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.body),
+        (200, format!("{serving}\n{serving}\n{serving}/index.rs")),
+        "{}",
+        booth.live.told()
+    );
 }
 
 #[test]
@@ -16875,6 +17284,11 @@ impl Race {
             let _stopper = Stopper(&stop);
             body(&kept, &told)
         })
+    }
+
+    fn held(lock: &Path) -> bool {
+        fs::File::open(lock)
+            .is_ok_and(|file| matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)))
     }
 
     fn current(folder: &fs::DirEntry) -> bool {
@@ -22491,25 +22905,7 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
             let target = live.site(name);
             let folder = target.parent().expect("the served folder").to_path_buf();
             let _listener = match *kind {
-                "socket" => {
-                    let mut holder = Command::new("python3")
-                        .args([
-                            "-I",
-                            "-c",
-                            "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind(sys.argv[1])\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
-                            name,
-                        ])
-                        .current_dir(&folder)
-                        .stdout(Stdio::piped())
-                        .spawn()
-                        .expect("python3 must run");
-                    let mut ready = String::new();
-                    BufReader::new(holder.stdout.take().expect("its output"))
-                        .read_line(&mut ready)
-                        .expect("the socket is bound");
-                    assert_eq!(ready.trim(), "ready");
-                    Some(Holder(holder))
-                }
+                "socket" => Some(Holder::bound(&folder, name)),
                 "device" | "zero" => {
                     let device = match *kind {
                         "device" => "/dev/full",
@@ -22573,6 +22969,39 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
 
 struct Holder(Child);
 
+impl Holder {
+    fn bound(folder: &Path, name: &str) -> Holder {
+        let mut holder = Command::new("python3")
+            .args([
+                "-I",
+                "-c",
+                "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind(sys.argv[1])\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
+                name,
+            ])
+            .current_dir(folder)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("python3 must run");
+        let mut ready = String::new();
+        let read = BufReader::new(holder.stdout.take().expect("its output")).read_line(&mut ready);
+        if read.is_err() || ready.trim() != "ready" {
+            let mut said = String::new();
+            let _ = holder
+                .stderr
+                .take()
+                .expect("its errors")
+                .read_to_string(&mut said);
+            let ended = holder.wait();
+            panic!(
+                "the socket {name} in {} is not bound ({ended:?}), and the helper said: {said}",
+                folder.display()
+            );
+        }
+        Holder(holder)
+    }
+}
+
 impl Drop for Holder {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -22610,24 +23039,10 @@ fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
                     assert!(made.success());
                     None
                 }
-                _ => {
-                    let mut holder = Command::new("python3")
-                        .args([
-                            "-I",
-                            "-c",
-                            "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind('socket.txt')\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
-                        ])
-                        .current_dir(target.parent().expect("the served folder"))
-                        .stdout(Stdio::piped())
-                        .spawn()
-                        .expect("python3 must run");
-                    let mut ready = String::new();
-                    BufReader::new(holder.stdout.take().expect("its output"))
-                        .read_line(&mut ready)
-                        .expect("the socket is bound");
-                    assert_eq!(ready.trim(), "ready");
-                    Some(Holder(holder))
-                }
+                _ => Some(Holder::bound(
+                    target.parent().expect("the served folder"),
+                    "socket.txt",
+                )),
             };
             for round in 0..2 {
                 let began = Instant::now();
@@ -24674,6 +25089,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
     ];
     settings.extend(Project::TOKEN);
     let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let began = SystemTime::now();
     let places = |pid: u32| -> Vec<PathBuf> {
         let lock = format!("{pid}.lock");
         let version = format!("{}-", env!("CARGO_PKG_VERSION"));
@@ -24688,7 +25104,8 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
                 .flatten()
             {
                 let calls = place.path().join("calls");
-                if calls.join(&lock).exists() {
+                let taken = fs::metadata(calls.join(&lock)).and_then(|lock| lock.modified());
+                if taken.is_ok_and(|taken| taken >= began) {
                     found.push(calls);
                 }
             }
@@ -24800,7 +25217,7 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
                 .flatten()
         })
         .map(|place| place.path().join("calls"))
-        .find(|calls| calls.join(&own).is_file())
+        .find(|calls| Race::held(&calls.join(&own)))
         .expect("the calls of the project hold the lock of its server");
     first.stop();
     let (living, ended) = (999_999_991u32, 999_999_992u32);
@@ -32666,7 +33083,7 @@ fn an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chose
                 .flatten()
         })
         .map(|place| place.path())
-        .find(|place| place.join("calls").join(&lock).is_file())
+        .find(|place| Race::held(&place.join("calls").join(&lock)))
         .expect("the place of the project in the cache");
     let noted = place.join("shared/marks-seen");
     assert!(
@@ -39104,7 +39521,7 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
                     .flatten()
             })
             .map(|place| place.path().join("calls"))
-            .filter(|calls| calls.join(format!("{own}.lock")).is_file())
+            .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
             .collect();
         assert!(!calls.is_empty(), "{case}: the calls of this server");
         for calls in &calls {
@@ -39157,6 +39574,354 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_says_so() {
+    let bounds = cfg!(target_os = "linux");
+    if !bounds {
+        Ground::skipped(
+            "limit-memory",
+            "the parts under a limit not run on this platform: the limit of memory bounds nothing here; the answer without the option is run",
+        );
+    }
+    let said = |memory: u32| {
+        format!(
+            "\n\nIt may have reached its limit of {memory} MiB of address space (`--analysis-memory`).\n"
+        )
+    };
+    let asked = "{\"page\":\"/\",\"arguments\":{\"x\":9}}";
+    assert_eq!(
+        Live::start("memory-library", Live::DOUBLED).run(7).body,
+        "14"
+    );
+    assert_eq!(
+        Live::interface("memory-library-interface", &[("index.rs", Live::DOUBLED)])
+            .get("/?x=7")
+            .body,
+        "14"
+    );
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("memory-cargo-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        let options = |memory: &'static str| {
+            let mut options = vec!["--analysis-memory", memory];
+            if interface {
+                options.push("--api");
+            }
+            options
+        };
+        let spared = |project: &Project, options: &[&str], spare: &str| {
+            let mut command = Live::server();
+            command
+                .current_dir(&project.site)
+                .args(["--port", "0"])
+                .args(options)
+                .env("CARGO_HOME", &project.home)
+                .env("HOME", &project.directory)
+                .env(Project::MARKED, &project.mark)
+                .envs(Project::TOKEN.iter().copied());
+            let spare = project.directory.join(spare);
+            fs::create_dir_all(&spare).expect("a folder the server may take away");
+            Live::launch(command, spare, project.site.join("index.rs"))
+        };
+        if bounds {
+            fs::write(
+                &source,
+                format!(
+                    "pub const WIDE: usize = {{\n    let held = [0u8; 1_200_000_000];\n    held.len()\n}};\n\npub fn wide() -> usize {{\n    WIDE\n}}\n{original}"
+                ),
+            )
+            .expect("a crate whose compiler needs more than 1024 MiB");
+            Mistaken::summed(&project);
+            let target = project.directory.join("native").display().to_string();
+            let native = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
+            assert!(
+                native.status.success(),
+                "{}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+            let bounded = spared(&project, &options("1024"), "bounded");
+            let reply = bounded.get("/?x=9");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error-kind")),
+                (500, "diagnostic"),
+                "interface {interface}: {}",
+                reply.body
+            );
+            assert!(
+                reply.body.ends_with(&said(1024)),
+                "interface {interface}: {}",
+                reply.body
+            );
+            if interface {
+                let ran = bounded.api("run", asked);
+                assert!(
+                    ran.body.contains("\"memory_limit_mib\":1024"),
+                    "{}",
+                    ran.body
+                );
+            } else {
+                assert!(
+                    reply.body.contains("more memory than available"),
+                    "{}",
+                    reply.body
+                );
+            }
+            drop(bounded);
+            let wide = spared(&project, &options("4096"), "wide");
+            let reply = wide.get("/?x=9");
+            assert_eq!(
+                (reply.status, reply.body.as_bytes()),
+                (200, native.stdout.trim_ascii_end()),
+                "interface {interface}: {}",
+                wide.told()
+            );
+            drop(wide);
+        }
+        let project = Mistaken::project(&format!("memory-plain-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
+            .expect("a crate that does not build");
+        Mistaken::summed(&project);
+        let bare: &[&str] = if interface { &["--api"] } else { &[] };
+        let free = spared(&project, bare, "free");
+        let plain = free.get("/?x=9");
+        assert_eq!(plain.status, 500, "{}", plain.body);
+        assert!(
+            !plain.body.contains("It may have reached"),
+            "{}",
+            plain.body
+        );
+        if interface {
+            let ran = free.api("run", asked);
+            assert!(!ran.body.contains("memory_limit_mib"), "{}", ran.body);
+        }
+        drop(free);
+        if !bounds {
+            continue;
+        }
+        let again = project.serve(&options("4096"), &Project::TOKEN);
+        let failed = again.get("/?x=9");
+        assert_eq!(failed.status, 500, "{}", failed.body);
+        let lines = |body: &str| {
+            let mut lines: Vec<String> = body
+                .trim_end()
+                .lines()
+                .filter(|line| {
+                    !line.starts_with("    Checking ") && !line.starts_with("warning: build failed")
+                })
+                .map(str::to_owned)
+                .collect();
+            lines.sort();
+            lines
+        };
+        let before = failed
+            .body
+            .strip_suffix(&said(4096))
+            .unwrap_or_else(|| panic!("interface {interface}: {}", failed.body));
+        assert_eq!(
+            lines(before),
+            lines(&plain.body),
+            "interface {interface}: with the option the answer is the one without it and the sentence, but for the lines in which cargo names its progress, whose number and order follow the timing"
+        );
+    }
+}
+
+#[test]
+fn a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later()
+{
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "limit-memory",
+            "the test not run on this platform: the limit of memory bounds nothing here",
+        );
+        return;
+    }
+    let said =
+        "\n\nIt may have reached its limit of 1024 MiB of address space (`--analysis-memory`).\n";
+    let directory = Live::directory("memory-library");
+    let cache = directory.join("cache");
+    let site = directory.join("site");
+    Live::put(
+        &site.join("index.rs"),
+        b"pub fn run(x: i32) -> i32 {\n    x + 1\n}\n",
+    );
+    let started = |options: &[&str], spare: &str| {
+        let mut command = Live::server();
+        command
+            .current_dir(&site)
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &cache);
+        let spare = match spare.is_empty() {
+            true => directory.clone(),
+            false => directory.join(spare),
+        };
+        fs::create_dir_all(&spare).expect("a folder the server may take away");
+        Live::launch(command, spare, site.join("index.rs"))
+    };
+    let hint = "the standard library was prepared with 2304 MiB on a machine with 32 processors and not with 2176, so below that its preparation may fail";
+    for interface in [false, true] {
+        let options: &[&str] = match interface {
+            false => &["--analysis-memory", "1024"],
+            true => &["--analysis-memory", "1024", "--api"],
+        };
+        let bounded = started(options, "bounded");
+        let reply = bounded.get("/?x=1");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (503, "compiler"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.ends_with(said),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(bounded.told().contains(hint), "{}", bounded.told());
+        if interface {
+            let ran = bounded.api("run", "{\"page\":\"/\",\"arguments\":{\"x\":1}}");
+            assert!(
+                ran.body.contains("\"memory_limit_mib\":1024"),
+                "{}",
+                ran.body
+            );
+        }
+    }
+    let wide = started(&["--analysis-memory", "4096"], "wide");
+    let reply = wide.get("/?x=1");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "2"),
+        "{}",
+        wide.told()
+    );
+    assert!(wide.told().contains(
+        "an analysis process, cargo and each compiler cargo starts get at most 4096 MiB"
+    ));
+    drop(wide);
+    let prepared = started(&["--analysis-memory", "1024"], "");
+    assert_eq!(prepared.get("/?x=1").body, "2");
+    assert!(!prepared.told().contains(hint), "{}", prepared.told());
+}
+
+#[test]
+fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
+    for (interface, pipe) in [(false, false), (true, false), (true, true)] {
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let case = format!("interface {interface}, pipe {pipe}");
+        let gate = Gate::open();
+        let project = Mistaken::project(&format!("note-raced-{interface}-{pipe}"));
+        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+        let source = folder.join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
+            .expect("a crate that does not build");
+        Mistaken::summed(&project);
+        let made = Command::new("mkfifo")
+            .arg(folder.join("pipe.txt"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let beyond = project.directory.join("beyond.txt");
+        Live::put(&beyond, b"kept\n");
+        let settings = [
+            ("RUSTERPRET_GATE", gate.address.as_str()),
+            Project::TOKEN[0],
+        ];
+        Race::sorted(&gate, "checking", |kept, _| {
+            let live = Race::started(&project, options, &settings, kept);
+            let own = live.child.id();
+            let next = match pipe {
+                true => "const _: &str = include_str!(\"../pipe.txt\");",
+                false => "compile_error!(\"plain again\");",
+            };
+            fs::write(&source, format!("{next}\n{original}")).expect("the crate, changed");
+            Mistaken::summed(&project);
+            let manifest = project.site.join("Cargo.toml");
+            let named = fs::read_to_string(&manifest).expect("the manifest");
+            fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
+            let reply = thread::scope(|scope| {
+                let asked = scope.spawn(|| live.get("/?x=9"));
+                let checking = Race::checking(kept);
+                let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .flat_map(|entry| {
+                        fs::read_dir(entry.path().join("crates"))
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                    })
+                    .map(|place| place.path().join("calls"))
+                    .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
+                    .collect();
+                assert!(!calls.is_empty(), "{case}: the calls of this server");
+                for calls in &calls {
+                    for serial in 1..=12 {
+                        let note = calls.join(format!("{own}-{serial}")).join("special");
+                        fs::create_dir_all(note.parent().expect("the folder of the call"))
+                            .expect("the folder of the call");
+                        assert!(
+                            fs::symlink_metadata(&note).is_err(),
+                            "{case}: the note of an earlier call was removed before cargo waits"
+                        );
+                        std::os::unix::fs::symlink(&beyond, &note)
+                            .expect("a link where the note belongs");
+                    }
+                }
+                checking.release();
+                asked.join().expect("the request during the change")
+            });
+            let told = (reply.status, reply.header("x-rusterpret-error-kind"));
+            assert_eq!(
+                fs::read(&beyond).ok().as_deref(),
+                Some(&b"kept\n"[..]),
+                "{case}: the file a link in the place of the note leads to"
+            );
+            match pipe {
+                false => {
+                    assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
+                    if !interface {
+                        assert!(reply.body.contains("plain again"), "{case}\n{}", reply.body);
+                    }
+                }
+                true => {
+                    assert_eq!(told, (500, "diagnostic"), "{case}\n{}", reply.body);
+                    assert!(
+                        !reply.body.contains("a named pipe, a socket or a device"),
+                        "{case}\n{}",
+                        reply.body
+                    );
+                }
+            }
+        });
     }
 }
 
@@ -39759,7 +40524,7 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 20] = [
+    const KINDS: [&'static str; 21] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
@@ -39778,6 +40543,7 @@ impl Ground {
         "limit-time",
         "native-hooks",
         "platform-elf",
+        "platform-linux",
         "platform-proc",
         "process-control",
     ];
@@ -40033,6 +40799,24 @@ fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_ki
         "testctl.py and the tests know the same kinds"
     );
     let source = include_str!("acceptance.rs");
+    let lines: Vec<&str> = source.lines().collect();
+    let silent: Vec<String> = lines
+        .windows(2)
+        .enumerate()
+        .filter(|(_, pair)| {
+            let asked = pair[0].trim();
+            asked.starts_with("if ")
+                && asked.ends_with('{')
+                && (asked.contains("cfg!(target_") || asked.contains("Foreign::apple()"))
+                && pair[1].trim() == "return;"
+        })
+        .map(|(at, pair)| format!("line {}: {}", at + 1, pair[0].trim()))
+        .collect();
+    assert_eq!(
+        silent,
+        Vec::<String>::new(),
+        "a test that returns on a platform writes its line with Ground::skipped first"
+    );
     let named: Vec<&str> = source
         .split("Ground::runs(")
         .skip(1)

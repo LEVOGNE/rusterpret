@@ -114,13 +114,13 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.45
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.46
 ```
 
-`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.45`; up to
+`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.46`; up to
 0.1.17 it printed the usage instead.
 
-Rusterpret 0.1.45 is tested on Linux on x86_64. Its tests also run with the standard library of
+Rusterpret 0.1.46 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
 `v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
@@ -237,7 +237,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.45 serving hello.rs
+rusterpret 0.1.46 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -659,7 +659,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.45 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.46 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -904,7 +904,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.45. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.46. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust on
@@ -950,11 +950,11 @@ such as a function in `.init_array`, assembly, a fixed symbol name or a native l
 toolchain does not name. It is still a development tool for one
 machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.45 can run
+## What 0.1.46 can run
 
-Rusterpret 0.1.45 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.46 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.45 |
+| Area | Supported in 0.1.46 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -1347,7 +1347,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.45 serving /home/you/site
+rusterpret 0.1.46 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1527,7 +1527,7 @@ for `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.45 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.46 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1576,7 +1576,7 @@ The session and the key of a preview are 32 hexadecimal digits each and are shor
 
 Read this before you show a playground to anybody else.
 
-In 0.1.45 **the operating system keeps nothing apart**. Every session is a process of the user who
+In 0.1.46 **the operating system keeps nothing apart**. Every session is a process of the user who
 started the playground, with the rights of that user. What holds a page inside its session is
 Rusterpret itself, with the checks of [the
 interface](#what-a-page-can-read-while-the-interface-is-on): a page is compiled only from the files
@@ -1642,16 +1642,34 @@ the compiler answers it, with its diagnostic where it has one ("tried to allocat
 available to compiler") and otherwise with 503 and the sentence that the analysis process ended
 and may have reached its limit; the next request is served by a new process. If the system
 refuses the limit, the server does not start (exit 2). `about` of the interface shows it as
-`analysis_memory_mib`. Four things it does not do: it bounds address space, which is more than
+`analysis_memory_mib`. Three things it does not do: it bounds address space, which is more than
 the memory in use, so a limit below about 2048 can stop an ordinary analysis; it guards against one
 analysis that grows huge and not against the memory an analysis process keeps over many
 preparations, which on Linux stood between 37 and 113 MiB for a page of 196 lines and depends on
-the arenas of the memory allocator (see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); it does not bound
-the calls of cargo for the dependencies of a project, nor the preparation of the standard library;
+the arenas of the memory allocator (see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44);
 and on macOS, which has no limit of address space to set, the option is taken and bounds
 nothing, which the start says in a line and `about` of the interface as
 `analysis_memory_enforced` (run on a Mac for 0.1.42, see the changelog). In 0.1.41 that was promised and not so: on macOS the server ended at
 its start with exit 2 when the option was given (corrected in 0.1.42).
+
+Since 0.1.46 the same limit bounds cargo and every compiler cargo starts, for the dependencies of
+a project and for the preparation of the standard library; before, those had a limit of time and
+none of memory. The value reaches the shell that starts cargo as an argument as well. Every call of
+cargo that fails under the option ends its answer with the sentence "It may have reached its limit
+of N MiB of address space (`--analysis-memory`).", after the message of cargo, and the interface
+carries the number as `memory_limit_mib` in `error`. The sentence says "may" because nothing tells
+a compiler that met the limit from one that failed for another reason: it stands after every
+failure of cargo under the option, also after an ordinary error in a crate. The kind of the answer
+does not change by it, so a project that builds natively can get 500 with a diagnostic of the
+compiler under the option, where 503 would be more exact. Without the option no answer changes.
+On the test machine, with 32 processors, the standard library was prepared with 2304 MiB and not
+with 2176, where the compiler could not start its threads; a crate was checked with 512 MiB and
+not with 448. Below 2304 the start says in a line that the preparation of the standard library may
+fail, unless it is prepared already, and the server starts all the same. The number was measured on
+that one machine and depends on the number of processors. A preparation the limit stopped leaves
+nothing a later start takes for prepared: the next start with a higher limit or without one
+prepares the standard library and answers. Build scripts and procedural macros are refused before
+cargo runs, so the limit does not meet them; it would as soon as they ran.
 
 `--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
 the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is
@@ -1696,7 +1714,7 @@ take, without what else such a folder holds, which `cache` adds up.
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.45-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.46-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1733,7 +1751,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library, 200 MB when both the server without the interface and the interface for programs are used (since 0.1.29) |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.45: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.46: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -1760,11 +1778,14 @@ last four rows with `testctl.py full` on `7a8e228` and with the measurement of t
 0.1.35 the rows of the build, the installation, the package and the first start ran again on the
 code of its tag, and `testctl.py full` on `169a037`; the other rows were not run again for it, and
 the commands of `rusterpret cache` are shown in [Command line](#command-line). For 0.1.40, whose
-release build is one unit, the rows of the build, the installation, the package and the first
-start ran again on `c674ffa8`, the first start in 14.9 s. Up to 0.1.33 this sentence named each new
-version, while the changelog records the last run of these commands for 0.1.22. That machine keeps
-the port 8787 free for other work, so every `serve` and every `mcp` with a port ran there with
-another port, and every `curl` asked that port:
+release build is one unit, the rows of the build, the installation, the package and the first start
+ran again on `c674ffa8`, the first start in 14.9 s. For 0.1.46 the rows of the build, the
+installation, the package, the first start, `hello.rs`, `examples/calculator.rs`, the page with
+`run(x: i32)`, `examples/site`, `examples/vorgaenge` and the first form of `examples/ablage` ran
+again on `eef2dcd1`, the first start in 14.6 s. Up to 0.1.33 this sentence named each new version,
+while the changelog records the last run of these commands for 0.1.22. That machine keeps the port
+8787 free for other work, so every `serve` and every `mcp` with a port ran there with another port,
+and every `curl` asked that port:
 
 | Command | Result |
 | --- | --- |
@@ -1866,7 +1887,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.45
+## Known limits of 0.1.46
 
 - **On macOS `fs::copy` is made by the system itself since 0.1.43, through a folder of its own,** so
   that the extended attributes, the flags and the resource fork of a file come along as natively.
@@ -1971,12 +1992,15 @@ English.
   well, with an allowance of 1,000,000 steps. A global allocator of the page can run in it when the
   buffer is freed, and what it does there happens: it can write a file in the served folder or print
   a second message. The answer stays the one of the stop.
-- A page can open fewer files at once than the native program, never more: as many as the soft
-  limit of the process of the server allows (by default 1,024 on Linux and 256 on macOS), less
-  what the server holds itself, about 8 descriptors more than a native program, and at most 1,021
-  (measured on Linux and macOS). Pages that run at the same time share that supply, and a request that
-  arrives while a page holds every descriptor is answered with 500 `Too many open files`; the
-  server answers as usual as soon as the page ends.
+- A page can open as many files at once as the native program under the same soft limit, and at
+  most 1,021: above a soft limit of 1,024 the native program goes on to its limit (4,093 under
+  4,096) and the page stops at 1,021. For the descriptors it holds itself, the server raises the
+  soft limit of its own process by 64 at the start, within the hard limit, so a request that
+  arrives while a page holds all its files is answered as usual (measured on Linux under the soft
+  limits 64, 256, 1,024, 4,096 and 16,384). The analysis processes and cargo inherit that limit,
+  the soft limit of the start plus 64. Where the hard limit leaves the server fewer than 64, it
+  says so in a line at the start, and a page then meets the limit of the server first, earlier
+  than the native program. Pages that run at the same time share the supply of the process.
 - The MCP server sends no notifications. A client learns of a changed file when it asks again.
   It was checked with the official TypeScript client for MCP, and on a Mac with Codex CLI 0.174.0
   and Claude Code 2.1.336 (0.1.14); no assistant has driven it on Linux.
@@ -1988,8 +2012,9 @@ English.
   that builds the image. None of it has run in a machine, because the Linux test machine has no
   access to `/dev/kvm`: not the boot, not the limits and not one attack against it. The test of the
   eleven attempts to get out of a session ran on Linux only. A playground that is killed leaves the
-  folders of its sessions behind until the next one starts at that port, and `about` tells a
-  session the path of its folder on the machine.
+  folders of its sessions behind until the next one starts at that port. `about` tells a session
+  the path of its folder on the machine, and so do `current_dir`, `canonicalize` and
+  `path::absolute` to a page of that session.
 - The page of the playground was opened in one browser, Chromium 158 on macOS. Firefox and Safari
   have not shown it. The editor is a plain text field for the one file `index.rs`, without
   highlighting and without completion, and a file of more than 1 MiB is not taken. The page in

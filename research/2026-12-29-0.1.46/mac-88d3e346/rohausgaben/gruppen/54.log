@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back ... ok
+test tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired ... ok
+test tangle_the_lints_of_the_page_do_not_reach_a_library ... ok
+test tangle_the_version_and_the_edition_of_the_leaf_change ... ok
+test tangle_two_versions_of_one_crate_from_the_registry ... ok
+test tangle_two_versions_of_one_local_library ... ok
+test text_pages_answer_like_native_rust ... ok
+test the_analysis_writes_no_file_for_a_long_type_with_and_without_the_interface ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 17.70s
+

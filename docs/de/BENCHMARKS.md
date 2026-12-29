@@ -87,6 +87,189 @@ nicht).
 Seit 0.1.40 ist der Build eine Einheit, und seit 0.1.41 wird ein Release mit beiden Programmen so
 gemessen, wie sie installiert werden.
 
+## 0.1.46
+
+0.1.46 hebt beim Start des Servers die Grenze offener Dateien an, entfernt, was ein beendeter Server
+derselben Prozessnummer im Cache-Ordner zurückgelassen hat, und lässt die Shell, die cargo startet,
+die Grenze von `--analysis-memory` setzen. Nichts davon liegt auf dem Pfad des Interpreters; das
+Letzte liegt auf dem Pfad jedes Aufrufs von cargo. Gemessen auf `a17d97c7`, dessen `src` das des
+Kandidaten `88d3e346` ist, als Runden im Wechsel installierter Programme, als Preis der Grenze für
+cargo, mit jeder Phase von `measure.py` und mit den Arenen des Analyseprozesses, die 0.1.45 offen
+gelassen hatte.
+
+### Die installierten Programme im Wechsel in 0.1.46
+
+| | |
+| --- | --- |
+| Datum | 2026-12-29, von 20:27 bis 20:33 |
+| Hardware | die Linux-Testmaschine, siehe „So wird gemessen“ |
+| Programme | 0.1.40 und 0.1.45, wie von crates.io installiert, 0.1.46 aus seinem paketierten Crate von `a17d97c7` außerhalb des Checkouts installiert, 2,839,176 Bytes, dieselben Bytes wie ein Release-Build des Checkouts |
+| Last | `fib(27)`, 30 Anfragen; 5 Anfragen, die das Schrittlimit beendet; 300 Anfragen von `/vorgaenge?status=offen` (`vorgaenge.rs` mit `records.rs`); jedes Programm in jeder Runde neu gestartet |
+| Läufe | 15 Runden im Wechsel, zweimal, beim zweiten Mal in umgekehrter Reihenfolge; der Median der Mediane der Runden |
+| Die Maschine | ruhig: Last 0.93 bis 1.96, Druck der Platte höchstens 9.3 Prozent über 300 s (`research/2026-12-29-0.1.46/rounds/`) |
+
+| Programm | fib(27), erster Durchgang, ms | umgekehrt, ms | Schrittlimit, erster Durchgang, ms | umgekehrt, ms | `vorgaenge.rs`, erster Durchgang, ms | umgekehrt, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.558 (31.088 bis 32.078) | 31.407 (30.955 bis 31.740) | 478.137 | 478.544 | 0.434 | 0.434 |
+| 0.1.45 | 31.498 (31.095 bis 34.898) | 31.545 (31.115 bis 32.340) | 477.627 | 480.040 | 0.434 | 0.434 |
+| 0.1.46 | 31.548 (31.129 bis 32.026) | 31.633 (31.235 bis 32.449) | 481.770 | 473.865 | 0.435 | 0.434 |
+
+-  **fib(27):** 0.1.46 liegt 0.2 und 0.3 Prozent über 0.1.45; neben der festen Version 0.1.40 liegt
+  es 0.03 Prozent darunter und 0.7 Prozent darüber.
+-  **Die vom Schrittlimit gestoppte Anfrage:** 0.9 Prozent über und 1.3 Prozent unter 0.1.45, 0.8
+  Prozent über und 1.0 Prozent unter 0.1.40. Alles unter der Schwelle von 4 Prozent: kein
+  Unterschied, den diese Messung erkennen kann.
+-  **`vorgaenge.rs`:** Die drei Versionen brauchen 0.434 bis 0.435 ms mit denselben 9957 Schritten.
+  Die 2.7 bis 6.0 Prozent, um die 0.1.45 in seiner vollständigen Messung über 0.1.44 lag, kamen
+  nicht wieder; M18 in `CONTRIBUTING.md` ist damit geschlossen.
+
+### Die vollständige Messung von 0.1.46
+
+Gemessen von 20:46 bis 22:25 am 2026-12-29 auf einer ruhigen Maschine, vor dem Tag. Jede Phase von
+`measure.py` lief mit beiden Programmen installiert, 0.1.45 von crates.io mit 2,830,128 Bytes und
+0.1.46 aus seinem paketierten Crate mit 2,839,176 Bytes (`research/2026-12-29-0.1.46/measurement/`).
+Alle 30 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 285 s, und andere
+Prozesse nutzten während eines Laufs bis zu 0.10 Prozessoren. Der Druck von Ein- und Ausgabe, den
+der Kernel meldet, wurde etwa alle fünf Minuten von Hand gelesen: 0.1 bis 13.3 Prozent über 300 s
+und höchstens 45.0 Prozent über 10 s. Der niedrigste und der höchste Median und p95 von drei Läufen
+im Wechsel, wobei die Bibliotheken vor jedem aus dem Seitencache entfernt wurden, in Millisekunden.
+
+| Messung | Messwerte | 0.1.45 Median | 0.1.45 p95 | 0.1.46 Median | 0.1.46 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.997 bis 7.311 | 8.180 bis 11.377 | 7.068 bis 7.201 | 7.848 bis 8.171 |
+| Erste Anfrage eines frischen Prozesses | 20 | 35.705 bis 37.110 | 44.177 bis 59.278 | 36.459 bis 37.914 | 49.530 bis 57.041 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.148 bis 0.168 | 0.183 bis 0.229 | 0.150 bis 0.162 | 0.188 bis 0.225 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.282 bis 6.403 | 7.329 bis 9.128 | 6.272 bis 6.375 | 7.085 bis 9.417 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.936 bis 8.070 | 8.894 bis 11.032 | 7.917 bis 8.168 | 8.571 bis 11.116 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.476 bis 10.597 | 11.764 bis 15.763 | 10.401 bis 10.448 | 11.093 bis 14.923 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.375 bis 35.526 | 43.731 bis 46.322 | 35.508 bis 35.813 | 45.976 bis 47.815 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.610 bis 24.863 | 32.120 bis 33.874 | 24.678 bis 24.789 | 31.890 bis 33.917 |
+| Anfrage fib(27), interpretiert | 30 | 30.489 bis 31.093 | 32.079 bis 32.649 | 31.459 bis 31.646 | 32.876 bis 33.165 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 464.662 bis 480.367 | 482.516 bis 490.815 | 480.947 bis 490.833 | 492.264 bis 504.371 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 78.066 bis 78.204 | 79.087 bis 79.418 | 77.936 bis 78.194 | 79.072 bis 113.157 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.401 bis 0.422 | 0.487 bis 0.754 | 0.437 bis 0.439 | 0.773 bis 0.780 |
+| Liste, aus der Ablage gelesen | 300 | 0.375 bis 0.398 | 0.400 bis 0.458 | 0.374 bis 0.403 | 0.430 bis 0.458 |
+
+-  **Die Anfragen nach einer Änderung überlappen,** für 7, 59 und 196 Zeilen und das Modul; der
+  Typfehler liegt niedriger, 10.401 bis 10.448 ms neben 10.476 bis 10.597 ms, 0.7 bis 1.4 Prozent
+  weniger. Die 1.1 bis 4.0 Prozent, um die 0.1.45 in diesen Zeilen über 0.1.44 lag (M18), wurden
+  zuvor mit gleich gebauten Programmen aufgeschlüsselt, 20 Runden im Wechsel und 20 umgekehrt: 1.0
+  und 1.2 Prozent für 7 Zeilen, unter der Schwelle von 2 Prozent (`CONTRIBUTING.md`).
+-  **Die Zeilen des Interpreters liegen in dieser Messung auseinander:** fib(27) 31.459 bis 31.646
+  ms neben 30.489 bis 31.093 ms, 1.8 bis 3.2 Prozent mehr, und die vom Schrittlimit gestoppte
+  Anfrage 480.947 bis 490.833 ms neben 464.662 bis 480.367 ms, 2.2 bis 3.5 Prozent mehr. Unter der
+  Schwelle von 4 Prozent. Die Runden im Wechsel oben, für diese Frage gemacht, ergeben 0.2 und 0.3
+  Prozent für fib(27); und 0.1.45 brauchte in seiner eigenen vollständigen Messung am Vortag 31.078
+  bis 31.655 ms. Eine Ursache wird nicht behauptet.
+-  **Die elf Beispielprogramme überlappen,** `vorgaenge.rs` mit `records.rs` 0.323 bis 0.369 ms mit
+  0.1.46 neben 0.334 bis 0.369 ms mit 0.1.45, mit denselben Schritten.
+-  **Das Formular für einen Vorgang, der schon gespeichert ist,** dauert 0.437 bis 0.439 ms neben
+  0.401 bis 0.422 ms, die Spannen getrennt, 0.017 bis 0.036 ms mehr; die aus derselben Ablage
+  gelesene Liste überlappt. Diese Messung ließ die Programme nicht im Wechsel laufen. In Runden im
+  Wechsel der installierten 0.1.40, 0.1.45 und 0.1.46, denselben 15 Runden und 15 umgekehrt wie bei
+  `vorgaenge.rs` und mit derselben Seite von `examples/ablage`, dauert der Median von 300 solchen
+  Formularen je Runde 0.526 und 0.524 ms mit 0.1.46, 0.528 und 0.525 ms mit 0.1.45 und 0.526 und
+  0.525 ms mit 0.1.40, die Liste 0.494 und 0.491 ms, 0.494 und 0.493 ms, 0.495 und 0.494 ms; kein
+  Unterschied (`research/2026-12-29-0.1.46/form/`). Der Client dieser Runden ist ein Skript in
+  Python und nicht der Test, daher sind seine Zeiten nicht die der Tabelle.
+-  **Das Binary ist 9,048 Bytes größer** als das des installierten 0.1.45, 2,839,176 neben 2,830,128
+  Bytes; eine Ursache wird nicht behauptet.
+-  **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.1 bis 35.4 ms
+  mit einem Client und 35.6 bis 35.8 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
+  und 100.1 bis 100.9 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen eines
+  Clients hält der Analyseprozess 63.2 bis 63.8 MiB anonymen Speicher.
+-  **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 134.2 MiB mit 0.1.46
+  und 136.1 MiB mit 0.1.45.
+-  **Der lange Lauf, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit 0.1.46 und 20,000
+  mit 0.1.45: Nach 20,000 halten die Analyseprozesse zusammen 290.7 MiB anonymen Speicher, wo 0.1.45
+  292.5 MiB hält, und 314.1 MiB nach 100,000; mit dem Server 316.8, 318.2 und 344.4 MiB. Ein
+  Analyseprozess hielt 73.5 MiB bei 44,000 Vorbereitungen und 93.0 MiB bei 52,000 und blieb in deren
+  Nähe, eine Stufe der unter 0.1.44 beschriebenen Art (M1).
+-  **Die Schnittstelle:** Die erste Anfrage nach einer Änderung der Seite mit 8 Zeilen dauert im
+  Median über die vier Wege und drei Läufe 5.976 bis 6.633 ms, wo 0.1.45 5.985 bis 6.776 ms ergab.
+-  **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 21.30 bis 21.56 ms; beide Prozesse einer Sitzung halten nach ihrer ersten Vorschau 131.1
+  bis 131.2 MiB. Gemessen mit dem Release-Build des Checkouts von `a17d97c7`, wie es die Phase tut.
+-  **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 435
+  bis 443 ms vor, spätere Starts dauern 134.71 bis 138.18 ms; die Anfrage nach einer Änderung der
+  Seite dauert im Median 6.87 bis 7.02 ms, nach einer Änderung von `Cargo.toml` 133.35 bis 134.08
+  ms. Mit einem Paket mit anderen Überlaufprüfungen dauern spätere Starts 250.61 bis 252.41 ms und
+  die Anfrage nach einer Änderung von `Cargo.toml` 246.81 bis 247.12 ms. Die erste Vorbereitung der
+  Abhängigkeiten dauerte 396 bis 423 ms mit 0.1.45 am Abend zuvor, und diese Messung ließ die beiden
+  nicht im Wechsel laufen. In 15 Runden im Wechsel und 15 umgekehrt, jeder Start mit einem frischen
+  Cache-Ordner, einem frischen Projekt und einem frischen `CARGO_HOME` (die vorbereitete
+  Standardbibliothek in den frischen Ordner verlinkt), dauert die erste Vorbereitung der
+  Abhängigkeiten im Median der Runden 412.0 und 400.0 ms mit 0.1.46 und 422.0 und 415.0 ms mit
+  0.1.45, 2.4 und 3.6 Prozent weniger; ein Start dauerte 2.2 s mit 0.1.46 im ersten Lauf und einer
+  2.6 s mit 0.1.45 im umgekehrten, beide gezählt (`research/2026-12-29-0.1.46/crate-start/`).
+
+### Der Start von 0.1.46
+
+Der Start hebt die Grenze offener Dateien mit zwei Aufrufen des Systems an; die Messung zeigt keine
+Änderung: Der Prozessstart, bis der Port offen ist, dauert 7.068 bis 7.201 ms neben 6.997 bis 7.311
+ms, die erste Anfrage eines frischen Prozesses 36.459 bis 37.914 ms neben 35.705 bis 37.110 ms. Die
+Phase `pause`, 15 Starts je Pause vor der ersten Anfrage, Mediane in Millisekunden:
+
+| Pause vor der ersten Anfrage, s | 0.1.45 | 0.1.46 |
+| ---: | ---: | ---: |
+| 0.0 | 36.2 | 36.5 |
+| 0.2 | 24.8 | 24.8 |
+| 0.5 | 24.7 | 24.6 |
+| 1.0 | 24.8 | 24.8 |
+
+### Der Preis der Speichergrenze für cargo (H8)
+
+Jeder Aufruf von cargo geht jetzt durch eine Shell, die die Grenze setzt oder, ohne die Option,
+nichts. Das installierte 0.1.45, das installierte 0.1.46 und 0.1.46 mit `--analysis-memory 4096`,
+auf dem Projekt mit einem Crate von `research/2026-12-04-first-crate/project`: 15 Runden im Wechsel
+nach einer zum Aufwärmen, dann 15 in umgekehrter Reihenfolge; je Runde die erste Anfrage nach dem
+Start eines Servers und der Median von 10 Anfragen nach einer Änderung von `Cargo.toml`, die cargo
+erneut ausführt (`research/2026-12-29-0.1.46/h8-price/`). Mediane der Runden, in Millisekunden.
+
+| Programm | nach einer Änderung von `Cargo.toml`, erster Durchgang | umgekehrt | erste Anfrage, erster Durchgang | umgekehrt |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.45 | 124.9 | 125.6 | 37.8 | 38.6 |
+| 0.1.46 | 125.6 | 125.8 | 37.3 | 37.7 |
+| 0.1.46 mit `--analysis-memory 4096` | 126.4 | 125.9 | 38.0 | 38.5 |
+
+Die Anfrage nach einer Änderung von `Cargo.toml` dauert ohne die Option 0.2 und 0.6 Prozent länger
+und mit ihr 0.2 und 1.2 Prozent länger. Der erste Start mit einem leeren Cache-Ordner, der die
+Standardbibliothek durch dieselbe Shell vorbereitet, bis zur Antwort `42`, dreimal im Wechsel:
+14.14, 15.06 und 15.07 s mit 0.1.45, 14.96, 14.95 und 14.79 s mit 0.1.46, 15.00, 14.73 und 14.82 s
+mit der Option; kein Unterschied, den die Messung bei drei Läufen zeigen kann.
+
+### Die Arenen des Analyseprozesses
+
+Gemessen für die Frage, die 0.1.45 offen ließ (M1 in `CONTRIBUTING.md`): was es an Zeit kostet, die
+Arenen von glibc im Analyseprozess mit `MALLOC_ARENA_MAX` zu begrenzen. In 0.1.46 wurde nichts
+geändert; das sind Messungen. Das installierte 0.1.45 aus seinem paketierten Crate von `e27d2df0`,
+die Variable für den Server gesetzt und so vom Analyseprozess geerbt, fünf Einstellungen je Runde:
+keine, 1, 2, 4 und wieder keine, die beiden ohne als Kontrolle. 15 Runden und 15 weitere in
+umgekehrter Reihenfolge, am 2026-12-29 von 19:36 bis 20:23, der Druck der Platte höchstens 10.6
+Prozent über 300 s (`research/2026-12-29-0.1.46/arenas/`). Je Runde: die erste Anfrage eines
+frischen Prozesses, der `forms.rs` vorbereitet, das größte Programm der Tests, der Median von 30
+Änderungen einer Seite von 196 Zeilen, der Median von 10 Änderungen der Seite des Projekts mit einem
+Crate und die Vorbereitungen je Sekunde von vier und von acht Clients, jeder auf einer eigenen
+Seite. Eine Einstellung hat einen Preis, wenn sie schlechter als der Mittelwert der beiden
+Kontrollen ist, und zwar um mehr, als diese auseinanderliegen.
+
+| Einstellung | Änderung, ms | erste Anfrage, ms | Änderung mit einem Crate, ms | vier Clients, je s | acht Clients, je s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| keine (A), erster Durchgang / umgekehrt | 34.64 / 34.71 | 113.08 / 114.52 | 7.06 / 6.97 | 109.33 / 108.57 | 103.63 / 103.56 |
+| keine (B) | 35.05 / 34.54 | 114.00 / 114.61 | 6.91 / 6.93 | 109.68 / 108.87 | 104.67 / 103.79 |
+| 1 | 39.53 / 39.52 | 127.28 / 127.55 | 6.87 / 6.98 | 97.62 / 97.53 | 94.72 / 94.88 |
+| 2 | 34.10 / 34.58 | 112.40 / 110.68 | 6.98 / 6.89 | 109.36 / 110.10 | 107.51 / 106.71 |
+| 4 | 34.66 / 34.81 | 114.07 / 114.60 | 6.92 / 7.01 | 108.75 / 108.40 | 103.78 / 103.56 |
+
+Die beiden Kontrollen liegen 0.08 bis 2.07 Prozent auseinander. Eine Arena kostet 8.5 bis 14.1
+Prozent in jedem Maß außer der Änderung mit einem Crate. Zwei Arenen kosten in keinem Maß und in
+keiner Reihenfolge etwas: −3.4 bis +0.1 Prozent, und acht Clients bereiten 2.9 und 3.2 Prozent mehr
+je Sekunde vor. Vier Arenen liegen innerhalb des Abstands der Kontrollen. Nach der Regel ist zwei
+die kleinste Zahl ohne Preis. Der zweite Teil der Regel, der Speicher nach 100,000 Vorbereitungen
+mit zwei Arenen gegen keine, wurde nicht gemessen; er entscheidet, ob 0.1.47 die Variable für den
+Analyseprozess setzt.
+
 ## 0.1.45
 
 0.1.45 ändert, welche Werte eine Seite und ein Crate aus der Umgebung lesen, wie einige Grenzen eines

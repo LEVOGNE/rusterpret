@@ -1,0 +1,12 @@
+std 3584 MiB: 200 None in 15.5 s
+  body: '42'
+  log: 'rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...\nrusterpret 0.1.45 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/h8/std/site\nhttp://127.0.0.1:29721/\nprepared index.rs version 1 in 611 ms (ready, 975 library functions kept, 11 translated, 986 sent)\nGET / -> 200 OK X-Rusterpret-Steps=1022 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\n'
+std 3072 MiB: 200 None in 15.6 s
+  body: '42'
+  log: 'rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...\nrusterpret 0.1.45 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/h8/std/site\nhttp://127.0.0.1:29721/\nprepared index.rs version 1 in 599 ms (ready, 975 library functions kept, 11 translated, 986 sent)\nGET / -> 200 OK X-Rusterpret-Steps=1022 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\n'
+std 2560 MiB: 200 None in 15.5 s
+  body: '42'
+  log: 'rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...\nrusterpret 0.1.45 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/h8/std/site\nhttp://127.0.0.1:29721/\nprepared index.rs version 1 in 601 ms (ready, 975 library functions kept, 11 translated, 986 sent)\nGET / -> 200 OK X-Rusterpret-Steps=1022 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\n'
+std 2304 MiB: 200 None in 15.5 s
+  body: '42'
+  log: 'rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...\nrusterpret 0.1.45 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/h8/std/site\nhttp://127.0.0.1:29721/\nprepared index.rs version 1 in 599 ms (ready, 975 library functions kept, 11 translated, 986 sent)\nGET / -> 200 OK X-Rusterpret-Steps=1022 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\n'

@@ -1,3 +1,4 @@
+#![deny(unsafe_code)]
 #![feature(rustc_private)]
 #![feature(dirfd)]
 #![feature(set_permissions_nofollow)]
@@ -300,7 +301,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -1652,6 +1653,7 @@ struct Mistake {
     place: Option<(String, u32, u32)>,
     trace: Trace,
     findings: Vec<Finding>,
+    strained: Option<u64>,
 }
 
 impl Mistake {
@@ -1672,6 +1674,7 @@ impl Mistake {
             function: failure.function,
             trace: failure.stood.trace,
             findings: Vec::new(),
+            strained: None,
         })
     }
 
@@ -1684,10 +1687,11 @@ impl Mistake {
             place: None,
             trace: Trace::default(),
             findings: Vec::new(),
+            strained: None,
         }
     }
 
-    fn rejected(trouble: Trouble, report: &str, notices: &Notices) -> Mistake {
+    fn rejected(trouble: Trouble, report: &str, notices: &Notices, memory: Option<u64>) -> Mistake {
         let first = notices
             .items
             .iter()
@@ -1712,6 +1716,7 @@ impl Mistake {
                 Trouble::Unsupported => notices.beyond.clone(),
                 _ => Vec::new(),
             },
+            strained: Workers::told(report, memory),
         }
     }
 
@@ -1784,6 +1789,9 @@ impl Mistake {
                 Json::Object(members)
             });
             members.push((String::from("findings"), Json::List(found.collect())));
+        }
+        if let Some(memory) = self.strained {
+            members.push((String::from("memory_limit_mib"), Json::whole(memory)));
         }
         Json::Object(members)
     }
@@ -2411,6 +2419,120 @@ impl Drop for Staging {
     }
 }
 
+#[repr(C)]
+struct Limit {
+    soft: u64,
+    hard: u64,
+}
+
+#[allow(unsafe_code)]
+unsafe extern "C" {
+    safe fn getrlimit(resource: i32, limit: &mut Limit) -> i32;
+    safe fn setrlimit(resource: i32, limit: &Limit) -> i32;
+}
+
+static RAISED: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
+
+struct Descriptors {
+    most: usize,
+    note: Option<String>,
+}
+
+impl Descriptors {
+    const OPEN: i32 = if cfg!(target_vendor = "apple") { 8 } else { 7 };
+    const CEILING: Option<u64> = if cfg!(target_vendor = "apple") {
+        Some(10240)
+    } else {
+        None
+    };
+    const FIXED: usize = 1024;
+    const STANDARD: usize = 3;
+    const RESERVE: u64 = 64;
+
+    fn raised() -> &'static Descriptors {
+        RAISED.get_or_init(Self::lifted)
+    }
+
+    fn settled() -> &'static Descriptors {
+        static READ: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
+        RAISED.get().unwrap_or_else(|| READ.get_or_init(Self::read))
+    }
+
+    fn read() -> Descriptors {
+        let mut limit = Limit { soft: 0, hard: 0 };
+        match getrlimit(Self::OPEN, &mut limit) {
+            0 => Self::bounded(limit.soft, None),
+            _ => Self::bounded(Self::FIXED as u64, None),
+        }
+    }
+
+    fn lifted() -> Descriptors {
+        let mut limit = Limit { soft: 0, hard: 0 };
+        if getrlimit(Self::OPEN, &mut limit) != 0 {
+            return Self::bounded(
+                Self::FIXED as u64,
+                Some(format!(
+                    "rusterpret: the limit of open files of this process cannot be read ({}), so a page may hold {} open files, the fixed bound, and meets the limit of the server first",
+                    io::Error::last_os_error(),
+                    Self::FIXED - Self::STANDARD
+                )),
+            );
+        }
+        let mut refused = None;
+        for asked in Self::asked(limit.soft, limit.hard, Self::CEILING)
+            .into_iter()
+            .flatten()
+        {
+            let raised = Limit {
+                soft: asked,
+                hard: limit.hard,
+            };
+            refused = (setrlimit(Self::OPEN, &raised) != 0).then(io::Error::last_os_error);
+            if refused.is_none() {
+                break;
+            }
+        }
+        let mut after = Limit { soft: 0, hard: 0 };
+        let reserve = match getrlimit(Self::OPEN, &mut after) {
+            0 => after.soft.saturating_sub(limit.soft),
+            _ => 0,
+        };
+        let spare = reserve.saturating_add(limit.soft.saturating_sub(Self::FIXED as u64));
+        let note = (spare < Self::RESERVE).then(|| {
+            format!(
+                "rusterpret: the soft limit of open files of this process is {} and could be raised by {reserve} for the server itself, not by {}{}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program",
+                limit.soft,
+                Self::RESERVE,
+                match &refused {
+                    Some(error) => format!(" ({error})"),
+                    None => format!(", the hard limit is {}", limit.hard),
+                }
+            )
+        });
+        Self::bounded(limit.soft, note)
+    }
+
+    fn asked(soft: u64, hard: u64, ceiling: Option<u64>) -> [Option<u64>; 2] {
+        let wanted = soft.saturating_add(Self::RESERVE).min(hard);
+        [
+            Some(wanted).filter(|asked| *asked > soft),
+            ceiling
+                .map(|ceiling| wanted.min(ceiling))
+                .filter(|asked| *asked > soft && *asked < wanted),
+        ]
+    }
+
+    fn bounded(soft: u64, note: Option<String>) -> Descriptors {
+        Descriptors {
+            most: usize::try_from(soft)
+                .unwrap_or(usize::MAX)
+                .min(Self::FIXED)
+                .saturating_sub(Self::STANDARD),
+            note,
+        }
+    }
+}
+
 struct Files {
     platform: Platform,
     folder: PathBuf,
@@ -2432,7 +2554,6 @@ impl Files {
     const BY_DESCRIPTOR: &'static str = "/proc/self/fd/";
     const BY_IDENTITY: &'static str = "/.vol/";
     const FIRST: i32 = 3;
-    const MOST: usize = 1021;
     const MISSING: i32 = 2;
     const BAD: i32 = 9;
     const EXISTS: i32 = 17;
@@ -2879,7 +3000,7 @@ impl Files {
         if from == 0 {
             self.renumbered(0)?;
         }
-        let free = (from..Self::MOST)
+        let free = (from..Descriptors::settled().most)
             .find(|index| self.open.get(*index).is_none_or(Option::is_none))
             .ok_or(Self::MANY)?;
         if free >= self.open.len() {
@@ -14413,7 +14534,7 @@ impl Workers {
             )
         } else {
             format!(
-                "rusterpret: an analysis process gets at most {memory} MiB of address space (`{}`)",
+                "rusterpret: an analysis process, cargo and each compiler cargo starts get at most {memory} MiB of address space (`{}`)",
                 Self::MEMORY
             )
         }
@@ -14427,16 +14548,51 @@ impl Workers {
 
     fn reached(&self, end: &str) -> String {
         let bound = self.bound().filter(|_| end.starts_with("signal"));
-        bound.map_or_else(String::new, |memory| {
-            format!(
-                " It may have reached its limit of {memory} MiB of address space (`{}`).",
-                Self::MEMORY
-            )
-        })
+        bound.map_or_else(String::new, |memory| format!(" {}", Self::strain(memory)))
     }
 
     fn blocks(memory: u64) -> String {
         (memory * 1024).to_string()
+    }
+
+    const LIBRARY: u64 = 2304;
+    const REFUSED: u64 = 2176;
+    const MEASURED: u64 = 32;
+
+    fn short(memory: Option<u64>, prepared: bool) -> Option<String> {
+        let memory =
+            memory.filter(|memory| Self::ENFORCED && !prepared && *memory < Self::LIBRARY)?;
+        Some(format!(
+            "rusterpret: the limit of {memory} MiB also bounds cargo and the compilers it starts; the standard library was prepared with {} MiB on a machine with {} processors and not with {}, so below that its preparation may fail",
+            Self::LIBRARY,
+            Self::MEASURED,
+            Self::REFUSED
+        ))
+    }
+
+    fn asked(memory: Option<u64>) -> String {
+        memory
+            .filter(|_| Self::ENFORCED)
+            .map_or_else(String::new, Self::blocks)
+    }
+
+    fn strain(memory: u64) -> String {
+        format!(
+            "It may have reached its limit of {memory} MiB of address space (`{}`).",
+            Self::MEMORY
+        )
+    }
+
+    fn strained(report: String, memory: Option<u64>) -> String {
+        match memory.filter(|_| Self::ENFORCED) {
+            Some(memory) => format!("{}\n\n{}\n", report.trim_end(), Self::strain(memory)),
+            None => report,
+        }
+    }
+
+    fn told(report: &str, memory: Option<u64>) -> Option<u64> {
+        memory
+            .filter(|memory| Self::ENFORCED && report.trim_end().ends_with(&Self::strain(*memory)))
     }
 
     fn warm(&self) {
@@ -14982,6 +15138,7 @@ impl Drop for Attempted {
 
 struct Larder {
     cache: Option<PathBuf>,
+    memory: Option<u64>,
     limit: Duration,
     patience: Duration,
     journal: Arc<Journal>,
@@ -15042,8 +15199,13 @@ impl Larder {
             return Ok(());
         };
         self.occupy();
-        Library::prepare(cache, &self.journal, self.limit, self.placed).map_err(
-            |(trouble, report)| (trouble, Self::told(self.placed, &self.journal, report)),
+        Library::prepare(cache, &self.journal, (self.limit, self.memory), self.placed).map_err(
+            |(trouble, report)| {
+                (
+                    trouble,
+                    Self::told(self.placed, &self.journal, report, self.memory),
+                )
+            },
         )?;
         let (shelved, _) = &*self.shelved;
         shelved
@@ -15067,7 +15229,7 @@ impl Larder {
                     Arc::clone(&self.journal),
                     Arc::clone(&self.shelved),
                 );
-                let (limit, placed) = (self.limit, self.placed);
+                let (limit, placed) = ((self.limit, self.memory), self.placed);
                 let started = thread::Builder::new().spawn(move || {
                     let mut attempted = Attempted {
                         shelved: shared,
@@ -15079,7 +15241,7 @@ impl Larder {
                         Library::prepare(&cache, &journal, limit, placed)
                             .map(|_| ())
                             .map_err(|(trouble, report)| {
-                                (trouble, Self::told(placed, &journal, report))
+                                (trouble, Self::told(placed, &journal, report, limit.1))
                             }),
                     );
                 });
@@ -15122,7 +15284,7 @@ impl Larder {
         }
     }
 
-    fn told(placed: bool, journal: &Journal, report: String) -> String {
+    fn told(placed: bool, journal: &Journal, report: String, memory: Option<u64>) -> String {
         if !placed {
             return report;
         }
@@ -15131,6 +15293,7 @@ impl Larder {
         let hidden = format!(
             "rusterpret: {reason}. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n"
         );
+        let hidden = Workers::strained(hidden, Workers::told(&report, memory));
         journal.parted(report.trim_end(), hidden.trim_end());
         hidden
     }
@@ -17692,6 +17855,7 @@ impl Graph {
 struct Crates {
     root: Option<PathBuf>,
     given: PathBuf,
+    memory: Option<u64>,
     session: bool,
     bare: bool,
     library: PathBuf,
@@ -17804,7 +17968,7 @@ impl Crates {
     const OUTWARD: [(&'static str, &'static str); 2] =
         [("resolver", "lockfile-path"), ("build", "build-dir")];
     const SHELL: &'static str = "/bin/sh";
-    const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
+    const GUARD: &'static str = "if [ -n \"$1\" ]; then ulimit -v \"$1\" || exit 125; fi; shift; exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
     const MEMBER: &'static str = "believes it's in a workspace";
     const WORKSPACE: &'static str = "by workspace at `";
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
@@ -17847,7 +18011,7 @@ impl Crates {
         (root, given): (Option<PathBuf>, PathBuf),
         library: PathBuf,
         bare: bool,
-        limit: Duration,
+        (limit, memory): (Duration, Option<u64>),
         journal: Arc<Journal>,
     ) -> Arc<Crates> {
         let home = Self::home();
@@ -17886,6 +18050,7 @@ impl Crates {
         Arc::new(Crates {
             root,
             given,
+            memory: memory.filter(|_| Workers::ENFORCED),
             session: std::env::var_os(Self::SESSION).is_some_and(|value| !value.is_empty()),
             bare,
             library,
@@ -18713,6 +18878,19 @@ impl Crates {
         }
         fs::create_dir_all(folder)?;
         let own = std::process::id().to_string();
+        let left = |number: &str| {
+            let runs = format!("{number}-");
+            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
+                let ended = run.file_name().to_str().is_some_and(|name| {
+                    name.strip_prefix(&runs)
+                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
+                });
+                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    let _ = fs::remove_dir_all(run.path());
+                }
+            }
+        };
+        left(&own);
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let named = entry.file_name();
             let Some((number, pending)) = named.to_str().and_then(|name| {
@@ -18742,16 +18920,7 @@ impl Crates {
                 let _ = fs::remove_file(entry.path());
                 continue;
             }
-            let runs = format!("{number}-");
-            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
-                let ended = run.file_name().to_str().is_some_and(|name| {
-                    name.strip_prefix(&runs)
-                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
-                });
-                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    let _ = fs::remove_dir_all(run.path());
-                }
-            }
+            left(number);
             let _ = fs::remove_file(entry.path());
         }
         let pending = folder.join(format!("{own}.lock-pending"));
@@ -18942,6 +19111,7 @@ impl Crates {
         let mut command = Command::new(Self::SHELL);
         command
             .args(["-c", Self::GUARD, "rusterpret-cargo"])
+            .arg(Workers::asked(self.memory))
             .arg(toolchain.join("bin/cargo"));
         if self.bare {
             command.env_clear();
@@ -20038,6 +20208,19 @@ impl Crates {
     }
 
     fn failure(
+        &self,
+        step: &str,
+        shown: &str,
+        place: &Path,
+        rendered: &str,
+        output: &std::process::Output,
+        met: (Option<&str>, bool),
+    ) -> (Trouble, String) {
+        let (trouble, report) = self.reported(step, shown, place, rendered, output, met);
+        (trouble, Workers::strained(report, self.memory))
+    }
+
+    fn reported(
         &self,
         step: &str,
         shown: &str,
@@ -21373,7 +21556,9 @@ impl Crates {
             files.push((folder.join(Self::MANIFEST), bytes));
             files.push((folder.join(Self::STAND_IN), Vec::new()));
         }
-        let scratch = Scratch(self.copy(&place, serial));
+        let copy = self.copy(&place, serial);
+        let _ = fs::remove_dir_all(&copy);
+        let scratch = Scratch(copy);
         let laying: Vec<(&Path, &[u8])> = files
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
@@ -22889,7 +23074,7 @@ impl Fuzz {
                         (None, PathBuf::new()),
                         PathBuf::new(),
                         true,
-                        Duration::from_secs(Crates::LIMIT),
+                        (Duration::from_secs(Crates::LIMIT), None),
                         Arc::clone(&journal),
                     ),
                     workers: Workers {
@@ -22903,6 +23088,7 @@ impl Fuzz {
                     },
                     stock: Larder {
                         cache: None,
+                        memory: None,
                         limit: Duration::from_secs(Crates::LIMIT),
                         patience: Duration::from_secs(1),
                         journal: Arc::clone(&journal),
@@ -24419,7 +24605,12 @@ impl Control<'_> {
                 ]);
             }
             Outcome::Rejected(trouble, report) => {
-                let mistake = Mistake::rejected(*trouble, report, &prepared.notices);
+                let mistake = Mistake::rejected(
+                    *trouble,
+                    report,
+                    &prepared.notices,
+                    self.server.workshop.workers.memory,
+                );
                 members.extend([
                     (String::from("state"), Json::text(trouble.name())),
                     (String::from("report"), Json::text(report.clone())),
@@ -24619,9 +24810,9 @@ impl Control<'_> {
         let response = match &outcome {
             _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
             Outcome::Ready(program) => server.execute(program, request),
-            Outcome::Rejected(trouble, report) => trouble
-                .response(report.clone())
-                .mistaken(Mistake::rejected(*trouble, report, &notices)),
+            Outcome::Rejected(trouble, report) => trouble.response(report.clone()).mistaken(
+                Mistake::rejected(*trouble, report, &notices, server.workshop.workers.memory),
+            ),
         }
         .noticed(None, Arc::new(notices));
         server.journal.print(&response.printed);
@@ -26141,9 +26332,14 @@ impl Server {
         };
         let response = match &prepared.outcome {
             Outcome::Ready(program) => self.execute(program, request),
-            Outcome::Rejected(trouble, report) => trouble
-                .response(report.clone())
-                .mistaken(Mistake::rejected(*trouble, report, &prepared.notices)),
+            Outcome::Rejected(trouble, report) => {
+                trouble.response(report.clone()).mistaken(Mistake::rejected(
+                    *trouble,
+                    report,
+                    &prepared.notices,
+                    self.workshop.workers.memory,
+                ))
+            }
         };
         let response = response
             .noticed(Some(prepared.version), Arc::clone(&prepared.notices))
@@ -26798,7 +26994,7 @@ impl Playground {
         };
         let limit = Duration::from_secs(Crates::LIMIT);
         let _tenancy = Tenancy::taken(&Library::places(&cache, true).0);
-        if let Err((_, report)) = Library::prepare(&cache, &journal, limit, true) {
+        if let Err((_, report)) = Library::prepare(&cache, &journal, (limit, None), true) {
             eprint!("{report}");
             return ExitCode::FAILURE;
         }
@@ -27692,7 +27888,7 @@ impl Library {
     fn prepare(
         home: &Path,
         journal: &Journal,
-        limit: Duration,
+        bounds: (Duration, Option<u64>),
         placed: bool,
     ) -> Result<PathBuf, (Trouble, String)> {
         let toolchain = Path::new(Self::TOOLCHAIN);
@@ -27706,7 +27902,7 @@ impl Library {
             &name,
             (&folder, &library, &ready),
             journal,
-            limit,
+            bounds,
             placed,
         )?;
         Ok(library)
@@ -27748,10 +27944,17 @@ impl Library {
         flags.join("\u{1f}")
     }
 
-    fn cargo(toolchain: &Path, project: &Path, folder: &Path, placed: bool) -> Command {
+    fn cargo(
+        toolchain: &Path,
+        project: &Path,
+        folder: &Path,
+        placed: bool,
+        memory: Option<u64>,
+    ) -> Command {
         let mut command = Command::new(Crates::SHELL);
         command
             .args(["-c", Crates::GUARD, "rusterpret-cargo"])
+            .arg(Workers::asked(memory))
             .arg(toolchain.join("bin/cargo"))
             .current_dir(project)
             .env_clear()
@@ -27816,7 +28019,7 @@ impl Library {
         toolchain: &Path,
         project: &Path,
         folder: &Path,
-        limit: Duration,
+        (limit, memory): (Duration, Option<u64>),
     ) -> Result<Vec<String>, (Trouble, String)> {
         let refused = |findings: Vec<String>| {
             let listed: Vec<String> = findings
@@ -27866,7 +28069,7 @@ impl Library {
         if !findings.is_empty() {
             return Err(refused(findings));
         }
-        let mut asked = Self::cargo(toolchain, project, folder, false);
+        let mut asked = Self::cargo(toolchain, project, folder, false, memory);
         asked.args(["-Zunstable-options", "config", "get", "--format", "json"]);
         let failed = |told: String| {
             (
@@ -27885,11 +28088,12 @@ impl Library {
             _ => failed(error.to_string()),
         })?;
         if !output.status.success() {
-            return Err(failed(
+            let (trouble, report) = failed(
                 String::from_utf8_lossy(&output.stderr)
                     .trim_end()
                     .to_owned(),
-            ));
+            );
+            return Err((trouble, Workers::strained(report, memory)));
         }
         let settings = std::str::from_utf8(&output.stdout)
             .ok()
@@ -27970,7 +28174,7 @@ impl Library {
         name: &str,
         (folder, library, ready): (&Path, &Path, &Path),
         journal: &Journal,
-        limit: Duration,
+        (limit, memory): (Duration, Option<u64>),
         placed: bool,
     ) -> Result<(), (Trouble, String)> {
         let failed = |error: String| {
@@ -28020,13 +28224,13 @@ impl Library {
         fs::create_dir_all(project.join("src")).map_err(unwritten)?;
         fs::write(project.join("Cargo.toml"), Self::MANIFEST).map_err(unwritten)?;
         fs::write(project.join("src/lib.rs"), "").map_err(unwritten)?;
-        let switched = Self::configured(toolchain, &project, folder, limit)?;
+        let switched = Self::configured(toolchain, &project, folder, (limit, memory))?;
         journal.note(
             "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...",
         );
         let _ = fs::remove_dir_all(&target);
         let asked = |plan: bool| {
-            let mut command = Self::cargo(toolchain, &project, folder, placed);
+            let mut command = Self::cargo(toolchain, &project, folder, placed, memory);
             command
                 .args([
                     "check",
@@ -28055,12 +28259,16 @@ impl Library {
             command
         };
         let planned = Self::ran(asked(true), limit).map_err(unwritten)?;
-        if !planned.status.success() {
-            return Err(failed(format!(
+        let ended = |output: &std::process::Output| {
+            let (trouble, report) = failed(format!(
                 "cargo ended with {}\n{}",
-                planned.status,
-                String::from_utf8_lossy(&planned.stderr)
-            )));
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            ));
+            (trouble, Workers::strained(report, memory))
+        };
+        if !planned.status.success() {
+            return Err(ended(&planned));
         }
         let plan = std::str::from_utf8(&planned.stdout)
             .ok()
@@ -28090,11 +28298,7 @@ impl Library {
         let command = asked(false);
         let output = Self::ran(command, limit).map_err(unwritten)?;
         if !output.status.success() {
-            return Err(failed(format!(
-                "cargo ended with {}\n{}",
-                output.status,
-                String::from_utf8_lossy(&output.stderr)
-            )));
+            return Err(ended(&output));
         }
         let files = library.join("lib/rustlib").join(Self::target()).join("lib");
         fs::create_dir_all(&files).map_err(unwritten)?;
@@ -28301,6 +28505,9 @@ impl Cli {
             }
             journal.note(Workers::promised(memory));
         }
+        if let Some(note) = &Descriptors::raised().note {
+            journal.note(note);
+        }
         let guarded = options.api || !served;
         let cache = match Library::settled(guarded.then(|| site.folder())) {
             Ok(cache) => cache,
@@ -28309,10 +28516,14 @@ impl Cli {
                 return code;
             }
         };
-        let (_, library, _) = Library::places(&cache, guarded);
+        let (_, library, ready) = Library::places(&cache, guarded);
+        if let Some(note) = Workers::short(options.memory, ready.is_file()) {
+            journal.note(note);
+        }
         let shelves = cache.clone();
         let stock = Larder {
             cache: Some(cache),
+            memory: options.memory,
             limit: options.cargo,
             patience: options.patience,
             journal: Arc::clone(&journal),
@@ -28345,7 +28556,7 @@ impl Cli {
             ),
             library.clone(),
             !within.is_empty(),
-            options.cargo,
+            (options.cargo, options.memory),
             Arc::clone(&journal),
         );
         if stocked {
@@ -28403,4 +28614,67 @@ impl Cli {
 
 fn main() -> ExitCode {
     Cli::run()
+}
+
+#[cfg(test)]
+mod limits {
+    use super::{Descriptors, Limit, Mistake, Notices, Trouble, Workers, getrlimit, setrlimit};
+
+    #[test]
+    fn the_limit_of_memory_is_data_only_where_the_server_has_that_limit_and_said_the_sentence() {
+        let said = |memory: u64| format!("error: plain\n\n{}\n", Workers::strain(memory));
+        let field = |report: &str, memory: Option<u64>| {
+            Mistake::rejected(Trouble::Diagnostic, report, &Notices::default(), memory).strained
+        };
+        let held = Workers::ENFORCED.then_some(1024);
+        assert_eq!(field(&said(1024), Some(1024)), held);
+        assert_eq!(field(&said(1024), None), None);
+        assert_eq!(field(&said(7), Some(1024)), None);
+        assert_eq!(field(&said(4096), Some(1024)), None);
+        assert_eq!(field("error: plain\n", Some(1024)), None);
+        assert_eq!(field(&format!("{}after\n", said(1024)), Some(1024)), None);
+    }
+
+    #[test]
+    fn reading_the_limit_of_open_files_never_raises_it() {
+        let mut before = Limit { soft: 0, hard: 0 };
+        assert_eq!(getrlimit(Descriptors::OPEN, &mut before), 0);
+        let lowered = Limit {
+            soft: before.soft.min(300),
+            hard: before.hard,
+        };
+        assert_eq!(setrlimit(Descriptors::OPEN, &lowered), 0);
+        assert!(lowered.soft < lowered.hard, "no room to raise in");
+        let most = Descriptors::settled().most;
+        let mut after = Limit { soft: 0, hard: 0 };
+        assert_eq!(getrlimit(Descriptors::OPEN, &mut after), 0);
+        assert_eq!(after.soft, lowered.soft);
+        assert_eq!(most as u64, lowered.soft - 3);
+    }
+
+    #[test]
+    fn the_second_request_for_the_limit_of_open_files_never_lowers_it() {
+        let most = u64::MAX;
+        for (soft, hard, ceiling, asked) in [
+            (256, most, Some(10240), [Some(320), None]),
+            (10200, most, Some(10240), [Some(10264), Some(10240)]),
+            (10239, most, Some(10240), [Some(10303), Some(10240)]),
+            (10240, most, Some(10240), [Some(10304), None]),
+            (65536, most, Some(10240), [Some(65600), None]),
+            (256, 264, Some(10240), [Some(264), None]),
+            (256, 256, Some(10240), [None, None]),
+            (10200, 10210, Some(10240), [Some(10210), None]),
+            (10200, 10250, Some(10240), [Some(10250), Some(10240)]),
+            (65536, 65536, Some(10240), [None, None]),
+            (256, most, None, [Some(320), None]),
+            (65536, most, None, [Some(65600), None]),
+            (most - 8, most, Some(10240), [Some(most), None]),
+        ] {
+            assert_eq!(
+                Descriptors::asked(soft, hard, ceiling),
+                asked,
+                "soft {soft}, hard {hard}, ceiling {ceiling:?}"
+            );
+        }
+    }
 }

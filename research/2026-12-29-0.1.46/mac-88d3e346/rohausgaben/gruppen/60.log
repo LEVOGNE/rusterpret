@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test the_program_holds_one_unsafe_block_the_two_calls_for_the_limit_of_open_files ... ok
+test the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder ... ok
+test the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_large_file ... ok
+test the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes ... ok
+test the_seed_is_sent_once_per_analysis_process_also_for_more_pages_than_it_keeps ... ok
+test the_seed_of_a_living_process_stays_when_others_end ... ok
+test the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends ... ok
+test the_steps_of_the_section_for_assistants_run_through_every_way ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 15.76s
+

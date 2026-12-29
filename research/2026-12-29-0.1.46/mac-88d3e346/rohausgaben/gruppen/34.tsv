@@ -1,0 +1,7 @@
+behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_kept_functions_are_not_used	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

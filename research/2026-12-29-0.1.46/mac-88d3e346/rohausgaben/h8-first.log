@@ -1,0 +1,9 @@
+option port=27540 GET /?x=5 HTTP 501 body='rusterpret: the project asks for what this version does not prepare:\n\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+Traceback (most recent call last):
+  File "<pruefordner>/h8.py", line 99, in <module>
+    run("option", ["--analysis-memory", "1024"])
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<pruefordner>/h8.py", line 71, in run
+    assert (status, body.strip()) == (200, "7"), (status, body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (501, 'rusterpret: the project asks for what this version does not prepare:\n\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n')

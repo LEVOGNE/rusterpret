@@ -1,0 +1,11 @@
+rusterpret: `--analysis-memory 1024` is taken, and macOS has no limit of address space to set: an analysis process is not bounded here
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefordner>/h8-project with cargo ...
+rusterpret: wrote <pruefordner>/h8-project/Cargo.lock anew, as cargo run does, because it was missing
+prepared the dependencies of <pruefordner>/h8-project in 440 ms (ready, no dependencies)
+rusterpret 0.1.45 serving <pruefordner>/h8-project
+http://127.0.0.1:27541/
+api http://127.0.0.1:27541/.rusterpret/api and mcp http://127.0.0.1:27541/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 212 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=5 -> 200 OK X-Rusterpret-Steps=484 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/about -> 200 OK

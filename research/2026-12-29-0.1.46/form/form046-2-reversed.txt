@@ -1,0 +1,26 @@
+22:57:03 pressure before: some avg10=0.00 avg60=0.02 avg300=1.14 total=131835044787
+22:57:19 round, load 1.14, some avg10=19.60 avg60=4.79 avg300=2.13 total=131838493872
+22:57:35 round, load 1.18, some avg10=14.26 avg60=7.36 avg300=2.87 total=131840853494
+22:57:50 round, load 1.21, some avg10=3.42 avg60=5.86 avg300=2.77 total=131841039265
+22:58:06 round, load 1.16, some avg10=0.69 avg60=4.49 avg300=2.62 total=131841067965
+22:58:21 round, load 1.12, some avg10=0.13 avg60=3.44 avg300=2.48 total=131841074518
+22:58:36 round, load 1.10, some avg10=0.03 avg60=2.72 avg300=2.36 total=131841084065
+22:58:52 round, load 1.07, some avg10=0.00 avg60=2.08 avg300=2.23 total=131841087871
+22:59:07 round, load 1.06, some avg10=0.00 avg60=1.59 avg300=2.11 total=131841088630
+22:59:23 round, load 1.04, some avg10=0.12 avg60=1.29 avg300=2.02 total=131841148233
+22:59:38 round, load 1.03, some avg10=0.02 avg60=0.99 avg300=1.91 total=131841180163
+22:59:54 round, load 0.94, some avg10=0.05 avg60=0.78 avg300=1.81 total=131841224440
+23:00:10 round, load 1.35, some avg10=5.94 avg60=2.12 avg300=2.05 total=131842288291
+23:00:26 round, load 1.56, some avg10=1.19 avg60=1.62 avg300=1.94 total=131842290826
+23:00:41 round, load 1.73, some avg10=0.39 avg60=1.27 avg300=1.84 total=131842334756
+23:00:57 round, load 2.10, some avg10=0.17 avg60=1.03 avg300=1.76 total=131842358281
+load 2.10, 15 rounds in turn, median of 30 requests fib(27), of 5 requests ended by the step limit and of 300 requests /vorgaenge?status=offen, ms
+candidate-0.1.46	fib(27) 31.455 to 32.875, median of the rounds 31.987	step limit (500) 468.933 to 494.620, median of the rounds 483.748	vorgaenge (steps 9957) 0.431 to 0.496, median of the rounds 0.439
+installed-0.1.45	fib(27) 31.389 to 33.039, median of the rounds 31.659	step limit (500) 462.273 to 505.269, median of the rounds 480.966	vorgaenge (steps 9957) 0.436 to 0.448, median of the rounds 0.439
+installed-0.1.40	fib(27) 31.174 to 32.426, median of the rounds 31.731	step limit (500) 470.579 to 533.546, median of the rounds 483.681	vorgaenge (steps 9957) 0.423 to 0.444, median of the rounds 0.438
+the same rounds: median of 300 forms for a case that is stored already (examples/ablage, lock and read) and of 300 requests of the list, ms
+candidate-0.1.46	form for a stored case 0.520 to 0.536, median of the rounds 0.524	list 0.489 to 0.496, median of the rounds 0.491
+installed-0.1.45	form for a stored case 0.523 to 0.533, median of the rounds 0.525	list 0.488 to 0.497, median of the rounds 0.493
+installed-0.1.40	form for a stored case 0.515 to 0.537, median of the rounds 0.525	list 0.482 to 0.496, median of the rounds 0.494
+23:00:57 pressure after: some avg10=0.17 avg60=1.03 avg300=1.76 total=131842358281
+exit=0 23:00:57

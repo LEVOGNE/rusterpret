@@ -118,13 +118,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.45
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.46
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.45`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.46`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.45 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.46 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -249,7 +249,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.45 serving hello.rs
+rusterpret 0.1.46 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -681,7 +681,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.45 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.46 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -937,7 +937,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.45. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.46. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -988,12 +988,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.45
+## Qué puede ejecutar la 0.1.46
 
-Rusterpret 0.1.45 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.46 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.45 |
+| Área | Admitido en la 0.1.46 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1400,7 +1400,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.45 serving /home/you/site
+rusterpret 0.1.46 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1590,7 +1590,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.45 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.46 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1641,7 +1641,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.45 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.46 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1708,17 +1708,36 @@ que el límite detiene recibe la respuesta que le da el compilador, con su diagn
 («tried to allocate more memory than available to compiler») y si no con 503 y la frase de que el
 proceso de análisis terminó y puede haber alcanzado su límite; la siguiente petición la atiende un
 proceso nuevo. Si el sistema rechaza el límite, el servidor no arranca (código de salida 2). `about`
-de la interfaz lo muestra como `analysis_memory_mib`. Cuatro cosas que no hace: limita el espacio de
+de la interfaz lo muestra como `analysis_memory_mib`. Tres cosas que no hace: limita el espacio de
 direcciones, que es más que la memoria en uso, así que un límite por debajo de unos 2048 puede
 detener un análisis corriente; protege contra un análisis que crece de forma enorme y no contra la
 memoria que un proceso de análisis retiene a lo largo de muchas preparaciones, que en Linux estuvo
 entre 37 y 113 MiB para una página de 196 líneas y depende de las arenas del asignador de memoria
-(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); no limita las llamadas de cargo para las dependencias de un
-proyecto, ni la preparación de la biblioteca estándar; y en macOS, que no tiene ningún límite de
+(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); y en macOS, que no tiene ningún límite de
 espacio de direcciones que fijar, la opción se acepta y no limita nada, lo que el arranque dice en
 una línea y `about` de la interfaz como `analysis_memory_enforced` (ejecutado en un Mac para la 0.1.42, véase el changelog). En la 0.1.41 eso se prometió y
 no era así: en macOS el servidor terminaba en su arranque con código de salida 2 cuando se daba la
 opción (corregido en la 0.1.42).
+
+Desde la 0.1.46 el mismo límite acota cargo y cada compilador que cargo arranca, para las
+dependencias de un proyecto y para la preparación de la biblioteca estándar; antes estos tenían un
+límite de tiempo y ninguno de memoria. El valor llega también como argumento a la shell que arranca
+cargo. Cada llamada de cargo que falla con la opción termina su respuesta con la frase «It may have
+reached its limit of N MiB of address space (`--analysis-memory`).», tras el mensaje de cargo, y la
+interfaz lleva el número como `memory_limit_mib` en `error`. La frase dice «may» porque nada
+distingue un compilador que alcanzó el límite de uno que falló por otro motivo: aparece tras cada
+fallo de cargo con la opción, también tras un error corriente en un crate. El tipo de la respuesta
+no cambia por ella, así que un proyecto que se compila de forma nativa puede recibir con la opción
+500 con un diagnóstico del compilador, donde 503 sería más exacto. Sin la opción ninguna respuesta
+cambia. En la máquina de pruebas, con 32 procesadores, la biblioteca estándar se preparó con 2304
+MiB y no con 2176, donde el compilador no pudo arrancar sus hilos; un crate se comprobó con 512 MiB
+y no con 448. Por debajo de 2304 el arranque dice en una línea que la preparación de la biblioteca
+estándar puede fallar, salvo que ya esté preparada, y el servidor arranca de todos modos. El número
+se midió en esa única máquina y depende del número de procesadores. Una preparación que el límite
+detuvo no deja nada que un arranque posterior tome por preparado: el siguiente arranque con un
+límite más alto o sin él prepara la biblioteca estándar y responde. Los scripts de compilación y
+las macros procedimentales se rechazan antes de que cargo se ejecute, así que el límite no los
+alcanza; lo haría en cuanto se ejecutaran.
 
 `--cargo-limit` es el tiempo que puede durar una llamada de cargo, para las dependencias de un
 proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto
@@ -1764,7 +1783,7 @@ carpetas de otras versiones que ningún servidor usa y ningún arranque prepara:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.45-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.46-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1803,7 +1822,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.45: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.46: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1832,12 +1851,16 @@ programa es el mismo, y las cuatro últimas filas con `testctl.py full` sobre `7
 medición de la versión. Para la 0.1.35 las filas de la compilación, la instalación, el paquete y el
 primer arranque se ejecutaron de nuevo sobre el código de su etiqueta, y `testctl.py full` sobre
 `169a037`; las demás filas no se ejecutaron de nuevo para ella, y los comandos de `rusterpret cache`
-se muestran en [Línea de comandos](#línea-de-comandos). Para la 0.1.40, cuya compilación release
-es una sola unidad, las filas de la compilación, la instalación, el paquete y el primer arranque se
-ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Hasta la 0.1.33 esta frase
-nombraba cada nueva versión, mientras que el registro de cambios recoge la última ejecución de estos comandos para
-la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` y
-cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó ese puerto:
+se muestran en [Línea de comandos](#línea-de-comandos). Para la 0.1.40, cuya compilación release es
+una sola unidad, las filas de la compilación, la instalación, el paquete y el primer arranque se
+ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Para la 0.1.46 las filas de la
+compilación, la instalación, el paquete, el primer arranque, `hello.rs`, `examples/calculator.rs`,
+la página con `run(x: i32)`, `examples/site`, `examples/vorgaenge` y el primer formulario de
+`examples/ablage` se ejecutaron de nuevo sobre `eef2dcd1`, el primer arranque en 14.6 s. Hasta la
+0.1.33 esta frase nombraba cada nueva versión, mientras que el registro de cambios recoge la última
+ejecución de estos comandos para la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros
+trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
+`curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
@@ -1940,7 +1963,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.45
+## Límites conocidos de la 0.1.46
 
 - **En macOS, desde la 0.1.43, `fs::copy` lo hace el propio sistema, a través de una carpeta
   propia,** para que los atributos extendidos, los flags y el resource fork de un archivo se copien
@@ -2051,12 +2074,16 @@ están en inglés.
   1,000,000 de pasos. Un asignador global de la página puede ejecutarse en él cuando se libera el
   búfer, y lo que hace allí ocurre: puede escribir un archivo en la carpeta servida o imprimir un
   segundo mensaje. La respuesta sigue siendo la de la detención.
-- Una página puede abrir a la vez menos archivos que el programa nativo, nunca más: tantos como
-  permite el límite blando del proceso del servidor (por defecto 1,024 en Linux y 256 en macOS),
-  menos lo que mantiene el propio servidor, unos 8 descriptores más que un programa nativo, y como
-  mucho 1,021 (medido en Linux y macOS). Las páginas que se ejecutan a la vez comparten esa reserva, y una
-  petición que llega mientras una página mantiene todos los descriptores se responde con 500
-  `Too many open files`; el servidor responde como de costumbre en cuanto la página termina.
+- Una página puede abrir a la vez tantos archivos como el programa nativo con el mismo límite
+  blando, y como mucho 1,021: por encima de un límite blando de 1,024 el programa nativo sigue hasta
+  su límite (4,093 con 4,096) y la página se detiene en 1,021. Para los descriptores que mantiene él
+  mismo, el servidor eleva al arrancar el límite blando de su propio proceso en 64, dentro del
+  límite duro, de modo que una petición que llega mientras una página mantiene todos sus archivos se
+  responde como de costumbre (medido en Linux con los límites blandos 64, 256, 1,024, 4,096 y
+  16,384). Los procesos de análisis y cargo heredan ese límite, el límite blando del arranque
+  más 64. Donde el límite duro deja al servidor menos de 64, lo dice en una línea al arrancar, y una
+  página choca entonces primero con el límite del servidor, antes que el programa nativo. Las
+  páginas que se ejecutan a la vez comparten la reserva del proceso.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
   0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.
@@ -2069,7 +2096,8 @@ están en inglés.
   con Linux no tiene acceso a `/dev/kvm`: ni el arranque, ni los límites, ni un solo ataque contra
   ella. La prueba de los once intentos de salir de una sesión solo se ejecutó en Linux. Un
   playground al que se mata deja las carpetas de sus sesiones hasta que el siguiente se inicia en
-  ese puerto, y `about` le dice a una sesión la ruta de su carpeta en la máquina.
+  ese puerto. `about` le dice a una sesión la ruta de su carpeta en la máquina, y lo mismo hacen
+  `current_dir`, `canonicalize` y `path::absolute` con una página de esa sesión.
 - La página del playground se abrió en un navegador, Chromium 158 en macOS. Firefox y Safari no la
   han mostrado. El editor es un campo de texto sencillo para el único archivo `index.rs`, sin
   resaltado ni autocompletado, y no se acepta un archivo de más de 1 MiB. La página de la vista

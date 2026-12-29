@@ -119,13 +119,13 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.45
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.46
 ```
 
-`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.45`; bis
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.46`; bis
 0.1.17 gab es stattdessen die Aufrufhilfe aus.
 
-Rusterpret 0.1.45 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.46 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -255,7 +255,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.45 serving hello.rs
+rusterpret 0.1.46 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -695,7 +695,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.45 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.46 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -958,7 +958,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.45. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.46. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -1011,12 +1011,12 @@ Symbolnamen oder eine native Bibliothek, die die Toolchain nicht nennt. Es ist w
 Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.45 ausführen kann
+## Was 0.1.46 ausführen kann
 
-Rusterpret 0.1.45 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
+Rusterpret 0.1.46 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
 die sie deklariert.
 
-| Bereich | In 0.1.45 unterstützt |
+| Bereich | In 0.1.46 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -1431,7 +1431,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.45 serving /home/you/site
+rusterpret 0.1.46 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1624,7 +1624,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.45 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.46 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1676,7 +1676,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.45 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.46 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1746,19 +1746,39 @@ bekommt die Antwort, die der Compiler gibt, mit seiner Diagnose, wo er eine hat 
 more memory than available to compiler“), und sonst eine 503 mit dem Satz, dass der Analyseprozess
 geendet hat und seine Grenze erreicht haben kann; die nächste Anfrage bedient ein neuer Prozess.
 Lehnt das System die Grenze ab, startet der Server nicht (Exit-Code 2). `about` der Schnittstelle
-zeigt sie als `analysis_memory_mib`. Vier Dinge tut sie nicht: Sie begrenzt den Adressraum, der
+zeigt sie als `analysis_memory_mib`. Drei Dinge tut sie nicht: Sie begrenzt den Adressraum, der
 mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gewöhnliche Analyse
 stoppen kann; sie schützt vor einer Analyse, die riesig wächst, und nicht vor dem Speicher, den ein
 Analyseprozess über viele Vorbereitungen behält, der unter Linux für eine Seite von 196 Zeilen
 zwischen 37 und 113 MiB lag und von den Arenen des Speicherallokators abhängt (siehe
-[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); sie begrenzt weder die Aufrufe von cargo für die
-Abhängigkeiten eines Projekts noch die Vorbereitung der Standardbibliothek; und unter macOS, das
-keine Grenze des Adressraums hat, die sich setzen ließe, wird die Option angenommen und begrenzt
+[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); und unter macOS, das keine Grenze des Adressraums
+hat, die sich setzen ließe, wird die Option angenommen und begrenzt
 nichts, was der Start in einer Zeile sagt und `about` der Schnittstelle als
 `analysis_memory_enforced` (für 0.1.42 auf einem Mac ausgeführt, siehe den Changelog). In 0.1.41
 war das versprochen
 und nicht so: Unter macOS endete der Server bei seinem Start mit Exit-Code 2, wenn die Option
 angegeben war (korrigiert in 0.1.42).
+
+Seit 0.1.46 begrenzt dieselbe Grenze cargo und jeden Compiler, den cargo startet, für die
+Abhängigkeiten eines Projekts und für die Vorbereitung der Standardbibliothek; vorher hatten diese
+eine Grenze der Zeit und keine des Speichers. Der Wert erreicht auch die Shell, die cargo startet,
+als Argument. Jeder Aufruf von cargo, der unter der Option scheitert, beendet seine Antwort mit dem
+Satz „It may have reached its limit of N MiB of address space (`--analysis-memory`).“, nach der
+Meldung von cargo, und die Schnittstelle trägt die Zahl als `memory_limit_mib` in `error`. Der Satz
+sagt „may“, weil nichts einen Compiler, der an die Grenze stieß, von einem unterscheidet, der aus
+einem anderen Grund scheiterte: Er steht nach jedem Scheitern von cargo unter der Option, auch nach
+einem gewöhnlichen Fehler in einem Crate. Die Art der Antwort ändert sich dadurch nicht, sodass ein
+Projekt, das nativ baut, unter der Option 500 mit einer Diagnose des Compilers bekommen kann, wo 503
+genauer wäre. Ohne die Option ändert sich keine Antwort. Auf der Testmaschine mit 32 Prozessoren
+wurde die Standardbibliothek mit 2304 MiB vorbereitet und nicht mit 2176, wo der Compiler seine
+Threads nicht starten konnte; ein Crate wurde mit 512 MiB geprüft und nicht mit 448. Unter 2304 sagt
+der Start in einer Zeile, dass die Vorbereitung der Standardbibliothek scheitern kann, sofern sie
+nicht schon vorbereitet ist, und der Server startet trotzdem. Die Zahl wurde auf dieser einen
+Maschine gemessen und hängt von der Zahl der Prozessoren ab. Eine Vorbereitung, die die Grenze
+stoppte, hinterlässt nichts, was ein späterer Start für vorbereitet hält: Der nächste Start mit
+einer höheren Grenze oder ohne eine bereitet die Standardbibliothek vor und antwortet. Build-Skripte
+und prozedurale Makros werden abgelehnt, bevor cargo läuft, sodass die Grenze sie nicht trifft; sie
+träfe sie, sobald sie liefen.
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
 Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert
@@ -1808,7 +1828,7 @@ nutzt und kein Start vorbereitet:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.45-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.46-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1848,7 +1868,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek, 200 MB, wenn sowohl der Server ohne die Schnittstelle als auch die Schnittstelle für Programme genutzt werden (seit 0.1.29) |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.45: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.46: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1878,7 +1898,10 @@ Starts erneut auf dem Code seines Tags und `testctl.py full` auf `169a037`; die 
 liefen dafür nicht erneut, und die Befehle von `rusterpret cache` stehen unter
 [Kommandozeile](#kommandozeile). Für 0.1.40, dessen Release-Build eine Einheit ist, liefen die
 Zeilen des Builds, der Installation, des Pakets und des ersten Starts erneut auf `c674ffa8`, der
-erste Start in 14.9 s. Bis 0.1.33 nannte dieser Satz jede neue Version, während der
+erste Start in 14.9 s. Für 0.1.46 liefen die Zeilen des Builds, der Installation, des Pakets, des
+ersten Starts, von `hello.rs`, `examples/calculator.rs`, der Seite mit `run(x: i32)`,
+`examples/site`, `examples/vorgaenge` und des ersten Formulars von `examples/ablage` erneut auf
+`eef2dcd1`, der erste Start in 14.6 s. Bis 0.1.33 nannte dieser Satz jede neue Version, während der
 Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese Maschine hält den Port 8787 für
 andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem
 anderen Port, und jedes `curl` fragte diesen Port ab:
@@ -1983,7 +2006,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.45
+## Bekannte Grenzen von 0.1.46
 
 - **Unter macOS macht seit 0.1.43 das System selbst `fs::copy`, über einen eigenen Ordner,** damit
   die erweiterten Attribute, die Flags und der Resource Fork einer Datei wie nativ mitkommen. Was
@@ -2100,13 +2123,16 @@ Compilers sind englisch.
   einem Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn
   der Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
   Ordner schreiben oder eine zweite Meldung ausgeben. Die Antwort bleibt die des Stopps.
-- Eine Seite kann gleichzeitig weniger Dateien öffnen als das native Programm, nie mehr: so viele,
-  wie die weiche Grenze des Prozesses des Servers erlaubt (standardmäßig 1,024 auf Linux und 256 auf
-  macOS), abzüglich dessen, was der Server selbst hält, etwa 8 Deskriptoren mehr als ein natives
-  Programm, und höchstens 1,021 (gemessen auf Linux und macOS). Seiten, die gleichzeitig laufen, teilen sich
-  diesen Vorrat, und eine Anfrage, die eintrifft, während eine Seite jeden Deskriptor hält, wird mit
-  500 `Too many open files` beantwortet; der Server antwortet wieder wie gewohnt, sobald die Seite
-  endet.
+- Eine Seite kann gleichzeitig so viele Dateien öffnen wie das native Programm unter derselben
+  weichen Grenze, und höchstens 1,021: Oberhalb einer weichen Grenze von 1,024 macht das native
+  Programm bis zu seiner Grenze weiter (4,093 unter 4,096), und die Seite hält bei 1,021 an. Für die
+  Deskriptoren, die er selbst hält, hebt der Server beim Start die weiche Grenze seines eigenen
+  Prozesses um 64 an, innerhalb der harten Grenze, sodass eine Anfrage, die eintrifft, während eine
+  Seite alle ihre Dateien hält, wie gewohnt beantwortet wird (gemessen auf Linux unter den weichen
+  Grenzen 64, 256, 1,024, 4,096 und 16,384). Die Analyseprozesse und cargo erben diese Grenze, die
+  weiche Grenze des Starts plus 64. Wo die harte Grenze dem Server weniger als 64 lässt, sagt er das
+  beim Start in einer Zeile, und eine Seite stößt dann zuerst an die Grenze des Servers, früher als
+  das native Programm. Seiten, die gleichzeitig laufen, teilen sich den Vorrat des Prozesses.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
   er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac
   mit Codex CLI 0.174.0 und Claude Code 2.1.336 (0.1.14); unter Linux hat ihn kein Assistent
@@ -2120,8 +2146,9 @@ Compilers sind englisch.
   Linux-Testmaschine keinen Zugriff auf `/dev/kvm` hat: nicht das Booten, nicht die Grenzen und
   kein einziger Angriff dagegen. Der Test der elf Versuche, aus einer Sitzung auszubrechen, lief
   nur auf Linux. Ein Playground, der hart beendet wird, lässt die Ordner seiner Sitzungen zurück,
-  bis der nächste am selben Port startet, und `about` nennt einer Sitzung den Pfad ihres Ordners
-  auf dem Rechner.
+  bis der nächste am selben Port startet. `about` nennt einer Sitzung den Pfad ihres Ordners auf
+  dem Rechner, und `current_dir`, `canonicalize` und `path::absolute` nennen ihn ebenso einer Seite
+  dieser Sitzung.
 - Die Seite des Playgrounds wurde in einem Browser geöffnet, Chromium 158 auf macOS. Firefox und
   Safari haben sie nicht gezeigt. Der Editor ist ein einfaches Textfeld für die eine Datei
   `index.rs`, ohne Hervorhebung und ohne Vervollständigung, und eine Datei von mehr als 1 MiB wird

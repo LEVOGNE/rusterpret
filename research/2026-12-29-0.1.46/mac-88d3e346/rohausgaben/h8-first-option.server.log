@@ -1,0 +1,9 @@
+rusterpret: `--analysis-memory 1024` is taken, and macOS has no limit of address space to set: an analysis process is not bounded here
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <pruefordner>/h8-project with cargo ...
+rusterpret: the environment of the server sets CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER, and while the interface for programs is on cargo runs without the environment of the server, so the project is refused
+prepared the dependencies of <pruefordner>/h8-project in 24 ms (unsupported)
+rusterpret 0.1.45 serving <pruefordner>/h8-project
+http://127.0.0.1:27540/
+api http://127.0.0.1:27540/.rusterpret/api and mcp http://127.0.0.1:27540/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET /?x=5 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

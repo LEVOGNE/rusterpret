@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test form_values_and_bodies_have_defined_limits ... ok
+test functions_of_the_standard_library_that_inherit_overflow_checks_follow_the_settings_of_the_page_as_cargo_run ... ok
+test http_edges_are_answered ... ok
+test idle_connection_is_closed_without_an_answer ... ok
+test instant_follows_a_clock_of_its_own_like_native_rust ... ok
+test integer_operations_answer_like_native_rust ... ok
+test invalid_x_is_rejected_with_400 ... ok
+test library_functions_are_translated_once_per_analysis_process ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 41.52s
+

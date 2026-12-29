@@ -1,0 +1,1 @@
+fixed=127.0.0.1:27099, assigned=127.0.0.1:27080, private Unix socket OK, occupied rejected

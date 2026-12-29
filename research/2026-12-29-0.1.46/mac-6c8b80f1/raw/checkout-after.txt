@@ -1,0 +1,3 @@
+HEAD: 6c8b80f18a65c4b31eb807cbfc8e53a38fc5d140
+Tracked and untracked status (expected empty):
+Clean checkout and unchanged production sources and Cargo metadata verified.

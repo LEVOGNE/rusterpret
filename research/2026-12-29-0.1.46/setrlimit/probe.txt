@@ -14,3 +14,7 @@ set 0: soft 256 hard 256
 
 RLIMIT_NOFILE is 7 in /usr/include/x86_64-linux-gnu/bits/resource.h:61; rlim_t is an unsigned 64-bit type there
 (bits/types.h:157, bits/typesizes.h). Not run on macOS.
+
+The lint, asked by the coordinator: with `#![deny(unsafe_code)]` and without the `#[allow(unsafe_code)]` the block is
+refused ("usage of an `unsafe extern` block"), and so is a second `unsafe extern "C"` block; an `unsafe { }`
+block is refused as before. So the compiler itself holds the rule, beside the guard test and testctl.

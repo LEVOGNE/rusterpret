@@ -1,0 +1,21 @@
+20:36:25 pressure before: some avg10=0.01 avg60=0.70 avg300=1.75 total=131285731934
+20:36:35 round, load 1.04, some avg10=0.00 avg60=0.59 avg300=1.69 total=131285744023
+20:36:40 round, load 1.04, some avg10=0.00 avg60=0.55 avg300=1.66 total=131285749967
+20:36:46 round, load 1.04, some avg10=0.00 avg60=0.50 avg300=1.63 total=131285752935
+20:36:51 round, load 1.03, some avg10=0.00 avg60=0.45 avg300=1.60 total=131285757302
+20:36:56 round, load 1.19, some avg10=0.00 avg60=0.42 avg300=1.57 total=131285761387
+20:37:01 round, load 1.18, some avg10=0.00 avg60=0.38 avg300=1.54 total=131285764248
+20:37:06 round, load 1.07, some avg10=0.00 avg60=0.34 avg300=1.51 total=131285768684
+20:37:12 round, load 1.06, some avg10=0.00 avg60=0.32 avg300=1.49 total=131285770832
+20:37:17 round, load 1.06, some avg10=0.00 avg60=0.29 avg300=1.46 total=131285774724
+20:37:22 round, load 1.05, some avg10=0.00 avg60=0.27 avg300=1.44 total=131285777799
+20:37:27 round, load 1.05, some avg10=0.00 avg60=0.24 avg300=1.41 total=131285784398
+20:37:33 round, load 1.04, some avg10=0.00 avg60=0.22 avg300=1.38 total=131285786356
+20:37:38 round, load 1.04, some avg10=0.00 avg60=0.20 avg300=1.36 total=131285789915
+20:37:43 round, load 1.04, some avg10=0.00 avg60=0.18 avg300=1.33 total=131285793547
+20:37:48 round, load 0.95, some avg10=0.00 avg60=0.17 avg300=1.31 total=131285800092
+15 rounds in turn after one round to warm up; per round the first request after the start of a server on a project with a crate, and the median of 10 requests after an edit of its Cargo.toml, ms
+candidate-0.1.46-memory-4096	first 37.3 to 50.2, median 38.5	after an edit of the manifest 124.4 to 127.4, median 125.9
+candidate-0.1.46	first 36.7 to 40.2, median 37.7	after an edit of the manifest 124.3 to 127.4, median 125.8
+installed-0.1.45	first 36.7 to 40.2, median 38.6	after an edit of the manifest 123.9 to 126.7, median 125.6
+20:37:48 pressure after: some avg10=0.00 avg60=0.17 avg300=1.31 total=131285800092

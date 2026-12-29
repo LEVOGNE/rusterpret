@@ -1,0 +1,8 @@
+command=rusterpret serve --port 27098
+listener=False
+startup_gate_exit=1
+warning=absent
+server_exit_after_cleanup=-15
+server_soft_limit=nicht lesbar
+lsof_exit=0
+nlocalhost:27098

@@ -1,0 +1,13 @@
+0 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.53s nds_before_it_writes_its_seed' (890981) panicked at tests/acceptance.rs:1975:14:
+1 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.51s nds_before_it_writes_its_seed' (891004) panicked at tests/acceptance.rs:1975:14:
+2 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.52s nds_before_it_writes_its_seed' (891027) panicked at tests/acceptance.rs:1975:14:
+3 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.54s nds_before_it_writes_its_seed' (891050) panicked at tests/acceptance.rs:1975:14:
+4 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.49s nds_before_it_writes_its_seed' (891073) panicked at tests/acceptance.rs:1975:14:
+5 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.53s nds_before_it_writes_its_seed' (891131) panicked at tests/acceptance.rs:1975:14:
+6 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.52s nds_before_it_writes_its_seed' (891154) panicked at tests/acceptance.rs:1975:14:
+7 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.61s nds_before_it_writes_its_seed' (891177) panicked at tests/acceptance.rs:1975:14:
+8 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.51s nds_before_it_writes_its_seed' (891200) panicked at tests/acceptance.rs:1975:14:
+9 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 1.22s nds_before_it_writes_its_seed' (891227) panicked at tests/acceptance.rs:1975:14:
+10 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.60s 
+11 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 0.51s nds_before_it_writes_its_seed' (891283) panicked at tests/acceptance.rs:1975:14:
+red 11 of 12

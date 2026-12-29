@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<pruefordner>/target/debug/build/rusterpret/691f8aec2e0a0b46/out/acceptance-691f8aec2e0a0b46)
+
+running 8 tests
+test a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused ... ok
+test a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page ... ok
+test a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names ... ok
+test a_place_the_reader_finds_decides_nothing_where_cargo_fails_for_another_reason ... ok
+test a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them ... ok
+test a_playground_that_cannot_prepare_the_standard_library_ends_with_the_reason ... ok
+test a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read ... ok
+test a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 566 filtered out; finished in 2.63s
+

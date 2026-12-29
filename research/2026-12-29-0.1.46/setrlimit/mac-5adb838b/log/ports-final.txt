@@ -1,0 +1,22 @@
+preflight.binds: 2 checked log entries
+acceptance.binds: 7 checked log entries
+127.0.0.1:27080 bind+listen free
+127.0.0.1:27081 bind+listen free
+127.0.0.1:27082 bind+listen free
+127.0.0.1:27083 bind+listen free
+127.0.0.1:27084 bind+listen free
+127.0.0.1:27085 bind+listen free
+127.0.0.1:27086 bind+listen free
+127.0.0.1:27087 bind+listen free
+127.0.0.1:27088 bind+listen free
+127.0.0.1:27089 bind+listen free
+127.0.0.1:27090 bind+listen free
+127.0.0.1:27091 bind+listen free
+127.0.0.1:27092 bind+listen free
+127.0.0.1:27093 bind+listen free
+127.0.0.1:27094 bind+listen free
+127.0.0.1:27095 bind+listen free
+127.0.0.1:27096 bind+listen free
+127.0.0.1:27097 bind+listen free
+127.0.0.1:27098 bind+listen free
+127.0.0.1:27099 bind+listen free
