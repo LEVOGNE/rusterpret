@@ -70,6 +70,14 @@ mod shapes;
 mod collections;
 
 #[allow(clippy::all)]
+#[path = "programs/threads.rs"]
+mod threads;
+
+#[allow(clippy::all)]
+#[path = "programs/stuck.rs"]
+mod stuck;
+
+#[allow(clippy::all)]
 #[path = "programs/abstractions.rs"]
 mod abstractions;
 
@@ -514,6 +522,8 @@ impl Live {
     const NUMBERS: &'static str = include_str!("programs/numbers.rs");
     const SHAPES: &'static str = include_str!("programs/shapes.rs");
     const COLLECTIONS: &'static str = include_str!("programs/collections.rs");
+    const THREADS: &'static str = include_str!("programs/threads.rs");
+    const STUCK: &'static str = include_str!("programs/stuck.rs");
     const ABSTRACTIONS: &'static str = include_str!("programs/abstractions.rs");
     const SYSTEM: &'static str = include_str!("programs/system.rs");
     const WAITING: &'static str = include_str!("programs/waiting.rs");
@@ -1727,6 +1737,11 @@ fn rust_outside_the_scope_is_reported() {
     ] {
         live.write(source);
         let reached = live.run(7);
+        if named.ends_with("the start of a thread, which is not supported yet") && !Foreign::apple()
+        {
+            assert_eq!((reached.status, reached.body.as_str()), (200, "8"));
+            continue;
+        }
         assert_eq!(
             (reached.status, reached.header("x-rusterpret-error")),
             (501, "unsupported"),
@@ -13119,8 +13134,8 @@ fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
         ("index.rs", asm),
         ("entry.rs", "pub fn start(x: i32) -> i32 {\n    x\n}\n"),
         (
-            "thread.rs",
-            "pub fn run() -> i32 {\n    std::thread::spawn(|| 1).join().unwrap()\n}\n",
+            "asked.rs",
+            "pub fn run() -> usize {\n    std::env::args().count()\n}\n",
         ),
         ("wrong.rs", "pub fn run() -> i32 {\n    \"text\"\n}\n"),
         ("fine.rs", "pub fn run() -> i32 {\n    1\n}\n"),
@@ -13191,7 +13206,7 @@ fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
             && missing[0].find("line").is_none(),
         "a finding without a place has none in the data: {entry:?}"
     );
-    for page in ["/thread", "/wrong"] {
+    for page in ["/asked", "/wrong"] {
         let other = asked(page);
         assert!(
             other.get("error").find("findings").is_none(),
@@ -44800,4 +44815,158 @@ fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_th
             "interface {interface}, memory {memory}: what a crate and a page read is what they read under cargo run started in the environment of the server"
         );
     }
+}
+
+struct Strands;
+
+impl Strands {
+    const CASES: i32 = 22;
+    const INPUTS: [i32; 4] = [0, 1, 3, 6];
+    const STUCK: i32 = 4;
+    const HUNG: Duration = Duration::from_millis(400);
+    const LIMIT: &'static str = "use std::thread;\n\npub fn run(x: usize) -> String {\n    let mut held = Vec::new();\n    let failed = loop {\n        let built = match x {\n            0 => thread::Builder::new(),\n            size => thread::Builder::new().stack_size(size),\n        };\n        match built.spawn(thread::park) {\n            Ok(handle) => held.push(handle),\n            Err(error) => break error,\n        }\n    };\n    format!(\"{} {:?} {:?}\", held.len(), failed.kind(), failed.raw_os_error())\n}\n";
+    const PANICKING: &'static str = "use std::thread;\n\npub fn run(x: usize) -> usize {\n    let mut held = Vec::new();\n    loop {\n        held.push(thread::spawn(thread::park));\n        if held.len() > 100_000 {\n            return x;\n        }\n    }\n}\n";
+    const FOREIGN: &'static str = "use std::ffi::{c_long, c_void};\n\nunsafe extern \"C\" {\n    fn syscall(number: c_long, ...) -> c_long;\n    fn dlsym(handle: *mut c_void, name: *const u8) -> *mut c_void;\n}\n\npub fn run(x: i32) -> String {\n    let word = 0u32;\n    match x {\n        0 => format!(\"{}\", unsafe { syscall(999, &raw const word, 9i32, 0u32, 0usize, 0usize, 7u32) }),\n        1 => format!(\"{:?}\", unsafe { dlsym(std::ptr::null_mut(), c\"__pthread_get_minstack\".as_ptr().cast()) }),\n        2 => format!(\"{:?}\", unsafe { dlsym(std::ptr::null_mut(), c\"__pthread_get_minstacks\".as_ptr().cast()) }),\n        3 => format!(\"{:?}\", unsafe { dlsym(std::ptr::dangling_mut(), c\"__pthread_get_minstack\".as_ptr().cast()) }),\n        5 => format!(\"{} {:?}\", unsafe { syscall(202, &raw const word, 137i32, 1u32, 0usize, 0usize, 7u32) }, std::io::Error::last_os_error().raw_os_error()),\n        _ => format!(\"{}\", unsafe { syscall(202, &raw const word, 5i32, 1i32) }),\n    }\n}\n";
+    const TIMED: &'static str = "use std::time::Duration;\n\npub fn run(x: u64) -> u64 {\n    std::thread::park_timeout(Duration::from_millis(x));\n    x\n}\n";
+    const ENDLESS: &'static str = "use std::thread;\n\nfn deep(level: u64) -> u64 {\n    let room = [level; 4096];\n    match level {\n        0 => room[0],\n        _ => deep(level - 1) + std::hint::black_box(room)[1],\n    }\n}\n\npub fn run(x: u64) -> String {\n    let handle = thread::spawn(move || match x {\n        0 => loop {\n            std::hint::spin_loop();\n        },\n        level => deep(level),\n    });\n    format!(\"{:?}\", handle.join().ok())\n}\n";
+
+    fn hangs(case: i32) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || sender.send(stuck::run(case, 7)));
+        receiver.recv_timeout(Self::HUNG).is_err()
+    }
+}
+
+#[test]
+fn threads_give_what_native_rust_gives_where_the_program_fixes_the_result() {
+    let live = Live::start("threads", Live::THREADS);
+    for case in 0..Strands::CASES {
+        for x in Strands::INPUTS {
+            let target = format!("/?case={case}&x={x}");
+            let reply = live.get(&target);
+            if Foreign::apple() {
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "case {case}, x={x}: {}",
+                    reply.body
+                );
+                continue;
+            }
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, threads::run(case, x).as_str()),
+                "case {case}, x={x}"
+            );
+            let again = live.get(&target);
+            assert_eq!(
+                (again.body.as_str(), again.header("x-rusterpret-steps")),
+                (reply.body.as_str(), reply.header("x-rusterpret-steps")),
+                "case {case}, x={x}: a second run takes the same way"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_page_whose_threads_all_wait_ends_as_a_deadlock_where_native_rust_hangs() {
+    if Foreign::apple() {
+        return;
+    }
+    let live = Live::start("stuck", Live::STUCK);
+    for case in 0..Strands::STUCK {
+        assert!(Strands::hangs(case), "case {case} ends natively");
+        let reply = live.get(&format!("/?case={case}&x=7"));
+        assert_eq!(
+            (
+                reply.status,
+                reply.header("x-rusterpret-error"),
+                reply.header("x-rusterpret-error-kind")
+            ),
+            (500, "runtime", "deadlock"),
+            "case {case}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("every thread of the page waits and none can wake another"),
+            "case {case}: {}",
+            reply.body
+        );
+    }
+    live.write(Live::DOUBLED);
+    assert_eq!(live.run(7).body, "14");
+}
+
+#[test]
+fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_named() {
+    if Foreign::apple() {
+        return;
+    }
+    let live = Live::start("strands", Strands::LIMIT);
+    assert_eq!(live.run(0).body, "31 WouldBlock Some(11)");
+    assert_eq!(live.run(16384).body, "255 WouldBlock Some(11)");
+    live.write(Strands::PANICKING);
+    let reply = live.run(7);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "unwrap_err"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("failed to spawn thread: Os { code: 11, kind: WouldBlock, message: \"Resource temporarily unavailable\" }"),
+        "{}",
+        reply.body
+    );
+    live.write(Strands::FOREIGN);
+    assert_eq!(live.run(1).body, "0x0");
+    assert_eq!(live.run(5).body, "-1 Some(11)");
+    for (x, named) in [
+        (0, "the system call 999"),
+        (
+            2,
+            "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
+        ),
+        (
+            3,
+            "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
+        ),
+        (4, "the operation 5 of the system call 202"),
+    ] {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "x={x}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "x={x}: {}", reply.body);
+    }
+    live.write(Strands::TIMED);
+    let reply = live.run(5);
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("a wait for another thread with a limit of time"),
+        "{}",
+        reply.body
+    );
+    live.write(Strands::ENDLESS);
+    for (x, kind, named) in [
+        (0, "steps", "step limit of"),
+        (100_000, "stack", "stack limit of 2 MiB exceeded"),
+    ] {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, kind),
+            "x={x}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "x={x}: {}", reply.body);
+    }
+    assert_eq!(live.run(3).body, "Some(6)");
 }

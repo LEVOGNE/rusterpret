@@ -301,7 +301,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","deadlock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Since 0.1.47 deadlock: every thread of the page waits and none can wake another, where the native program would hang. Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -485,6 +485,13 @@ enum Host {
     Times,
     Attributes,
     ChangeFolder,
+    Attribute,
+    AttributeStack,
+    Spawn,
+    Join,
+    Myself,
+    Symbol,
+    Yield,
 }
 
 impl Host {
@@ -527,7 +534,32 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 98] = [
+    const FUTEX: u64 = if cfg!(target_arch = "aarch64") {
+        98
+    } else {
+        202
+    };
+    const WAKE: u32 = 1;
+    const WAIT: u32 = 9;
+    const PRIVATE: u32 = 128;
+    const SYMBOL: &'static [u8] = b"__pthread_get_minstack\0";
+    const SEARCH: u64 = 3;
+    const DEADLOCK: u64 = 35;
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 107] = [
+        ("pthread_attr_init", &[8], 4, Host::Attribute),
+        ("pthread_attr_destroy", &[8], 4, Host::Nothing),
+        (
+            "pthread_attr_setstacksize",
+            &[8, 8],
+            4,
+            Host::AttributeStack,
+        ),
+        ("pthread_create", &[8, 8, 8, 8], 4, Host::Spawn),
+        ("pthread_join", &[8, 8], 4, Host::Join),
+        ("pthread_detach", &[8], 4, Host::Nothing),
+        ("pthread_self", &[], 8, Host::Myself),
+        ("pthread_setname_np", &[8, 8], 4, Host::Nothing),
+        ("dlsym", &[8, 8], 8, Host::Symbol),
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -557,7 +589,7 @@ impl Host {
         ("abort", &[], 0, Host::Abort),
         ("_Unwind_RaiseException", &[8], 4, Host::Unwind),
         ("getenv", &[8], 8, Host::Variable),
-        ("syscall", &[8], 8, Host::Kernel),
+        ("syscall", &[8, 8, 4, 4, 8, 8, 4], 8, Host::Kernel),
         ("miri_backtrace_size", &[8], 8, Host::Nothing),
         ("miri_get_backtrace", &[8, 8], 0, Host::Nothing),
         ("__cxa_thread_atexit_impl", &[8, 8, 8], 4, Host::Deferred),
@@ -569,7 +601,7 @@ impl Host {
         ("pthread_key_create", &[8, 8], 4, Host::KeyCreate),
         ("pthread_setspecific", &[4, 8], 4, Host::KeySet),
         ("pthread_getspecific", &[4], 8, Host::KeyGet),
-        ("sched_yield", &[], 4, Host::Nothing),
+        ("sched_yield", &[], 4, Host::Yield),
         ("getpid", &[], 4, Host::Process),
         ("isatty", &[4], 4, Host::Terminal),
         ("exit", &[4], 0, Host::Exit),
@@ -627,7 +659,11 @@ impl Host {
         ("fsetattrlist", &[4, 8, 8, 8, 8], 4, Host::Attributes),
         ("chdir", &[8], 4, Host::ChangeFolder),
     ];
-    const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
+    const UNSET: [&'static [u8]; 3] = [
+        b"RUST_BACKTRACE\0",
+        b"RUST_LIB_BACKTRACE\0",
+        b"RUST_MIN_STACK\0",
+    ];
     const INVALID: u64 = 22;
     const AGAIN: u64 = 11;
     const BUSY: u64 = 16;
@@ -759,6 +795,13 @@ wire!(enum Host {
     85 => Times,
     86 => Attributes,
     87 => ChangeFolder,
+    88 => Attribute,
+    89 => AttributeStack,
+    90 => Spawn,
+    91 => Join,
+    92 => Myself,
+    93 => Symbol,
+    94 => Yield,
 });
 
 #[derive(Clone, Copy)]
@@ -1260,9 +1303,10 @@ struct Program {
     added: u32,
     seal: Seal,
     buffered: Option<Buffered>,
+    locals: Vec<u32>,
 }
 
-wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal, buffered });
+wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal, buffered, locals });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -1361,6 +1405,8 @@ enum Fault {
     Outside(String),
     Hidden(String),
     Waited(String),
+    Parked,
+    Deadlock,
 }
 
 impl Fault {
@@ -1407,6 +1453,11 @@ impl fmt::Display for Fault {
                 "the program reached the file {path:?}, which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
             ),
             Fault::Waited(text) => write!(out, "{text}"),
+            Fault::Parked => write!(out, "a thread waits outside the scheduler"),
+            Fault::Deadlock => write!(
+                out,
+                "every thread of the page waits and none can wake another"
+            ),
         }
     }
 }
@@ -1588,7 +1639,8 @@ impl Failure {
             Fault::Panic(_) => Trace::PANIC,
             Fault::Abort => "abort",
             Fault::Unsupported(_) => "unsupported",
-            Fault::Internal(_) | Fault::Unwind => "",
+            Fault::Internal(_) | Fault::Unwind | Fault::Parked => "",
+            Fault::Deadlock => "deadlock",
             Fault::Exit(_) => "exit",
             Fault::Outside(_) => "outside",
             Fault::Hidden(_) => "hidden",
@@ -1825,6 +1877,41 @@ struct Frame {
     base: usize,
     dst: u32,
     at: u32,
+}
+
+#[derive(Default)]
+enum Pace {
+    #[default]
+    Ready,
+    Word(u64),
+    Join(usize),
+    Ended,
+}
+
+#[derive(Default)]
+struct Strand {
+    frames: Vec<Frame>,
+    payload: u64,
+    flights: Vec<u64>,
+    panics: Vec<Alarm>,
+    raised: bool,
+    stopped: Option<u32>,
+    deferred: Vec<(u64, u64)>,
+    keys: Vec<u64>,
+    errno: u64,
+    ceiling: usize,
+    pace: Pace,
+    stack: (u64, usize),
+    block: (u64, usize, usize),
+    locals: Vec<u64>,
+}
+
+impl Strand {
+    const CELL: usize = 16;
+    const STACK: usize = 2 * 1024 * 1024;
+    const LEAST: usize = 16384;
+    const LIMIT: usize = 256;
+    const ALIGN: usize = 16;
 }
 
 struct Heap {
@@ -4019,6 +4106,13 @@ struct Machine<'p> {
     clock: Instant,
     errno: u64,
     files: Files,
+    ceiling: usize,
+    made: usize,
+    strands: Vec<Strand>,
+    current: usize,
+    queue: VecDeque<usize>,
+    waiting: Vec<(u64, usize)>,
+    pace: Pace,
 }
 
 #[derive(Default)]
@@ -4108,6 +4202,13 @@ impl<'p> Machine<'p> {
             clock: Instant::now(),
             errno: 0,
             files,
+            ceiling: start,
+            made: 0,
+            strands: Vec::new(),
+            current: 0,
+            queue: VecDeque::new(),
+            waiting: Vec::new(),
+            pace: Pace::Ready,
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let alarm = machine.panics.pop();
@@ -4145,6 +4246,11 @@ impl<'p> Machine<'p> {
             }
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
+        if outcome.is_err()
+            && let Err(fault) = machine.home()
+        {
+            outcome = Err(fault);
+        }
         let mut said = None;
         let mut lost = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
@@ -4186,7 +4292,8 @@ impl<'p> Machine<'p> {
                 | Fault::Unsupported(_)
                 | Fault::Outside(_)
                 | Fault::Hidden(_)
-                | Fault::Waited(_))
+                | Fault::Waited(_)
+                | Fault::Deadlock)
         ) {
             lost = machine.closing();
         }
@@ -4533,7 +4640,20 @@ impl<'p> Machine<'p> {
 
     fn call(&mut self, function: u32, arguments: &[Vec<u8>]) -> Result<Vec<u8>, Fault> {
         let target = self.program.function(function);
-        let top = target.above(self.program.image.len());
+        let top = self.stage(function, self.program.image.len(), arguments)?;
+        self.drive()?;
+        let (offset, size) = target.result;
+        Ok(self.bytes(top + offset as usize, size as usize)?.to_vec())
+    }
+
+    fn stage(
+        &mut self,
+        function: u32,
+        floor: usize,
+        arguments: &[Vec<u8>],
+    ) -> Result<usize, Fault> {
+        let target = self.program.function(function);
+        let top = target.above(floor);
         self.frames.clear();
         self.enter(function, target.frame, top, 0)?;
         if arguments.len() != target.parameters.len() {
@@ -4546,17 +4666,255 @@ impl<'p> Machine<'p> {
             self.bytes_mut(top + *offset as usize, bytes.len())?
                 .copy_from_slice(bytes);
         }
-        self.drive()?;
-        let (offset, size) = target.result;
-        Ok(self.bytes(top + offset as usize, size as usize)?.to_vec())
+        Ok(top)
     }
 
     fn drive(&mut self) -> Result<(), Fault> {
         loop {
             match self.execute() {
                 Err(Fault::Unwind) => self.unwind()?,
+                Err(Fault::Parked) => self.turn()?,
+                Ok(()) if self.current != 0 => self.ended()?,
                 done => return done,
             }
+        }
+    }
+
+    fn turn(&mut self) -> Result<(), Fault> {
+        let pace = std::mem::take(&mut self.pace);
+        if self.strands.is_empty() {
+            return match pace {
+                Pace::Ready => Ok(()),
+                _ => Err(Fault::Deadlock),
+            };
+        }
+        match pace {
+            Pace::Ready => self.queue.push_back(self.current),
+            Pace::Word(address) => self.waiting.push((address, self.current)),
+            Pace::Join(_) | Pace::Ended => {}
+        }
+        self.strands[self.current].pace = pace;
+        self.next()
+    }
+
+    fn next(&mut self) -> Result<(), Fault> {
+        let next = self.queue.pop_front().ok_or(Fault::Deadlock)?;
+        self.change(next)
+    }
+
+    fn change(&mut self, next: usize) -> Result<(), Fault> {
+        if next == self.current {
+            return Ok(());
+        }
+        self.exchange(self.current);
+        self.exchange(next);
+        self.current = next;
+        let program = self.program;
+        for (order, cell) in program.locals.iter().enumerate() {
+            let cell = *cell as usize;
+            let home = program
+                .image
+                .get(cell..cell + 8)
+                .and_then(|bytes| bytes.first_chunk::<8>())
+                .ok_or(Fault::Internal("a cell outside the image"))?;
+            let address = match self.strands[next].locals.get(order) {
+                Some(address) => *address,
+                None => u64::from_le_bytes(*home),
+            };
+            self.write(cell, 8, address)?;
+        }
+        Ok(())
+    }
+
+    fn exchange(&mut self, index: usize) {
+        let strand = &mut self.strands[index];
+        std::mem::swap(&mut self.frames, &mut strand.frames);
+        std::mem::swap(&mut self.payload, &mut strand.payload);
+        std::mem::swap(&mut self.flights, &mut strand.flights);
+        std::mem::swap(&mut self.panics, &mut strand.panics);
+        std::mem::swap(&mut self.raised, &mut strand.raised);
+        std::mem::swap(&mut self.stopped, &mut strand.stopped);
+        std::mem::swap(&mut self.deferred, &mut strand.deferred);
+        std::mem::swap(&mut self.keys, &mut strand.keys);
+        std::mem::swap(&mut self.errno, &mut strand.errno);
+        std::mem::swap(&mut self.ceiling, &mut strand.ceiling);
+    }
+
+    fn home(&mut self) -> Result<(), Fault> {
+        let changed = match self.strands.is_empty() {
+            true => Ok(()),
+            false => self.change(0),
+        };
+        self.strands.clear();
+        self.queue.clear();
+        self.waiting.clear();
+        self.pace = Pace::Ready;
+        changed
+    }
+
+    fn ended(&mut self) -> Result<(), Fault> {
+        let current = self.current;
+        let (stack, size) = self.strands[current].stack;
+        if let Some((destructor, subject)) = self.deferred.pop() {
+            let function = Self::callee(self.program, destructor)?;
+            let subject = subject.to_le_bytes().to_vec();
+            return self
+                .stage(function, Self::place(stack), &[subject])
+                .map(|_| ());
+        }
+        self.strands[current].pace = Pace::Ended;
+        for index in 0..self.strands.len() {
+            if matches!(self.strands[index].pace, Pace::Join(awaited) if awaited == current) {
+                self.strands[index].pace = Pace::Ready;
+                self.queue.push_back(index);
+            }
+        }
+        self.frames.clear();
+        self.release(stack, size, Strand::ALIGN);
+        let (block, room, align) = self.strands[current].block;
+        if block != 0 {
+            self.release(block, room, align);
+        }
+        self.next()
+    }
+
+    fn spawn(&mut self, native: u64, attribute: u64, start: u64, data: u64) -> Result<u64, Fault> {
+        if self.files.platform.apple {
+            return Err(Fault::Unsupported(String::from("the start of a thread")));
+        }
+        let program = self.program;
+        let again = self.files.platform.errno(Host::AGAIN as i32) as u64;
+        let function = Self::callee(program, start)?;
+        let target = program.function(function);
+        let asked = match attribute {
+            0 => 0,
+            attribute => self.word(Self::place(attribute))? as usize,
+        };
+        let size = match asked {
+            0 => Strand::STACK,
+            asked => asked,
+        };
+        let living = self
+            .strands
+            .iter()
+            .filter(|strand| !matches!(strand.pace, Pace::Ended))
+            .count();
+        if living >= Strand::LIMIT {
+            return Ok(again);
+        }
+        let stack = match self.allocate(size, Strand::ALIGN) {
+            Ok(stack) => stack,
+            Err(Fault::Memory(_)) => return Ok(again),
+            Err(fault) => return Err(fault),
+        };
+        let mut laid = Vec::new();
+        let (mut room, mut widest) = (0, Strand::ALIGN);
+        for cell in &program.locals {
+            let cell = *cell as usize;
+            let noted = program
+                .image
+                .get(cell..cell + Strand::CELL)
+                .ok_or(Fault::Internal("a cell outside the image"))?;
+            let number = |from: usize, width: usize| {
+                let mut bytes = [0; 8];
+                bytes[..width].copy_from_slice(&noted[from..from + width]);
+                u64::from_le_bytes(bytes) as usize
+            };
+            let (home, length, align) = (number(0, 8), number(8, 4), number(12, 4).max(1));
+            room = (room + align - 1) & !(align - 1);
+            laid.push((Self::place(home as u64), length, room));
+            room += length;
+            widest = widest.max(align);
+        }
+        let room = room.max(1);
+        let block = match laid.is_empty() {
+            true => 0,
+            false => match self.allocate(room, widest) {
+                Ok(block) => block,
+                Err(Fault::Memory(_)) => {
+                    self.release(stack, size, Strand::ALIGN);
+                    return Ok(again);
+                }
+                Err(fault) => return Err(fault),
+            },
+        };
+        let mut locals = Vec::new();
+        for (home, length, offset) in laid {
+            let fresh = program
+                .image
+                .get(home..home + length)
+                .ok_or(Fault::Internal("a thread-local value outside the image"))?;
+            self.bytes_mut(Self::place(block) + offset, length)?
+                .copy_from_slice(fresh);
+            locals.push(block + offset as u64);
+        }
+        let base = target.above(Self::place(stack));
+        let ceiling = Self::place(stack) + size;
+        if base + target.frame as usize > ceiling {
+            return Err(Fault::Stack(size));
+        }
+        if let Some((offset, width)) = target.parameters.first() {
+            self.write(base + *offset as usize, (*width).min(8) as u8, data)?;
+        }
+        if self.strands.is_empty() {
+            self.strands.push(Strand::default());
+        }
+        let index = self.strands.len();
+        self.strands.push(Strand {
+            frames: vec![Frame {
+                function,
+                pc: 0,
+                base,
+                dst: 0,
+                at: 0,
+            }],
+            ceiling,
+            stack: (stack, size),
+            block: (block, room, widest),
+            locals,
+            ..Strand::default()
+        });
+        self.queue.push_back(index);
+        self.write(Self::place(native), 8, index as u64 + 1)?;
+        Ok(0)
+    }
+
+    fn futex(&mut self, target: usize, words: [u64; 3], limit: Option<u64>) -> Result<(), Fault> {
+        let [address, operation, value] = words;
+        match (operation as u32 & !Host::PRIVATE, limit) {
+            (Host::WAIT, Some(0)) => {
+                let found = self.read(Self::place(address), 4, false)?;
+                if found as u32 != value as u32 {
+                    let again = Mishap::Code(Host::AGAIN as i32);
+                    return self.answered(target, 8, Err(again), u64::MAX);
+                }
+                self.write(target, 8, 0)?;
+                self.pace = Pace::Word(address);
+                Err(Fault::Parked)
+            }
+            (Host::WAIT, _) => Err(Fault::Unsupported(String::from(
+                "a wait for another thread with a limit of time",
+            ))),
+            (Host::WAKE, _) => {
+                let wanted = (value as u32 as i32).max(0) as usize;
+                let mut woken = 0;
+                let mut kept = Vec::new();
+                for (waited, index) in std::mem::take(&mut self.waiting) {
+                    if waited == address && woken < wanted {
+                        self.strands[index].pace = Pace::Ready;
+                        self.queue.push_back(index);
+                        woken += 1;
+                    } else {
+                        kept.push((waited, index));
+                    }
+                }
+                self.waiting = kept;
+                self.write(target, 8, woken as u64)
+            }
+            (other, _) => Err(Fault::Unsupported(format!(
+                "the operation {other} of the system call {}",
+                Host::FUTEX
+            ))),
         }
     }
 
@@ -4787,9 +5145,13 @@ impl<'p> Machine<'p> {
             return Err(Fault::Depth(self.limits.depth));
         }
         let frame = frame as usize;
-        if top + frame > self.heap.start {
+        if top + frame > self.ceiling {
             self.stopped = self.frames.last().map(|caller| caller.at);
-            return Err(Fault::Stack(self.limits.stack));
+            let stack = match self.strands.get(self.current).map(|strand| strand.stack.1) {
+                Some(stack) if stack > 0 => stack,
+                _ => self.limits.stack,
+            };
+            return Err(Fault::Stack(stack));
         }
         self.deepest = self.deepest.max(top + frame);
         self.frames.push(Frame {
@@ -5403,18 +5765,21 @@ impl<'p> Machine<'p> {
             }
             Host::Dismiss => self.dismiss(word(self, 0)?),
             Host::KeyCreate => {
-                if self.keys.len() >= Host::KEYS {
+                if self.made >= Host::KEYS {
                     let again = self.files.platform.errno(Host::AGAIN as i32);
                     return self.write(target, 4, again as u64);
                 }
-                self.keys.push(0);
-                let key = self.keys.len() as u64;
+                self.made += 1;
+                let key = self.made as u64;
                 let width = self.files.platform.key_width();
                 self.write(Self::place(word(self, 0)?), width, key)?;
                 self.write(target, 4, 0)
             }
             Host::KeySet => {
                 let (key, value) = (word(self, 0)? as u32 as usize, word(self, 1)?);
+                if (1..=self.made).contains(&key) && self.keys.len() < key {
+                    self.keys.resize(key, 0);
+                }
                 let found = key
                     .checked_sub(1)
                     .and_then(|index| self.keys.get_mut(index));
@@ -5980,9 +6345,74 @@ impl<'p> Machine<'p> {
                 self.write(target, 8, payload)
             }
             Host::Kernel => match word(self, 0)? {
-                Host::THREAD => self.write(target, 8, u64::from(std::process::id())),
+                Host::THREAD => {
+                    let number = u64::from(std::process::id()) + self.current as u64;
+                    self.write(target, 8, number)
+                }
+                Host::FUTEX if !self.files.platform.apple => {
+                    let words = [word(self, 1)?, word(self, 2)?, word(self, 3)?];
+                    let limit = match words[1] as u32 & !Host::PRIVATE {
+                        Host::WAIT => Some(word(self, 4)?),
+                        _ => None,
+                    };
+                    self.futex(target, words, limit)
+                }
                 number => Err(Fault::Unsupported(format!("the system call {number}"))),
             },
+            Host::Attribute => {
+                self.write(Self::place(word(self, 0)?), 8, 0)?;
+                self.write(target, 4, 0)
+            }
+            Host::AttributeStack => {
+                let (attribute, stack) = (word(self, 0)?, word(self, 1)?);
+                if (stack as usize) < Strand::LEAST {
+                    let invalid = self.files.platform.errno(Host::INVALID as i32);
+                    return self.write(target, 4, invalid as u64);
+                }
+                self.write(Self::place(attribute), 8, stack)?;
+                self.write(target, 4, 0)
+            }
+            Host::Spawn => {
+                let answer = self.spawn(
+                    word(self, 0)?,
+                    word(self, 1)?,
+                    word(self, 2)?,
+                    word(self, 3)?,
+                )?;
+                self.write(target, 4, answer)
+            }
+            Host::Join => {
+                let awaited = (word(self, 0)? as usize).wrapping_sub(1);
+                let own = awaited == self.current;
+                match self.strands.get(awaited).map(|strand| &strand.pace) {
+                    _ if own => self.write(target, 4, Host::DEADLOCK),
+                    None => self.write(target, 4, Host::SEARCH),
+                    Some(Pace::Ended) => self.write(target, 4, 0),
+                    Some(_) => {
+                        self.write(target, 4, 0)?;
+                        self.pace = Pace::Join(awaited);
+                        Err(Fault::Parked)
+                    }
+                }
+            }
+            Host::Myself => self.write(target, 8, self.current as u64 + 1),
+            Host::Symbol => {
+                let (handle, name) = (word(self, 0)?, Self::place(word(self, 1)?));
+                let known = self
+                    .bytes(name, Host::SYMBOL.len())
+                    .is_ok_and(|found| found == Host::SYMBOL);
+                match handle == 0 && known {
+                    true => self.write(target, 8, 0),
+                    false => Err(Fault::Unsupported(String::from(
+                        "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
+                    ))),
+                }
+            }
+            Host::Yield => {
+                self.bytes_mut(target, size as usize)?.fill(0);
+                self.pace = Pace::Ready;
+                Err(Fault::Parked)
+            }
             Host::Variable => {
                 let start = Self::place(word(self, 0)?);
                 let asked = |wanted: &[u8]| {
@@ -5993,7 +6423,7 @@ impl<'p> Machine<'p> {
                     self.write(target, 8, 0)
                 } else {
                     Err(Fault::Unsupported(String::from(
-                        "a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`",
+                        "a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE`, `RUST_LIB_BACKTRACE` and `RUST_MIN_STACK`",
                     )))
                 }
             }
@@ -6481,7 +6911,15 @@ impl<'p> Machine<'p> {
                     arguments,
                     dst,
                 } => {
-                    self.host(base, host, size, &function.lists[arguments as usize], dst)?;
+                    let done =
+                        self.host(base, host, size, &function.lists[arguments as usize], dst);
+                    if let Err(fault) = done {
+                        if matches!(fault, Fault::Parked) {
+                            let top = self.frames.len() - 1;
+                            self.frames[top].pc = pc as u32 + 1;
+                        }
+                        return Err(fault);
+                    }
                     pc += 1;
                 }
                 Op::Trap { reason } => {
@@ -7181,13 +7619,11 @@ impl<'tcx> Lowering<'tcx> {
     const CAUGHT: &'static str = "__rust_panic_cleanup";
     const SAID: &'static [&'static str] = &["panicking", "payload_as_str"];
     const MIRI_TRACKED: &'static str = "cfg_attr(miri, track_caller)";
+    const SPAWN: &'static str = "std::thread::lifecycle::spawn_unchecked";
     const REFUSED: [(&'static str, &'static str); 3] = [
         ("std::env::args_os", "the arguments of the process"),
         ("std::env::vars_os", "the environment of the process"),
-        (
-            "std::thread::lifecycle::spawn_unchecked",
-            "the start of a thread",
-        ),
+        (Self::SPAWN, "the start of a thread"),
     ];
 
     fn program(
@@ -7750,6 +8186,17 @@ impl<'tcx> Lowering<'tcx> {
         }
         self.stock.checked = stocked as u32;
         self.stock.sent = stocked as u32;
+        let mut locals: Vec<u32> = self
+            .stock
+            .statics
+            .iter()
+            .filter(|(key, _)| key.ends_with(Self::CELL))
+            .map(|(_, address)| *address)
+            .chain(self.cells.values().copied())
+            .map(|address| (address - Machine::BASE) as u32)
+            .collect();
+        locals.sort_unstable();
+        locals.dedup();
         let mut image = self.stock.image.clone();
         image.resize(self.start, 0);
         image.extend(std::mem::take(&mut self.image));
@@ -7775,6 +8222,7 @@ impl<'tcx> Lowering<'tcx> {
                 false => Seal::default(),
             },
             buffered,
+            locals,
         })
     }
 
@@ -8597,8 +9045,20 @@ impl<'tcx> Lowering<'tcx> {
         let before = std::mem::replace(&mut self.stocking, keeping);
         let address = match held {
             Some(held) => {
-                let start = self.reserve(8, 8);
+                let tcx = self.tcx;
+                let ty = tcx.normalize_erasing_regions(
+                    self.env,
+                    tcx.type_of(definition).instantiate_identity(),
+                );
+                let (size, align) = tcx
+                    .layout_of(self.env.as_query_input(ty))
+                    .map_or((0, 1), |layout| (layout.size.bytes(), layout.align.bytes()));
+                let start = self.reserve(Strand::CELL, 8);
                 self.span(start, 8).copy_from_slice(&held.to_le_bytes());
+                self.span(start + 8, 4)
+                    .copy_from_slice(&(size as u32).to_le_bytes());
+                self.span(start + 12, 4)
+                    .copy_from_slice(&(align as u32).to_le_bytes());
                 let address = Machine::BASE + start as u64;
                 self.cells.insert(definition, address);
                 address
@@ -8707,7 +9167,10 @@ impl<'tcx> Lowering<'tcx> {
         let tcx = self.tcx;
         let definition = instance.def_id();
         let name = tcx.def_path_str(definition);
-        let refused = Self::REFUSED.iter().find(|(path, _)| *path == name);
+        let threaded = !tcx.sess.target.is_like_darwin;
+        let refused = Self::REFUSED
+            .iter()
+            .find(|(path, _)| *path == name && !(threaded && *path == Self::SPAWN));
         match instance.def {
             ty::InstanceKind::Item(_) if tcx.is_foreign_item(definition) => {
                 self.foreign(instance, name)
@@ -8789,11 +9252,12 @@ impl<'tcx> Lowering<'tcx> {
         }
         if matches!(
             item.as_str(),
-            "__rust_no_alloc_shim_is_unstable_v2"
-                | "miri_promise_symbolic_alignment"
-                | "miri_spin_loop"
+            "__rust_no_alloc_shim_is_unstable_v2" | "miri_promise_symbolic_alignment"
         ) {
             return self.symbol(name, &sizes, result, Host::Nothing, 0);
+        }
+        if item.as_str() == "miri_spin_loop" {
+            return self.symbol(name, &sizes, result, Host::Yield, 0);
         }
         let alarm = match (item.as_str(), signature.inputs().first(), slots.first()) {
             ("panic_impl", Some(information), Some(slot)) => self.alarm(*information, *slot, top),
