@@ -11,15 +11,16 @@ class Mutations:
     CARGO = "cargo_and_the_analysis_process_run_under_the_soft_limit_raised_by_the_reserve"
     UNIT = "limits::the_second_request_for_the_limit_of_open_files_never_lowers_it"
     MEMORY = "a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it"
-    SAID = "        if let Some(note) = &Descriptors::settled().note {\n            journal.note(note);\n        }\n"
+    SAID = "        if let Some(note) = &Descriptors::raised().note {\n            journal.note(note);\n        }\n"
     JOURNAL = "        let journal = Arc::new(Journal::new(served));\n"
     SESSION = "a_page_of_a_session_of_the_playground_opens_as_many_files_as_the_native_program"
     LEFT = "a_run_an_ended_server_of_the_same_process_number_left_is_not_read"
     PARTED = "        let arguments = Self::parted(arguments);\n"
+    READING = "limits::reading_the_limit_of_open_files_never_raises_it"
     BLOCK = "    safe fn setrlimit(resource: i32, limit: &Limit) -> i32;\n}\n"
     REACHED = "        let wanted = soft.saturating_add(Self::RESERVE).min(hard);"
     CASES = [
-        ("none", [], [GUARD, EQUAL, HARD, CARGO, UNIT, MEMORY, SESSION, LEFT]),
+        ("none", [], [GUARD, EQUAL, HARD, CARGO, UNIT, MEMORY, SESSION, LEFT, READING]),
         ("a-second-block-with-its-own-allow", [(BLOCK, BLOCK + "\n#[allow(unsafe_code)]\nunsafe extern \"C\" {\n    safe fn getpid() -> i32;\n}\n")], [GUARD]),
         ("a-second-block-without-allow", [(BLOCK, BLOCK + "\nunsafe extern \"C\" {\n    safe fn getpid() -> i32;\n}\n")], [GUARD]),
         ("a-third-function-in-the-block", [(BLOCK, "    safe fn setrlimit(resource: i32, limit: &Limit) -> i32;\n    safe fn getpid() -> i32;\n}\n")], [GUARD]),
@@ -31,8 +32,10 @@ class Mutations:
         ("the-second-request-above-the-ceiling", [("                .map(|ceiling| wanted.min(ceiling))", "                .map(|ceiling| wanted.max(ceiling))")], [UNIT]),
         ("a-missing-reserve-said-above-the-fixed-bound", [("        let note = (spare < Self::RESERVE).then(|| {", "        let note = (reserve < Self::RESERVE).then(|| {")], [HARD]),
         ("the-line-before-the-refusal-of-the-limit-of-memory", [(SAID, ""), (JOURNAL, JOURNAL + SAID)], [MEMORY]),
-        ("the-playground-raises-the-limit-its-sessions-inherit", [(PARTED, "        Descriptors::settled();\n" + PARTED)], [SESSION]),
+        ("the-playground-raises-the-limit-its-sessions-inherit", [(PARTED, "        Descriptors::raised();\n" + PARTED)], [SESSION]),
         ("the-runs-of-the-own-number-stay", [("        left(&own);\n", "")], [LEFT]),
+        ("reading-the-limit-raises-it", [("        RAISED.get().unwrap_or_else(|| READ.get_or_init(Self::read))", "        READ.get_or_init(Self::read);\n        Self::raised()")], [READING, SESSION]),
+        ("the-copy-for-cargo-is-laid-over-what-stands-there", [("        let _ = fs::remove_dir_all(&copy);\n", "")], [LEFT]),
         ("raised-beyond-the-hard-limit", [(REACHED, "        let wanted = soft.saturating_add(Self::RESERVE);")], [HARD]),
     ]
 
