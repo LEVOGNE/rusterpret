@@ -1220,9 +1220,12 @@ pub fn run(x: u64) -> u64 {
 
 Los pasos de todos los hilos cuentan contra el único límite de la petición, y también su memoria: la
 pila de un hilo iniciado tiene 2 MiB, o lo que pida `Builder::stack_size`, y se toma de los 64 MiB
-del heap. Una petición mantiene como máximo 256 hilos que no han terminado. Donde la memoria o ese
-número se agotan, `spawn` falla como en un sistema en su límite, con
-`Os { code: 11, kind: WouldBlock, .. }`. Los resultados se comparan con Rust nativo donde el
+del heap. Así, con la pila por defecto una petición mantiene 31 hilos a la vez, y solo una página
+que pide pilas más pequeñas alcanza el otro límite, 256 hilos que no han terminado. Donde la memoria
+o ese número se agotan, `spawn` falla como en un sistema en su límite, con
+`Os { code: 11, kind: WouldBlock, .. }`. Un programa que trata este error sigue con menos hilos, y
+uno que usa `thread::spawn` entra en pánico: una página que inicia 400 hilos que esperan todos
+cuenta 400 iniciados de forma nativa y 31 aquí. Los resultados se comparan con Rust nativo donde el
 programa los fija: lo que un hilo devuelve a `join`, lo que contiene al final un cerrojo, un canal o
 un atómico.
 
@@ -1267,8 +1270,13 @@ Esto, a propósito, no es lo que hace el programa nativo, que espera para siempr
 siendo el tipo de una espera a un bloqueo de archivo que alcanzó su límite de tiempo.
 
 No se admite en un hilo: todo lo que espera un tiempo, que se responde con 501 (`thread::sleep`,
-`park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), y `available_parallelism`. En macOS el
-inicio de un hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+`park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), y `available_parallelism`. Una página que
+llama a mano a la llamada al sistema `futex` recibe 501 para cada operación sin
+`FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de un
+hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+
+Aún no comprobado: una página con hilos bajo `--analysis-memory`, hilos en una biblioteca local o en
+un crate, Linux sobre aarch64, y macOS.
 
 ## MCP y API
 

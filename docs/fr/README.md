@@ -1241,11 +1241,14 @@ pub fn run(x: u64) -> u64 {
 
 Les pas de tous les threads comptent dans l'unique limite de la requête, et leur mémoire aussi : la
 pile d'un thread démarré a 2 MiB, ou ce que demande `Builder::stack_size`, et est prise sur les
-64 MiB du tas. Une requête tient au plus 256 threads qui ne se sont pas terminés. Là où la mémoire
-ou ce nombre est épuisé, `spawn` échoue comme sur un système à sa limite, avec
-`Os { code: 11, kind: WouldBlock, .. }`. Les résultats sont comparés avec Rust natif là où le
-programme les fixe : ce qu'un thread rend à `join`, ce que tient à la fin un verrou, un canal ou un
-atomique.
+64 MiB du tas. Ainsi, avec la pile par défaut, une requête tient 31 threads à la fois, et seule une
+page qui demande des piles plus petites atteint l'autre limite, 256 threads qui ne se sont pas
+terminés. Là où la mémoire ou ce nombre est épuisé, `spawn` échoue comme sur un système à sa limite,
+avec `Os { code: 11, kind: WouldBlock, .. }`. Un programme qui traite cette erreur continue avec
+moins de threads, et un qui utilise `thread::spawn` panique : une page qui démarre 400 threads qui
+attendent tous en compte 400 démarrés en natif et 31 ici. Les résultats sont comparés avec Rust
+natif là où le programme les fixe : ce qu'un thread rend à `join`, ce que tient à la fin un verrou,
+un canal ou un atomique.
 
 Cinq choses diffèrent d'un programme natif, et chacune est une limite de cette version :
 
@@ -1289,8 +1292,13 @@ la sorte de l'attente d'un verrou de fichier qui a atteint sa limite en temps.
 
 Pas pris en charge dans un thread : tout ce qui attend un temps, qui reçoit 501 pour réponse
 (`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), et
-`available_parallelism`. Sous macOS, le démarrage d'un thread reçoit 501
-`the start of a thread` pour réponse, comme avant la 0.1.47.
+`available_parallelism`. Une page qui fait à la main l'appel du système `futex` reçoit 501 pour
+chaque opération sans `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est partagé entre processus.
+Sous macOS, le démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant
+la 0.1.47.
+
+Pas encore vérifié : une page avec des threads sous `--analysis-memory`, des threads dans une
+bibliothèque locale ou dans un crate, Linux sur aarch64, et macOS.
 
 ## MCP et API
 

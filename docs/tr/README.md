@@ -1208,10 +1208,14 @@ pub fn run(x: u64) -> u64 {
 
 Bütün thread'lerin adımları isteğin tek sınırına sayılır, bellekleri de öyle: başlatılan bir
 thread'in yığını 2 MiB'dır ya da `Builder::stack_size` ne isterse odur ve heap'in 64 MiB'ından
-alınır. Bir istek, bitmemiş en fazla 256 thread tutar. Bellek ya da bu sayı tükendiğinde `spawn`,
-sınırındaki bir sistemde olduğu gibi `Os { code: 11, kind: WouldBlock, .. }` ile başarısız olur.
-Sonuçlar, programın onları sabitlediği yerde native Rust ile karşılaştırılır: bir thread'in `join`'e
-döndürdüğü, bir kilidin, bir kanalın ya da bir atomic'in sonunda tuttuğu.
+alınır. Böylece varsayılan yığınla bir istek aynı anda 31 thread tutar ve yalnızca daha küçük
+yığınlar isteyen bir sayfa öteki sınıra, bitmemiş 256 thread'e ulaşır. Bellek ya da bu sayı
+tükendiğinde `spawn`, sınırındaki bir sistemde olduğu gibi `Os { code: 11, kind: WouldBlock, .. }`
+ile başarısız olur. Bu hatayı ele alan bir program daha az thread'le devam eder, `thread::spawn`
+kullanan bir program ise panik yapar: hepsi bekleyen 400 thread başlatan bir sayfa native olarak
+400 başlatılmış thread sayar, burada 31. Sonuçlar, programın onları sabitlediği yerde native Rust
+ile karşılaştırılır: bir thread'in `join`'e döndürdüğü, bir kilidin, bir kanalın ya da bir
+atomic'in sonunda tuttuğu.
 
 Beş şey native bir programdan farklıdır ve her biri bu sürümün bir sınırıdır:
 
@@ -1256,8 +1260,13 @@ olarak kalır.
 
 Bir thread içinde desteklenmeyenler: 501 ile yanıtlanan, bir süre bekleyen her şey
 (`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`) ve
-`available_parallelism`. macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501
-`the start of a thread` ile yanıtlanır.
+`available_parallelism`. `futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
+olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaşılan bir futex yoktur.
+macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile
+yanıtlanır.
+
+Henüz denetlenmedi: `--analysis-memory` altında thread'li bir sayfa, yerel bir kütüphanede ya da bir
+crate'te thread'ler, aarch64 üzerinde Linux ve macOS.
 
 ## MCP ve API
 

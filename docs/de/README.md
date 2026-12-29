@@ -1244,12 +1244,15 @@ pub fn run(x: u64) -> u64 {
 ```
 
 Die Schritte aller Threads zählen gegen das eine Limit der Anfrage, und ihr Speicher ebenso: Der
-Stack eines gestarteten Threads hat 2 MiB, oder was `Builder::stack_size` verlangt, und wird von
-den 64 MiB des Heaps genommen. Eine Anfrage hält höchstens 256 Threads, die nicht geendet haben. Wo
-der Speicher oder diese Zahl aufgebraucht ist, scheitert `spawn` so wie auf einem System an seiner
-Grenze, mit `Os { code: 11, kind: WouldBlock, .. }`. Ergebnisse werden mit nativem Rust verglichen,
-wo das Programm sie festlegt: was ein Thread an `join` zurückgibt, was eine Sperre, ein Kanal oder
-ein Atomic am Ende hält.
+Stack eines gestarteten Threads hat 2 MiB, oder was `Builder::stack_size` verlangt, und wird von den
+64 MiB des Heaps genommen. Mit dem Standard-Stack hält eine Anfrage also 31 Threads zugleich, und
+nur eine Seite, die kleinere Stacks verlangt, erreicht das andere Limit, 256 Threads, die nicht
+geendet haben. Wo der Speicher oder diese Zahl aufgebraucht ist, scheitert `spawn` so wie auf einem
+System an seiner Grenze, mit `Os { code: 11, kind: WouldBlock, .. }`. Ein Programm, das diesen
+Fehler behandelt, macht mit weniger Threads weiter, und eines, das `thread::spawn` verwendet, gerät
+in Panik: Eine Seite, die 400 Threads startet, die alle warten, zählt nativ 400 und hier 31
+gestartete. Ergebnisse werden mit nativem Rust verglichen, wo das Programm sie festlegt: was ein
+Thread an `join` zurückgibt, was eine Sperre, ein Kanal oder ein Atomic am Ende hält.
 
 Fünf Dinge weichen von einem nativen Programm ab, und jedes ist eine Grenze dieser Version:
 
@@ -1294,8 +1297,12 @@ eines Wartens auf eine Dateisperre, das sein Limit in Zeit erreicht hat.
 
 In einem Thread nicht unterstützt: alles, was auf eine Zeit wartet, das mit 501 beantwortet wird
 (`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), und
-`available_parallelism`. Unter macOS wird der Start eines Threads mit 501
-`the start of a thread` beantwortet, wie vor 0.1.47.
+`available_parallelism`. Eine Seite, die den Systemaufruf `futex` von Hand aufruft, bekommt für jede
+Operation ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter
+macOS wird der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.
+
+Noch nicht geprüft: eine Seite mit Threads unter `--analysis-memory`, Threads in einer lokalen
+Bibliothek oder in einem Crate, Linux auf aarch64 und macOS.
 
 ## MCP und API
 
