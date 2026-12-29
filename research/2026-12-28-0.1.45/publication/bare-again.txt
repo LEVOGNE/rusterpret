@@ -1,0 +1,7 @@
+round 1, rusterpret 0.1.44: until the address is printed 40.940156302 s, answer 48, pressure of the disk before (avg10=3.18 avg60=5.45) after (avg10=12.01 avg60=17.09), load 2.46
+round 1, rusterpret 0.1.45: until the address is printed 14.882555646 s, answer 48, pressure of the disk before (avg10=12.01 avg60=17.09) after (avg10=3.48 avg60=13.37), load 2.57
+round 2, rusterpret 0.1.44: until the address is printed 14.907030368 s, answer 48, pressure of the disk before (avg10=3.48 avg60=13.37) after (avg10=1.12 avg60=10.48), load 3.40
+round 2, rusterpret 0.1.45: until the address is printed 14.715597876 s, answer 48, pressure of the disk before (avg10=1.12 avg60=10.48) after (avg10=1.37 avg60=8.42), load 3.17
+round 3, rusterpret 0.1.44: until the address is printed 14.335125008 s, answer 48, pressure of the disk before (avg10=1.37 avg60=8.42) after (avg10=1.64 avg60=6.71), load 2.83
+round 3, rusterpret 0.1.45: until the address is printed 14.673188730 s, answer 48, pressure of the disk before (avg10=1.64 avg60=6.71) after (avg10=1.23 avg60=5.51), load 2.75
+0
