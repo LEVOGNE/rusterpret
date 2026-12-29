@@ -39540,6 +39540,231 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
 }
 
 #[test]
+fn the_limit_of_memory_bounds_cargo_and_its_compilers_and_a_failure_under_it_says_so() {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let said = |memory: u32| {
+        format!(
+            "\n\nIt may have reached its limit of {memory} MiB of address space (`--analysis-memory`).\n"
+        )
+    };
+    let asked = "{\"page\":\"/\",\"arguments\":{\"x\":9}}";
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("memory-cargo-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the crate");
+        fs::write(
+            &source,
+            format!(
+                "pub const WIDE: usize = {{\n    let held = [0u8; 1_200_000_000];\n    held.len()\n}};\n\npub fn wide() -> usize {{\n    WIDE\n}}\n{original}"
+            ),
+        )
+        .expect("a crate whose compiler needs more than 1024 MiB");
+        Mistaken::summed(&project);
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            "9",
+        ]);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let options = |memory: &'static str| {
+            let mut options = vec!["--analysis-memory", memory];
+            if interface {
+                options.push("--api");
+            }
+            options
+        };
+        let spared = |project: &Project, options: &[&str], spare: &str| {
+            let mut command = Live::server();
+            command
+                .current_dir(&project.site)
+                .args(["--port", "0"])
+                .args(options)
+                .env("CARGO_HOME", &project.home)
+                .env("HOME", &project.directory)
+                .env(Project::MARKED, &project.mark)
+                .envs(Project::TOKEN.iter().copied());
+            let spare = project.directory.join(spare);
+            fs::create_dir_all(&spare).expect("a folder the server may take away");
+            Live::launch(command, spare, project.site.join("index.rs"))
+        };
+        let bounded = spared(&project, &options("1024"), "bounded");
+        let reply = bounded.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, "diagnostic"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.ends_with(&said(1024)),
+            "interface {interface}: {}",
+            reply.body
+        );
+        if interface {
+            let ran = bounded.api("run", asked);
+            assert!(
+                ran.body.contains("\"memory_limit_mib\":1024"),
+                "{}",
+                ran.body
+            );
+        } else {
+            assert!(
+                reply.body.contains("more memory than available"),
+                "{}",
+                reply.body
+            );
+        }
+        drop(bounded);
+        let wide = spared(&project, &options("4096"), "wide");
+        let reply = wide.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.body.as_bytes()),
+            (200, native.stdout.trim_ascii_end()),
+            "interface {interface}: {}",
+            wide.told()
+        );
+        drop(wide);
+        let project = Mistaken::project(&format!("memory-plain-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        fs::write(&source, format!("compile_error!(\"plain\");\n{original}"))
+            .expect("a crate that does not build");
+        Mistaken::summed(&project);
+        let bare: &[&str] = if interface { &["--api"] } else { &[] };
+        let free = spared(&project, bare, "free");
+        let plain = free.get("/?x=9");
+        assert_eq!(plain.status, 500, "{}", plain.body);
+        assert!(
+            !plain.body.contains("It may have reached"),
+            "{}",
+            plain.body
+        );
+        if interface {
+            let ran = free.api("run", asked);
+            assert!(!ran.body.contains("memory_limit_mib"), "{}", ran.body);
+        }
+        drop(free);
+        let again = project.serve(&options("4096"), &Project::TOKEN);
+        let failed = again.get("/?x=9");
+        assert_eq!(failed.status, 500, "{}", failed.body);
+        let lines = |body: &str| {
+            let mut lines: Vec<String> = body
+                .trim_end()
+                .lines()
+                .filter(|line| !line.starts_with("    Checking mylib "))
+                .map(str::to_owned)
+                .collect();
+            lines.sort();
+            lines
+        };
+        let before = failed
+            .body
+            .strip_suffix(&said(4096))
+            .unwrap_or_else(|| panic!("interface {interface}: {}", failed.body));
+        assert_eq!(
+            lines(before),
+            lines(&plain.body),
+            "interface {interface}: with the option the answer is the one without it and the sentence, but for the order in which cargo names two crates and the number of the call"
+        );
+    }
+}
+
+#[test]
+fn a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later()
+{
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let said =
+        "\n\nIt may have reached its limit of 1024 MiB of address space (`--analysis-memory`).\n";
+    let directory = Live::directory("memory-library");
+    let cache = directory.join("cache");
+    let site = directory.join("site");
+    Live::put(
+        &site.join("index.rs"),
+        b"pub fn run(x: i32) -> i32 {\n    x + 1\n}\n",
+    );
+    let started = |options: &[&str], spare: &str| {
+        let mut command = Live::server();
+        command
+            .current_dir(&site)
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &cache);
+        let spare = match spare.is_empty() {
+            true => directory.clone(),
+            false => directory.join(spare),
+        };
+        fs::create_dir_all(&spare).expect("a folder the server may take away");
+        Live::launch(command, spare, site.join("index.rs"))
+    };
+    let hint = "the standard library was prepared with 2304 MiB on a machine with 32 processors and not with 2176, so below that its preparation may fail";
+    for interface in [false, true] {
+        let options: &[&str] = match interface {
+            false => &["--analysis-memory", "1024"],
+            true => &["--analysis-memory", "1024", "--api"],
+        };
+        let bounded = started(options, "bounded");
+        let reply = bounded.get("/?x=1");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (503, "compiler"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.ends_with(said),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(bounded.told().contains(hint), "{}", bounded.told());
+        if interface {
+            let ran = bounded.api("run", "{\"page\":\"/\",\"arguments\":{\"x\":1}}");
+            assert!(
+                ran.body.contains("\"memory_limit_mib\":1024"),
+                "{}",
+                ran.body
+            );
+        }
+    }
+    let wide = started(&["--analysis-memory", "4096"], "wide");
+    let reply = wide.get("/?x=1");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "2"),
+        "{}",
+        wide.told()
+    );
+    assert!(wide.told().contains(
+        "an analysis process, cargo and each compiler cargo starts get at most 4096 MiB"
+    ));
+    drop(wide);
+    let prepared = started(&["--analysis-memory", "1024"], "");
+    assert_eq!(prepared.get("/?x=1").body, "2");
+    assert!(!prepared.told().contains(hint), "{}", prepared.told());
+}
+
+#[test]
 fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read() {
     if !Ground::runs("the test", &["fifo"]) {
         return;
