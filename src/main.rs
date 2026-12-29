@@ -1,3 +1,4 @@
+#![deny(unsafe_code)]
 #![feature(rustc_private)]
 #![feature(dirfd)]
 #![feature(set_permissions_nofollow)]
@@ -2411,6 +2412,91 @@ impl Drop for Staging {
     }
 }
 
+#[repr(C)]
+struct Limit {
+    soft: u64,
+    hard: u64,
+}
+
+#[allow(unsafe_code)]
+unsafe extern "C" {
+    safe fn getrlimit(resource: i32, limit: &mut Limit) -> i32;
+    safe fn setrlimit(resource: i32, limit: &Limit) -> i32;
+}
+
+struct Descriptors {
+    most: usize,
+    note: Option<String>,
+}
+
+impl Descriptors {
+    const OPEN: i32 = if cfg!(target_vendor = "apple") { 8 } else { 7 };
+    const CEILING: u64 = if cfg!(target_vendor = "apple") {
+        10240
+    } else {
+        u64::MAX
+    };
+    const FIXED: usize = 1024;
+    const STANDARD: usize = 3;
+    const RESERVE: u64 = 64;
+
+    fn settled() -> &'static Descriptors {
+        static BOUND: std::sync::OnceLock<Descriptors> = std::sync::OnceLock::new();
+        BOUND.get_or_init(Self::raised)
+    }
+
+    fn raised() -> Descriptors {
+        let mut limit = Limit { soft: 0, hard: 0 };
+        if getrlimit(Self::OPEN, &mut limit) != 0 {
+            return Self::bounded(
+                Self::FIXED as u64,
+                Some(format!(
+                    "rusterpret: the limit of open files of this process cannot be read ({}), so a page may hold {} open files, the fixed bound, and meets the limit of the server first",
+                    io::Error::last_os_error(),
+                    Self::FIXED - Self::STANDARD
+                )),
+            );
+        }
+        let wanted = limit.soft.saturating_add(Self::RESERVE);
+        let reached = wanted.min(limit.hard).min(Self::CEILING.max(limit.soft));
+        let refused = (reached > limit.soft
+            && setrlimit(
+                Self::OPEN,
+                &Limit {
+                    soft: reached,
+                    hard: limit.hard,
+                },
+            ) != 0)
+            .then(io::Error::last_os_error);
+        let reserve = match refused {
+            Some(_) => 0,
+            None => reached - limit.soft,
+        };
+        let note = (reserve < Self::RESERVE).then(|| {
+            format!(
+                "rusterpret: the soft limit of open files of this process is {} and could be raised by {reserve} for the server itself, not by {}{}; a page that opens files up to its limit meets the limit of the server first, earlier than the native program",
+                limit.soft,
+                Self::RESERVE,
+                match &refused {
+                    Some(error) => format!(" ({error})"),
+                    None => format!(", the hard limit is {}", limit.hard),
+                }
+            )
+        });
+        Self::bounded(limit.soft, note)
+    }
+
+    fn bounded(soft: u64, note: Option<String>) -> Descriptors {
+        Descriptors {
+            most: usize::try_from(soft)
+                .unwrap_or(usize::MAX)
+                .min(Self::FIXED)
+                .saturating_sub(Self::STANDARD),
+            note,
+        }
+    }
+}
+
 struct Files {
     platform: Platform,
     folder: PathBuf,
@@ -2432,7 +2518,6 @@ impl Files {
     const BY_DESCRIPTOR: &'static str = "/proc/self/fd/";
     const BY_IDENTITY: &'static str = "/.vol/";
     const FIRST: i32 = 3;
-    const MOST: usize = 1021;
     const MISSING: i32 = 2;
     const BAD: i32 = 9;
     const EXISTS: i32 = 17;
@@ -2879,7 +2964,7 @@ impl Files {
         if from == 0 {
             self.renumbered(0)?;
         }
-        let free = (from..Self::MOST)
+        let free = (from..Descriptors::settled().most)
             .find(|index| self.open.get(*index).is_none_or(Option::is_none))
             .ok_or(Self::MANY)?;
         if free >= self.open.len() {
@@ -28241,6 +28326,7 @@ impl Cli {
             }
             _ => {}
         }
+        let descriptors = Descriptors::settled();
         let arguments = Self::parted(arguments);
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
         if let [flag] = arguments.as_slice()
@@ -28288,6 +28374,9 @@ impl Cli {
             hosts
         });
         let journal = Arc::new(Journal::new(served));
+        if let Some(note) = &descriptors.note {
+            journal.note(note);
+        }
         if let Some(memory) = options.memory {
             if let Some(reason) = Workers::ENFORCED
                 .then(|| Workers::bounded(memory).err())
