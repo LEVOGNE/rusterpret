@@ -2457,13 +2457,11 @@ impl Descriptors {
                 )),
             );
         }
-        let wanted = limit.soft.saturating_add(Self::RESERVE).min(limit.hard);
         let mut refused = None;
-        for asked in std::iter::once(wanted).chain(Self::CEILING.map(|ceiling| wanted.min(ceiling)))
+        for asked in Self::asked(limit.soft, limit.hard, Self::CEILING)
+            .into_iter()
+            .flatten()
         {
-            if asked <= limit.soft {
-                break;
-            }
             let raised = Limit {
                 soft: asked,
                 hard: limit.hard,
@@ -2490,6 +2488,16 @@ impl Descriptors {
             )
         });
         Self::bounded(limit.soft, note)
+    }
+
+    fn asked(soft: u64, hard: u64, ceiling: Option<u64>) -> [Option<u64>; 2] {
+        let wanted = soft.saturating_add(Self::RESERVE).min(hard);
+        [
+            Some(wanted).filter(|asked| *asked > soft),
+            ceiling
+                .map(|ceiling| wanted.min(ceiling))
+                .filter(|asked| *asked > soft && *asked < wanted),
+        ]
     }
 
     fn bounded(soft: u64, note: Option<String>) -> Descriptors {
@@ -28498,4 +28506,35 @@ impl Cli {
 
 fn main() -> ExitCode {
     Cli::run()
+}
+
+#[cfg(test)]
+mod limits {
+    use super::Descriptors;
+
+    #[test]
+    fn the_second_request_for_the_limit_of_open_files_never_lowers_it() {
+        let most = u64::MAX;
+        for (soft, hard, ceiling, asked) in [
+            (256, most, Some(10240), [Some(320), None]),
+            (10200, most, Some(10240), [Some(10264), Some(10240)]),
+            (10239, most, Some(10240), [Some(10303), Some(10240)]),
+            (10240, most, Some(10240), [Some(10304), None]),
+            (65536, most, Some(10240), [Some(65600), None]),
+            (256, 264, Some(10240), [Some(264), None]),
+            (256, 256, Some(10240), [None, None]),
+            (10200, 10210, Some(10240), [Some(10210), None]),
+            (10200, 10250, Some(10240), [Some(10250), Some(10240)]),
+            (65536, 65536, Some(10240), [None, None]),
+            (256, most, None, [Some(320), None]),
+            (65536, most, None, [Some(65600), None]),
+            (most - 8, most, Some(10240), [Some(most), None]),
+        ] {
+            assert_eq!(
+                Descriptors::asked(soft, hard, ceiling),
+                asked,
+                "soft {soft}, hard {hard}, ceiling {ceiling:?}"
+            );
+        }
+    }
 }
