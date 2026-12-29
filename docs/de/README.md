@@ -1898,7 +1898,10 @@ Starts erneut auf dem Code seines Tags und `testctl.py full` auf `169a037`; die 
 liefen dafür nicht erneut, und die Befehle von `rusterpret cache` stehen unter
 [Kommandozeile](#kommandozeile). Für 0.1.40, dessen Release-Build eine Einheit ist, liefen die
 Zeilen des Builds, der Installation, des Pakets und des ersten Starts erneut auf `c674ffa8`, der
-erste Start in 14.9 s. Bis 0.1.33 nannte dieser Satz jede neue Version, während der
+erste Start in 14.9 s. Für 0.1.46 liefen die Zeilen des Builds, der Installation, des Pakets, des
+ersten Starts, von `hello.rs`, `examples/calculator.rs`, der Seite mit `run(x: i32)`,
+`examples/site`, `examples/vorgaenge` und des ersten Formulars von `examples/ablage` erneut auf
+`eef2dcd1`, der erste Start in 14.6 s. Bis 0.1.33 nannte dieser Satz jede neue Version, während der
 Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese Maschine hält den Port 8787 für
 andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem
 anderen Port, und jedes `curl` fragte diesen Port ab:

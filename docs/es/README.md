@@ -1851,12 +1851,16 @@ programa es el mismo, y las cuatro últimas filas con `testctl.py full` sobre `7
 medición de la versión. Para la 0.1.35 las filas de la compilación, la instalación, el paquete y el
 primer arranque se ejecutaron de nuevo sobre el código de su etiqueta, y `testctl.py full` sobre
 `169a037`; las demás filas no se ejecutaron de nuevo para ella, y los comandos de `rusterpret cache`
-se muestran en [Línea de comandos](#línea-de-comandos). Para la 0.1.40, cuya compilación release
-es una sola unidad, las filas de la compilación, la instalación, el paquete y el primer arranque se
-ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Hasta la 0.1.33 esta frase
-nombraba cada nueva versión, mientras que el registro de cambios recoge la última ejecución de estos comandos para
-la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` y
-cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó ese puerto:
+se muestran en [Línea de comandos](#línea-de-comandos). Para la 0.1.40, cuya compilación release es
+una sola unidad, las filas de la compilación, la instalación, el paquete y el primer arranque se
+ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Para la 0.1.46 las filas de la
+compilación, la instalación, el paquete, el primer arranque, `hello.rs`, `examples/calculator.rs`,
+la página con `run(x: i32)`, `examples/site`, `examples/vorgaenge` y el primer formulario de
+`examples/ablage` se ejecutaron de nuevo sobre `eef2dcd1`, el primer arranque en 14.6 s. Hasta la
+0.1.33 esta frase nombraba cada nueva versión, mientras que el registro de cambios recoge la última
+ejecución de estos comandos para la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros
+trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
+`curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
