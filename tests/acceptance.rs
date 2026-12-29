@@ -12637,6 +12637,29 @@ fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
 }
 
 #[test]
+fn the_program_holds_one_unsafe_block_the_two_calls_for_the_limit_of_open_files() {
+    let source = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs"))
+        .expect("src/main.rs must be readable");
+    assert_eq!(source.lines().next(), Some("#![deny(unsafe_code)]"));
+    let joined = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    let block = "#[allow(unsafe_code)] unsafe extern \"C\" { safe fn getrlimit(resource: i32, limit: &mut Limit) -> i32; safe fn setrlimit(resource: i32, limit: &Limit) -> i32; }";
+    assert_eq!(
+        joined.matches(block).count(),
+        1,
+        "the one block, word for word"
+    );
+    assert_eq!(
+        joined.matches("unsafe_code").count(),
+        2,
+        "the lint is named at the head and at the one block, nowhere else"
+    );
+    assert_eq!(joined.matches("unsafe extern").count(), 1);
+    for other in ["unsafe {", "unsafe fn", "unsafe impl", "unsafe trait"] {
+        assert_eq!(joined.matches(other).count(), 0, "{other}");
+    }
+}
+
+#[test]
 fn the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");

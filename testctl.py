@@ -405,6 +405,19 @@ class Deferred:
         return any(self.trigger.search(path.read_text(errors="replace")) for path in sources)
 
 
+class Excepted(Deferred):
+    def __init__(self, name, tool, probe, trigger, calm, alarm, allowed):
+        super().__init__(name, tool, probe, trigger, calm, alarm)
+        self.allowed = " ".join(allowed.split())
+
+    def triggered(self, root):
+        sources = sorted((root / "src").rglob("*.rs"))
+        texts = [path.read_text(errors="replace") for path in sources]
+        found = sum(len(self.trigger.findall(text)) for text in texts)
+        kept = sum(" ".join(text.split()).count(self.allowed) for text in texts)
+        return (found, kept) != (1, 1)
+
+
 class Candidate:
     def __init__(self, root, store):
         self.root = root
@@ -543,13 +556,14 @@ class TestControl:
         Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], DEEP),
     )
     DEFERRED = (
-        Deferred(
+        Excepted(
             "miri",
             "Miri",
             ["cargo", "miri", "--version"],
             r"\bunsafe\s*(\{|fn\b|impl\b|trait\b|extern\b)",
-            "not applicable: no unsafe in src/, checked in this run",
-            "unsafe in src/: core cases under Miri are due before merging",
+            "not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run",
+            "unsafe in src/ that is not the one allowed block of getrlimit and setrlimit, or that block changed or is gone: not allowed, and core cases under Miri are due before merging",
+            'unsafe extern "C" { safe fn getrlimit(resource: i32, limit: &mut Limit) -> i32; safe fn setrlimit(resource: i32, limit: &Limit) -> i32; }',
         ),
         Deferred(
             "loom",
