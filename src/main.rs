@@ -1691,7 +1691,7 @@ impl Mistake {
         }
     }
 
-    fn rejected(trouble: Trouble, report: &str, notices: &Notices) -> Mistake {
+    fn rejected(trouble: Trouble, report: &str, notices: &Notices, memory: Option<u64>) -> Mistake {
         let first = notices
             .items
             .iter()
@@ -1716,7 +1716,7 @@ impl Mistake {
                 Trouble::Unsupported => notices.beyond.clone(),
                 _ => Vec::new(),
             },
-            strained: Workers::told(report),
+            strained: Workers::told(report, memory),
         }
     }
 
@@ -14590,15 +14590,9 @@ impl Workers {
         }
     }
 
-    fn told(report: &str) -> Option<u64> {
-        let (before, number) = report
-            .trim_end()
-            .strip_suffix(&format!(" MiB of address space (`{}`).", Self::MEMORY))?
-            .rsplit_once(' ')?;
-        before
-            .ends_with("It may have reached its limit of")
-            .then(|| number.parse().ok())
-            .flatten()
+    fn told(report: &str, memory: Option<u64>) -> Option<u64> {
+        memory
+            .filter(|memory| Self::ENFORCED && report.trim_end().ends_with(&Self::strain(*memory)))
     }
 
     fn warm(&self) {
@@ -15206,7 +15200,12 @@ impl Larder {
         };
         self.occupy();
         Library::prepare(cache, &self.journal, (self.limit, self.memory), self.placed).map_err(
-            |(trouble, report)| (trouble, Self::told(self.placed, &self.journal, report)),
+            |(trouble, report)| {
+                (
+                    trouble,
+                    Self::told(self.placed, &self.journal, report, self.memory),
+                )
+            },
         )?;
         let (shelved, _) = &*self.shelved;
         shelved
@@ -15242,7 +15241,7 @@ impl Larder {
                         Library::prepare(&cache, &journal, limit, placed)
                             .map(|_| ())
                             .map_err(|(trouble, report)| {
-                                (trouble, Self::told(placed, &journal, report))
+                                (trouble, Self::told(placed, &journal, report, limit.1))
                             }),
                     );
                 });
@@ -15285,7 +15284,7 @@ impl Larder {
         }
     }
 
-    fn told(placed: bool, journal: &Journal, report: String) -> String {
+    fn told(placed: bool, journal: &Journal, report: String, memory: Option<u64>) -> String {
         if !placed {
             return report;
         }
@@ -15294,7 +15293,7 @@ impl Larder {
         let hidden = format!(
             "rusterpret: {reason}. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n"
         );
-        let hidden = Workers::strained(hidden, Workers::told(&report));
+        let hidden = Workers::strained(hidden, Workers::told(&report, memory));
         journal.parted(report.trim_end(), hidden.trim_end());
         hidden
     }
@@ -24606,7 +24605,12 @@ impl Control<'_> {
                 ]);
             }
             Outcome::Rejected(trouble, report) => {
-                let mistake = Mistake::rejected(*trouble, report, &prepared.notices);
+                let mistake = Mistake::rejected(
+                    *trouble,
+                    report,
+                    &prepared.notices,
+                    self.server.workshop.workers.memory,
+                );
                 members.extend([
                     (String::from("state"), Json::text(trouble.name())),
                     (String::from("report"), Json::text(report.clone())),
@@ -24806,9 +24810,9 @@ impl Control<'_> {
         let response = match &outcome {
             _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
             Outcome::Ready(program) => server.execute(program, request),
-            Outcome::Rejected(trouble, report) => trouble
-                .response(report.clone())
-                .mistaken(Mistake::rejected(*trouble, report, &notices)),
+            Outcome::Rejected(trouble, report) => trouble.response(report.clone()).mistaken(
+                Mistake::rejected(*trouble, report, &notices, server.workshop.workers.memory),
+            ),
         }
         .noticed(None, Arc::new(notices));
         server.journal.print(&response.printed);
@@ -26328,9 +26332,14 @@ impl Server {
         };
         let response = match &prepared.outcome {
             Outcome::Ready(program) => self.execute(program, request),
-            Outcome::Rejected(trouble, report) => trouble
-                .response(report.clone())
-                .mistaken(Mistake::rejected(*trouble, report, &prepared.notices)),
+            Outcome::Rejected(trouble, report) => {
+                trouble.response(report.clone()).mistaken(Mistake::rejected(
+                    *trouble,
+                    report,
+                    &prepared.notices,
+                    self.workshop.workers.memory,
+                ))
+            }
         };
         let response = response
             .noticed(Some(prepared.version), Arc::clone(&prepared.notices))
@@ -28609,7 +28618,22 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod limits {
-    use super::{Descriptors, Limit, getrlimit, setrlimit};
+    use super::{Descriptors, Limit, Mistake, Notices, Trouble, Workers, getrlimit, setrlimit};
+
+    #[test]
+    fn the_limit_of_memory_is_data_only_where_the_server_has_that_limit_and_said_the_sentence() {
+        let said = |memory: u64| format!("error: plain\n\n{}\n", Workers::strain(memory));
+        let field = |report: &str, memory: Option<u64>| {
+            Mistake::rejected(Trouble::Diagnostic, report, &Notices::default(), memory).strained
+        };
+        let held = Some(1024).filter(|_| Workers::ENFORCED);
+        assert_eq!(field(&said(1024), Some(1024)), held);
+        assert_eq!(field(&said(1024), None), None);
+        assert_eq!(field(&said(7), Some(1024)), None);
+        assert_eq!(field(&said(4096), Some(1024)), None);
+        assert_eq!(field("error: plain\n", Some(1024)), None);
+        assert_eq!(field(&format!("{}after\n", said(1024)), Some(1024)), None);
+    }
 
     #[test]
     fn reading_the_limit_of_open_files_never_raises_it() {
