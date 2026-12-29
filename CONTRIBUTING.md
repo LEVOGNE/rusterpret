@@ -346,6 +346,9 @@ this in the area `foreign-new` (coordinator, 2026-12-24): it takes the tests who
 whose text differs from the last tag (`git describe --tags`), found by name and body in
 `tests/acceptance.rs`, never by a time of a file, and runs them under that target. It is an early
 warning and is reported as a part: it is never a proof for `foreign-target`, which `full` runs.
+It has 300 s of its own beside the budget of `quick` (coordinator, 2026-12-29): after a change of
+a helper of the tests it takes about 365 tests and 193 s, and it was cut off at what the budget had
+left three times in a row; an area that is cut off proves nothing.
 
 **The cache folder of the tests is pruned before a run** (coordinator, 2026-12-25). The tests of a
 tree share `target/tmp/cache`, and it kept the libraries and the folders of projects of every version

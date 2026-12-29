@@ -121,7 +121,7 @@ class Changed(Foreign):
     ITEM = re.compile(r"^(?:#\[[^\n]*\]\n)*(?:struct|enum|impl|const|static|fn|trait) ([A-Za-z0-9_]+)", re.M)
 
     def __init__(self, name, profiles):
-        Area.__init__(self, name, [], profiles, timeout=900)
+        Area.__init__(self, name, [], profiles, timeout=300)
 
     @classmethod
     def bodies(cls, text):
@@ -742,7 +742,7 @@ class TestControl:
         skips = log.with_suffix(".skips")
         environment["RUSTERPRET_TEST_SKIPS"] = str(skips)
         began = time.monotonic()
-        limit = max(1, min(area.timeout, self.remaining()))
+        limit = area.timeout if early else max(1, min(area.timeout, self.remaining()))
         with log.open("w") as sink:
             group = Group(command, self.base / area.folder, environment, sink)
             code, emptied = group.finished(limit)
@@ -846,7 +846,7 @@ class TestControl:
             elif entry and self.reusable(area, entry):
                 detail = f"passed on {entry['last_success']}, inputs unchanged, due again {entry['next_due']}"
                 self.outcomes.append(Outcome("reused", area.name, detail))
-            elif self.remaining() < 1:
+            elif self.remaining() < 1 and not getattr(area, "early", False):
                 self.outcomes.append(Outcome("incomplete", area.name, "budget exhausted, stays due"))
             else:
                 self.execute(area, entry)
