@@ -2431,10 +2431,10 @@ struct Descriptors {
 
 impl Descriptors {
     const OPEN: i32 = if cfg!(target_vendor = "apple") { 8 } else { 7 };
-    const CEILING: u64 = if cfg!(target_vendor = "apple") {
-        10240
+    const CEILING: Option<u64> = if cfg!(target_vendor = "apple") {
+        Some(10240)
     } else {
-        u64::MAX
+        None
     };
     const FIXED: usize = 1024;
     const STANDARD: usize = 3;
@@ -2457,20 +2457,26 @@ impl Descriptors {
                 )),
             );
         }
-        let wanted = limit.soft.saturating_add(Self::RESERVE);
-        let reached = wanted.min(limit.hard).min(Self::CEILING.max(limit.soft));
-        let refused = (reached > limit.soft
-            && setrlimit(
-                Self::OPEN,
-                &Limit {
-                    soft: reached,
-                    hard: limit.hard,
-                },
-            ) != 0)
-            .then(io::Error::last_os_error);
-        let reserve = match refused {
-            Some(_) => 0,
-            None => reached - limit.soft,
+        let wanted = limit.soft.saturating_add(Self::RESERVE).min(limit.hard);
+        let mut refused = None;
+        for asked in std::iter::once(wanted).chain(Self::CEILING.map(|ceiling| wanted.min(ceiling)))
+        {
+            if asked <= limit.soft {
+                break;
+            }
+            let raised = Limit {
+                soft: asked,
+                hard: limit.hard,
+            };
+            refused = (setrlimit(Self::OPEN, &raised) != 0).then(io::Error::last_os_error);
+            if refused.is_none() {
+                break;
+            }
+        }
+        let mut after = Limit { soft: 0, hard: 0 };
+        let reserve = match getrlimit(Self::OPEN, &mut after) {
+            0 => after.soft.saturating_sub(limit.soft),
+            _ => 0,
         };
         let note = (reserve < Self::RESERVE).then(|| {
             format!(

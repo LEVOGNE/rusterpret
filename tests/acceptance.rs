@@ -12371,7 +12371,7 @@ fn a_page_opens_as_many_files_as_the_native_program_and_the_server_keeps_a_reser
         let (count, code) = answer.split_once(' ').expect("a count and a code");
         (count.parse().expect("a count"), code.to_owned())
     };
-    for soft in [64, 256, 1024, 4096] {
+    for soft in [64, 256, 1024, 4096, 16384] {
         let ran = Command::new("/bin/sh")
             .args(["-c", &format!("ulimit -S -n {soft} && exec \"$0\"")])
             .arg(work.join("native"))
