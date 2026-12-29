@@ -2091,12 +2091,17 @@ compilateur sont en anglais.
   allocateur global de la page peut y tourner quand le tampon est libéré, et ce qu'il y fait se
   produit : il peut écrire un fichier dans le dossier servi ou afficher un second message. La
   réponse reste celle de l'arrêt.
-- Une page peut ouvrir à la fois moins de fichiers que le programme natif, jamais plus : autant que
-  le permet la limite souple du processus du serveur (par défaut 1,024 sous Linux et 256 sous
-  macOS), moins ce que le serveur garde lui-même, environ 8 descripteurs de plus qu'un programme
-  natif, et au plus 1,021 (mesuré sous Linux et macOS). Les pages qui s'exécutent en même temps se partagent
-  cette réserve, et une requête qui arrive pendant qu'une page garde tous les descripteurs reçoit
-  500 `Too many open files` ; le serveur répond comme d'habitude dès que la page se termine.
+- Une page peut ouvrir à la fois autant de fichiers que le programme natif sous la même limite
+  souple, et au plus 1,021 : au-dessus d'une limite souple de 1,024, le programme natif continue
+  jusqu'à sa limite (4,093 sous 4,096) et la page s'arrête à 1,021. Pour les descripteurs qu'il
+  garde lui-même, le serveur relève de 64 la limite souple de son propre processus au démarrage,
+  dans la limite stricte, si bien qu'une requête qui arrive pendant qu'une page garde tous ses
+  fichiers reçoit une réponse comme d'habitude (mesuré sous Linux avec les limites souples 64, 256,
+  1,024, 4,096 et 16,384). Les processus d'analyse et cargo héritent de cette limite, la limite
+  souple du démarrage plus 64. Là où la limite stricte laisse au serveur moins de 64, il le dit
+  dans une ligne au démarrage, et une page se heurte alors d'abord à la limite du serveur, plus tôt
+  que le programme natif. Les pages qui s'exécutent en même temps se partagent la réserve du
+  processus.
 - Le serveur MCP n'envoie aucune notification. Un client apprend qu'un fichier a changé quand il
   redemande. Il a été vérifié avec le client TypeScript officiel pour MCP, et sur un Mac avec
   Codex CLI 0.174.0 et Claude Code 2.1.336 (0.1.14) ; aucun assistant ne l'a piloté sous Linux.

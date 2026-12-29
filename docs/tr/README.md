@@ -2025,12 +2025,15 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   1,000,000 adımlık bir payla çalışır. Sayfanın global bir ayırıcısı, tampon serbest bırakılırken
   bu payın içinde çalışabilir ve orada yaptığı gerçekleşir: sunulan klasörde bir dosya yazabilir ya
   da ikinci bir mesaj yazdırabilir. Yanıt, durdurmanın yanıtı olarak kalır.
-- Bir sayfa aynı anda yerel programdan daha az dosya açabilir, asla daha fazla değil: sunucu
-  sürecinin yumuşak sınırının izin verdiği kadar (varsayılan olarak Linux'ta 1,024, macOS'ta 256),
-  eksi sunucunun kendi tuttuğu, yerel bir programdan yaklaşık 8 fazla tanımlayıcı, ve en çok 1,021
-  (Linux'ta ve macOS'ta ölçüldü). Aynı anda çalışan sayfalar bu stoğu paylaşır, ve bir sayfa her tanımlayıcıyı
-  tutarken gelen bir istek 500 `Too many open files` ile yanıtlanır; sayfa biter bitmez sunucu her
-  zamanki gibi yanıt verir.
+- Bir sayfa aynı anda, aynı yumuşak sınır altında yerel program kadar dosya açabilir, en çok da
+  1,021: 1,024'lük bir yumuşak sınırın üstünde yerel program kendi sınırına kadar devam eder (4,096
+  altında 4,093) ve sayfa 1,021'de durur. Kendi tuttuğu tanımlayıcılar için sunucu, başlangıçta
+  kendi sürecinin yumuşak sınırını katı sınır içinde 64 yükseltir; böylece bir sayfa tüm dosyalarını
+  tutarken gelen bir istek her zamanki gibi yanıtlanır (Linux'ta 64, 256, 1,024, 4,096 ve 16,384
+  yumuşak sınırları altında ölçüldü). Analiz süreçleri ve cargo bu sınırı, başlangıçtaki yumuşak
+  sınır artı 64'ü, devralır. Katı sınırın sunucuya 64'ten az bıraktığı yerde sunucu bunu başlangıçta
+  bir satırda söyler, ve bir sayfa o zaman önce sunucunun sınırına, yerel programdan daha erken
+  takılır. Aynı anda çalışan sayfalar sürecin stoğunu paylaşır.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
   Sunucu, MCP'nin resmî TypeScript istemcisiyle ve bir Mac'te Codex CLI 0.174.0 ile Claude Code
   2.1.336 ile denetlendi (0.1.14); Linux'ta hiçbir asistan onu kullanmadı.

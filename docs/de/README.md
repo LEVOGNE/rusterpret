@@ -2100,13 +2100,16 @@ Compilers sind englisch.
   einem Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn
   der Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
   Ordner schreiben oder eine zweite Meldung ausgeben. Die Antwort bleibt die des Stopps.
-- Eine Seite kann gleichzeitig weniger Dateien öffnen als das native Programm, nie mehr: so viele,
-  wie die weiche Grenze des Prozesses des Servers erlaubt (standardmäßig 1,024 auf Linux und 256 auf
-  macOS), abzüglich dessen, was der Server selbst hält, etwa 8 Deskriptoren mehr als ein natives
-  Programm, und höchstens 1,021 (gemessen auf Linux und macOS). Seiten, die gleichzeitig laufen, teilen sich
-  diesen Vorrat, und eine Anfrage, die eintrifft, während eine Seite jeden Deskriptor hält, wird mit
-  500 `Too many open files` beantwortet; der Server antwortet wieder wie gewohnt, sobald die Seite
-  endet.
+- Eine Seite kann gleichzeitig so viele Dateien öffnen wie das native Programm unter derselben
+  weichen Grenze, und höchstens 1,021: Oberhalb einer weichen Grenze von 1,024 macht das native
+  Programm bis zu seiner Grenze weiter (4,093 unter 4,096), und die Seite hält bei 1,021 an. Für die
+  Deskriptoren, die er selbst hält, hebt der Server beim Start die weiche Grenze seines eigenen
+  Prozesses um 64 an, innerhalb der harten Grenze, sodass eine Anfrage, die eintrifft, während eine
+  Seite alle ihre Dateien hält, wie gewohnt beantwortet wird (gemessen auf Linux unter den weichen
+  Grenzen 64, 256, 1,024, 4,096 und 16,384). Die Analyseprozesse und cargo erben diese Grenze, die
+  weiche Grenze des Starts plus 64. Wo die harte Grenze dem Server weniger als 64 lässt, sagt er das
+  beim Start in einer Zeile, und eine Seite stößt dann zuerst an die Grenze des Servers, früher als
+  das native Programm. Seiten, die gleichzeitig laufen, teilen sich den Vorrat des Prozesses.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
   er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac
   mit Codex CLI 0.174.0 und Claude Code 2.1.336 (0.1.14); unter Linux hat ihn kein Assistent

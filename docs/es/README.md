@@ -2051,12 +2051,16 @@ están en inglés.
   1,000,000 de pasos. Un asignador global de la página puede ejecutarse en él cuando se libera el
   búfer, y lo que hace allí ocurre: puede escribir un archivo en la carpeta servida o imprimir un
   segundo mensaje. La respuesta sigue siendo la de la detención.
-- Una página puede abrir a la vez menos archivos que el programa nativo, nunca más: tantos como
-  permite el límite blando del proceso del servidor (por defecto 1,024 en Linux y 256 en macOS),
-  menos lo que mantiene el propio servidor, unos 8 descriptores más que un programa nativo, y como
-  mucho 1,021 (medido en Linux y macOS). Las páginas que se ejecutan a la vez comparten esa reserva, y una
-  petición que llega mientras una página mantiene todos los descriptores se responde con 500
-  `Too many open files`; el servidor responde como de costumbre en cuanto la página termina.
+- Una página puede abrir a la vez tantos archivos como el programa nativo con el mismo límite
+  blando, y como mucho 1,021: por encima de un límite blando de 1,024 el programa nativo sigue hasta
+  su límite (4,093 con 4,096) y la página se detiene en 1,021. Para los descriptores que mantiene él
+  mismo, el servidor eleva al arrancar el límite blando de su propio proceso en 64, dentro del
+  límite duro, de modo que una petición que llega mientras una página mantiene todos sus archivos se
+  responde como de costumbre (medido en Linux con los límites blandos 64, 256, 1,024, 4,096 y
+  16,384). Los procesos de análisis y cargo heredan ese límite, el límite blando del arranque
+  más 64. Donde el límite duro deja al servidor menos de 64, lo dice en una línea al arrancar, y una
+  página choca entonces primero con el límite del servidor, antes que el programa nativo. Las
+  páginas que se ejecutan a la vez comparten la reserva del proceso.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
   0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.
