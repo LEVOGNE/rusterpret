@@ -1,0 +1,16 @@
+[package]
+name = "real-smallvec"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "index.rs"
+
+[[bin]]
+name = "native-reference"
+path = "native.rs"
+
+[dependencies]
+smallvec = { version = "=1.13.2", features = ["specialization"] }
+
+[workspace]

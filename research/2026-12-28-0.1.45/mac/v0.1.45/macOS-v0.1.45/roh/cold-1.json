@@ -1,0 +1,17 @@
+{
+  "args": [
+    "<PRUEFORDNER>/install-locked/root/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/success/page.rs",
+    "--port",
+    "27880"
+  ],
+  "cache_empty_at_start": true,
+  "address_seconds": 12.143,
+  "status": 200,
+  "kind": null,
+  "bytes": 2,
+  "response_seconds": 12.347,
+  "request_seconds": 0.204,
+  "server_exit": -15
+}

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "/bin/sh",
+    "-c",
+    "curl -fsSL https://raw.githubusercontent.com/<KONTO>/rusterpret/main/install.sh | sh"
+  ],
+  "exit": 0,
+  "seconds": 25.445
+}

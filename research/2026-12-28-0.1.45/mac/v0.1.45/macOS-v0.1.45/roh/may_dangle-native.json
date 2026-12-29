@@ -1,0 +1,15 @@
+{
+  "command": [
+    "rustup",
+    "run",
+    "nightly-2026-11-14",
+    "cargo",
+    "run",
+    "--locked",
+    "--offline",
+    "--bin",
+    "native-reference"
+  ],
+  "exit": 0,
+  "seconds": 0.063
+}

@@ -1,0 +1,8 @@
+{
+  "command": [
+    "<PRUEFORDNER>/install-readme/home/.cargo/bin/rusterpret",
+    "--version"
+  ],
+  "exit": 0,
+  "seconds": 0.107
+}

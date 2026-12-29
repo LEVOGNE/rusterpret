@@ -1,0 +1,15 @@
+info: syncing channel updates for nightly-2026-11-14-aarch64-apple-darwin
+info: latest update on 2026-11-14 for version 1.102.0-nightly (5f4effd57 2026-11-13)
+info: component llvm-tools is up to date
+info: component rust-src is up to date
+info: component rustc-dev is up to date
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.45
+  Installing rusterpret v0.1.45
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.45
+    Finished `release` profile [optimized] target(s) in 21.26s
+  Installing <PRUEFORDNER>/install-readme/home/.cargo/bin/rusterpret
+   Installed package `rusterpret v0.1.45` (executable `rusterpret`)

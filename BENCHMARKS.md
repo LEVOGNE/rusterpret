@@ -258,6 +258,29 @@ the rule reads as open. The resident size rises in both series, by 12.3 to 20.3 
 20,000 to 100,000 preparations, and does not level off within the run. What it is made of was not
 looked into; it is open.
 
+### 0.1.45 on a Mac, added on 2026-12-29
+
+Single runs of the published 0.1.45 on a Mac with Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), taken by the agent "Rusterpret Debugger" in the acceptance of the tag, not
+by `measure.py` and not on a machine known to be quiet
+(`research/2026-12-28-0.1.45/mac/v0.1.45/`).
+
+| What | Seconds | 0.1.44, two days before |
+| --- | ---: | ---: |
+| installer of the tag, into an empty place | 25.205 | 25.90 |
+| `cargo install --locked rusterpret --version 0.1.45` | 23.674 | 18.87 |
+| the one line of the README | 25.068 | 19.10 |
+| first start with an empty cache folder, until the address is printed | 12.143 | 7.872 |
+| the same start, until the first answer is complete | 12.347 | 8.015 |
+| a second start with an empty cache folder, until the address is printed | 12.531 | not run |
+| the same start, until the first answer is complete | 12.740 | not run |
+
+The first start took 4.3 seconds longer than that of 0.1.44 two days before, and the two ways of
+installing through cargo about 5 seconds longer. The two versions did not run in turn, and the
+system's cache of files was not emptied before either; the reviewer reads no loss of a version
+from it. On Linux the first start is the same with both versions (see "The full measurement of
+0.1.45"). Not decided for macOS: a run of both versions in turn on the Mac is asked for.
+
 ## 0.1.44
 
 0.1.44 changes what a page of a project answers in a few cases of an unstable feature and nothing

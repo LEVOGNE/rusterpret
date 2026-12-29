@@ -1,0 +1,17 @@
+{
+  "args": [
+    "<PRUEFORDNER>/install-locked/root/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/specialization",
+    "--port",
+    "27883"
+  ],
+  "cache_empty_at_start": true,
+  "address_seconds": 10.873,
+  "status": 501,
+  "kind": "unsupported",
+  "bytes": 2786,
+  "response_seconds": 10.874,
+  "request_seconds": 0.001,
+  "server_exit": -15
+}

@@ -1,0 +1,1 @@
+No TCP listeners on 27880-27899 (lsof exit 1).

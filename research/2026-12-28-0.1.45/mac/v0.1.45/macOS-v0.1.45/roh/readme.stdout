@@ -1,0 +1,15 @@
+Rusterpret 0.1.45: installing the Rust toolchain nightly-2026-11-14 (1.0 to 1.5 GB on disk) ...
+
+  nightly-2026-11-14-aarch64-apple-darwin unchanged - rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+
+Rusterpret 0.1.45: building the rusterpret command ...
+
+Rusterpret 0.1.45 is installed. Try it:
+
+    echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
+    rusterpret serve hello.rs
+
+Then open http://127.0.0.1:8787/ in your browser.
+The first start prepares the standard library once, which takes about 15 seconds.
+
+The rusterpret command is not on your PATH yet. Open a new terminal, or add ~/.cargo/bin to PATH.

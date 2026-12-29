@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <PRUEFORDNER>/projects/may_dangle with cargo ...
+prepared the dependencies of <PRUEFORDNER>/projects/may_dangle in 432 ms (unsupported)
+rusterpret 0.1.45 serving <PRUEFORDNER>/projects/may_dangle
+http://127.0.0.1:27882/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

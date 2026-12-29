@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/bin/sh",
+    "<PRUEFORDNER>/checkout/install.sh",
+    "--root",
+    "<PRUEFORDNER>/install-tag/root"
+  ],
+  "exit": 0,
+  "seconds": 25.205
+}

@@ -1,0 +1,18 @@
+{
+  "args": [
+    "<PRUEFORDNER>/install-locked/root/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/traitobject",
+    "--port",
+    "27884",
+    "--api"
+  ],
+  "cache_empty_at_start": true,
+  "address_seconds": 10.879,
+  "status": 500,
+  "kind": "diagnostic",
+  "bytes": 694,
+  "response_seconds": 10.88,
+  "request_seconds": 0.001,
+  "server_exit": -15
+}

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "rustup",
+    "run",
+    "nightly-2026-11-14",
+    "cargo",
+    "install",
+    "--locked",
+    "rusterpret",
+    "--version",
+    "0.1.45",
+    "--root",
+    "<PRUEFORDNER>/install-locked/root"
+  ],
+  "exit": 0,
+  "seconds": 24.25
+}

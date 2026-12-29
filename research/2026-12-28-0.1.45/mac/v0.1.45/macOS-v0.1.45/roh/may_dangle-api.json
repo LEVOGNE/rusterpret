@@ -1,0 +1,18 @@
+{
+  "args": [
+    "<PRUEFORDNER>/install-locked/root/bin/rusterpret",
+    "serve",
+    "<PRUEFORDNER>/projects/may_dangle",
+    "--port",
+    "27882",
+    "--api"
+  ],
+  "cache_empty_at_start": true,
+  "address_seconds": 11.91,
+  "status": 501,
+  "kind": "unsupported",
+  "bytes": 864,
+  "response_seconds": 11.911,
+  "request_seconds": 0.001,
+  "server_exit": -15
+}

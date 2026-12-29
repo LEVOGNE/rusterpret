@@ -1,0 +1,11 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.45
+  Installing rusterpret v0.1.45
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.45
+    Finished `release` profile [optimized] target(s) in 23.37s
+  Installing <PRUEFORDNER>/install-locked/root/bin/rusterpret
+   Installed package `rusterpret v0.1.45` (executable `rusterpret`)
+warning: be sure to add `<PRUEFORDNER>/install-locked/root/bin` to your PATH to be able to run the installed binaries
