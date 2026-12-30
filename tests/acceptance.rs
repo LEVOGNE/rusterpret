@@ -4045,9 +4045,9 @@ impl Review {
         ("found2/09-hash-capacity.rs", &[-7, 1, 2, 3, 4, 5, 6, 7]),
     ];
     const DETECTED: [(&'static str, &'static [i32]); 1] = [("pages/d08-library-for-miri.rs", &[0])];
-    const APPLE: [(&'static str, usize); 1] = [("pages/d02-environment.rs", 1)];
+    const APPLE: [(&'static str, usize); 1] = [("pages/d02-environment.rs", 2)];
     const DIFFERENT: [(&'static str, usize); 27] = [
-        ("pages/d02-environment.rs", 3),
+        ("pages/d02-environment.rs", 2),
         ("pages/d04-async-closure.rs", 19),
         ("pages/d05-runtime-services.rs", 8),
         ("pages/d06-environment-more.rs", 11),
@@ -45439,4 +45439,292 @@ fn a_page_counts_the_processors_of_a_native_program_bound_to_one() {
         Cores::native(&binary, true, Cores::FOREIGN, 0).starts_with("0 None 1 "),
         "natively the mask of the first process is readable"
     );
+}
+
+struct Naps;
+
+impl Naps {
+    const SOURCE: &'static str = include_str!("programs/naps.rs");
+    const OTHER: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
+    const ALIKE: [(i32, &'static [u64], u64); 11] = [
+        (0, &[0, 30, 250], 1),
+        (1, &[0, 30, 250, 1200], 1),
+        (2, &[0, 30, 250, 1200], 1),
+        (3, &[0], 0),
+        (4, &[0], 0),
+        (5, &[0], 0),
+        (6, &[0], 0),
+        (7, &[0], 0),
+        (8, &[0, 40], 1),
+        (9, &[120], 1),
+        (10, &[0, 60], 3),
+    ];
+    const BEYOND: [(i32, u64, u64); 4] = [
+        (0, 10_001, 0),
+        (0, 3_600_000, 0),
+        (12, 1, 0),
+        (11, 200, 200),
+    ];
+    const REFUSED: [(i32, &'static str); 3] = [
+        (13, "a sleep in a program that started a thread"),
+        (14, "`clock_nanosleep` with the clock 0 and the flags 0"),
+        (15, "`clock_nanosleep` with the clock 1 and the flags 2"),
+    ];
+    const LIMIT: Duration = Duration::from_secs(10);
+    const SOON: Duration = Duration::from_secs(9);
+    const SENTENCE: &'static str = "would have passed 10 seconds of waiting in this request, the longest a request waits for a time";
+    const PATIENCE: Duration = Duration::from_secs(60);
+
+    fn native(binary: &Path, work: &Path, case: i32, x: u64) -> String {
+        let ran = Command::new(binary)
+            .args([case.to_string(), x.to_string()])
+            .current_dir(work)
+            .output()
+            .expect("the native program must run");
+        assert!(ran.status.success(), "case {case}, x={x}: {:?}", ran);
+        String::from_utf8_lossy(&ran.stdout).into_owned()
+    }
+
+    fn timed(live: &Live, case: i32, x: u64) -> (Reply, Duration) {
+        let began = Instant::now();
+        let reply = live.get(&format!("/?case={case}&x={x}"));
+        (reply, began.elapsed())
+    }
+
+    fn limited(reply: &Reply, case: &str) {
+        assert_eq!(
+            (
+                reply.status,
+                reply.header("x-rusterpret-error"),
+                reply.header("x-rusterpret-error-kind")
+            ),
+            (500, "runtime", "wait"),
+            "{case}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(Self::SENTENCE),
+            "{case}: {}",
+            reply.body
+        );
+    }
+
+    fn marked(live: &Live, name: &str) -> Instant {
+        let (file, deadline) = (Self::place(live, name), Instant::now() + Self::PATIENCE);
+        while !file.is_file() {
+            assert!(
+                Instant::now() < deadline,
+                "the page never wrote `{name}`\n{}",
+                live.told()
+            );
+            thread::sleep(Duration::from_millis(2));
+        }
+        Instant::now()
+    }
+
+    fn place(live: &Live, name: &str) -> PathBuf {
+        live.file.with_file_name(name)
+    }
+
+    fn cleared(live: &Live) {
+        for name in ["began", "ended"] {
+            let _ = fs::remove_file(Self::place(live, name));
+        }
+    }
+
+    fn opened(live: &Live, case: i32, x: u64) -> TcpStream {
+        let mut stream = TcpStream::connect(&live.address).expect("connection to rusterpret");
+        let asked = format!(
+            "GET /?case={case}&x={x} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+            live.address
+        );
+        stream.write_all(asked.as_bytes()).expect("a request sent");
+        stream
+    }
+
+    fn beside(live: &Live) {
+        let same = live.get("/?case=0&x=0");
+        assert_eq!((same.status, same.body.as_str()), (200, "true 1"));
+        let other = live.get("/other?x=1");
+        assert_eq!((other.status, other.body.as_str()), (200, "2"));
+        let called = live.api("run", "{\"page\":\"/other\",\"arguments\":{\"x\":4}}");
+        assert_eq!(Parsed::parse(&called.body).get("body").text(), "5");
+        let again = live.api("run", "{\"page\":\"/\",\"arguments\":{\"case\":3,\"x\":0}}");
+        assert_eq!(Parsed::parse(&again.body).get("body").text(), "0 true true");
+    }
+}
+
+#[test]
+fn a_page_sleeps_at_least_as_long_as_native_rust_and_ends_before_a_wait_past_ten_seconds() {
+    let live = Live::start("naps", Naps::SOURCE);
+    if Foreign::apple() {
+        let none = live.get("/?case=0&x=0");
+        assert_eq!(
+            (none.status, none.body.as_str()),
+            (200, "true 1"),
+            "a sleep of no time asks the system for nothing"
+        );
+        let reply = live.get("/?case=0&x=30");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        return;
+    }
+    let work = live.directory.join("native");
+    let binary = Process::built("naps.rs", Naps::SOURCE, Cores::MAIN, &work);
+    assert_eq!(live.get("/?case=99&x=7").body, "7");
+    for (case, inputs, times) in Naps::ALIKE {
+        for x in inputs {
+            let (reply, took) = Naps::timed(&live, case, *x);
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, Naps::native(&binary, &work, case, *x).as_str()),
+                "case {case}, x={x}"
+            );
+            let least = Duration::from_millis(x * times);
+            assert!(
+                took >= least && took < Naps::SOON,
+                "case {case}, x={x}: answered after {took:?}, not between {least:?} and {:?}",
+                Naps::SOON
+            );
+        }
+    }
+    for (case, x, least) in Naps::BEYOND {
+        Naps::cleared(&live);
+        let (reply, took) = Naps::timed(&live, case, x);
+        Naps::limited(&reply, &format!("case {case}, x={x}"));
+        assert!(
+            took >= Duration::from_millis(least) && took < Naps::SOON,
+            "case {case}, x={x}: a wait past the limit ends the request at once, and it took {took:?}"
+        );
+        if least > 0 {
+            assert!(
+                Naps::place(&live, "began").is_file() && Naps::place(&live, "ended").is_file(),
+                "the wait before the one past the limit was waited"
+            );
+        }
+    }
+    thread::scope(|scope| {
+        let summed = scope.spawn(|| Naps::timed(&live, 10, 4000));
+        let whole = scope.spawn(|| Naps::timed(&live, 0, 10_000));
+        let (below, took) = Naps::timed(&live, 10, 2000);
+        assert_eq!((below.status, below.body.as_str()), (200, "true 3"));
+        assert!(
+            took >= Duration::from_secs(6),
+            "three waits of 2 s took {took:?}"
+        );
+        let (reply, took) = summed.join().expect("the request with three waits of 4 s");
+        Naps::limited(&reply, "three waits of 4 s");
+        let (reply, at_limit) = whole
+            .join()
+            .expect("the request that waits the whole limit");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "true 1"));
+        assert!(
+            at_limit >= Naps::LIMIT,
+            "the limit itself is waited: {at_limit:?}"
+        );
+        assert!(
+            took >= Duration::from_secs(8) && took < Naps::LIMIT + Naps::SOON,
+            "two waits of 4 s are waited and the third ends the request: {took:?}"
+        );
+    });
+    for (case, named) in Naps::REFUSED {
+        let reply = live.get(&format!("/?case={case}&x=10"));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "case {case}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "case {case}: {}", reply.body);
+        assert!(
+            Naps::native(&binary, &work, case, 10).contains("true"),
+            "case {case} runs natively"
+        );
+    }
+}
+
+#[test]
+fn beside_a_sleeping_request_the_server_answers_and_a_client_that_left_ends_at_the_limit() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: a page sleeps on Linux only",
+        );
+        return;
+    }
+    let mut live = Live::interface(
+        "naps-beside",
+        &[("index.rs", Naps::SOURCE), ("other.rs", Naps::OTHER)],
+    );
+    Naps::beside(&live);
+    let ways: [&(dyn Fn() -> String + Sync); 2] = [&|| live.get("/?case=9&x=4000").body, &|| {
+        let called = live.api(
+            "run",
+            "{\"page\":\"/\",\"arguments\":{\"case\":9,\"x\":4000}}",
+        );
+        Parsed::parse(&called.body).get("body").text().to_owned()
+    }];
+    for (way, asked) in ways.into_iter().enumerate() {
+        Naps::cleared(&live);
+        thread::scope(|scope| {
+            let began = Instant::now();
+            let sleeping = scope.spawn(asked);
+            Naps::marked(&live, "began");
+            Naps::beside(&live);
+            assert!(
+                !sleeping.is_finished() && !Naps::place(&live, "ended").is_file(),
+                "way {way}: the other requests were answered while the first one slept\n{}",
+                live.told()
+            );
+            assert_eq!(
+                sleeping.join().expect("the sleeping request"),
+                "true true 1 true"
+            );
+            assert!(began.elapsed() >= Duration::from_secs(4), "way {way}");
+        });
+    }
+    Naps::cleared(&live);
+    let left = Naps::opened(&live, 11, 1500);
+    let began = Naps::marked(&live, "began");
+    drop(left);
+    Naps::beside(&live);
+    let ended = live.logged_by("case=11&x=1500 -> 500", began + Naps::LIMIT);
+    let line = ended.unwrap_or_else(|| {
+        panic!(
+            "a request whose client left did not end within the limit\n{}",
+            live.told()
+        )
+    });
+    assert!(line.contains("X-Rusterpret-Error-Kind=wait"), "{line}");
+    assert!(
+        began.elapsed() >= Duration::from_millis(1400) && Naps::place(&live, "ended").is_file(),
+        "the page of a client that left ran on to its wait past the limit"
+    );
+    Naps::cleared(&live);
+    let held = Naps::opened(&live, 9, 8000);
+    let began = Naps::marked(&live, "began");
+    let stopped = Command::new("kill")
+        .args(["-TERM", &live.child.id().to_string()])
+        .status()
+        .expect("kill runs");
+    assert!(stopped.success());
+    let status = live.child.wait().expect("the server ends");
+    assert!(
+        began.elapsed() < Duration::from_secs(8) && !Naps::place(&live, "ended").is_file(),
+        "the server ended at the signal and not at the end of the sleep: {:?}",
+        began.elapsed()
+    );
+    assert_eq!(
+        std::os::unix::process::ExitStatusExt::signal(&status),
+        Some(15),
+        "nothing catches the signal: the system ends the process"
+    );
+    drop(held);
+    let next = live.resumed();
+    let reply = next.get("/other?x=1");
+    assert_eq!((reply.status, reply.body.as_str()), (200, "2"));
 }

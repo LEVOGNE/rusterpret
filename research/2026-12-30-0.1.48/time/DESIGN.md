@@ -183,6 +183,21 @@ both: a SIGTERM while a page sleeps (the process is gone well before the sleep w
 the next start serves), and a client that closes while the page sleeps (the log shows the end of
 that request not later than the limit, and the server answers meanwhile).
 
+## What the stages found
+
+- Stage 1 (3fdd8318): the page counts as the native program under `taskset -c 0` in ten cases,
+  the own number of the process is accepted as natively, nine mutations red.
+- Stage 2: a sleep in the first thread. The waits are added as the time really passed on the
+  clock (`Instant`) around each sleep, not as the time asked, so a sleep the system stretched
+  counts with what it took. A request of exactly 10 s is waited, one of 10.001 s ends at once.
+  Beside a sleeping request the same page, another page and the interface answered; a client
+  that left cost its page nothing (the request ended with its 500 in the log 1.5 s later), and
+  SIGTERM ended the process with signal 15 while a page slept. 18 mutations red.
+- A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
+  working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
+  ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a
+  suite runs on the tree.
+
 ## Open, to be decided by a run and not here
 
 - Whether the preview of a session (the page served to a browser) queues behind the same line as

@@ -301,7 +301,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","deadlock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Since 0.1.47 deadlock: every thread of the page waits and none can wake another, where the native program would hang. Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","wait","deadlock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit), and since 0.1.48 wait (the waits of the page for a time, as a sleep, would have passed 10 seconds in one request; the request ends before the wait that passes the limit). Since 0.1.47 deadlock: every thread of the page waits and none can wake another, where the native program would hang. Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -494,6 +494,7 @@ enum Host {
     Yield,
     Detach,
     Processors,
+    Sleep,
 }
 
 impl Host {
@@ -550,7 +551,10 @@ impl Host {
     const WAITS: u32 = Self::WAIT | Self::PRIVATE;
     const WORD: u64 = 4;
     const MASK: u64 = 8;
-    const THREADS: [&'static str; 10] = [
+    const MONOTONIC: u32 = 1;
+    const MOMENT: u32 = 1;
+    const SECOND: u64 = 1_000_000_000;
+    const THREADS: [&'static str; 11] = [
         "pthread_attr_init",
         "pthread_attr_destroy",
         "pthread_attr_setstacksize",
@@ -561,8 +565,9 @@ impl Host {
         "pthread_setname_np",
         "dlsym",
         "sched_getaffinity",
+        "clock_nanosleep",
     ];
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 108] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 109] = [
         ("pthread_attr_init", &[8], 4, Host::Attribute),
         ("pthread_attr_destroy", &[8], 4, Host::Nothing),
         (
@@ -578,6 +583,7 @@ impl Host {
         ("pthread_setname_np", &[8, 8], 4, Host::Nothing),
         ("dlsym", &[8, 8], 8, Host::Symbol),
         ("sched_getaffinity", &[4, 8, 8], 4, Host::Processors),
+        ("clock_nanosleep", &[4, 4, 8, 8], 4, Host::Sleep),
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -826,6 +832,7 @@ wire!(enum Host {
     94 => Yield,
     95 => Detach,
     96 => Processors,
+    97 => Sleep,
 });
 
 #[derive(Clone, Copy)]
@@ -1390,6 +1397,7 @@ impl Limits {
         lock: Duration::from_secs(30),
     };
     const LOCK: &'static str = "--lock-limit";
+    const WAIT: Duration = Duration::from_secs(10);
     const SETTING: &'static str = "RUSTERPRET_MARK";
     const MARK: u8 = 0xA5;
 
@@ -1429,6 +1437,7 @@ enum Fault {
     Outside(String),
     Hidden(String),
     Waited(String),
+    Overslept,
     Parked,
     Deadlock,
 }
@@ -1477,6 +1486,11 @@ impl fmt::Display for Fault {
                 "the program reached the file {path:?}, which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
             ),
             Fault::Waited(text) => write!(out, "{text}"),
+            Fault::Overslept => write!(
+                out,
+                "the next wait of the program for a time would have passed {} of waiting in this request, the longest a request waits for a time: the request ended before that wait",
+                Limits::seconds(Limits::WAIT.as_secs())
+            ),
             Fault::Parked => write!(out, "a thread waits outside the scheduler"),
             Fault::Deadlock => write!(
                 out,
@@ -1669,6 +1683,7 @@ impl Failure {
             Fault::Outside(_) => "outside",
             Fault::Hidden(_) => "hidden",
             Fault::Waited(_) => "lock",
+            Fault::Overslept => "wait",
         }
     }
 
@@ -4135,6 +4150,7 @@ struct Machine<'p> {
     keys: Vec<u64>,
     locks: Vec<u64>,
     clock: Instant,
+    waited: Duration,
     errno: u64,
     files: Files,
     ceiling: usize,
@@ -4233,6 +4249,7 @@ impl<'p> Machine<'p> {
             keys: Vec::new(),
             locks: Vec::new(),
             clock: Instant::now(),
+            waited: Duration::ZERO,
             errno: 0,
             files,
             ceiling: start,
@@ -4328,6 +4345,7 @@ impl<'p> Machine<'p> {
                 | Fault::Outside(_)
                 | Fault::Hidden(_)
                 | Fault::Waited(_)
+                | Fault::Overslept
                 | Fault::Deadlock)
         ) {
             lost = machine.closing();
@@ -4714,6 +4732,21 @@ impl<'p> Machine<'p> {
                 done => return done,
             }
         }
+    }
+
+    fn rest(&mut self, span: Duration) -> Result<(), Fault> {
+        if !self.strands.is_empty() {
+            return Err(Fault::Unsupported(String::from(
+                "a sleep in a program that started a thread",
+            )));
+        }
+        if self.waited + span > Limits::WAIT {
+            return Err(Fault::Overslept);
+        }
+        let began = Instant::now();
+        thread::sleep(span);
+        self.waited += began.elapsed();
+        Ok(())
     }
 
     fn turn(&mut self) -> Result<(), Fault> {
@@ -6549,6 +6582,27 @@ impl<'p> Machine<'p> {
                 let mask = self.bytes_mut(Self::place(word(self, 2)?), length as usize)?;
                 mask.fill(0);
                 mask[0] = 1;
+                self.write(target, 4, 0)
+            }
+            Host::Sleep => {
+                let (clock, flags) = (word(self, 0)? as u32, word(self, 1)? as u32);
+                if clock != Host::MONOTONIC || flags > Host::MOMENT {
+                    return Err(Fault::Unsupported(format!(
+                        "a call to the foreign function `clock_nanosleep` with the clock {clock} and the flags {flags}, where only the monotonic clock with a duration or with a moment is known"
+                    )));
+                }
+                let asked = Self::place(word(self, 2)?);
+                let (seconds, part) =
+                    (self.read(asked, 8, false)?, self.read(asked + 8, 8, false)?);
+                if seconds > i64::MAX as u64 || part >= Host::SECOND {
+                    return self.write(target, 4, Host::INVALID);
+                }
+                let asked = Duration::new(seconds, part as u32);
+                let span = match flags == Host::MOMENT {
+                    true => asked.saturating_sub(Host::UPTIME + self.clock.elapsed()),
+                    false => asked,
+                };
+                self.rest(span)?;
                 self.write(target, 4, 0)
             }
             Host::Yield => {
@@ -29278,6 +29332,7 @@ mod limits {
                         | Host::Myself
                         | Host::Symbol
                         | Host::Processors
+                        | Host::Sleep
                 )
             })
             .map(|(name, ..)| *name)
