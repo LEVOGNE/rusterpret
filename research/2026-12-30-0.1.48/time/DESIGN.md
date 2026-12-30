@@ -207,6 +207,17 @@ that request not later than the limit, and the server answers meanwhile).
   tests and got a case each: a late strand that stayed in the list of the waiters (a later wake
   was spent on it and the patient waiter behind it never woke), and a woken strand that kept its
   time (its next wait then returned once too often, which only a count of the rounds shows).
+- Z1 (coordinator, 2026-12-30): work outside the count of steps. One thread in a loop of
+  `yield_now` up to the limit of steps took 0.61 s without another thread, 1.0 s beside one
+  sleeper and 7.3 s beside 254 sleepers, because every switch searched and sorted the list. The
+  machine now carries the earliest time and searches only when it has come: 0.93 to 1.00 s
+  beside 254 sleepers and 0.90 to 1.00 s beside one, against 0.63 to 0.71 s beside threads that
+  wait without a time and 0.55 to 0.60 s without another thread, so 254 sleepers stay below the
+  double of none. What is left is one reading of the clock at every switch while a thread
+  sleeps. Release build, three rounds, a loaded machine; `z1/z1.txt`. The first form of the
+  change was wrong, and the tests showed it: a time left behind by a woken thread made the
+  machine wait and then name a deadlock. The earliest time is now renewed at every wake, and
+  four mutations of it are red (`z1/mutations.txt`).
 - A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
   working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
   ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a

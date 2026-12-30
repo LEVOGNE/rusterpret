@@ -402,6 +402,23 @@ class Leftovers:
                 if named and (linked or entry.is_dir(follow_symlinks=False)):
                     yield entry.path, int(named.group(1)), linked
 
+    def opened(self, folder):
+        os.chmod(folder, 0o700)
+        with os.scandir(folder) as entries:
+            inner = [entry.path for entry in entries if entry.is_dir(follow_symlinks=False)]
+        for path in inner:
+            self.opened(path)
+
+    def remove(self, path, linked):
+        if linked:
+            os.unlink(path)
+            return
+        try:
+            shutil.rmtree(path)
+        except OSError:
+            self.opened(path)
+            shutil.rmtree(path)
+
     def cleared(self, green):
         if not self.folder.is_dir():
             return Outcome("skipped", "leftovers", "the folder of the tests is not there yet")
@@ -417,7 +434,7 @@ class Leftovers:
                 kept += 1
             else:
                 try:
-                    os.unlink(path) if linked else shutil.rmtree(path)
+                    self.remove(path, linked)
                     removed += 1
                 except OSError:
                     failed += 1

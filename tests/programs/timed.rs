@@ -260,6 +260,39 @@ impl Timed {
         format!("{late} {woken} {rounds}")
     }
 
+    fn stuck(millis: u64) -> String {
+        let child = thread::spawn(|| thread::park_timeout(Duration::from_secs(Self::LONG)));
+        thread::sleep(Duration::from_millis(millis));
+        child.thread().unpark();
+        let _ = child.join();
+        loop {
+            thread::park();
+        }
+    }
+
+    fn plain(millis: u64) -> String {
+        WORD.store(0, Ordering::SeqCst);
+        let child = thread::spawn(|| {
+            let mut answer = 0;
+            while WORD.load(Ordering::SeqCst) == 0 {
+                answer = unsafe {
+                    syscall(
+                        Self::NUMBER,
+                        WORD.as_ptr() as usize,
+                        Self::SPAN | Self::PRIVATE,
+                        0u32,
+                        0usize,
+                    )
+                };
+            }
+            Self::said(answer)
+        });
+        thread::sleep(Duration::from_millis(millis));
+        WORD.store(1, Ordering::SeqCst);
+        let woken = Self::wake(&WORD);
+        format!("{} {woken}", child.join().unwrap_or_default())
+    }
+
     fn twice(millis: u64) -> String {
         format!("{} {}", Self::parked(millis), Self::parked(millis))
     }
@@ -291,6 +324,8 @@ pub fn run(case: i32, x: u64) -> String {
         17 => Timed::asked(Timed::MOMENT | Timed::REALTIME, 7, Timed::later(x), Timed::EVERY, 0),
         18 => Timed::asked(Timed::SPAN, 7, Timed::span(x), 0, 0),
         19 => Timed::passed_over(x),
+        20 => Timed::stuck(x),
+        21 => Timed::plain(x),
         _ => x.to_string(),
     }
 }

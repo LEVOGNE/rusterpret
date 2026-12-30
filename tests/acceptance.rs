@@ -40964,6 +40964,17 @@ fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_fol
     std::os::unix::fs::symlink(&outside, gone.join("link-out")).expect("a link to a folder");
     std::os::unix::fs::symlink(outside.join("keep.txt"), gone.join("inner/link-file"))
         .expect("a link to a file");
+    let barred = outside.join("barred");
+    Live::put(&barred.join("keep.txt"), b"kept");
+    let shut = gone.join("shut");
+    Live::put(&shut.join("deeper/file.txt"), b"f");
+    std::os::unix::fs::symlink(&barred, shut.join("link-barred"))
+        .expect("a link to a barred folder");
+    let none = std::os::unix::fs::PermissionsExt::from_mode(0o000);
+    for folder in [&shut.join("deeper"), &shut, &barred] {
+        fs::set_permissions(folder, fs::Permissions::clone(&none))
+            .expect("a folder without rights");
+    }
     let alive = tmp.join(format!("rusterpret-{living}-living"));
     Live::put(&alive.join("file.txt"), b"c");
     let linked = tmp.join(format!("rusterpret-{dead}-linked"));
@@ -41039,6 +41050,18 @@ fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_fol
         ),
         (Some(String::from("kept")), Some(String::from("kept"))),
         "what a link in a folder of a test points to stays: only the link is removed"
+    );
+    let rights = fs::metadata(&barred).expect("the barred folder outside");
+    assert_eq!(
+        std::os::unix::fs::PermissionsExt::mode(&rights.permissions()) & 0o777,
+        0,
+        "a folder outside that a link points to keeps its rights"
+    );
+    fs::set_permissions(&barred, std::os::unix::fs::PermissionsExt::from_mode(0o700))
+        .expect("the rights back for the end of the test");
+    assert_eq!(
+        fs::read_to_string(barred.join("keep.txt")).ok().as_deref(),
+        Some("kept")
     );
     let _ = fs::remove_dir_all(&folder);
 }
@@ -45929,7 +45952,7 @@ struct Timed;
 
 impl Timed {
     const SOURCE: &'static str = include_str!("programs/timed.rs");
-    const ALIKE: [(i32, &'static [u64], u64); 19] = [
+    const ALIKE: [(i32, &'static [u64], u64); 20] = [
         (0, &[0, 60], 1),
         (1, &[60], 1),
         (2, &[0, 60], 1),
@@ -45949,6 +45972,7 @@ impl Timed {
         (16, &[60], 2),
         (18, &[60], 0),
         (19, &[60], 3),
+        (21, &[60], 1),
     ];
     const BEYOND: [(i32, u64); 3] = [(0, 20_000), (4, 3_600_000), (13, 20_000)];
 }
@@ -45998,6 +46022,14 @@ fn a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late
         took >= Duration::from_secs(6),
         "the first of them was waited: {took:?}"
     );
+    let (stuck, took) = Naps::timed(&live, 20, 100);
+    assert_eq!(
+        (stuck.status, stuck.header("x-rusterpret-error-kind")),
+        (500, "deadlock"),
+        "a woken thread leaves no time behind that the machine would wait for: {}",
+        stuck.body
+    );
+    assert!(took < Naps::SOON, "{took:?}");
     let shared = live.get("/?case=17&x=60");
     assert_eq!(
         (shared.status, shared.header("x-rusterpret-error")),
@@ -46007,4 +46039,231 @@ fn a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late
     );
     assert!(shared.body.contains("the operation 265"), "{}", shared.body);
     assert_eq!(Naps::native(&binary, &work, 17, 60), "-1/11 true");
+}
+
+struct Waits;
+
+impl Waits {
+    const CALLER: &'static str =
+        "pub fn run(case: i32, x: u64) -> String {\n    mylib::run(case, x)\n}\n";
+    const PAGE: &'static str = "use std::time::{Duration, Instant};\n\npub fn run(x: u64) -> String {\n    let began = Instant::now();\n    std::thread::sleep(Duration::from_millis(x));\n    format!(\"{} {x}\", began.elapsed() >= Duration::from_millis(x))\n}\n";
+    const KNOWN: [(&'static str, i32, u64, &'static str); 9] = [
+        ("/", 1, 30, "0 true true"),
+        ("/", 10, 20, "true 3"),
+        ("/dozing", 1, 100, "[1, 2, 3, 4]"),
+        ("/dozing", 3, 50, "true"),
+        ("/dozing", 8, 50, "true"),
+        ("/timed", 2, 60, "false true true"),
+        ("/timed", 5, 60, "Ok(62) true"),
+        ("/timed", 7, 60, "-1/110 true"),
+        (
+            "/timed",
+            14,
+            100,
+            "[(1, true), (2, true), (3, true), (4, true)]",
+        ),
+    ];
+    const BEYOND: [(&'static str, i32, u64); 3] = [
+        ("/", 0, 10_001),
+        ("/dozing", 0, 20_000),
+        ("/timed", 0, 20_000),
+    ];
+
+    fn ran(body: &str) -> (String, String) {
+        let answer = Parsed::parse(body);
+        (
+            Warned::said(answer.find("status")),
+            answer.get("body").text().to_owned(),
+        )
+    }
+}
+
+#[test]
+fn waits_for_a_time_behind_the_interface_and_in_a_local_library_answer_as_in_the_page() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: a page waits for a time on Linux only",
+        );
+        return;
+    }
+    let live = Live::interface(
+        "waits-interface",
+        &[
+            ("index.rs", Naps::SOURCE),
+            ("dozing.rs", Dozing::SOURCE),
+            ("timed.rs", Timed::SOURCE),
+        ],
+    );
+    for (page, case, x, expected) in Waits::KNOWN {
+        let asked = format!("{{\"page\":\"{page}\",\"arguments\":{{\"case\":{case},\"x\":{x}}}}}");
+        assert_eq!(
+            Waits::ran(&live.api("run", &asked).body),
+            (String::from("200"), expected.to_owned()),
+            "{page}, case {case}, behind the interface"
+        );
+        let plain = live.get(&format!("{page}?case={case}&x={x}"));
+        assert_eq!(
+            (plain.status, plain.body.as_str()),
+            (200, expected),
+            "{page}, case {case}"
+        );
+    }
+    for (page, case, x) in Waits::BEYOND {
+        let asked = format!("{{\"page\":\"{page}\",\"arguments\":{{\"case\":{case},\"x\":{x}}}}}");
+        let began = Instant::now();
+        let answer = Parsed::parse(&live.api("run", &asked).body);
+        let error = answer.get("error");
+        assert_eq!(
+            (
+                Warned::said(answer.find("status")),
+                error.get("class").text(),
+                error.get("kind").text()
+            ),
+            (String::from("500"), "runtime", "wait"),
+            "{page}, case {case}"
+        );
+        assert!(
+            error.get("message").text().contains(Naps::SENTENCE),
+            "{page}: {}",
+            error.get("message").text()
+        );
+        assert!(
+            began.elapsed() < Naps::SOON,
+            "{page}: {:?}",
+            began.elapsed()
+        );
+    }
+    for (number, source) in [Naps::SOURCE, Dozing::SOURCE, Timed::SOURCE]
+        .into_iter()
+        .enumerate()
+    {
+        let project = Local::project(&format!("waits-library-{number}"));
+        fs::write(project.site.join(Local::LIBRARY), source).expect("the library");
+        fs::write(project.site.join("index.rs"), Waits::CALLER).expect("the page");
+        let served = project.serve(&[], &[]);
+        let page = ["/", "/dozing", "/timed"][number];
+        for (_, case, x, expected) in Waits::KNOWN.iter().filter(|known| known.0 == page) {
+            let reply = served.get(&format!("/?case={case}&x={x}"));
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, *expected),
+                "{page} as a local library, case {case}"
+            );
+        }
+        let (_, case, x) = Waits::BEYOND[number];
+        let reply = served.get(&format!("/?case={case}&x={x}"));
+        Naps::limited(&reply, &format!("{page} as a local library"));
+    }
+}
+
+#[test]
+fn sleeping_calls_of_a_session_of_the_playground_queue_and_the_playground_answers_beside_them() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: a page waits for a time on Linux only",
+        );
+        return;
+    }
+    let booth = Booth::start("playground-waits", &[]);
+    let (first, second) = (booth.open(), booth.open());
+    booth.write(&first, Waits::PAGE);
+    let asked = |x: u64| format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}");
+    assert_eq!(
+        booth.api(&first, "run", &asked(0)).get("body").text(),
+        "true 0"
+    );
+    let untouched = booth.show(&second, "/");
+    assert_eq!(untouched.status, 200, "{}", untouched.body);
+    thread::scope(|scope| {
+        let (sender, receiver) = mpsc::channel();
+        let began = Instant::now();
+        for _ in 0..3 {
+            let sender = sender.clone();
+            let (booth, first, asked) = (&booth, &first, &asked);
+            scope.spawn(move || {
+                let answer = booth.api(first, "run", &asked(1500));
+                let _ = sender.send(answer.get("body").text().to_owned());
+            });
+        }
+        let one = receiver
+            .recv_timeout(Naps::PATIENCE)
+            .expect("the first sleeping call");
+        assert_eq!(one, "true 1500");
+        let beside = booth.show(&second, "/");
+        assert_eq!(
+            (beside.status, beside.body.as_str()),
+            (200, untouched.body.as_str()),
+            "another session answers beside the sleeping one"
+        );
+        let front = booth.live.get("/");
+        assert_eq!(
+            front.status, 200,
+            "the page of the playground answers: {}",
+            front.body
+        );
+        assert!(
+            receiver.try_recv().is_err() || receiver.try_recv().is_err(),
+            "two more sleeping calls of the session were still queued\n{}",
+            booth.live.told()
+        );
+        let rest: Vec<String> = receiver.iter().take(2).collect();
+        assert!(rest.iter().all(|body| body == "true 1500"), "{rest:?}");
+        assert!(
+            began.elapsed() >= Duration::from_millis(4500),
+            "three calls of one session sleep one after another: {:?}",
+            began.elapsed()
+        );
+    });
+    let far = booth.api(&first, "run", &asked(10_001));
+    assert_eq!(
+        (
+            Warned::said(far.find("status")),
+            far.get("error").get("kind").text()
+        ),
+        (String::from("500"), "wait"),
+        "inside a session the limit of 10 s of the page comes before the call limit of 120 s"
+    );
+    assert_eq!(
+        booth.api(&first, "run", &asked(1)).get("body").text(),
+        "true 1",
+        "the session lives on"
+    );
+    let short = Booth::start("playground-waits-short", &["--call-limit", "2"]);
+    let visitor = short.open();
+    short.write(&visitor, Waits::PAGE);
+    assert_eq!(
+        short.api(&visitor, "run", &asked(0)).get("body").text(),
+        "true 0"
+    );
+    let began = Instant::now();
+    let ended = short.post("/.rusterpret/api/run", &visitor.token, &asked(8000));
+    assert_eq!(ended.status, 500, "{}", ended.body);
+    assert!(
+        ended.body.contains("the session has ended"),
+        "with a call limit below 10 s the playground ends the session first: {}",
+        ended.body
+    );
+    assert!(
+        began.elapsed() >= Duration::from_secs(2) && began.elapsed() < Duration::from_secs(8),
+        "the session ended at the call limit and not at the end of the sleep: {:?}",
+        began.elapsed()
+    );
+    assert!(
+        short
+            .live
+            .logged_by(
+                "ended because a call to it took longer than 2 s",
+                Instant::now() + Gate::PATIENCE
+            )
+            .is_some(),
+        "the playground names why the session ended"
+    );
+    let next = short.open();
+    assert_eq!(
+        short.show(&next, "/").status,
+        200,
+        "a new session opens and answers"
+    );
 }

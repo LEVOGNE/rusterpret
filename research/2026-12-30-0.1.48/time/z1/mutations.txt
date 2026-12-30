@@ -1,0 +1,5 @@
+0 unchanged: GREEN | 
+the earliest time is not lowered by a later sleeper: RED | assertion `left == right` failed: case 1, x=60 / left: (500, "rusterpret: runtime error in `Timed::unparked::{closure#0}`: the next wait of the program for a time would have passed 10 seconds of waiting in this request,
+the earliest time is not renewed after the sleepers woke: RED | assertion `left == right` failed: a sleep of 6 s after one of 6 s: true / left: (200, "", "")
+the earliest time is not renewed when a waiter is woken: RED | assertion `left == right` failed: a woken thread leaves no time behind that the machine would wait for: rusterpret: runtime error in `Timed::stuck`: the next wait of the  / left: (500, "wait")
+no search while a strand can run, whatever the time: RED | assertion `left == right` failed: case 2, x=50 / left: (500, "rusterpret: runtime error in `Dozing::beside`: step limit of 100000000 exceeded")
