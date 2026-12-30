@@ -1749,8 +1749,8 @@ the arenas of the memory allocator (see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44
 the server starts its analysis process on Linux with `MALLOC_ARENA_MAX=2` when that variable is
 not set in its own environment, and one analysis process then held at most 56.9 MiB of anonymous
 memory over 100,000 preparations where it held up to 124.0 MiB without (measured with 0.1.46 and
-the variable set by hand, see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.47); a value you set for the server yourself reaches
-the analysis process unchanged, and Rusterpret then sets nothing;
+the variable set by hand, see [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.47); a value you set for the
+server yourself reaches the analysis process unchanged, and Rusterpret then sets nothing;
 and on macOS, which has no limit of address space to set, the option is taken and bounds
 nothing, which the start says in a line and `about` of the interface as
 `analysis_memory_enforced` (run on a Mac for 0.1.42, see the changelog). In 0.1.41 that was promised and not so: on macOS the server ended at
