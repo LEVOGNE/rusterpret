@@ -1,0 +1,9 @@
+---- without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo stdout ----
+
+thread 'without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo' (272151) panicked at tests/acceptance.rs:4023:5:
+assertion `left == right` failed: after the pipe is no longer taken in, the same server answers
+  left: (503, "rusterpret: a call of cargo ran longer than the limit of 3 s and was ended. The next request prepares the dependencies again. The limit is set with --cargo-limit <seconds>.\n")
+ right: (200, "9")
+the log of the server at 127.0.0.1:46597:
+rusterpret: preparing the dependencies of <tmp>/wt48/target/tmp/rusterpret-170564-special-crate-plain/site with cargo ...
+prepared the dependencies of <tmp>/wt48/target/tmp/rusterpret-170564-special-crate-plain/site in 8938 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)

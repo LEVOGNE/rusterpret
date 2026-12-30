@@ -1,0 +1,28 @@
+21:57:01 pressure before: some avg10=3.80 avg60=4.43 avg300=4.31 total=155109942911
+21:57:51 round, load 16.08, some avg10=4.04 avg60=4.43 avg300=4.34 total=155112385168
+21:58:38 round, load 16.05, some avg10=5.32 avg60=4.62 avg300=4.39 total=155114704559
+21:59:25 round, load 16.22, some avg10=4.20 avg60=4.69 avg300=4.46 total=155117159135
+22:00:13 round, load 16.24, some avg10=3.72 avg60=4.20 avg300=4.35 total=155119257001
+22:01:01 round, load 16.26, some avg10=4.14 avg60=4.19 avg300=4.33 total=155121500247
+22:01:48 round, load 16.20, some avg10=4.57 avg60=4.07 avg300=4.27 total=155123552004
+22:02:35 round, load 16.14, some avg10=4.04 avg60=4.45 avg300=4.37 total=155126070394
+22:03:22 round, load 16.02, some avg10=4.93 avg60=4.58 avg300=4.41 total=155128383976
+22:04:09 round, load 16.15, some avg10=5.25 avg60=4.98 avg300=4.54 total=155131034785
+22:04:56 round, load 16.10, some avg10=4.65 avg60=4.69 avg300=4.52 total=155133289288
+22:05:43 round, load 15.94, some avg10=4.75 avg60=4.76 avg300=4.57 total=155135727240
+22:06:31 round, load 16.07, some avg10=5.14 avg60=4.81 avg300=4.62 total=155138232567
+22:07:18 round, load 16.12, some avg10=4.02 avg60=4.49 avg300=4.57 total=155140444297
+22:08:05 round, load 16.18, some avg10=4.79 avg60=4.82 avg300=4.65 total=155143036141
+22:08:52 round, load 16.12, some avg10=4.88 avg60=4.84 avg300=4.68 total=155145485051
+load 16.12, 15 rounds in turn, median of 30 requests fib(27), of 5 requests ended by the step limit and of 300 requests /vorgaenge?status=offen, ms
+c47-short	fib(27) 32.684 to 33.447, median of the rounds 32.906	step limit (500) 505.951 to 535.568, median of the rounds 509.676	vorgaenge (steps 9957) 0.372 to 0.465, median of the rounds 0.458
+c47-long	fib(27) 32.423 to 33.338, median of the rounds 32.787	step limit (500) 500.933 to 528.667, median of the rounds 505.641	vorgaenge (steps 9957) 0.375 to 0.466, median of the rounds 0.459
+c47	fib(27) 32.622 to 33.696, median of the rounds 32.889	step limit (500) 504.790 to 531.278, median of the rounds 510.038	vorgaenge (steps 9957) 0.381 to 0.464, median of the rounds 0.458
+base-short	fib(27) 32.301 to 32.957, median of the rounds 32.574	step limit (500) 501.277 to 527.868, median of the rounds 502.528	vorgaenge (steps 9957) 0.365 to 0.482, median of the rounds 0.459
+base-neutral	fib(27) 32.850 to 33.628, median of the rounds 33.035	step limit (500) 506.393 to 532.639, median of the rounds 510.309	vorgaenge (steps 9957) 0.363 to 0.462, median of the rounds 0.457
+base	fib(27) 32.568 to 33.421, median of the rounds 32.819	step limit (500) 502.699 to 530.480, median of the rounds 507.230	vorgaenge (steps 9957) 0.371 to 0.480, median of the rounds 0.459
+cand047	fib(27) 32.662 to 33.299, median of the rounds 33.032	step limit (500) 506.092 to 516.525, median of the rounds 509.670	vorgaenge (steps 9957) 0.363 to 0.512, median of the rounds 0.451
+pub046-same	fib(27) 32.848 to 33.418, median of the rounds 33.071	step limit (500) 507.839 to 519.152, median of the rounds 510.877	vorgaenge (steps 9957) 0.358 to 0.463, median of the rounds 0.458
+pub046	fib(27) 32.865 to 33.640, median of the rounds 33.149	step limit (500) 508.912 to 529.725, median of the rounds 510.594	vorgaenge (steps 9957) 0.361 to 0.462, median of the rounds 0.457
+pub040	fib(27) 32.461 to 32.930, median of the rounds 32.651	step limit (500) 501.878 to 525.973, median of the rounds 504.351	vorgaenge (steps 9957) 0.367 to 0.494, median of the rounds 0.461
+22:08:52 pressure after: some avg10=4.88 avg60=4.84 avg300=4.68 total=155145485051
