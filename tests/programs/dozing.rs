@@ -3,6 +3,20 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+static GATE: Mutex<()> = Mutex::new(());
+
+struct Last;
+
+impl Drop for Last {
+    fn drop(&mut self) {
+        let _held = GATE.lock();
+    }
+}
+
+thread_local! {
+    static LAST: Last = const { Last };
+}
+
 struct Dozing;
 
 impl Dozing {
@@ -346,6 +360,92 @@ impl Dozing {
         format!("{spun} {}", held.lock().map(|sum| *sum).unwrap_or(0))
     }
 
+    fn taken(millis: u64) -> String {
+        let pair = Arc::new((Mutex::new(false), Condvar::new()));
+        let child = {
+            let pair = Arc::clone(&pair);
+            thread::spawn(move || {
+                let (guard, result) = pair
+                    .1
+                    .wait_timeout_while(
+                        pair.0.lock().unwrap(),
+                        Duration::from_millis(millis),
+                        |go| !*go,
+                    )
+                    .unwrap();
+                drop(guard);
+                result.timed_out()
+            })
+        };
+        for _ in 0..20 {
+            thread::yield_now();
+        }
+        *pair.0.lock().unwrap() = true;
+        pair.1.notify_one();
+        let late = child.join().unwrap_or(true);
+        let began = Instant::now();
+        for _ in 0..30_000 {
+            thread::yield_now();
+        }
+        format!("{late} {}", began.elapsed() < Duration::from_millis(millis / 2))
+    }
+
+    fn outlived(millis: u64) -> String {
+        let pair = Arc::new((Mutex::new(0u32), Condvar::new()));
+        let child = {
+            let pair = Arc::clone(&pair);
+            thread::spawn(move || {
+                let mut guard = pair.0.lock().unwrap();
+                while *guard == 0 {
+                    guard = pair
+                        .1
+                        .wait_timeout(guard, Duration::from_millis(millis))
+                        .unwrap()
+                        .0;
+                }
+                while *guard == 1 {
+                    guard = pair.1.wait(guard).unwrap();
+                }
+                *guard
+            })
+        };
+        for _ in 0..20 {
+            thread::yield_now();
+        }
+        *pair.0.lock().unwrap() = 1;
+        pair.1.notify_one();
+        let began = Instant::now();
+        for _ in 0..30_000 {
+            thread::yield_now();
+        }
+        let quick = began.elapsed() < Duration::from_millis(millis / 2);
+        *pair.0.lock().unwrap() = 2;
+        pair.1.notify_one();
+        format!("{} {quick}", child.join().unwrap_or(0))
+    }
+
+    fn paced(yields: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        let mut done = 0u64;
+        while done < yields {
+            done += 1;
+            thread::yield_now();
+        }
+        done.to_string()
+    }
+
+    fn closed(millis: u64) -> String {
+        let held = GATE.lock();
+        thread::spawn(|| {
+            LAST.with(|_| ());
+            thread::sleep(Duration::from_millis(100));
+            std::process::exit(3)
+        });
+        thread::sleep(Duration::from_millis(millis));
+        drop(held);
+        String::from("slept")
+    }
+
     fn endless(x: u64) -> String {
         thread::park_timeout(Duration::MAX);
         x.to_string()
@@ -376,6 +476,10 @@ pub fn run(case: i32, x: u64) -> String {
         19 => Dozing::graced(x),
         20 => Dozing::contended(x),
         21 => Dozing::crowded(x),
+        22 => Dozing::taken(x),
+        23 => Dozing::outlived(x),
+        24 => Dozing::paced(x),
+        25 => Dozing::closed(x),
         _ => x.to_string(),
     }
 }

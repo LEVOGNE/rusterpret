@@ -1249,14 +1249,17 @@ time and a wake come at the same moment.
 
 Two things here are on purpose not what the native program does:
 
-- **A request waits for a time 10 seconds at most,** counted over the whole request on the clock
-  of the machine. The limit is fixed, like the limit of steps, and no option changes it. The
-  machine never sleeps past it: a wait that would pass it ends the request at once, before that
-  wait, with 500, `X-Rusterpret-Error: runtime` and `X-Rusterpret-Error-Kind: wait`. So
+- **A request waits for a time 10 seconds at most,** counted over the whole request on the clock of
+  the machine. The limit is fixed, like the limit of steps, and no option changes it. The machine
+  never sleeps past it: a wait that would pass it ends the request at once, before that wait, with
+  500, `X-Rusterpret-Error: runtime` and `X-Rusterpret-Error-Kind: wait`. So
   `thread::sleep(Duration::from_millis(10_000))` returns after 10 seconds, and with `10_001` the
-  request ends within milliseconds, where the native program sleeps and goes on. A wait without a
-  time, for a lock or a channel, does not count; where nobody can end it, it is a `deadlock` as
-  before.
+  request ends within milliseconds, where the native program sleeps and goes on. This holds where no
+  thread can run. Where a thread yields beside a thread that sleeps past the limit, the beats run up
+  to the limit and `wait` comes after 10 seconds: the yielding thread need not wait for the sleeper,
+  and a page that returns while a thread it left behind still sleeps answers at once, as natively. A
+  wait without a time, for a lock or a channel, does not count; where nobody can end it, it is a
+  `deadlock` as before.
 - **`std::thread::available_parallelism()` answers 1,** whatever the machine has, because the
   threads of a request take turns in one interpreter. It is compared with a native program bound
   to one processor (`taskset -c 0`).

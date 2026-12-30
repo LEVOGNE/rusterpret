@@ -45850,7 +45850,7 @@ struct Dozing;
 
 impl Dozing {
     const SOURCE: &'static str = include_str!("programs/dozing.rs");
-    const ALIKE: [(i32, &'static [u64], u64); 19] = [
+    const ALIKE: [(i32, &'static [u64], u64); 22] = [
         (0, &[0, 50], 1),
         (1, &[100], 4),
         (2, &[0, 50], 1),
@@ -45870,6 +45870,9 @@ impl Dozing {
         (19, &[11_000], 0),
         (20, &[1], 200),
         (21, &[50], 1),
+        (22, &[8000], 0),
+        (23, &[8000], 0),
+        (24, &[148], 0),
     ];
 }
 
@@ -45935,6 +45938,21 @@ fn threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_onc
             "the yielding thread waited to the limit: {took:?}"
         );
     });
+    let (closed, took) = Naps::timed(&live, 25, 8000);
+    assert_eq!(
+        (
+            closed.status,
+            closed.header("x-rusterpret-error"),
+            closed.header("x-rusterpret-error-kind")
+        ),
+        (500, "runtime", "exit"),
+        "an exit in a thread while the first one sleeps and holds a lock the end needs: {}",
+        closed.body
+    );
+    assert!(
+        took < Duration::from_secs(5),
+        "the end of the request did not wait for the time of a dropped thread: {took:?}"
+    );
     let (endless, took) = Naps::timed(&live, 17, 3);
     assert_eq!(
         (

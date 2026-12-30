@@ -252,7 +252,23 @@ that request not later than the limit, and the server answers meanwhile).
   never falls back, one that falls back at every yield, one that does not fall back at a change
   of thread. A tenth changed nothing and its code was removed: a reset of the count when a
   sleeper is due, because the woken thread is queued and the count falls back when it runs.
-- A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
+- The second round of the reviewer (7943e042): nothing found in the program, four mutations
+  lived. Three are red now (`l3/round2.txt`): the earliest time not renewed after a wake
+  (cases 22 and 23, by their output), a beat of a second (case 24: 148 yields beside a thread
+  that sleeps an hour end with `wait`), and the earliest time kept in `home`. A machine does
+  not outlive its request (`Machine::run` builds one per request), but the page still runs in
+  it after `home`: the end of the standard library and the destructors of thread-local values
+  after an exit or an error. With a time left behind there, an end that waits for a lock of a
+  dropped thread waits for that time before the deadlock is seen: 8.03 s instead of at once in
+  case 25, which is the one case here that a time decides, with 3 s to spare. The count of
+  yields is not reset in `home`: it has an effect only while a time is set, and after `home`
+  only a destructor that starts threads again could meet it, up to 128 beats early. The fourth
+  mutation still lives and is a known gap: a beat not cut to the earliest time, at most 1 ms
+  late.
+- B1 of the reviewer: a thread that sleeps 12 s beside one that yields ends with `wait` after
+  10.0 s, not at once. It stays: the yielding thread need not wait for the sleeper, and a page
+  that returns beside a detached sleeper answers at once as natively (case 6).
+ the binary against `src/main.rs` of the
   working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
   ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a
   suite runs on the tree.
