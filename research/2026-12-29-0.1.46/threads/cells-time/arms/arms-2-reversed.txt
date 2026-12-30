@@ -1,0 +1,24 @@
+03:52:34 pressure before: some avg10=1.06 avg60=1.98 avg300=9.01 total=135229068309
+03:52:39 round, load 1.43, some avg10=0.71 avg60=1.86 avg300=8.89 total=135229069666
+03:52:44 round, load 1.39, some avg10=0.47 avg60=1.74 avg300=8.77 total=135229071011
+03:52:48 round, load 1.28, some avg10=0.26 avg60=1.57 avg300=8.59 total=135229072181
+03:52:53 round, load 1.26, some avg10=0.17 avg60=1.47 avg300=8.47 total=135229073447
+03:52:57 round, load 1.24, some avg10=0.11 avg60=1.37 avg300=8.36 total=135229076650
+03:53:02 round, load 1.24, some avg10=0.07 avg60=1.28 avg300=8.24 total=135229079469
+03:53:06 round, load 1.22, some avg10=0.04 avg60=1.16 avg300=8.07 total=135229080460
+03:53:11 round, load 1.20, some avg10=0.02 avg60=1.08 avg300=7.96 total=135229082022
+03:53:15 round, load 1.18, some avg10=0.01 avg60=1.01 avg300=7.85 total=135229083410
+03:53:20 round, load 1.09, some avg10=0.00 avg60=0.92 avg300=7.69 total=135229084411
+03:53:24 round, load 1.08, some avg10=0.00 avg60=0.86 avg300=7.59 total=135229085285
+03:53:29 round, load 1.07, some avg10=0.00 avg60=0.80 avg300=7.48 total=135229086172
+12 rounds in turn, median of 30 requests after 3 to warm up, a page that prints 1,000 lines with println!, fib(24) and a page that formats 1,000 lines without printing, ms
+hostq	printed (steps 2148479)	18.522 to 19.271, median of the rounds 18.836
+hostq	fib (steps 1500926)	7.644 to 7.902, median of the rounds 7.749
+hostq	formatted (steps 707707)	5.666 to 6.525, median of the rounds 5.844
+threads	printed (steps 2148479)	18.024 to 18.798, median of the rounds 18.500
+threads	fib (steps 1500926)	7.649 to 8.138, median of the rounds 7.853
+threads	formatted (steps 707707)	5.611 to 6.417, median of the rounds 5.956
+base	printed (steps 2148479)	18.033 to 18.609, median of the rounds 18.343
+base	fib (steps 1500926)	7.498 to 7.780, median of the rounds 7.546
+base	formatted (steps 707707)	5.393 to 6.032, median of the rounds 5.717
+03:53:29 pressure after: some avg10=0.00 avg60=0.80 avg300=7.48 total=135229086172
