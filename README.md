@@ -988,9 +988,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Not supported yet: files outside the served folder, the owner
-of a file, the environment, processes and sockets, on macOS threads, everything that
-waits for a time (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) and
-`available_parallelism`, `async` closures, crates with a build
+of a file, the environment, processes and sockets, three things on macOS (threads, everything
+that waits for a time, which is `sleep`, `park_timeout`, `recv_timeout` and `wait_timeout`, and
+`available_parallelism`), `async` closures, crates with a build
 script or a procedural macro, workspaces without a package at their root, crates from git or from another registry than
 crates.io, foreign functions, inline assembly, vector operations beyond the ones the library uses
 for text, `f16`, `f128` and the fast-math intrinsics. Refused when the page is prepared, in the
@@ -1266,11 +1266,11 @@ watched from outside as before and ends a session whose call takes longer, which
 comes before the limit of the page.
 
 A page that calls the system call `clock_nanosleep` by hand gets 501 for every clock other than
-`CLOCK_MONOTONIC` and for other flags, and `futex` with `FUTEX_CLOCK_REALTIME` is 501. On macOS everything that waits
-for a time and `available_parallelism` are not built; nothing of this paragraph was run on a Mac.
-A page that calls the system call `futex` by hand gets 501 for every
-operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes here. On
-macOS the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
+`CLOCK_MONOTONIC` and for other flags, and `futex` with `FUTEX_CLOCK_REALTIME` is 501. On macOS
+everything that waits for a time and `available_parallelism` are not built; nothing of this
+paragraph was run on a Mac. A page that calls the system call `futex` by hand gets 501 for every
+operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes here. On macOS
+the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
 
 From 0.1.48 threads and waits for a time are also run in a crate from crates.io and under
 `--analysis-memory`. Not checked yet: Linux on aarch64, macOS, and `thread::sleep_until`, which
