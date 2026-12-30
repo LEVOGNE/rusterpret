@@ -1274,9 +1274,12 @@ en az biri uyurken sırayı art arda 128 kereden fazla bırakan (`yield_now`, `s
 de makineyi bekletir; en erken zamana kadar ve en fazla 1 ms. Böylece uyuyan thread'lerin yanında
 `while !handle.is_finished() { thread::yield_now() }` native olarak olduğu gibi yanıt verir. Bu
 bekleme aşağıdaki sınıra sayılır ve böyle bir döngü ilk 128 turundan sonra saniyede yaklaşık 1,000
-tur yapar; uyuyan bir thread olmadan hiçbir şey değişmedi. Native Rust ile karşılaştırılanlar: bir
-sayfanın en az istediği kadar uyuması, uyuyan thread'lerin hangi sırayla uyandığı ve zaman sınırlı
-bir beklemenin ne döndürdüğü. Bir beklemenin istenenden ne kadar uzun sürdüğü karşılaştırılmaz, bir
+tur yapar; uyuyan bir thread olmadan hiçbir şey değişmedi. Tık, tek başına sırayı bırakan bir thread
+gerektirir: iki ya da daha fazla thread bir uyuyanın yanında sırayı bıraktığında biri her zaman
+çalışabilir ve bir zaman gelene ya da adım sınırı isteği sona erdirene kadar, böyle iki thread'in
+native olarak döndüğü gibi, ara vermeden dönerler. Native Rust ile karşılaştırılanlar: bir sayfanın
+en az istediği kadar uyuması, uyuyan thread'lerin hangi sırayla uyandığı ve zaman sınırlı bir
+beklemenin ne döndürdüğü. Bir beklemenin istenenden ne kadar uzun sürdüğü karşılaştırılmaz, bir
 zamanın ve bir uyandırmanın aynı anda geldiği yerdeki sıra da karşılaştırılmaz.
 
 Burada iki şey bilerek native programın yaptığı şey değildir:

@@ -1313,10 +1313,13 @@ kann und mindestens einer schläft, lässt die Maschine ebenfalls warten, bis zu
 und höchstens 1 ms, sodass `while !handle.is_finished() { thread::yield_now() }` neben schlafenden
 Threads wie nativ antwortet. Dieses Warten zählt gegen das Limit unten, und nach ihren ersten 128
 Runden macht eine solche Schleife etwa 1,000 Runden in der Sekunde; ohne schlafenden Thread hat sich
-nichts geändert. Mit nativem Rust verglichen wird, dass eine Seite mindestens so lange schläft, wie
-sie verlangt hat, in welcher Reihenfolge schlafende Threads aufwachen und was ein Warten mit einer
-Zeitgrenze zurückgibt. Wie viel länger als verlangt ein Warten dauert, wird nicht verglichen, und
-ebenso wenig die Reihenfolge, wo ein Zeitpunkt und ein Wecken im selben Moment kommen.
+nichts geändert. Der Takt braucht einen Thread, der allein abgibt: Wo zwei oder mehr Threads neben
+einem Schläfer abgeben, kann immer einer von ihnen laufen, und sie kreisen ohne Pause, bis eine Zeit
+gekommen ist oder das Schrittlimit die Anfrage beendet, wie zwei solche Threads nativ kreisen. Mit
+nativem Rust verglichen wird, dass eine Seite mindestens so lange schläft, wie sie verlangt hat, in
+welcher Reihenfolge schlafende Threads aufwachen und was ein Warten mit einer Zeitgrenze zurückgibt.
+Wie viel länger als verlangt ein Warten dauert, wird nicht verglichen, und ebenso wenig die
+Reihenfolge, wo ein Zeitpunkt und ein Wecken im selben Moment kommen.
 
 Zwei Dinge sind hier mit Absicht nicht, was das native Programm tut:
 

@@ -1287,10 +1287,13 @@ mientras ningún otro puede ejecutarse y al menos uno duerme hace esperar tambi�
 el tiempo más temprano y como mucho 1 ms, así que `while !handle.is_finished() { thread::yield_now() }`
 junto a hilos que duermen responde como de forma nativa. Esta espera cuenta para el límite de abajo,
 y tras sus primeras 128 vueltas un bucle así da unas 1,000 vueltas por segundo; sin un hilo que
-duerma no cambió nada. Se compara con Rust nativo que una página duerme al menos tanto como pidió,
-en qué orden despiertan los hilos que duermen y qué devuelve una espera con un límite de tiempo. No
-se compara cuánto más de lo pedido tarda una espera, ni el orden cuando un tiempo y un despertar
-llegan en el mismo momento.
+duerma no cambió nada. El compás necesita un hilo que ceda el turno solo: donde dos o más hilos
+ceden el turno junto a un hilo que duerme, uno de ellos siempre puede ejecutarse, y giran sin pausa
+hasta que ha llegado un tiempo o el límite de pasos termina la petición, como giran de forma nativa
+dos hilos así. Se compara con Rust nativo que una página duerme al menos tanto como pidió, en qué
+orden despiertan los hilos que duermen y qué devuelve una espera con un límite de tiempo. No se
+compara cuánto más de lo pedido tarda una espera, ni el orden cuando un tiempo y un despertar llegan
+en el mismo momento.
 
 Dos cosas de aquí no son, a propósito, lo que hace el programa nativo:
 

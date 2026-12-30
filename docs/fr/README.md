@@ -1309,10 +1309,14 @@ peut tourner et qu'au moins un dort fait aussi attendre la machine, jusqu'au plu
 1 ms au plus, si bien que `while !handle.is_finished() { thread::yield_now() }` à côté de threads
 qui dorment répond comme en natif. Cette attente compte dans la limite ci-dessous, et après ses
 128 premiers tours une telle boucle fait environ 1,000 tours par seconde ; sans thread qui dort,
-rien n'a changé. Est comparé avec Rust natif qu'une page dort au moins aussi longtemps qu'elle l'a
-demandé, dans quel ordre se réveillent les threads qui dorment, et ce que rend une attente avec une
-limite de temps. De combien une attente dure plus longtemps que demandé n'est pas comparé, pas plus
-que l'ordre là où un moment et un réveil arrivent au même instant.
+rien n'a changé. Le battement suppose un thread qui cède la main seul : là où deux threads ou plus
+cèdent la main à côté d'un thread qui dort, l'un d'eux peut toujours tourner, et ils tournent en
+boucle sans pause jusqu'à ce qu'un moment soit venu ou que la limite de pas termine la requête,
+comme tournent en boucle en natif deux threads de ce genre. Est comparé avec Rust natif qu'une page
+dort au moins aussi longtemps qu'elle l'a demandé, dans quel ordre se réveillent les threads qui
+dorment, et ce que rend une attente avec une limite de temps. De combien une attente dure plus
+longtemps que demandé n'est pas comparé, pas plus que l'ordre là où un moment et un réveil arrivent
+au même instant.
 
 Deux choses ici ne sont volontairement pas ce que fait le programme natif :
 
