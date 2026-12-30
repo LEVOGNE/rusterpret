@@ -1709,6 +1709,12 @@ makinesinde standart kütüphane 2304 MiB ile hazırlandı, derleyicinin iş par
 2176 ile hazırlanmadı; bir crate 512 MiB ile denetlendi, 448 ile denetlenmedi. 2304'ün altında
 başlangıç, standart kütüphane zaten hazırlanmış değilse, hazırlığının başarısız olabileceğini bir
 satırla söyler, ve sunucu yine de başlar. Sayı o tek makinede ölçüldü ve işlemci sayısına bağlıdır.
+Bu, seçeneğin cargo'yu sınırlamadığı 0.1.45'ten bir güncellemeyi değiştirir: 2304'ün altında bir
+değerle ve boş bir önbellek klasörüyle başlatılan bir sunucu orada standart kütüphaneyi hazırladı
+ve 200 yanıtını verdi; 0.1.46 ise kütüphane bir kez, daha yüksek bir sınırla ya da sınırsız
+hazırlanana kadar 503 yanıtını verir. Yayından sonra 1024 ile çalıştırıldığında derleyici
+"memory allocation of 22020112 bytes failed" ile sona erdi, ve aynı önbellek klasörü 4096 ile bir
+başlatmadan sonra 200 yanıtını verdi.
 Sınırın durdurduğu bir hazırlık, sonraki bir başlatmanın hazırlanmış sayacağı hiçbir şey bırakmaz:
 daha yüksek bir sınırla ya da sınırsız sonraki başlatma standart kütüphaneyi hazırlar ve yanıt
 verir. Build script'leri ve prosedürel makrolar cargo çalışmadan önce reddedilir, bu yüzden sınır

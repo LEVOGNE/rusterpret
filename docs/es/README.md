@@ -1733,11 +1733,16 @@ cambia. En la máquina de pruebas, con 32 procesadores, la biblioteca estándar 
 MiB y no con 2176, donde el compilador no pudo arrancar sus hilos; un crate se comprobó con 512 MiB
 y no con 448. Por debajo de 2304 el arranque dice en una línea que la preparación de la biblioteca
 estándar puede fallar, salvo que ya esté preparada, y el servidor arranca de todos modos. El número
-se midió en esa única máquina y depende del número de procesadores. Una preparación que el límite
-detuvo no deja nada que un arranque posterior tome por preparado: el siguiente arranque con un
-límite más alto o sin él prepara la biblioteca estándar y responde. Los scripts de compilación y
-las macros procedimentales se rechazan antes de que cargo se ejecute, así que el límite no los
-alcanza; lo haría en cuanto se ejecutaran.
+se midió en esa única máquina y depende del número de procesadores. Esto cambia una actualización
+desde la 0.1.45, donde la opción no acotaba cargo: un servidor arrancado con un valor por debajo de
+2304 y una carpeta de caché vacía preparaba allí la biblioteca estándar y respondía 200, y la 0.1.46
+responde 503 hasta que la biblioteca se haya preparado una vez con un límite más alto o sin él.
+Ejecutado con 1024 tras la publicación, el compilador terminó con «memory allocation of 22020112
+bytes failed», y la misma carpeta de caché respondió 200 tras un arranque con 4096.
+Una preparación que el límite detuvo no deja nada que un arranque posterior tome por preparado: el
+siguiente arranque con un límite más alto o sin él prepara la biblioteca estándar y responde. Los
+scripts de compilación y las macros procedimentales se rechazan antes de que cargo se ejecute, así
+que el límite no los alcanza; lo haría en cuanto se ejecutaran.
 
 `--cargo-limit` es el tiempo que puede durar una llamada de cargo, para las dependencias de un
 proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto
