@@ -150,6 +150,47 @@ l'ordre inverse a montré le même ordre et a tourné pendant que la vérificati
 le disque, à 28 à 33 pour cent sur 60 s (`lto-2-reversed.txt`). Le profil de la release est
 inchangé : une seule unité, comme depuis la 0.1.40.
 
+## 0.1.47 (pas encore publiée)
+
+### Deux arènes pour le processus d'analyse sous Linux
+
+La 0.1.46 a mesuré ce que coûte en temps le fait de borner les arènes de glibc dans le processus
+d'analyse, et a trouvé que deux arènes ne coûtent rien (« Les arènes du processus d'analyse » sous
+la 0.1.46). La deuxième partie de cette règle était restée ouverte : la mémoire après 100,000
+préparations avec deux arènes contre aucune. Mesuré le 2026-12-30 de 11:02 à 12:39 avec la 0.1.46
+telle qu'installée par l'installeur en une ligne (2,839,256 octets), la phase `long` de
+`measure.py` : quatre clients sur quatre pages, chaque préparation une modification d'une page de
+196 lignes, 100,000 préparations par exécution, la mémoire lue après chaque tranche de 4,000.
+`MALLOC_ARENA_MAX` était fixée pour le serveur et donc héritée par ses quatre processus d'analyse.
+Quatre exécutions dans l'ordre aucune, 2, 2, aucune (`research/2026-12-30-0.1.47/arenas/memory/`).
+Mémoire anonyme en MiB :
+
+| Exécution | un processus d'analyse, le plus haut | serveur et quatre processus d'analyse, le plus haut | serveur et quatre processus d'analyse, à la fin |
+| --- | ---: | ---: | ---: |
+| sans borne, première | 124.0 | 469.2 | 355.7 |
+| `MALLOC_ARENA_MAX=2`, première | 56.7 | 247.9 | 200.8 |
+| `MALLOC_ARENA_MAX=2`, deuxième | 56.9 | 243.2 | 239.2 |
+| sans borne, deuxième | 110.0 | 431.6 | 430.5 |
+
+Avec deux arènes, le serveur et ses quatre processus d'analyse ont tenu au plus 243.2 et 247.9 MiB,
+sans borne 431.6 et 469.2 MiB : 43 à 48 pour cent de moins, et aucune exécution avec deux arènes n'a
+atteint une exécution sans. Un processus d'analyse a tenu au plus 56.9 MiB contre 110.0 et
+124.0 MiB.
+
+Les temps de ces quatre exécutions ne comptent pas et ne sont pas donnés : le travail d'un autre
+utilisateur faisait la charge de la machine, 17 à 28 aux fins des exécutions. La pression du disque
+sur 300 s était de 5 à 22 pour cent. Une première exécution sans borne a été arrêtée et ne fait pas
+partie des quatre, parce qu'un dossier avec son cache était supprimé à côté d'elle.
+
+Selon la règle, deux est le plus petit nombre d'arènes sans prix en temps, et il retire 43 à 48
+pour cent de la mémoire. Ainsi, à partir de la 0.1.47, le serveur démarre son processus d'analyse
+sous Linux avec `MALLOC_ARENA_MAX=2` quand la variable n'est pas fixée dans son propre
+environnement. Une valeur que l'opérateur fixe, même vide, parvient inchangée au processus
+d'analyse. La mémoire a été mesurée avec la variable fixée à la main pour la 0.1.46, pas avec le
+programme de la 0.1.47 ; ce que coûte la première requête après une modification avec le candidat
+lui-même se trouve dans les tours de cette version. Rien n'est fixé sur macOS : rien n'y a été
+mesuré avec cette variable.
+
 ## 0.1.46
 
 La 0.1.46 relève la limite de fichiers ouverts du serveur à son démarrage, supprime ce qu'un serveur

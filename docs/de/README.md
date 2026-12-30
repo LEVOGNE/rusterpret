@@ -920,7 +920,10 @@ einem Mac mit 0.1.42 ausgeführt, der erste nicht). Eine Frage nach einer Variab
 für sich selbst setzt oder liest, `RUSTC_ICE` oder einem der Namen `RUSTERPRET_…`, die das Programm
 liest, wird mit 501 beantwortet, die sie nennt, wenn der Analyseprozess sie hat, und mit `None`,
 wenn er sie nicht hat (seit 0.1.45; bis 0.1.44 bekam eine Seite `Some("0")` für `RUSTC_ICE`). Seit
-0.1.45 liest ein Crate, das cargo für das Projekt kompiliert, `RUSTC_WRAPPER`, `RUSTC`,
+0.1.47 gilt dasselbe unter Linux für `MALLOC_ARENA_MAX`, wenn Rusterpret sie für den Analyseprozess
+gesetzt hat: Die Frage ist 501, während ein Wert, den du für den Server setzt, ohne die Schnittstelle
+wie nativ gelesen wird. Seit 0.1.45 liest ein Crate, das cargo für das Projekt kompiliert,
+`RUSTC_WRAPPER`, `RUSTC`,
 `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, den Linker des Ziels und ihre Verwandten so, wie
 `cargo run` sie in der Umgebung des Servers gibt, und nicht die Werte, die Rusterpret cargo gibt.
 Für `PATH` und `RUST_RECURSION_COUNT` ist der Maßstab `cargo run` mit dem cargo der festgelegten
@@ -1851,7 +1854,13 @@ mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gew�
 stoppen kann; sie schützt vor einer Analyse, die riesig wächst, und nicht vor dem Speicher, den ein
 Analyseprozess über viele Vorbereitungen behält, der unter Linux für eine Seite von 196 Zeilen
 zwischen 37 und 113 MiB lag und von den Arenen des Speicherallokators abhängt (siehe
-[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); und unter macOS, das keine Grenze des Adressraums
+[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44). Seit 0.1.47 startet der Server seinen Analyseprozess
+unter Linux mit `MALLOC_ARENA_MAX=2`, wenn diese Variable in seiner eigenen Umgebung nicht gesetzt
+ist, und ein Analyseprozess hielt dann über 100,000 Vorbereitungen höchstens 56.9 MiB anonymen
+Speicher, wo er ohne bis zu 124.0 MiB hielt (gemessen mit 0.1.46 und der von Hand gesetzten
+Variablen, siehe [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.47); ein Wert, den du selbst für den Server
+setzt, erreicht den Analyseprozess unverändert, und Rusterpret setzt dann nichts; und unter macOS,
+das keine Grenze des Adressraums
 hat, die sich setzen ließe, wird die Option angenommen und begrenzt
 nichts, was der Start in einer Zeile sagt und `about` der Schnittstelle als
 `analysis_memory_enforced` (für 0.1.42 auf einem Mac ausgeführt, siehe den Changelog). In 0.1.41

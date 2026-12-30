@@ -146,6 +146,44 @@ umgekehrter Reihenfolge zeigte dieselbe Reihenfolge und lief, während die Prüf
 Platte beanspruchte, mit 28 bis 33 Prozent über 60 s (`lto-2-reversed.txt`). Das Profil des Release
 ist unverändert: eine Einheit, wie seit 0.1.40.
 
+## 0.1.47 (noch nicht veröffentlicht)
+
+### Zwei Arenen für den Analyseprozess unter Linux
+
+0.1.46 hat gemessen, was es an Zeit kostet, die Arenen von glibc im Analyseprozess zu begrenzen, und
+fand, dass zwei Arenen nichts kosten („Die Arenen des Analyseprozesses“ unter 0.1.46). Der zweite
+Teil dieser Regel blieb offen: der Speicher nach 100,000 Vorbereitungen mit zwei Arenen gegen keine.
+Gemessen am 2026-12-30 von 11:02 bis 12:39 mit 0.1.46, wie es der einzeilige Installer installiert
+(2,839,256 Bytes), mit der Phase `long` von `measure.py`: vier Clients auf vier Seiten, jede
+Vorbereitung eine Änderung einer Seite von 196 Zeilen, 100,000 Vorbereitungen je Lauf, der Speicher
+gelesen nach je 4,000. `MALLOC_ARENA_MAX` war für den Server gesetzt und wurde so von seinen vier
+Analyseprozessen geerbt. Vier Läufe in der Reihenfolge keine, 2, 2, keine
+(`research/2026-12-30-0.1.47/arenas/memory/`). Anonymer Speicher in MiB:
+
+| Lauf | ein Analyseprozess, höchster Wert | Server und vier Analyseprozesse, höchster Wert | Server und vier Analyseprozesse, am Ende |
+| --- | ---: | ---: | ---: |
+| ohne Grenze, erster | 124.0 | 469.2 | 355.7 |
+| `MALLOC_ARENA_MAX=2`, erster | 56.7 | 247.9 | 200.8 |
+| `MALLOC_ARENA_MAX=2`, zweiter | 56.9 | 243.2 | 239.2 |
+| ohne Grenze, zweiter | 110.0 | 431.6 | 430.5 |
+
+Mit zwei Arenen hielten der Server und seine vier Analyseprozesse höchstens 243.2 und 247.9 MiB,
+ohne Grenze 431.6 und 469.2 MiB: 43 bis 48 Prozent weniger, und kein Lauf mit zwei Arenen erreichte
+einen Lauf ohne. Ein Analyseprozess hielt höchstens 56.9 MiB gegen 110.0 und 124.0 MiB.
+
+Die Zeiten dieser vier Läufe zählen nicht und sind nicht angegeben: Die Arbeit eines anderen
+Nutzers bestimmte die Last der Maschine, 17 bis 28 an den Enden der Läufe. Der Druck der Platte über
+300 s lag bei 5 bis 22 Prozent. Ein erster Lauf ohne Grenze wurde abgebrochen und ist nicht unter
+den vier, weil daneben ein Ordner mit seinem Cache gelöscht wurde.
+
+Nach der Regel ist zwei die kleinste Zahl von Arenen ohne Preis an Zeit, und sie nimmt 43 bis 48
+Prozent des Speichers weg. Deshalb startet der Server ab 0.1.47 seinen Analyseprozess unter Linux
+mit `MALLOC_ARENA_MAX=2`, wenn die Variable in seiner eigenen Umgebung nicht gesetzt ist. Ein Wert,
+den der Betreiber setzt, auch ein leerer, erreicht den Analyseprozess unverändert. Der Speicher wurde
+mit der von Hand gesetzten Variablen für 0.1.46 gemessen, nicht mit dem Programm von 0.1.47; was die
+erste Anfrage nach einer Änderung mit dem Kandidaten selbst kostet, steht in den Runden dieser
+Version. Unter macOS wird nichts gesetzt: Dort wurde mit dieser Variablen nichts gemessen.
+
 ## 0.1.46
 
 0.1.46 hebt beim Start des Servers die Grenze offener Dateien an, entfernt, was ein beendeter Server

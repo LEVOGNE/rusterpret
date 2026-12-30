@@ -911,7 +911,9 @@ build lui-même, comme `LD_LIBRARY_PATH`, reçoit un 501 qui la nomme (les noms 
 0.1.42, le premier non). Une question pour une variable que Rusterpret définit ou lit pour lui-même,
 `RUSTC_ICE` ou l'un des noms `RUSTERPRET_…` que le programme lit, reçoit un 501 qui la nomme quand
 le processus d'analyse l'a, et `None` quand il ne l'a pas (depuis la 0.1.45 ; jusqu'à la 0.1.44, une
-page recevait `Some("0")` pour `RUSTC_ICE`). Depuis la 0.1.45, un crate que cargo compile pour le
+page recevait `Some("0")` pour `RUSTC_ICE`). Depuis la 0.1.47, il en va de même sous Linux pour
+`MALLOC_ARENA_MAX` quand Rusterpret l'a fixée pour le processus d'analyse : la question reçoit un
+501, là où une valeur que vous fixez pour le serveur est lue comme en natif sans l'interface. Depuis la 0.1.45, un crate que cargo compile pour le
 projet lit `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, l'éditeur de
 liens de la cible et leurs parents tels que `cargo run` les donne dans l'environnement du serveur,
 et non les valeurs que Rusterpret donne à cargo. Pour `PATH` et `RUST_RECURSION_COUNT`, la mesure
@@ -1844,7 +1846,13 @@ si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordina
 contre une analyse qui devient énorme et non contre la mémoire qu'un processus d'analyse garde au
 fil de nombreuses préparations, qui sous Linux se situait entre 37 et 113 MiB pour une page de 196
 lignes et dépend des arènes de l'allocateur de mémoire (voir
-[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44) ;
+[`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44). Depuis la 0.1.47, le serveur démarre son processus
+d'analyse sous Linux avec `MALLOC_ARENA_MAX=2` quand cette variable n'est pas fixée dans son propre
+environnement, et un processus d'analyse a alors tenu au plus 56.9 MiB de mémoire anonyme sur
+100,000 préparations là où il tenait jusqu'à 124.0 MiB sans (mesuré avec la 0.1.46 et la variable
+fixée à la main, voir [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.47) ; une valeur que vous fixez
+vous-même pour le serveur parvient inchangée au processus d'analyse, et Rusterpret ne fixe alors
+rien ;
 et sur macOS, qui n'a pas de limite d'espace d'adressage à fixer, l'option est acceptée
 et ne borne rien, ce que le démarrage dit dans une ligne et `about` de l'interface comme
 `analysis_memory_enforced` (exécuté sur un Mac pour la 0.1.42, voir le journal des modifications). Dans la 0.1.41, cela était promis et n'était pas le cas : sur macOS, le

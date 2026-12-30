@@ -149,6 +149,45 @@ orden y se ejecutó mientras la comprobación del sistema ocupaba el disco, con 
 durante 60 s (`lto-2-reversed.txt`). El perfil del release no ha cambiado: una sola unidad, como
 desde la 0.1.40.
 
+## 0.1.47 (aún no publicada)
+
+### Dos arenas para el proceso de análisis en Linux
+
+La 0.1.46 midió lo que cuesta en tiempo limitar las arenas de glibc en el proceso de análisis, y
+encontró que dos arenas no cuestan nada («Las arenas del proceso de análisis» bajo la 0.1.46). La
+segunda parte de esa regla quedó abierta: la memoria tras 100,000 preparaciones con dos arenas
+frente a ninguna. Medida el 2026-12-30 de 11:02 a 12:39 con la 0.1.46 tal como la instala el
+instalador de una línea (2,839,256 bytes), la fase `long` de `measure.py`: cuatro clientes en cuatro
+páginas, cada preparación una edición de una página de 196 líneas, 100,000 preparaciones por
+ejecución, la memoria leída tras cada 4,000. `MALLOC_ARENA_MAX` se fijó para el servidor y la
+heredaron así sus cuatro procesos de análisis. Cuatro ejecuciones en el orden ninguno, 2, 2, ninguno
+(`research/2026-12-30-0.1.47/arenas/memory/`). Memoria anónima en MiB:
+
+| Ejecución | un proceso de análisis, máximo | servidor y cuatro procesos de análisis, máximo | servidor y cuatro procesos de análisis, al final |
+| --- | ---: | ---: | ---: |
+| sin límite, primera | 124.0 | 469.2 | 355.7 |
+| `MALLOC_ARENA_MAX=2`, primera | 56.7 | 247.9 | 200.8 |
+| `MALLOC_ARENA_MAX=2`, segunda | 56.9 | 243.2 | 239.2 |
+| sin límite, segunda | 110.0 | 431.6 | 430.5 |
+
+Con dos arenas el servidor y sus cuatro procesos de análisis retuvieron como máximo 243.2 y 247.9
+MiB, sin límite 431.6 y 469.2 MiB: del 43 al 48 por ciento menos, y ninguna ejecución con dos arenas
+alcanzó a una ejecución sin límite. Un proceso de análisis retuvo como máximo 56.9 MiB frente a
+110.0 y 124.0 MiB.
+
+Los tiempos de estas cuatro ejecuciones no cuentan y no se dan: el trabajo de otro usuario
+determinaba la carga de la máquina, de 17 a 28 al final de las ejecuciones. La presión del disco
+durante 300 s fue del 5 al 22 por ciento. Una primera ejecución sin límite se detuvo y no está entre
+las cuatro, porque a su lado se estaba borrando una carpeta con su caché.
+
+Según la regla, dos es el número más pequeño de arenas sin precio en tiempo, y quita del 43 al 48
+por ciento de la memoria. Así que desde la 0.1.47 el servidor inicia su proceso de análisis en Linux
+con `MALLOC_ARENA_MAX=2` cuando la variable no está fijada en su propio entorno. Un valor que fija
+el operador, también uno vacío, llega sin cambios al proceso de análisis. La memoria se midió con la
+variable fijada a mano para la 0.1.46, no con el programa de la 0.1.47; lo que cuesta la primera
+petición tras un cambio con el propio candidato está en las rondas de esta versión. En macOS no se
+fija nada: allí no se midió nada con esta variable.
+
 ## 0.1.46
 
 La 0.1.46 eleva el límite de archivos abiertos del servidor en su arranque, elimina lo que un

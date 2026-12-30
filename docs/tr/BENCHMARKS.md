@@ -137,6 +137,43 @@ yavaşıydı. `cargo install` onunla 28.1 ila 28.8 s, onsuz 25.2 ila 26.0 s sür
 denetimi diski 60 s boyunca yüzde 28 ila 33 ile meşgul ederken çalıştı (`lto-2-reversed.txt`).
 Release profili değişmedi: 0.1.40'tan beri olduğu gibi tek bir birim.
 
+## 0.1.47 (henüz yayımlanmadı)
+
+### Linux'ta analiz süreci için iki arena
+
+0.1.46, analiz sürecinde glibc'nin arenalarını sınırlamanın zaman olarak neye mal olduğunu ölçtü ve
+iki arenanın hiçbir şeye mal olmadığını buldu (0.1.46 altında "Analiz sürecinin arenaları"). O
+kuralın ikinci kısmı açık kalmıştı: iki arenayla ve arenasız 100,000 hazırlıktan sonraki bellek.
+2026-12-30 tarihinde 11:02'den 12:39'a kadar, tek satırlık kurulum betiğiyle kurulduğu haliyle 0.1.46
+ile (2,839,256 bayt), `measure.py` betiğinin `long` aşamasıyla ölçüldü: dört sayfada dört istemci,
+her hazırlık 196 satırlık bir sayfanın bir düzenlemesi, çalıştırma başına 100,000 hazırlık, bellek
+her 4,000'den sonra okundu. `MALLOC_ARENA_MAX` sunucu için ayarlandı ve böylece dört analiz süreci
+tarafından devralındı. Hiçbiri, 2, 2, hiçbiri sırasıyla dört çalıştırma
+(`research/2026-12-30-0.1.47/arenas/memory/`). Anonim bellek, MiB:
+
+| Çalıştırma | tek bir analiz süreci, en yüksek | sunucu ve dört analiz süreci, en yüksek | sunucu ve dört analiz süreci, sonda |
+| --- | ---: | ---: | ---: |
+| sınırsız, birinci | 124.0 | 469.2 | 355.7 |
+| `MALLOC_ARENA_MAX=2`, birinci | 56.7 | 247.9 | 200.8 |
+| `MALLOC_ARENA_MAX=2`, ikinci | 56.9 | 243.2 | 239.2 |
+| sınırsız, ikinci | 110.0 | 431.6 | 430.5 |
+
+İki arenayla sunucu ve dört analiz süreci en fazla 243.2 ve 247.9 MiB, sınırsız 431.6 ve 469.2 MiB
+tuttu: yüzde 43 ila 48 daha az, ve iki arenalı hiçbir çalıştırma arenasız bir çalıştırmaya ulaşmadı.
+Tek bir analiz süreci 110.0 ve 124.0 MiB'a karşı en fazla 56.9 MiB tuttu.
+
+Bu dört çalıştırmanın süreleri sayılmaz ve verilmez: makinenin yükünü başka bir kullanıcının işi
+tuttu, çalıştırmaların sonlarında 17 ila 28. Diskin baskısı 300 s boyunca yüzde 5 ila 22'ydi.
+Sınırsız ilk bir çalıştırma durduruldu ve dördün arasında değildir, çünkü yanında önbelleğini içeren
+bir klasör siliniyordu.
+
+Kurala göre iki, zaman olarak bedeli olmayan en küçük arena sayısıdır ve belleğin yüzde 43 ila 48'ini
+alır. Bu yüzden 0.1.47'den itibaren sunucu analiz sürecini Linux'ta, değişken kendi ortamında ayarlı
+değilse `MALLOC_ARENA_MAX=2` ile başlatır. İşletmecinin ayarladığı bir değer, boş bir değer de,
+analiz sürecine değişmeden ulaşır. Bellek, 0.1.47'nin programıyla değil, 0.1.46 için elle ayarlanan
+değişkenle ölçüldü; bir değişiklikten sonraki ilk isteğin adayın kendisiyle neye mal olduğu bu
+sürümün turlarındadır. macOS'ta hiçbir şey ayarlanmaz: orada bu değişkenle hiçbir şey ölçülmedi.
+
 ## 0.1.46
 
 0.1.46, sunucunun başlatılmasında açık dosya sınırını yükseltir, aynı süreç numarasına sahip sona

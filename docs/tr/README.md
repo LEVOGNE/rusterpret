@@ -893,7 +893,10 @@ kendisi için ayarladığı bir değişken, örneğin `LD_LIBRARY_PATH`, onu adl
 çalıştırıldı, birincisi çalıştırılmadı). Rusterpret'in kendisi için ayarladığı ya da okuduğu bir
 değişken için, `RUSTC_ICE` ya da programın okuduğu `RUSTERPRET_…` adlarından biri için bir soru,
 analiz sürecinde değişken varsa onu adlandıran bir 501 ile, yoksa `None` ile yanıtlanır (0.1.45'ten
-beri; 0.1.44'e kadar bir sayfa `RUSTC_ICE` için `Some("0")` alıyordu). 0.1.45'ten beri cargo'nun
+beri; 0.1.44'e kadar bir sayfa `RUSTC_ICE` için `Some("0")` alıyordu). 0.1.47'den beri aynısı
+Linux'ta, Rusterpret onu analiz süreci için ayarladığında `MALLOC_ARENA_MAX` için de geçerlidir: soru
+501'dir; sunucu için senin ayarladığın bir değer ise arayüz olmadan native olarak olduğu gibi okunur.
+0.1.45'ten beri cargo'nun
 proje için derlediği bir crate, `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`,
 `CARGO_ENCODED_RUSTFLAGS`, hedefin bağlayıcısı ve akrabalarını, Rusterpret'in cargo'ya verdiği
 değerler olarak değil, `cargo run` sunucunun ortamında onları nasıl veriyorsa öyle okur. `PATH` ve
@@ -1786,7 +1789,12 @@ başlamaz (çıkış kodu 2). Arayüzün `about` çağrısı onu `analysis_memor
 altındaki bir sınır sıradan bir analizi durdurabilir; devasa büyüyen tek bir analize karşı korur,
 bir analiz sürecinin birçok hazırlık boyunca tuttuğu belleğe karşı değil; bu bellek Linux'ta 196
 satırlık bir sayfa için 37 ile 113 MiB arasında durdu ve bellek ayırıcısının arenalarına bağlıdır
-([`BENCHMARKS.md`](BENCHMARKS.md) dosyasında 0.1.44'e bakın);
+([`BENCHMARKS.md`](BENCHMARKS.md) dosyasında 0.1.44'e bakın). 0.1.47'den beri sunucu analiz
+sürecini Linux'ta, bu değişken kendi ortamında ayarlı değilse `MALLOC_ARENA_MAX=2` ile başlatır, ve
+bir analiz süreci o zaman 100,000 hazırlık boyunca en fazla 56.9 MiB anonim bellek tuttu, onsuz ise
+124.0 MiB'a kadar tutuyordu (0.1.46 ve elle ayarlanan değişkenle ölçüldü,
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasında 0.1.47'ye bakın); sunucu için kendin ayarladığın bir
+değer analiz sürecine değişmeden ulaşır ve Rusterpret o zaman hiçbir şey ayarlamaz;
 ve ayarlanacak bir adres alanı sınırı
 olmayan macOS'ta seçenek kabul edilir ve hiçbir şeyi sınırlamaz; bunu başlangıç bir satırla,
 arayüzün `about` çağrısı da `analysis_memory_enforced` olarak söyler (0.1.42 için bir Mac'te
