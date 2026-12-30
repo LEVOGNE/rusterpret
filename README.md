@@ -1239,10 +1239,13 @@ while no thread can run. A thread that yields (`yield_now`, `spin_loop`) more th
 row while no other can run and at least one sleeps makes the machine wait too, until the earliest
 time and 1 ms at most, so `while !handle.is_finished() { thread::yield_now() }` beside sleeping
 threads answers as natively. This wait counts toward the limit below, and after its first 128 rounds
-such a loop makes about 1,000 rounds a second; without a sleeping thread nothing changed. Compared
-with native Rust is that a page sleeps at least as long as it asked for, in which order sleeping
-threads wake, and what a wait with a limit of time returns. How much longer than asked a wait takes
-is not compared, and neither is the order where a time and a wake come at the same moment.
+such a loop makes about 1,000 rounds a second; without a sleeping thread nothing changed. The beat
+needs a thread that yields alone: where two or more threads yield beside a sleeper, one of them can
+always run, and they spin without a pause until a time has come or the limit of steps ends the
+request, as two such threads spin natively. Compared with native Rust is that a page sleeps at least
+as long as it asked for, in which order sleeping threads wake, and what a wait with a limit of time
+returns. How much longer than asked a wait takes is not compared, and neither is the order where a
+time and a wake come at the same moment.
 
 Two things here are on purpose not what the native program does:
 

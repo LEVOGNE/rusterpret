@@ -313,6 +313,39 @@ impl Dozing {
         held.lock().map(|sum| sum.to_string()).unwrap_or_default()
     }
 
+    fn crowded(millis: u64) -> String {
+        let held = Arc::new(Mutex::new(0u64));
+        let done = Arc::new(AtomicBool::new(false));
+        let sleeper = {
+            let (held, done) = (Arc::clone(&held), Arc::clone(&done));
+            thread::spawn(move || {
+                let mut guard = held.lock().unwrap();
+                thread::sleep(Duration::from_millis(millis));
+                *guard += 1;
+                done.store(true, Ordering::SeqCst);
+            })
+        };
+        let spinners: Vec<thread::JoinHandle<bool>> = (0..2)
+            .map(|_| {
+                let (held, done) = (Arc::clone(&held), Arc::clone(&done));
+                thread::spawn(move || {
+                    while !done.load(Ordering::SeqCst) {
+                        std::hint::spin_loop();
+                    }
+                    *held.lock().unwrap() += 1;
+                    true
+                })
+            })
+            .collect();
+        let spun = spinners
+            .into_iter()
+            .map(|handle| handle.join().unwrap_or(false))
+            .filter(|ended| *ended)
+            .count();
+        let _ = sleeper.join();
+        format!("{spun} {}", held.lock().map(|sum| *sum).unwrap_or(0))
+    }
+
     fn endless(x: u64) -> String {
         thread::park_timeout(Duration::MAX);
         x.to_string()
@@ -342,6 +375,7 @@ pub fn run(case: i32, x: u64) -> String {
         18 => Dozing::passing(x),
         19 => Dozing::graced(x),
         20 => Dozing::contended(x),
+        21 => Dozing::crowded(x),
         _ => x.to_string(),
     }
 }
