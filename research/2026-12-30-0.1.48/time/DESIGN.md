@@ -200,6 +200,13 @@ that request not later than the limit, and the server answers meanwhile).
   the waits of every strand: the detached sleeper of an hour then ends the request). One
   mutation survived the first tests, a machine that waits for the latest time instead of the
   earliest; the case of an early sleeper beside one of an hour was added for it.
+- Stage 4: a wait on a word with a time. Alone, the machine waits the time and answers
+  `ETIMEDOUT`, because nobody can wake it. Among strands the waiter stands in both lists, with
+  the place of its answer and of its `errno`; a wake takes it out of the list of the sleepers,
+  its time takes it out of the list of the waiters. 15 mutations red. Two survived the first
+  tests and got a case each: a late strand that stayed in the list of the waiters (a later wake
+  was spent on it and the patient waiter behind it never woke), and a woken strand that kept its
+  time (its next wait then returned once too often, which only a count of the rounds shows).
 - A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
   working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
   ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a

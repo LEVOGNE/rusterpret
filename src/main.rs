@@ -549,6 +549,9 @@ impl Host {
     const SEARCH: u64 = 3;
     const DEADLOCK: u64 = 35;
     const WAITS: u32 = Self::WAIT | Self::PRIVATE;
+    const SPAN: u32 = 0;
+    const SPANS: u32 = Self::SPAN | Self::PRIVATE;
+    const LATE: u64 = 110;
     const WORD: u64 = 4;
     const MASK: u64 = 8;
     const MONOTONIC: u32 = 1;
@@ -4161,7 +4164,7 @@ struct Machine<'p> {
     current: usize,
     queue: VecDeque<usize>,
     waiting: Vec<(u64, usize)>,
-    sleeping: Vec<(Instant, usize)>,
+    sleeping: Vec<(Instant, usize, Option<(usize, u64)>)>,
     pace: Pace,
     spare: Vec<usize>,
     serials: u64,
@@ -4767,7 +4770,7 @@ impl<'p> Machine<'p> {
         match pace {
             Pace::Ready => self.queue.push_back(self.current),
             Pace::Word(address) => self.waiting.push((address, self.current)),
-            Pace::Until(moment) => self.sleeping.push((moment, self.current)),
+            Pace::Until(moment) => self.sleeping.push((moment, self.current, None)),
             Pace::Join(_) | Pace::Ended => {}
         }
         self.strands[self.current].pace = pace;
@@ -4775,7 +4778,7 @@ impl<'p> Machine<'p> {
     }
 
     fn wake(&mut self) -> Result<(), Fault> {
-        let Some(earliest) = self.sleeping.iter().map(|(moment, _)| *moment).min() else {
+        let Some(earliest) = self.sleeping.iter().map(|(moment, ..)| *moment).min() else {
             return Ok(());
         };
         let mut now = Instant::now();
@@ -4783,9 +4786,19 @@ impl<'p> Machine<'p> {
             self.pause(earliest.saturating_duration_since(now))?;
             now = Instant::now().max(earliest);
         }
-        self.sleeping.sort_by_key(|(moment, _)| *moment);
-        let due = self.sleeping.partition_point(|(moment, _)| *moment <= now);
-        for (_, index) in self.sleeping.drain(..due) {
+        self.sleeping.sort_by_key(|(moment, ..)| *moment);
+        let due = self.sleeping.partition_point(|(moment, ..)| *moment <= now);
+        let woken: Vec<(usize, Option<(usize, u64)>)> = self
+            .sleeping
+            .drain(..due)
+            .map(|(_, index, late)| (index, late))
+            .collect();
+        for (index, late) in woken {
+            if let Some((target, place)) = late {
+                self.waiting.retain(|(_, waiting)| *waiting != index);
+                self.write(Self::place(place), 4, Host::LATE)?;
+                self.write(target, 8, u64::MAX)?;
+            }
             self.strands[index].pace = Pace::Ready;
             self.queue.push_back(index);
         }
@@ -5038,7 +5051,24 @@ impl<'p> Machine<'p> {
         }
         let invalid = Mishap::Code(Host::INVALID as i32);
         match (operation & !Host::PRIVATE, asked) {
-            (Host::WAIT, Some((0, bits))) => {
+            (Host::WAIT | Host::SPAN, Some((time, bits))) => {
+                let limit = match time {
+                    0 => None,
+                    time => {
+                        let (seconds, part) = (
+                            self.read(Self::place(time), 8, false)?,
+                            self.read(Self::place(time) + 8, 8, false)?,
+                        );
+                        if seconds > i64::MAX as u64 || part >= Host::SECOND {
+                            return self.answered(target, 8, Err(invalid), u64::MAX);
+                        }
+                        let asked = Duration::new(seconds, part as u32);
+                        Some(match operation & !Host::PRIVATE {
+                            Host::SPAN => asked,
+                            _ => asked.saturating_sub(Host::UPTIME + self.clock.elapsed()),
+                        })
+                    }
+                };
                 if bits == 0 || address % Host::WORD != 0 {
                     return self.answered(target, 8, Err(invalid), u64::MAX);
                 }
@@ -5047,13 +5077,24 @@ impl<'p> Machine<'p> {
                     let again = Mishap::Code(Host::AGAIN as i32);
                     return self.answered(target, 8, Err(again), u64::MAX);
                 }
+                match (limit, self.strands.is_empty()) {
+                    (Some(span), true) => {
+                        self.pause(span)?;
+                        let late = Mishap::Code(Host::LATE as i32);
+                        return self.answered(target, 8, Err(late), u64::MAX);
+                    }
+                    (Some(span), false) => {
+                        let place = self.error_place()?;
+                        let moment = Instant::now() + span.min(Host::FAR);
+                        self.sleeping
+                            .push((moment, self.current, Some((target, place))));
+                    }
+                    (None, _) => {}
+                }
                 self.write(target, 8, 0)?;
                 self.pace = Pace::Word(address);
                 Err(Fault::Parked)
             }
-            (Host::WAIT, _) => Err(Fault::Unsupported(String::from(
-                "a wait for another thread with a limit of time",
-            ))),
             (Host::WAKE, _) => {
                 if address % Host::WORD != 0 {
                     return self.answered(target, 8, Err(invalid), u64::MAX);
@@ -5063,6 +5104,7 @@ impl<'p> Machine<'p> {
                 let mut kept = Vec::new();
                 for (waited, index) in std::mem::take(&mut self.waiting) {
                     if waited == address && woken < wanted {
+                        self.sleeping.retain(|(_, sleeping, _)| *sleeping != index);
                         self.strands[index].pace = Pace::Ready;
                         self.queue.push_back(index);
                         woken += 1;
@@ -6515,6 +6557,7 @@ impl<'p> Machine<'p> {
                     let words = [word(self, 1)?, word(self, 2)?, word(self, 3)?];
                     let asked = match words[1] as u32 {
                         Host::WAITS => Some((word(self, 4)?, word(self, 6)? as u32)),
+                        Host::SPANS => Some((word(self, 4)?, u32::MAX)),
                         _ => None,
                     };
                     self.futex(target, words, asked)

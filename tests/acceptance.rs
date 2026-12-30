@@ -45340,13 +45340,10 @@ fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_nam
     );
     live.write(Strands::TIMED);
     let reply = live.run(5);
-    assert_eq!(reply.status, 501, "{}", reply.body);
-    assert!(
-        reply
-            .body
-            .contains("a wait for another thread with a limit of time"),
-        "{}",
-        reply.body
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "5"),
+        "from 0.1.48 a wait with a limit of time is waited"
     );
     live.write(Strands::ENDLESS);
     for (x, kind, named) in [
@@ -45829,4 +45826,88 @@ fn threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_onc
         took >= Duration::from_millis(300) && took < Naps::SOON,
         "the sleeping thread was waited for before the deadlock was named: {took:?}"
     );
+}
+
+struct Timed;
+
+impl Timed {
+    const SOURCE: &'static str = include_str!("programs/timed.rs");
+    const ALIKE: [(i32, &'static [u64], u64); 19] = [
+        (0, &[0, 60], 1),
+        (1, &[60], 1),
+        (2, &[0, 60], 1),
+        (3, &[60], 1),
+        (4, &[60], 1),
+        (5, &[60], 1),
+        (6, &[60], 0),
+        (7, &[0, 60], 1),
+        (8, &[60], 0),
+        (9, &[60], 0),
+        (10, &[60], 0),
+        (11, &[0, 60], 1),
+        (12, &[60], 0),
+        (13, &[60], 1),
+        (14, &[100], 4),
+        (15, &[60], 8),
+        (16, &[60], 2),
+        (18, &[60], 0),
+        (19, &[60], 3),
+    ];
+    const BEYOND: [(i32, u64); 3] = [(0, 20_000), (4, 3_600_000), (13, 20_000)];
+}
+
+#[test]
+fn a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::start("timed", Timed::SOURCE);
+    let work = live.directory.join("native");
+    let binary = Process::built("timed.rs", Timed::SOURCE, Cores::MAIN, &work);
+    assert_eq!(live.get("/?case=99&x=7").body, "7");
+    for (case, inputs, times) in Timed::ALIKE {
+        for x in inputs {
+            let (reply, took) = Naps::timed(&live, case, *x);
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, Naps::native(&binary, &work, case, *x).as_str()),
+                "case {case}, x={x}"
+            );
+            let least = Duration::from_millis(x * times);
+            assert!(
+                took >= least && took < Naps::SOON,
+                "case {case}, x={x}: answered after {took:?}, not between {least:?} and {:?}",
+                Naps::SOON
+            );
+        }
+    }
+    assert_eq!(live.get("/?case=7&x=60").body, "-1/110 true");
+    assert_eq!(live.get("/?case=3&x=60").body, "true false");
+    for (case, x) in Timed::BEYOND {
+        let (reply, took) = Naps::timed(&live, case, x);
+        Naps::limited(&reply, &format!("case {case}, x={x}"));
+        assert!(
+            took < Naps::SOON,
+            "case {case}, x={x}: it ended at once: {took:?}"
+        );
+    }
+    let (twice, took) = Naps::timed(&live, 16, 6000);
+    Naps::limited(&twice, "a wait of 6 s after one of 6 s");
+    assert!(
+        took >= Duration::from_secs(6),
+        "the first of them was waited: {took:?}"
+    );
+    let shared = live.get("/?case=17&x=60");
+    assert_eq!(
+        (shared.status, shared.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        shared.body
+    );
+    assert!(shared.body.contains("the operation 265"), "{}", shared.body);
+    assert_eq!(Naps::native(&binary, &work, 17, 60), "-1/11 true");
 }
