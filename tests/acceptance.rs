@@ -40947,6 +40947,103 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
+fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_follows_no_link() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Live::directory("control-leftovers");
+    let (base, outside) = (folder.join("base"), folder.join("outside"));
+    let tmp = base.join("target/tmp");
+    let mut ended = Command::new("true").spawn().expect("a process that ends");
+    let dead = ended.id();
+    ended.wait().expect("the process ended");
+    let living = std::process::id();
+    Live::put(&outside.join("keep.txt"), b"kept");
+    Live::put(&outside.join("inner/keep.txt"), b"kept");
+    let gone = tmp.join(format!("rusterpret-{dead}-gone"));
+    Live::put(&gone.join("file.txt"), b"a");
+    Live::put(&gone.join("inner/deep.txt"), b"b");
+    std::os::unix::fs::symlink(&outside, gone.join("link-out")).expect("a link to a folder");
+    std::os::unix::fs::symlink(outside.join("keep.txt"), gone.join("inner/link-file"))
+        .expect("a link to a file");
+    let alive = tmp.join(format!("rusterpret-{living}-living"));
+    Live::put(&alive.join("file.txt"), b"c");
+    let linked = tmp.join(format!("rusterpret-{dead}-linked"));
+    std::os::unix::fs::symlink(&outside, &linked).expect("a link in the place of a folder");
+    let plain = tmp.join(format!("rusterpret-{dead}-plain"));
+    Live::put(&plain, b"d");
+    let others = ["rusterpret-x-named", "other", "cache"].map(|name| tmp.join(name));
+    for other in &others {
+        Live::put(&other.join("file.txt"), b"e");
+    }
+    let again = tmp.join(format!("rusterpret-{dead}-again"));
+    let script = format!(
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Leftovers\nbase = Path({:?})\nprint(Leftovers(base / 'nowhere').cleared(True).line())\nprint(Leftovers(base).cleared(False).line())\nprint(sorted(path.name for path in (base / 'target' / 'tmp').iterdir()))\nprint(Leftovers(base).cleared(True).line())\nPath({:?}).mkdir()\nLeftovers.LIMIT = -1\nprint(Leftovers(base).cleared(True).line())\n",
+        base.display().to_string(),
+        again.display().to_string()
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    let told = String::from_utf8_lossy(&output.stdout).into_owned();
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(
+        lines.len(),
+        5,
+        "{told}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        lines[0].starts_with("skipped    leftovers") && lines[0].contains("not there yet"),
+        "{told}"
+    );
+    assert!(
+        lines[1].starts_with("skipped    leftovers")
+            && lines[1].contains("the run is not green: 3 folders of tests left as they are"),
+        "{told}"
+    );
+    assert!(
+        lines[2].contains("-gone") && lines[2].contains("-linked"),
+        "after a run that is not green everything is still there: {told}"
+    );
+    assert!(
+        lines[3].starts_with("executed   leftovers")
+            && lines[3].contains(
+                "2 folders of tests of ended processes removed, 1 of living processes left, "
+            )
+            && !lines[3].contains("not removable"),
+        "{told}"
+    );
+    assert!(
+        lines[4].contains("0 folders of tests of ended processes removed, 0 of living processes left, 2 left because removing took longer than -1 s"),
+        "{told}"
+    );
+    assert!(
+        !gone.exists() && fs::symlink_metadata(&linked).is_err(),
+        "the folder of the ended process and the link in the place of one are gone"
+    );
+    assert!(
+        alive.join("file.txt").is_file() && plain.is_file() && again.is_dir(),
+        "the folder of a living process, a file and a folder met after the limit stay"
+    );
+    for other in &others {
+        assert!(
+            other.join("file.txt").is_file(),
+            "{} stays",
+            other.display()
+        );
+    }
+    assert_eq!(
+        (
+            fs::read_to_string(outside.join("keep.txt")).ok(),
+            fs::read_to_string(outside.join("inner/keep.txt")).ok()
+        ),
+        (Some(String::from("kept")), Some(String::from("kept"))),
+        "what a link in a folder of a test points to stays: only the link is removed"
+    );
+    let _ = fs::remove_dir_all(&folder);
+}
+
+#[test]
 fn the_test_control_prunes_the_cache_folder_of_the_tests_and_a_failure_is_a_warning() {
     let root = env!("CARGO_MANIFEST_DIR");
     let folder = Tangle::project("control-prune", "", None).directory;

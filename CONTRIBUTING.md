@@ -359,6 +359,20 @@ and calls its own `rusterpret cache prune --all` on that folder alone; the line 
 report names what it removed. A prune that fails or cannot be built is a warning in that line and
 never a red run. A run with `--only` leaves the cache as it is.
 
+**The folders of ended tests are removed after a green run** (coordinator, 2026-12-30). A test
+makes `target/tmp/rusterpret-<pid>-<name>`, and only a folder that a running server of the tests
+owns is removed when that server ends; 36 places make a folder of their own (native programs to
+compare with, twins, schemas), which nobody removed: 33,283 folders from four days lay in one tree,
+about 250 from every run, and removing them took about a second each on the disk under pressure.
+After the last area and outside the budget, `testctl.py` removes in its own `target/tmp` every
+folder of that name whose process no longer lives; a number that another process took over leaves
+its folder there. A link is removed and never followed, in the place of a folder and inside one.
+After a run that is not green everything stays as evidence until the next green run. The line
+`leftovers` of the report counts what was removed and what was left; the step ends after 300 s and
+counts what it did not reach. A run with `--only` removes nothing
+(`the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_follows_no_link`, nine
+wrong variants red in `research/2026-12-30-0.1.48/leftovers/mutations.txt`).
+
 **A random comparison guards the overflow checks per instance** (coordinator, 2026-12-24). The area
 `random-instances` of `nightly` and `full` runs the ignored test
 `deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused` with a new seed and 500
