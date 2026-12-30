@@ -1,0 +1,14 @@
+== 1 18:57:37 load 18.82 33.76 36.65
+test a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late ... ok
+test threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all ... FAILED
+thread 'threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all' (4087313) panicked at tests/acceptance.rs:46058:13:
+case 19, x=11000: answered after 10.885623577s, not between 0ns and 9s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 595 filtered out; finished in 21.22s
+== 2 18:57:58 load 22.91 33.52 36.49
+test a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late ... ok
+test threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 595 filtered out; finished in 47.51s
+== 3 18:58:46 load 20.83 31.47 35.65
+test a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late ... ok
+test threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 595 filtered out; finished in 42.92s

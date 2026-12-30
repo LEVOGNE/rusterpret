@@ -277,3 +277,15 @@ that request not later than the limit, and the server answers meanwhile).
 
 - Whether the preview of a session (the page served to a browser) queues behind the same line as
   a call of the interface, to be read in stage 5 before its test.
+- Two windows of time that the load of the machine closed (2026-12-30, `load/`): in `quick` on
+  the merge with 0.1.47 (load 31 to 43) case 19 of `dozing` answered after 11.70 s against the
+  9 s of every case, and case 6 of `timed` read `true` where the native program read `false`.
+  Neither is a fault of the program. Case 19 never waits for a time: its 1,419,000 yields are
+  work of the interpreter, 8.7 to 8.9 s in the debug build at a load of 19 to 20
+  (`load/case19-debug-build.txt`), and what guards it is its answer, not its time (the
+  mutation of the grace is red by the 500, `load/mutation-grace-one-shorter.txt`). The test
+  now gives this one case the 60 s of patience instead of 9 s. Case 6 asks whether a
+  disconnected channel ends the wait before its limit, and the limit was 60 ms, which the
+  whole request already takes 35 to 250 ms of beside other work
+  (`load/case6-debug-build.txt`); the limit is 2,000 ms now, the answer comes as fast as
+  before, and an implementation that waits out the limit still reads `true`.

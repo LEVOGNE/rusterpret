@@ -46007,6 +46007,7 @@ struct Dozing;
 
 impl Dozing {
     const SOURCE: &'static str = include_str!("programs/dozing.rs");
+    const WORKED: [i32; 1] = [19];
     const ALIKE: [(i32, &'static [u64], u64); 22] = [
         (0, &[0, 50], 1),
         (1, &[100], 4),
@@ -46055,10 +46056,13 @@ fn threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_onc
                 "case {case}, x={x}"
             );
             let least = Duration::from_millis(x * times);
+            let latest = match Dozing::WORKED.contains(&case) {
+                true => Naps::PATIENCE,
+                false => Naps::SOON,
+            };
             assert!(
-                took >= least && took < Naps::SOON,
-                "case {case}, x={x}: answered after {took:?}, not between {least:?} and {:?}",
-                Naps::SOON
+                took >= least && took < latest,
+                "case {case}, x={x}: answered after {took:?}, not between {least:?} and {latest:?}"
             );
         }
     }
@@ -46165,7 +46169,7 @@ impl Timed {
         (3, &[60], 1),
         (4, &[60], 1),
         (5, &[60], 1),
-        (6, &[60], 0),
+        (6, &[2000], 0),
         (7, &[0, 60], 1),
         (8, &[60], 0),
         (9, &[60], 0),
