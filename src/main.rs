@@ -554,6 +554,7 @@ impl Host {
     const MONOTONIC: u32 = 1;
     const MOMENT: u32 = 1;
     const SECOND: u64 = 1_000_000_000;
+    const FAR: Duration = Duration::from_secs(u32::MAX as u64);
     const THREADS: [&'static str; 11] = [
         "pthread_attr_init",
         "pthread_attr_destroy",
@@ -1924,6 +1925,7 @@ enum Pace {
     Ready,
     Word(u64),
     Join(usize),
+    Until(Instant),
     Ended,
 }
 
@@ -4159,6 +4161,7 @@ struct Machine<'p> {
     current: usize,
     queue: VecDeque<usize>,
     waiting: Vec<(u64, usize)>,
+    sleeping: Vec<(Instant, usize)>,
     pace: Pace,
     spare: Vec<usize>,
     serials: u64,
@@ -4258,6 +4261,7 @@ impl<'p> Machine<'p> {
             current: 0,
             queue: VecDeque::new(),
             waiting: Vec::new(),
+            sleeping: Vec::new(),
             pace: Pace::Ready,
             spare: Vec::new(),
             serials: Strand::FIRST,
@@ -4735,11 +4739,14 @@ impl<'p> Machine<'p> {
     }
 
     fn rest(&mut self, span: Duration) -> Result<(), Fault> {
-        if !self.strands.is_empty() {
-            return Err(Fault::Unsupported(String::from(
-                "a sleep in a program that started a thread",
-            )));
+        if self.strands.is_empty() {
+            return self.pause(span);
         }
+        self.pace = Pace::Until(Instant::now() + span.min(Host::FAR));
+        Err(Fault::Parked)
+    }
+
+    fn pause(&mut self, span: Duration) -> Result<(), Fault> {
         if self.waited + span > Limits::WAIT {
             return Err(Fault::Overslept);
         }
@@ -4760,13 +4767,33 @@ impl<'p> Machine<'p> {
         match pace {
             Pace::Ready => self.queue.push_back(self.current),
             Pace::Word(address) => self.waiting.push((address, self.current)),
+            Pace::Until(moment) => self.sleeping.push((moment, self.current)),
             Pace::Join(_) | Pace::Ended => {}
         }
         self.strands[self.current].pace = pace;
         self.next()
     }
 
+    fn wake(&mut self) -> Result<(), Fault> {
+        let Some(earliest) = self.sleeping.iter().map(|(moment, _)| *moment).min() else {
+            return Ok(());
+        };
+        let mut now = Instant::now();
+        if self.queue.is_empty() {
+            self.pause(earliest.saturating_duration_since(now))?;
+            now = Instant::now().max(earliest);
+        }
+        self.sleeping.sort_by_key(|(moment, _)| *moment);
+        let due = self.sleeping.partition_point(|(moment, _)| *moment <= now);
+        for (_, index) in self.sleeping.drain(..due) {
+            self.strands[index].pace = Pace::Ready;
+            self.queue.push_back(index);
+        }
+        Ok(())
+    }
+
     fn next(&mut self) -> Result<(), Fault> {
+        self.wake()?;
         let next = self.queue.pop_front().ok_or(Fault::Deadlock)?;
         self.change(next)
     }
@@ -4829,6 +4856,7 @@ impl<'p> Machine<'p> {
         self.strands.extend(kept);
         self.queue.clear();
         self.waiting.clear();
+        self.sleeping.clear();
         self.spare.clear();
         self.pace = Pace::Ready;
         changed
@@ -6602,8 +6630,8 @@ impl<'p> Machine<'p> {
                     true => asked.saturating_sub(Host::UPTIME + self.clock.elapsed()),
                     false => asked,
                 };
-                self.rest(span)?;
-                self.write(target, 4, 0)
+                self.write(target, 4, 0)?;
+                self.rest(span)
             }
             Host::Yield => {
                 self.bytes_mut(target, size as usize)?.fill(0);

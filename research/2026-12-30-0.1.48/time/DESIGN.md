@@ -193,6 +193,13 @@ that request not later than the limit, and the server answers meanwhile).
   Beside a sleeping request the same page, another page and the interface answered; a client
   that left cost its page nothing (the request ended with its 500 in the log 1.5 s later), and
   SIGTERM ended the process with signal 15 while a page slept. 18 mutations red.
+- Stage 3: a sleeping strand has the pace `Until` and a list of its own beside the queue. Before
+  the next strand is chosen, the sleepers whose time has come are queued in the order of their
+  times; with an empty queue the machine waits for the earliest time, under the same limit and
+  the same count as in stage 2. Ten mutations red, among them the third wrong machine (it adds
+  the waits of every strand: the detached sleeper of an hour then ends the request). One
+  mutation survived the first tests, a machine that waits for the latest time instead of the
+  earliest; the case of an early sleeper beside one of an hour was added for it.
 - A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
   working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
   ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a

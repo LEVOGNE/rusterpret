@@ -45446,7 +45446,7 @@ struct Naps;
 impl Naps {
     const SOURCE: &'static str = include_str!("programs/naps.rs");
     const OTHER: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
-    const ALIKE: [(i32, &'static [u64], u64); 11] = [
+    const ALIKE: [(i32, &'static [u64], u64); 12] = [
         (0, &[0, 30, 250], 1),
         (1, &[0, 30, 250, 1200], 1),
         (2, &[0, 30, 250, 1200], 1),
@@ -45458,6 +45458,7 @@ impl Naps {
         (8, &[0, 40], 1),
         (9, &[120], 1),
         (10, &[0, 60], 3),
+        (13, &[0, 40], 1),
     ];
     const BEYOND: [(i32, u64, u64); 4] = [
         (0, 10_001, 0),
@@ -45465,8 +45466,7 @@ impl Naps {
         (12, 1, 0),
         (11, 200, 200),
     ];
-    const REFUSED: [(i32, &'static str); 3] = [
-        (13, "a sleep in a program that started a thread"),
+    const REFUSED: [(i32, &'static str); 2] = [
         (14, "`clock_nanosleep` with the clock 0 and the flags 0"),
         (15, "`clock_nanosleep` with the clock 1 and the flags 2"),
     ];
@@ -45727,4 +45727,106 @@ fn beside_a_sleeping_request_the_server_answers_and_a_client_that_left_ends_at_t
     let next = live.resumed();
     let reply = next.get("/other?x=1");
     assert_eq!((reply.status, reply.body.as_str()), (200, "2"));
+}
+
+struct Dozing;
+
+impl Dozing {
+    const SOURCE: &'static str = include_str!("programs/dozing.rs");
+    const ALIKE: [(i32, &'static [u64], u64); 12] = [
+        (0, &[0, 50], 1),
+        (1, &[100], 4),
+        (2, &[0, 50], 1),
+        (3, &[0, 50], 1),
+        (4, &[50], 2),
+        (5, &[50], 1),
+        (6, &[7], 0),
+        (7, &[40], 3),
+        (8, &[50], 1),
+        (9, &[20], 3),
+        (11, &[0, 50], 1),
+        (13, &[50], 1),
+    ];
+}
+
+#[test]
+fn threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::start("dozing", Dozing::SOURCE);
+    let work = live.directory.join("native");
+    let binary = Process::built("dozing.rs", Dozing::SOURCE, Cores::MAIN, &work);
+    assert_eq!(live.get("/?case=99&x=7").body, "7");
+    for (case, inputs, times) in Dozing::ALIKE {
+        for x in inputs {
+            let (reply, took) = Naps::timed(&live, case, *x);
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, Naps::native(&binary, &work, case, *x).as_str()),
+                "case {case}, x={x}"
+            );
+            let least = Duration::from_millis(x * times);
+            assert!(
+                took >= least && took < Naps::SOON,
+                "case {case}, x={x}: answered after {took:?}, not between {least:?} and {:?}",
+                Naps::SOON
+            );
+        }
+    }
+    thread::scope(|scope| {
+        let after = scope.spawn(|| Naps::timed(&live, 4, 6000));
+        let (both, took) = Naps::timed(&live, 3, 6000);
+        assert_eq!(
+            (both.status, both.body.as_str()),
+            (200, "true"),
+            "two threads that sleep 6 s at the same time are one wait of 6 s"
+        );
+        assert!(
+            took >= Duration::from_secs(6) && took < Naps::LIMIT,
+            "both sleeps of 6 s took {took:?}"
+        );
+        let (reply, took) = after
+            .join()
+            .expect("the request with one sleep after the other");
+        Naps::limited(&reply, "a sleep of 6 s after one of 6 s");
+        assert!(
+            took >= Duration::from_secs(6),
+            "the first of them was waited: {took:?}"
+        );
+    });
+    let (far, took) = Naps::timed(&live, 0, 20_000);
+    Naps::limited(&far, "the only thread that could run sleeps past the limit");
+    assert!(took < Naps::SOON, "it ended at once: {took:?}");
+    let (spun, took) = Naps::timed(&live, 10, 3);
+    assert_eq!(
+        (
+            spun.status,
+            spun.header("x-rusterpret-error"),
+            spun.header("x-rusterpret-error-kind")
+        ),
+        (500, "runtime", "steps"),
+        "beside a sleeping thread the limit of steps ends a thread that computes: {}",
+        spun.body
+    );
+    assert!(took < Naps::PATIENCE, "{took:?}");
+    let (stuck, took) = Naps::timed(&live, 12, 300);
+    assert_eq!(
+        (
+            stuck.status,
+            stuck.header("x-rusterpret-error"),
+            stuck.header("x-rusterpret-error-kind")
+        ),
+        (500, "runtime", "deadlock"),
+        "a deadlock is one only when no thread sleeps any more: {}",
+        stuck.body
+    );
+    assert!(
+        took >= Duration::from_millis(300) && took < Naps::SOON,
+        "the sleeping thread was waited for before the deadlock was named: {took:?}"
+    );
 }

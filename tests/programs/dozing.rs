@@ -1,0 +1,217 @@
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+struct Dozing;
+
+impl Dozing {
+    const LONG: u64 = 3600;
+
+    fn joined(millis: u64) -> String {
+        let began = Instant::now();
+        let child = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(millis));
+            millis + 1
+        });
+        let answer = child.join().unwrap_or(0);
+        format!("{answer} {}", began.elapsed() >= Duration::from_millis(millis))
+    }
+
+    fn ordered(millis: u64) -> String {
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let handles: Vec<thread::JoinHandle<()>> = [3, 1, 4, 2]
+            .into_iter()
+            .map(|rank: u64| {
+                let order = Arc::clone(&order);
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_millis(millis * rank));
+                    order.lock().unwrap().push(rank);
+                })
+            })
+            .collect();
+        for handle in handles {
+            let _ = handle.join();
+        }
+        format!("{:?}", order.lock().unwrap())
+    }
+
+    fn beside(millis: u64) -> String {
+        let done = Arc::new(AtomicBool::new(false));
+        let turns = Arc::new(AtomicU64::new(0));
+        let began = Instant::now();
+        let child = {
+            let done = Arc::clone(&done);
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(millis));
+                done.store(true, Ordering::SeqCst);
+            })
+        };
+        while !done.load(Ordering::SeqCst) {
+            turns.fetch_add(1, Ordering::SeqCst);
+            thread::yield_now();
+        }
+        let waited = began.elapsed() >= Duration::from_millis(millis);
+        let _ = child.join();
+        format!("{waited} {}", turns.load(Ordering::SeqCst) > 0 || millis == 0)
+    }
+
+    fn both(millis: u64) -> String {
+        let began = Instant::now();
+        let child = thread::spawn(move || thread::sleep(Duration::from_millis(millis)));
+        thread::sleep(Duration::from_millis(millis));
+        let _ = child.join();
+        format!("{}", began.elapsed() >= Duration::from_millis(millis))
+    }
+
+    fn after(millis: u64) -> String {
+        let child = thread::spawn(move || thread::sleep(Duration::from_millis(millis)));
+        let _ = child.join();
+        let began = Instant::now();
+        thread::sleep(Duration::from_millis(millis));
+        format!("{}", began.elapsed() >= Duration::from_millis(millis))
+    }
+
+    fn locked(millis: u64) -> String {
+        let shared = Arc::new(Mutex::new(0u64));
+        let ready = Arc::new(AtomicBool::new(false));
+        let child = {
+            let (shared, ready) = (Arc::clone(&shared), Arc::clone(&ready));
+            thread::spawn(move || {
+                let mut held = shared.lock().unwrap();
+                ready.store(true, Ordering::SeqCst);
+                thread::sleep(Duration::from_millis(millis));
+                *held = millis + 5;
+            })
+        };
+        while !ready.load(Ordering::SeqCst) {
+            thread::yield_now();
+        }
+        let began = Instant::now();
+        let seen = *shared.lock().unwrap();
+        let _ = child.join();
+        format!("{seen} {}", began.elapsed() >= Duration::from_millis(millis.saturating_sub(1)))
+    }
+
+    fn left(x: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        thread::yield_now();
+        x.to_string()
+    }
+
+    fn scoped(millis: u64) -> String {
+        let total = AtomicU64::new(0);
+        let began = Instant::now();
+        thread::scope(|scope| {
+            for rank in 1..=3 {
+                let total = &total;
+                scope.spawn(move || {
+                    thread::sleep(Duration::from_millis(millis * rank));
+                    total.fetch_add(rank, Ordering::SeqCst);
+                });
+            }
+        });
+        let waited = began.elapsed() >= Duration::from_millis(millis * 3);
+        format!("{} {waited}", total.load(Ordering::SeqCst))
+    }
+
+    fn signalled(millis: u64) -> String {
+        let pair = Arc::new((Mutex::new(false), Condvar::new()));
+        let child = {
+            let pair = Arc::clone(&pair);
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(millis));
+                *pair.0.lock().unwrap() = true;
+                pair.1.notify_one();
+            })
+        };
+        let began = Instant::now();
+        let mut set = pair.0.lock().unwrap();
+        while !*set {
+            set = pair.1.wait(set).unwrap();
+        }
+        let waited = began.elapsed() >= Duration::from_millis(millis.saturating_sub(1));
+        drop(set);
+        let _ = child.join();
+        format!("{waited}")
+    }
+
+    fn many(millis: u64) -> String {
+        let handles: Vec<thread::JoinHandle<u64>> = (0..8)
+            .map(|index: u64| {
+                thread::spawn(move || {
+                    for _ in 0..3 {
+                        thread::sleep(Duration::from_millis(millis));
+                    }
+                    index
+                })
+            })
+            .collect();
+        let sum: u64 = handles.into_iter().map(|handle| handle.join().unwrap_or(0)).sum();
+        sum.to_string()
+    }
+
+    fn spinning(x: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        let mut turns = x;
+        loop {
+            turns = std::hint::black_box(turns.wrapping_add(1));
+            if turns == x {
+                return turns.to_string();
+            }
+        }
+    }
+
+    fn parked(millis: u64) -> String {
+        let first = thread::current();
+        let done = Arc::new(AtomicBool::new(false));
+        let began = Instant::now();
+        let child = {
+            let done = Arc::clone(&done);
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(millis));
+                done.store(true, Ordering::SeqCst);
+                first.unpark();
+            })
+        };
+        while !done.load(Ordering::SeqCst) {
+            thread::park();
+        }
+        let waited = began.elapsed() >= Duration::from_millis(millis);
+        let _ = child.join();
+        format!("{waited}")
+    }
+
+    fn early(millis: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        Self::joined(millis)
+    }
+
+    fn stuck(millis: u64) -> String {
+        let child = thread::spawn(move || thread::sleep(Duration::from_millis(millis)));
+        let _ = child.join();
+        loop {
+            thread::park();
+        }
+    }
+}
+
+pub fn run(case: i32, x: u64) -> String {
+    match case {
+        0 => Dozing::joined(x),
+        1 => Dozing::ordered(x),
+        2 => Dozing::beside(x),
+        3 => Dozing::both(x),
+        4 => Dozing::after(x),
+        5 => Dozing::locked(x),
+        6 => Dozing::left(x),
+        7 => Dozing::scoped(x),
+        8 => Dozing::signalled(x),
+        9 => Dozing::many(x),
+        10 => Dozing::spinning(x),
+        11 => Dozing::parked(x),
+        12 => Dozing::stuck(x),
+        13 => Dozing::early(x),
+        _ => x.to_string(),
+    }
+}
