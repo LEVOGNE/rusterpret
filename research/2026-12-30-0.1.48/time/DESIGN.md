@@ -288,4 +288,6 @@ that request not later than the limit, and the server answers meanwhile).
   disconnected channel ends the wait before its limit, and the limit was 60 ms, which the
   whole request already takes 35 to 250 ms of beside other work
   (`load/case6-debug-build.txt`); the limit is 2,000 ms now, the answer comes as fast as
-  before, and an implementation that waits out the limit still reads `true`.
+  before, and an implementation that waits out the limit still reads `true`: with a wake that does
+  not reach a thread waiting with a limit, the test is red at case 1 and case 6 asked by
+  itself reads `Err(Disconnected) true` after 2.03 s (`load/mutation-waits-the-limit-out.txt`).
