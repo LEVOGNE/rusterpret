@@ -1,0 +1,4 @@
+rusterpret 0.1.46 serving index.rs
+http://127.0.0.1:28242/
+prepared index.rs version 1 in 29 ms (ready, 1079 library functions kept, 75 translated, 1154 sent)
+GET / -> 200 OK X-Rusterpret-Steps=107529 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

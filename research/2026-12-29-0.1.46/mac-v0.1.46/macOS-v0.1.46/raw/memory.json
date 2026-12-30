@@ -1,0 +1,25 @@
+{
+  "command": [
+    "<PRUEFORDNER>/locked/root/bin/rusterpret",
+    "serve",
+    "index.rs",
+    "--port",
+    "28243",
+    "--api",
+    "--analysis-memory",
+    "1024"
+  ],
+  "cache_empty": false,
+  "port": 28243,
+  "checkout_independent": true,
+  "binary_sha256": "fda25ea1a76509bbd126d83ca244290f3e86588cb004f5609ffee4c942a5a3eb",
+  "address_seconds": 7.841,
+  "full_response_seconds": 7.995,
+  "status": 200,
+  "bytes": 2,
+  "kind": null,
+  "about_http_status": 200,
+  "server_exit_before_cleanup": null,
+  "server_exit_after_cleanup": -15,
+  "port_listeners_after_cleanup": ""
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/bin/sh",
+    "-c",
+    "ulimit -S -n 256 && exec \"$0\"",
+    "<PRUEFORDNER>/runtime/fd/native"
+  ],
+  "exit": 0,
+  "seconds": 0.142
+}

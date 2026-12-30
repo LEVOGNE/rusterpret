@@ -1,0 +1,12 @@
+{
+  "command": [
+    "rustc",
+    "--edition",
+    "2024",
+    "-o",
+    "<PRUEFORDNER>/runtime/fd/native",
+    "main.rs"
+  ],
+  "exit": 0,
+  "seconds": 0.117
+}

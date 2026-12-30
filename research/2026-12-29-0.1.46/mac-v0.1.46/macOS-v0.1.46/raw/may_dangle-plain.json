@@ -1,0 +1,21 @@
+{
+  "command": [
+    "<PRUEFORDNER>/locked/root/bin/rusterpret",
+    "serve",
+    ".",
+    "--port",
+    "28244"
+  ],
+  "cache_empty": false,
+  "port": 28244,
+  "checkout_independent": true,
+  "binary_sha256": "fda25ea1a76509bbd126d83ca244290f3e86588cb004f5609ffee4c942a5a3eb",
+  "address_seconds": 0.988,
+  "full_response_seconds": 0.99,
+  "status": 501,
+  "bytes": 1854,
+  "kind": "unsupported",
+  "server_exit_before_cleanup": null,
+  "server_exit_after_cleanup": -15,
+  "port_listeners_after_cleanup": ""
+}
