@@ -1,0 +1,5 @@
+49 requests; differing in status, steps or body: 4
+   /threads?n=27 | (501, 'unsupported') b'rusterpret: runtime error in `run::{closure#28}`: the program reached a call to the foreig' | (200, '3475') b'3'
+   /threads?n=28 | (501, 'unsupported') b'rusterpret: runtime error in `run`: the program reached a wait for another thread with a l' | (200, '4775') b'Err(Timeout)'
+   /threads?n=29 | (501, 'unsupported') b'rusterpret: runtime error in `run`: the program reached a wait for another thread with a l' | (200, '1284') b'timed park over'
+   /threads?n=30 | (501, 'unsupported') b'rusterpret: runtime error in `run`: the program reached a call to the foreign function `li' | (200, '1361') b'true'

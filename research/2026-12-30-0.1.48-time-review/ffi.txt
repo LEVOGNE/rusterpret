@@ -1,0 +1,39 @@
+same  0: native `0 [7, 7]` | served `0 [7, 7]` | 0.1 s, steps 1999
+named 1: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 0 and the flags 0, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+named 2: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 7 and the flags 0, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+named 3: native `HANGS` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 2 and the flags 0, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+named 4: native `22` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 3 and the flags 0, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+named 5: native `22` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 99 and the flags 0, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+same  6: native `22` | served `22` | 0.0 s, steps 1033
+same  7: native `22` | served `22` | 0.0 s, steps 1033
+same  8: native `22` | served `22` | 0.0 s, steps 1033
+same  9: native `0 0` | served `0 0` | 0.0 s, steps 1466
+named 10: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 0 and the flags 1, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+named 11: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `clock_nanosleep` with the clock 1 and the flags 2, where only the monotonic clock with a duration or with a moment is known, which is not supported yet` | 0.0 s, steps None
+named 12: native `14` | served `500 access: `run`: invalid memory access at address 0x0` | 0.0 s, steps None
+named 13: native `14` | served `500 access: `run`: invalid memory access at address 0x8` | 0.0 s, steps None
+named 14: native `0 [7, 7]` | served `501 unsupported: `run`: the program reached a call to the foreign function `nanosleep`, which is not supported yet` | 0.0 s, steps None
+named 15: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `usleep`, which is not supported yet` | 0.0 s, steps None
+named 16: native `0` | served `501 unsupported: `run`: the program reached a call to the foreign function `sleep`, which is not supported yet` | 0.0 s, steps None
+same  17: native `-1/110` | served `-1/110` | 0.0 s, steps 1598
+same  18: native `-1/22` | served `-1/22` | 0.0 s, steps 1572
+same  19: native `-1/22` | served `-1/22` | 0.0 s, steps 1572
+same  20: native `-1/110` | served `-1/110` | 0.0 s, steps 1598
+same  21: native `-1/110` | served `-1/110` | 0.0 s, steps 1616
+named 22: native `-1/110` | served `501 unsupported: `run`: the program reached the operation 265 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 23: native `-1/38` | served `501 unsupported: `run`: the program reached the operation 256 of the system call 202, which is not supported yet` | 0.0 s, steps None
+named 24: native `-1/110` | served `501 unsupported: `run`: the program reached the operation 0 of the system call 202 without the private flag, which is not supported yet` | 0.0 s, steps None
+same  25: native `-1/11` | served `-1/11` | 0.0 s, steps 1572
+named 26: native `-1/14` | served `500 access: `run`: invalid memory access at address 0x8` | 0.0 s, steps None
+same  30: native `0 1 1` | served `0 1 1` | 0.0 s, steps 7579
+same  31: native `0 1 1` | served `0 1 1` | 0.0 s, steps 2179
+same  32: native `-1/22 64` | served `-1/22 64` | 0.0 s, steps 2378
+same  33: native `-1/22 128` | served `-1/22 128` | 0.0 s, steps 2923
+same  34: native `0 1` | served `0 1` | 0.0 s, steps 7217
+named 35: native `-1/3` | served `501 unsupported: `run`: the program reached a call to the foreign function `sched_getaffinity` for another process than the calling one, which is not supported yet` | 0.0 s, steps None
+named 36: native `0 true` | served `501 unsupported: `run`: the program reached a call to the foreign function `sched_getaffinity` for another process than the calling one, which is not supported yet` | 0.0 s, steps None
+named 37: native `-1/14` | served `500 access: `run`: invalid memory access at address 0x0` | 0.0 s, steps None
+same  38: native `-1/22` | served `-1/22` | 0.0 s, steps 1572
+named 39: native `8 1` | served `501 unsupported: `run`: the program reached the system call 204, which is not supported yet` | 0.0 s, steps None
+server alive: True | rss KiB: ['33816']
+{'same': 17, 'named': 20, 'OTHER': 0}

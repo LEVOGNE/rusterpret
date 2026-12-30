@@ -1,0 +1,19 @@
+same  0: native `true true true` | served `true true true` | 0.2 s, steps 2109
+same  1: native `[true, true, true, true, true] [20, 40, 70, 120]` | served `[true, true, true, true, true] [20, 40, 70, 120]` | 0.1 s, steps 18365
+same  2: native `short sleeps` | served `short sleeps` | 0.0 s, steps 648
+same  3: native `true` | served `true` | 0.0 s, steps 1176
+same  4: native `true false true` | served `true false true` | 0.0 s, steps 2216
+same  5: native `false true true` | served `false true true` | 0.0 s, steps 5314
+same  6: native `5 true` | served `5 true` | 0.1 s, steps 7436
+same  7: native `Err(Timeout) Ok(9) Err(Disconnected) true` | served `Err(Timeout) Ok(9) Err(Disconnected) true` | 0.1 s, steps 11432
+same  8: native `true true true` | served `true true true` | 0.1 s, steps 5765
+same  9: native `[0, 1, 2, 3, 4, 5] true` | served `[0, 1, 2, 3, 4, 5] true` | 0.1 s, steps 39459
+same  10: native `1` | served `1` | 0.0 s, steps 8789
+same  11: native `10 true` | served `10 true` | 0.1 s, steps 10735
+OTHER 12: native `Some(32)` | served `Some(1)` | 0.0 s, steps 1877
+same  13: native `true Err(Timeout)` | served `true Err(Timeout)` | 0.0 s, steps 3043
+same  14: native `true 1` | served `true 1` | 0.0 s, steps 7012
+same  15: native `[(true, 0), (false, 5)]` | served `[(true, 0), (false, 5)]` | 0.1 s, steps 6590
+same  16: native `true` | served `true` | 0.0 s, steps 4555142
+server alive: True | rss KiB: ['41916']
+{'same': 16, 'named': 0, 'OTHER': 1}

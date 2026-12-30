@@ -1,0 +1,8 @@
+beside a 6 s sleeper: [('200 42', 0.0), ('200 napped 10', 0.0), ('200 42', 0.0)] | the sleeper: [('200 napped 6000', 6.0)]
+50 sleepers of 5 s at once: answers {'200 napped 5000': 50}; slowest 5.0 s, all done after 5.0 s; another page meanwhile ('200 42', 0.0); threads 51, rss 37808 KiB; afterwards rss 35924 KiB, ('200 42', 0.0)
+300 sleepers of 5 s at once: answers {'200 napped 5000': 300}; slowest 5.1 s, all done after 5.1 s; another page meanwhile ('200 42', 0.0); threads 301, rss 79716 KiB; afterwards rss 74152 KiB, ('200 42', 0.0)
+after a client left a sleeping request: ('200 42', 0.0) threads 2
+   9 s later: threads 1 ('200 42', 0.0)
+SIGTERM during a sleep: server gone after 0.0 s, exit -15; the request: [('none RemoteDisconnected', 1.0)]
+--api run 2 s: ('200 napped 2000', 2.1) | run 11 s: ('500 rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of wa', 0.0)
+--api evaluate 2 s: ('200 evaluated', 2.0) | evaluate 11 s: ('500 rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of wa', 0.0) | evaluate 6 s twice: ('200 evaluated', 6.0) ('200 evaluated', 6.0)
