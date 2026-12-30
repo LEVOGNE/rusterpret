@@ -39791,7 +39791,7 @@ fn a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and
     }
     let said =
         "\n\nIt may have reached its limit of 1024 MiB of address space (`--analysis-memory`).\n";
-    let directory = Live::directory("memory-library");
+    let directory = Live::directory("memory-cargo-library");
     let cache = directory.join("cache");
     let site = directory.join("site");
     Live::put(
@@ -44509,7 +44509,9 @@ fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
             );
             let unlisted: Vec<&String> = given
                 .iter()
-                .filter(|name| *name != "RUSTC_ICE" && !read.contains(name))
+                .filter(|name| {
+                    *name != "RUSTC_ICE" && *name != Bounded::NAME && !read.contains(name)
+                })
                 .collect();
             assert_eq!(
                 unlisted,
@@ -44520,12 +44522,167 @@ fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
     }
 }
 
+struct Bounded;
+
+impl Bounded {
+    const NAME: &'static str = "MALLOC_ARENA_MAX";
+    const PAGE: &'static str = "pub fn run() -> String {\n    match option_env!(\"MALLOC_ARENA_MAX\") {\n        Some(value) => format!(\"set to [{value}]\"),\n        None => String::from(\"-\"),\n    }\n}\n";
+
+    fn options(interface: bool, memory: bool) -> Vec<&'static str> {
+        let mut options = Vec::new();
+        if interface {
+            options.push("--api");
+        }
+        if memory {
+            options.extend(["--analysis-memory", "4096"]);
+        }
+        options
+    }
+
+    fn held(live: &Live) -> Vec<Option<String>> {
+        live.analysers()
+            .iter()
+            .map(|pid| {
+                fs::read(format!("/proc/{pid}/environ"))
+                    .unwrap_or_default()
+                    .split(|byte| *byte == 0)
+                    .find_map(|entry| {
+                        String::from_utf8_lossy(entry)
+                            .strip_prefix(Self::NAME)
+                            .and_then(|rest| rest.strip_prefix('='))
+                            .map(str::to_owned)
+                    })
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that() {
+    for interface in [false, true] {
+        for memory in [false, true] {
+            let case = format!("interface {interface}, memory {memory}");
+            let project = Project::lay(
+                &format!("arenas-{interface}-{memory}"),
+                &[("index.rs", Bounded::PAGE)],
+            );
+            let live = project.served(
+                &Bounded::options(interface, memory),
+                &Project::TOKEN,
+                &[Bounded::NAME],
+            );
+            let reply = live.get("/");
+            if !cfg!(target_os = "linux") {
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "-"),
+                    "{case}: outside Linux nothing is set and the page reads what the server has"
+                );
+                Ground::skipped(
+                    "platform-linux",
+                    "the test not run on this platform: the number of arenas is set on Linux only, and the environment of the analysis process is read from /proc",
+                );
+                continue;
+            }
+            assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+            assert!(
+                reply
+                    .body
+                    .contains(&format!("for {}, {}", Bounded::NAME, Owned::OWN)),
+                "{case}: {}",
+                reply.body
+            );
+            let held = Bounded::held(&live);
+            assert!(
+                !held.is_empty() && held.iter().all(|value| value.as_deref() == Some("2")),
+                "{case}: every analysis process runs with two arenas: {held:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads() {
+    let live = Live::folder_with(
+        "arenas-of-the-project",
+        &[
+            ("index.rs", Bounded::PAGE),
+            (".cargo/config.toml", "[env]\nMALLOC_ARENA_MAX = \"7\"\n"),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+        ],
+        &["--port", "0"],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "set to [7]"),
+        "the page reads the value of its project as with cargo run"
+    );
+}
+
+#[test]
+fn a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: the number of arenas is set on Linux only, and the environment of the analysis process is read from /proc",
+        );
+        return;
+    }
+    for value in ["5", ""] {
+        for interface in [false, true] {
+            for memory in [false, true] {
+                let case = format!("[{value}], interface {interface}, memory {memory}");
+                let project = Project::lay(
+                    &format!("arenas-own-{}-{interface}-{memory}", value.len()),
+                    &[("index.rs", Bounded::PAGE)],
+                );
+                let mut settings = Project::TOKEN.to_vec();
+                settings.push((Bounded::NAME, value));
+                let live = project.serve(&Bounded::options(interface, memory), &settings);
+                let reply = live.get("/");
+                match interface {
+                    false => assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, format!("set to [{value}]").as_str()),
+                        "{case}: the page reads the value of the operator as the native program does"
+                    ),
+                    true => assert!(
+                        reply.status == 501
+                            && reply.body.contains(&format!(
+                                "for {}, {}",
+                                Bounded::NAME,
+                                Owned::OWN
+                            )),
+                        "{case}: behind the interface a page reads nothing of the server: {} {}",
+                        reply.status,
+                        reply.body
+                    ),
+                }
+                let held = Bounded::held(&live);
+                assert!(
+                    !held.is_empty() && held.iter().all(|held| held.as_deref() == Some(value)),
+                    "{case}: the value of the operator reaches every analysis process: {held:?}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
-    for name in ["RUSTC_ICE", "RUSTERPRET_CACHE"] {
+    let mut names = vec!["RUSTC_ICE", "RUSTERPRET_CACHE"];
+    if cfg!(target_os = "linux") && std::env::var_os(Bounded::NAME).is_none() {
+        names.push(Bounded::NAME);
+    }
+    for name in names {
         for interface in [false, true] {
             let project = Tangle::project(
-                &format!("library-own-{}-{interface}", name.len()),
+                &format!("library-own-{}-{interface}", name.to_lowercase()),
                 "\n[dependencies]\na = { path = \"a\" }\n",
                 None,
             );

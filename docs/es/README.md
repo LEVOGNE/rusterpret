@@ -118,13 +118,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.46
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.47
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.46`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.47`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.46 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.47 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -249,7 +249,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.46 serving hello.rs
+rusterpret 0.1.47 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -681,7 +681,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.46 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.47 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -901,7 +901,10 @@ un 501 que la nombra (los nombres de macOS son `DYLD_LIBRARY_PATH` y
 pregunta por una variable que Rusterpret fija o lee para sí mismo, `RUSTC_ICE` o uno de los nombres
 `RUSTERPRET_…` que lee el programa, recibe un 501 que la nombra cuando el proceso de análisis la
 tiene, y `None` cuando no la tiene (desde la 0.1.45; hasta la 0.1.44 una página recibía
-`Some("0")` para `RUSTC_ICE`). Desde la 0.1.45 un crate que cargo compila para el proyecto lee
+`Some("0")` para `RUSTC_ICE`). Desde la 0.1.47 lo mismo vale en Linux para `MALLOC_ARENA_MAX` cuando
+Rusterpret la fijó para el proceso de análisis: la pregunta es 501, mientras que un valor que tú
+fijas para el servidor se lee sin la interfaz como de forma nativa. Desde la 0.1.45 un crate que
+cargo compila para el proyecto lee
 `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, el enlazador del target y
 sus parientes tal como los da `cargo run` en el entorno del servidor, y no los valores que
 Rusterpret da a cargo. Para `PATH` y `RUST_RECURSION_COUNT` la medida es `cargo run` con el cargo de
@@ -940,7 +943,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.46. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.47. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -991,12 +994,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.46
+## Qué puede ejecutar la 0.1.47
 
-Rusterpret 0.1.46 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.47 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.46 |
+| Área | Admitido en la 0.1.47 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1546,7 +1549,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.46 serving /home/you/site
+rusterpret 0.1.47 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1736,7 +1739,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.46 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.47 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1787,7 +1790,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.46 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.47 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1859,7 +1862,13 @@ direcciones, que es más que la memoria en uso, así que un límite por debajo d
 detener un análisis corriente; protege contra un análisis que crece de forma enorme y no contra la
 memoria que un proceso de análisis retiene a lo largo de muchas preparaciones, que en Linux estuvo
 entre 37 y 113 MiB para una página de 196 líneas y depende de las arenas del asignador de memoria
-(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); y en macOS, que no tiene ningún límite de
+(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44). Desde la 0.1.47 el servidor inicia su proceso de
+análisis en Linux con `MALLOC_ARENA_MAX=2` cuando esa variable no está fijada en su propio entorno,
+y un proceso de análisis retuvo entonces como máximo 56.9 MiB de memoria anónima a lo largo de
+100,000 preparaciones donde sin ella retenía hasta 124.0 MiB (medido con la 0.1.46 y la variable
+fijada a mano, véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.47); un valor que fijas tú mismo para el
+servidor llega sin cambios al proceso de análisis, y entonces Rusterpret no fija nada; y en macOS,
+que no tiene ningún límite de
 espacio de direcciones que fijar, la opción se acepta y no limita nada, lo que el arranque dice en
 una línea y `about` de la interfaz como `analysis_memory_enforced` (ejecutado en un Mac para la 0.1.42, véase el changelog). En la 0.1.41 eso se prometió y
 no era así: en macOS el servidor terminaba en su arranque con código de salida 2 cuando se daba la
@@ -1929,7 +1938,7 @@ carpetas de otras versiones que ningún servidor usa y ningún arranque prepara:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.46-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1968,7 +1977,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.46: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.47: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -2109,7 +2118,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.46
+## Límites conocidos de la 0.1.47
 
 - **Desde la 0.1.48: las peticiones que esperan un tiempo solo están limitadas por el sistema.** El
   servidor no tiene un número de peticiones que puedan esperar a la vez: 300 peticiones que

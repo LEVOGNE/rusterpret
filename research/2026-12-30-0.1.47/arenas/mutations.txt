@@ -1,0 +1,44 @@
+## nothing set when the operator sets nothing: exit 101
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... FAILED
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... ok
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 584 filtered out; finished in 3.07s
+## the value of the operator replaced by 2: exit 101
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... FAILED
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... ok
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 584 filtered out; finished in 2.84s
+## the value of the operator dropped behind the interface: exit 101
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... ok
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... FAILED
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 584 filtered out; finished in 3.08s
+## the page reads the number Rusterpret set: exit 101
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... FAILED
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... FAILED
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 584 filtered out; finished in 3.13s
+## no mark behind the interface for a value of the operator: exit 101
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... FAILED
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... ok
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 584 filtered out; finished in 3.52s
+## set outside Linux too (killed on a Mac only): exit 0
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... ok
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... ok
+test a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 584 filtered out; finished in 3.31s
+restored 12:21:21
+## the number of Rusterpret after the values the project gives (K1): exit 101
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... ok
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... ok
+test a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads ... FAILED
+test a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... ok
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 584 filtered out; finished in 10.26s
+## the library and the page read the number Rusterpret set: exit 101
+test the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that ... FAILED
+test a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged ... FAILED
+test a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads ... ok
+test a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself ... FAILED
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 584 filtered out; finished in 9.33s
+restored 12:36:05

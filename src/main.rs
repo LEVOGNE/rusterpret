@@ -14163,10 +14163,38 @@ struct Crafter {
 
 struct Environment;
 
+struct Glibc;
+
+impl Glibc {
+    const NAME: &'static str = "MALLOC_ARENA_MAX";
+    const MARK: &'static str = "RUSTERPRET_ARENAS";
+    const BOUND: &'static str = "2";
+
+    fn bound(command: &mut Command, bare: bool) {
+        if !cfg!(target_os = "linux") {
+            return;
+        }
+        match std::env::var_os(Self::NAME) {
+            Some(operated) if bare => command
+                .env(Self::NAME, operated)
+                .env(Self::MARK, Self::BOUND),
+            Some(operated) => command.env(Self::NAME, operated).env_remove(Self::MARK),
+            None => command
+                .env(Self::NAME, Self::BOUND)
+                .env(Self::MARK, Self::BOUND),
+        };
+    }
+
+    fn own(name: &str) -> bool {
+        name == Self::NAME && std::env::var_os(Self::MARK).is_some()
+    }
+}
+
 impl Environment {
     const WITHHELD: char = '\u{1f}';
-    const OWN: [&'static str; 9] = [
+    const OWN: [&'static str; 10] = [
         Worker::ICE,
+        Glibc::MARK,
         "RUSTERPRET_CACHE",
         "RUSTERPRET_HOST",
         "RUSTERPRET_MARK",
@@ -14250,7 +14278,9 @@ impl Environment {
     }
 
     fn own(name: &str) -> bool {
-        Self::OWN.contains(&name) || Self::OWNED.iter().any(|prefix| name.starts_with(prefix))
+        Self::OWN.contains(&name)
+            || Self::OWNED.iter().any(|prefix| name.starts_with(prefix))
+            || Glibc::own(name)
     }
 
     fn outcome(place: &str, name: &str) -> (Trouble, String) {
@@ -15118,6 +15148,7 @@ impl Worker {
         if bare {
             command.env_clear();
         }
+        Glibc::bound(&mut command, bare);
         command.envs(Environment::handed(given));
         for hook in Gate::HOOKS {
             match std::env::var_os(hook) {
