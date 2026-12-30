@@ -39785,7 +39785,7 @@ fn a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and
     }
     let said =
         "\n\nIt may have reached its limit of 1024 MiB of address space (`--analysis-memory`).\n";
-    let directory = Live::directory("memory-library");
+    let directory = Live::directory("memory-cargo-library");
     let cache = directory.join("cache");
     let site = directory.join("site");
     Live::put(

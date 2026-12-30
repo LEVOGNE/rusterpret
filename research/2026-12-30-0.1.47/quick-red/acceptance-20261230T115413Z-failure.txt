@@ -1,0 +1,20 @@
+
+failures:
+
+---- a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags stdout ----
+
+thread 'a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags' (3312782) panicked at tests/acceptance.rs:17329:14:
+cargo must wait at the gate before it checks: Timeout
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags
+
+test result: FAILED. 575 passed; 1 failed; 12 ignored; 0 measured; 0 filtered out; finished in 531.75s
+
+error: test failed, to rerun pass `--test acceptance`
+profile quick, state f41b78dd2ca7, commit 549014eb84a5c384b9087cce243a56f0c56f2a00
+budget 596 s, load at the start 33.10, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 5.42 percent
+executed   cache-prune     freed 106 MB, 0.5 s, outside the budget, .teststatus/logs/cache-prune-20261230T115322Z.log
