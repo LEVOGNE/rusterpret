@@ -1021,7 +1021,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Henüz desteklenmeyenler: sunulan klasörün dışındaki
-dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler, macOS'te ayrıca
+dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler,
 bir süre bekleyen her şey (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) ve
 `available_parallelism`, `async` closure'lar, build
 script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
@@ -1270,14 +1270,14 @@ Süre gerçekten, makinenin saatinde beklenir. Zamanında uyandırılan bir bekl
 gibi yanıt verir, uyandırılmayan da zamanı geldiğinde native olarak olduğu gibi yanıt verir. Aynı
 anda uyuyan thread'ler birlikte bekler: her biri 6 saniye uyuyan iki thread isteğe 12 değil, 6
 saniyeye mal olur ve makine yalnızca hiçbir thread çalışamazken uyur. Başka hiçbiri çalışamazken ve
-en az biri uyurken sırayı bırakan (`yield_now`, `spin_loop`) bir thread de makineyi bekletir; en
-erken zamana kadar ve en fazla 1 ms. Böylece uyuyan thread'lerin yanında
+en az biri uyurken sırayı art arda 128 kereden fazla bırakan (`yield_now`, `spin_loop`) bir thread
+de makineyi bekletir; en erken zamana kadar ve en fazla 1 ms. Böylece uyuyan thread'lerin yanında
 `while !handle.is_finished() { thread::yield_now() }` native olarak olduğu gibi yanıt verir. Bu
-bekleme aşağıdaki sınıra sayılır ve böyle bir döngü saniyede yaklaşık 930 tur yapar; uyuyan bir
-thread olmadan hiçbir şey değişmedi. Native Rust ile karşılaştırılanlar: bir sayfanın en az istediği
-kadar uyuması, uyuyan thread'lerin hangi sırayla uyandığı ve zaman sınırlı bir beklemenin ne
-döndürdüğü. Bir beklemenin istenenden ne kadar uzun sürdüğü karşılaştırılmaz, bir zamanın ve bir
-uyandırmanın aynı anda geldiği yerdeki sıra da karşılaştırılmaz.
+bekleme aşağıdaki sınıra sayılır ve böyle bir döngü ilk 128 turundan sonra saniyede yaklaşık 1,000
+tur yapar; uyuyan bir thread olmadan hiçbir şey değişmedi. Native Rust ile karşılaştırılanlar: bir
+sayfanın en az istediği kadar uyuması, uyuyan thread'lerin hangi sırayla uyandığı ve zaman sınırlı
+bir beklemenin ne döndürdüğü. Bir beklemenin istenenden ne kadar uzun sürdüğü karşılaştırılmaz, bir
+zamanın ve bir uyandırmanın aynı anda geldiği yerdeki sıra da karşılaştırılmaz.
 
 Burada iki şey bilerek native programın yaptığı şey değildir:
 
@@ -1300,8 +1300,9 @@ birbirini bekler, bu sırada başka oturumlar ve playground'un kendisi yanıt ve
 saniyenin altında sayfanın sınırından önce gelir.
 
 `clock_nanosleep` sistem çağrısını elle çağıran bir sayfa, `CLOCK_MONOTONIC` dışındaki her saat
-için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 501'dir. macOS'te bir süre bekleyen her şey ve
-`available_parallelism` yapılmadı; bu paragrafın hiçbir şeyi bir Mac'te çalıştırılmadı.
+için ve başka bayraklar için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 501'dir. macOS'te bir
+süre bekleyen her şey ve `available_parallelism` yapılmadı; bu paragrafın hiçbir şeyi bir Mac'te
+çalıştırılmadı.
 `futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
 olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaşılan bir futex yoktur.
 macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile

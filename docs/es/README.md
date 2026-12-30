@@ -1029,8 +1029,8 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Todavía no se admite: archivos fuera de la carpeta servida,
-el propietario de un archivo, el entorno, procesos y sockets, hilos en macOS, en macOS también todo
-lo que espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
+el propietario de un archivo, el entorno, procesos y sockets, en macOS los hilos, todo lo que
+espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
 `available_parallelism`, closures `async`, crates con un
 script de compilación o una macro procedimental, workspaces sin paquete en su raíz, crates de git o de un
 registry distinto de crates.io, funciones externas, ensamblador en línea, operaciones vectoriales
@@ -1282,14 +1282,15 @@ de verdad, en el reloj de la máquina. Una espera a la que se despierta a tiempo
 forma nativa, y una a la que no se despierta responde como de forma nativa cuando ha llegado su
 tiempo. Los hilos que duermen a la vez esperan juntos: dos hilos que duermen 6 segundos cada uno
 cuestan a la petición 6 segundos, no 12, y la máquina duerme solo mientras ningún hilo puede
-ejecutarse. Un hilo que cede el turno (`yield_now`, `spin_loop`) mientras ningún otro puede
-ejecutarse y al menos uno duerme hace esperar también a la máquina, hasta el tiempo más temprano y
-como mucho 1 ms, así que `while !handle.is_finished() { thread::yield_now() }` junto a hilos que
-duermen responde como de forma nativa. Esta espera cuenta para el límite de abajo, y un bucle así da
-unas 930 vueltas por segundo; sin un hilo que duerma no cambió nada. Se compara con Rust nativo que
-una página duerme al menos tanto como pidió, en qué orden despiertan los hilos que duermen y qué
-devuelve una espera con un límite de tiempo. No se compara cuánto más de lo pedido tarda una espera,
-ni el orden cuando un tiempo y un despertar llegan en el mismo momento.
+ejecutarse. Un hilo que cede el turno (`yield_now`, `spin_loop`) más de 128 veces seguidas
+mientras ningún otro puede ejecutarse y al menos uno duerme hace esperar también a la máquina, hasta
+el tiempo más temprano y como mucho 1 ms, así que `while !handle.is_finished() { thread::yield_now() }`
+junto a hilos que duermen responde como de forma nativa. Esta espera cuenta para el límite de abajo,
+y tras sus primeras 128 vueltas un bucle así da unas 1,000 vueltas por segundo; sin un hilo que
+duerma no cambió nada. Se compara con Rust nativo que una página duerme al menos tanto como pidió,
+en qué orden despiertan los hilos que duermen y qué devuelve una espera con un límite de tiempo. No
+se compara cuánto más de lo pedido tarda una espera, ni el orden cuando un tiempo y un despertar
+llegan en el mismo momento.
 
 Dos cosas de aquí no son, a propósito, lo que hace el programa nativo:
 
@@ -1313,7 +1314,7 @@ playground responden; `--call-limit` se vigila desde fuera como antes y termina 
 llamada tarda más, lo que por debajo de 10 segundos llega antes que el límite de la página.
 
 Una página que llama a mano a la llamada al sistema `clock_nanosleep` recibe 501 para cada reloj
-distinto de `CLOCK_MONOTONIC`, y `futex` con `FUTEX_CLOCK_REALTIME` es 501. En macOS todo lo que
+distinto de `CLOCK_MONOTONIC` y para otros flags, y `futex` con `FUTEX_CLOCK_REALTIME` es 501. En macOS todo lo que
 espera un tiempo y `available_parallelism` no están construidos; nada de este párrafo se ejecutó en
 un Mac. Una página que llama a mano a la llamada al sistema `futex` recibe 501 para cada operación
 sin `FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de

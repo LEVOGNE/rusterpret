@@ -1046,8 +1046,8 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Pas encore pris en charge : les fichiers hors du
-dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, les
-threads sous macOS, sous macOS aussi tout ce qui attend un temps (`sleep`, `park_timeout`,
+dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, sous
+macOS les threads, tout ce qui attend un temps (`sleep`, `park_timeout`,
 `recv_timeout`, `wait_timeout`) et `available_parallelism`, les fermetures `async`, les crates
 avec un script de build ou une macro procédurale, les
 workspaces sans paquet à leur racine, les crates de git ou d'un registre autre que crates.io, les fonctions
@@ -1304,15 +1304,15 @@ réellement attendu, sur l'horloge de la machine. Une attente réveillée à tem
 natif, et une qui ne l'est pas répond comme en natif quand son moment est venu. Des threads qui
 dorment en même temps attendent ensemble : deux threads qui dorment chacun 6 secondes coûtent
 6 secondes à la requête, pas 12, et la machine ne dort que tant qu'aucun thread ne peut tourner. Un
-thread qui cède la main (`yield_now`, `spin_loop`) alors qu'aucun autre ne peut tourner et qu'au
-moins un dort fait aussi attendre la machine, jusqu'au plus proche moment et 1 ms au plus, si bien
-que `while !handle.is_finished() { thread::yield_now() }` à côté de threads qui dorment répond comme
-en natif. Cette attente compte dans la limite ci-dessous, et une telle boucle fait environ 930 tours
-par seconde ; sans thread qui dort, rien n'a changé. Est comparé avec Rust natif qu'une page dort
-au moins aussi longtemps qu'elle l'a demandé, dans quel ordre se réveillent les threads qui dorment,
-et ce que rend une attente avec une limite de temps. De combien une attente dure plus longtemps que
-demandé n'est pas comparé, pas plus que l'ordre là où un moment et un réveil arrivent au même
-instant.
+thread qui cède la main (`yield_now`, `spin_loop`) plus de 128 fois de suite alors qu'aucun autre ne
+peut tourner et qu'au moins un dort fait aussi attendre la machine, jusqu'au plus proche moment et
+1 ms au plus, si bien que `while !handle.is_finished() { thread::yield_now() }` à côté de threads
+qui dorment répond comme en natif. Cette attente compte dans la limite ci-dessous, et après ses
+128 premiers tours une telle boucle fait environ 1,000 tours par seconde ; sans thread qui dort,
+rien n'a changé. Est comparé avec Rust natif qu'une page dort au moins aussi longtemps qu'elle l'a
+demandé, dans quel ordre se réveillent les threads qui dorment, et ce que rend une attente avec une
+limite de temps. De combien une attente dure plus longtemps que demandé n'est pas comparé, pas plus
+que l'ordre là où un moment et un réveil arrivent au même instant.
 
 Deux choses ici ne sont volontairement pas ce que fait le programme natif :
 
@@ -1337,12 +1337,12 @@ avant et met fin à une session dont l'appel dure plus longtemps, ce qui, en des
 arrive avant la limite de la page.
 
 Une page qui fait à la main l'appel du système `clock_nanosleep` reçoit 501 pour chaque horloge
-autre que `CLOCK_MONOTONIC`, et `futex` avec `FUTEX_CLOCK_REALTIME` reçoit 501. Sous macOS, tout ce
-qui attend un temps et `available_parallelism` ne sont pas construits ; rien de ce paragraphe n'a
-tourné sur un Mac. Une page qui fait à la main l'appel du système `futex` reçoit 501 pour
-chaque opération sans `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est partagé entre processus.
-Sous macOS, le démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant
-la 0.1.47.
+autre que `CLOCK_MONOTONIC` et pour d'autres flags, et `futex` avec `FUTEX_CLOCK_REALTIME`
+reçoit 501. Sous macOS, tout ce qui attend un temps et `available_parallelism` ne sont pas
+construits ; rien de ce paragraphe n'a tourné sur un Mac. Une page qui fait à la main l'appel du
+système `futex` reçoit 501 pour chaque opération sans `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun
+futex n'est partagé entre processus. Sous macOS, le démarrage d'un thread reçoit 501
+`the start of a thread` pour réponse, comme avant la 0.1.47.
 
 Depuis la 0.1.48, les threads et les attentes d'un temps tournent aussi dans un crate de crates.io
 et sous `--analysis-memory`. Pas encore vérifiés : Linux sur aarch64, macOS, et

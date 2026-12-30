@@ -1052,8 +1052,8 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Noch nicht unterstützt: Dateien außerhalb des ausgelieferten
-Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads unter macOS, unter
-macOS auch alles, was auf eine Zeit wartet (`sleep`, `park_timeout`, `recv_timeout`,
+Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, unter macOS Threads,
+alles, was auf eine Zeit wartet (`sleep`, `park_timeout`, `recv_timeout`,
 `wait_timeout`) und `available_parallelism`, `async`-Closures,
 Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces ohne Paket an ihrer Wurzel, Crates aus
 git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
@@ -1308,15 +1308,15 @@ wirklich gewartet, auf der Uhr der Maschine. Ein Warten, das rechtzeitig geweckt
 nativ, und eines, das nicht geweckt wird, antwortet wie nativ, wenn seine Zeit gekommen ist.
 Threads, die zugleich schlafen, warten gemeinsam: Zwei Threads, die je 6 Sekunden schlafen, kosten
 die Anfrage 6 Sekunden, nicht 12, und die Maschine schläft nur, solange kein Thread laufen kann. Ein
-Thread, der abgibt (`yield_now`, `spin_loop`), während kein anderer laufen kann und mindestens einer
-schläft, lässt die Maschine ebenfalls warten, bis zum frühesten Zeitpunkt und höchstens 1 ms, sodass
-`while !handle.is_finished() { thread::yield_now() }` neben schlafenden Threads wie nativ antwortet.
-Dieses Warten zählt gegen das Limit unten, und eine solche Schleife macht etwa 930 Runden in der
-Sekunde; ohne schlafenden Thread hat sich nichts geändert. Mit nativem Rust verglichen wird, dass
-eine Seite mindestens so lange schläft, wie sie verlangt hat, in welcher Reihenfolge schlafende
-Threads aufwachen und was ein Warten mit einer Zeitgrenze zurückgibt. Wie viel länger als verlangt
-ein Warten dauert, wird nicht verglichen, und ebenso wenig die Reihenfolge, wo ein Zeitpunkt und ein
-Wecken im selben Moment kommen.
+Thread, der mehr als 128-mal in Folge abgibt (`yield_now`, `spin_loop`), während kein anderer laufen
+kann und mindestens einer schläft, lässt die Maschine ebenfalls warten, bis zum frühesten Zeitpunkt
+und höchstens 1 ms, sodass `while !handle.is_finished() { thread::yield_now() }` neben schlafenden
+Threads wie nativ antwortet. Dieses Warten zählt gegen das Limit unten, und nach ihren ersten 128
+Runden macht eine solche Schleife etwa 1,000 Runden in der Sekunde; ohne schlafenden Thread hat sich
+nichts geändert. Mit nativem Rust verglichen wird, dass eine Seite mindestens so lange schläft, wie
+sie verlangt hat, in welcher Reihenfolge schlafende Threads aufwachen und was ein Warten mit einer
+Zeitgrenze zurückgibt. Wie viel länger als verlangt ein Warten dauert, wird nicht verglichen, und
+ebenso wenig die Reihenfolge, wo ein Zeitpunkt und ein Wecken im selben Moment kommen.
 
 Zwei Dinge sind hier mit Absicht nicht, was das native Programm tut:
 
@@ -1340,11 +1340,12 @@ selbst antworten; `--call-limit` wird wie bisher von außen überwacht und beend
 Aufruf länger dauert, was unter 10 Sekunden vor dem Limit der Seite kommt.
 
 Eine Seite, die den Systemaufruf `clock_nanosleep` von Hand aufruft, bekommt für jede Uhr außer
-`CLOCK_MONOTONIC` 501, und `futex` mit `FUTEX_CLOCK_REALTIME` ist 501. Unter macOS sind alles, was
-auf eine Zeit wartet, und `available_parallelism` nicht gebaut; nichts aus diesem Absatz lief auf
-einem Mac. Eine Seite, die den Systemaufruf `futex` von Hand aufruft, bekommt für jede Operation
-ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter macOS
-wird der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.
+`CLOCK_MONOTONIC` und für andere Flags 501, und `futex` mit `FUTEX_CLOCK_REALTIME` ist 501. Unter
+macOS sind alles, was auf eine Zeit wartet, und `available_parallelism` nicht gebaut; nichts aus
+diesem Absatz lief auf einem Mac. Eine Seite, die den Systemaufruf `futex` von Hand aufruft,
+bekommt für jede Operation ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen
+geteilt wird. Unter macOS wird der Start eines Threads mit 501 `the start of a thread` beantwortet,
+wie vor 0.1.47.
 
 Ab 0.1.48 laufen Threads und das Warten auf eine Zeit auch in einem Crate von crates.io und unter
 `--analysis-memory`. Noch nicht geprüft: Linux auf aarch64, macOS und `thread::sleep_until`, das
