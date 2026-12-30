@@ -233,6 +233,25 @@ that request not later than the limit, and the server answers meanwhile).
   before it waits costs 0.11 s when the holder waits without a time beside a sleeper. Five
   cases (dozing 14 to 18), four mutations red; the fourth, a beat also while another thread can
   run, lived until case 18 (`l3/mutations.txt`).
+- The grace (coordinator, 2026-12-30 07:12): the beat begins only when the same thread has
+  yielded more than 128 times in a row with no other thread running in between
+  (`Limits::GRACE`); the count falls back at a change of thread. 128 is the next power of two
+  above the 100 rounds a `Mutex` and an `RwLock` of the pinned library spin before they wait
+  (`spin = 100` in `sys/sync/mutex/futex.rs` and `sys/sync/rwlock/futex.rs`) and above the 91
+  rounds the `Backoff` of a channel spins in its first seven steps before it turns to
+  `yield_now` (`sync/mpmc/utils.rs`). What I had named
+  as a consequence of the beat, 0.11 s for every contended lock beside a sleeper, was measured
+  in a program that hangs natively (the holder waits without a time and only the waiting
+  thread could free it): with the grace it ends with `wait` after 0.05 s instead of 0.16 s. In
+  a program that ends, a spin with no other thread ready is always a wait for a time that
+  would be waited anyway, because the beat never passes the earliest time; case 20 (200 locks
+  whose holder sleeps 1 ms) answers as natively. With the grace the loop of the reviewer made
+  2,049 rounds in 2.02 s and 8,676 in 9.02 s; 128 yields alone beside a sleeper took 38 µs,
+  2,000 took 1.98 s, 20,000 end with `wait` (`l3/beat.txt`). Nine mutations red
+  (`l3/grace.txt`): the four of the beat, no grace, a grace one yield shorter, a count that
+  never falls back, one that falls back at every yield, one that does not fall back at a change
+  of thread. A tenth changed nothing and its code was removed: a reset of the count when a
+  sleeper is due, because the woken thread is queued and the count falls back when it runs.
 - A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
   working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
   ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a

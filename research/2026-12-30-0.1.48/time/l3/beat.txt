@@ -10,3 +10,16 @@ alone?x=2000&lock=false: 2000 turns alone beside a sleeper in 2.167078872s | 200
 alone?x=20000&lock=false: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait | 500 10.014519 s
 alone?x=50&lock=true: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait | 500 0.160935 s
 alone?x=50&lock=true: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait | 500 0.160567 s
+
+With the grace of 128 yields (Limits::GRACE), 07:27, load 3.9, same pages; the lines cut after 120 characters are repeated below with status and time:
+/?x=2000&alone=false: 2049 turns in 2.022248018s | 200 2.074714 s
+/?x=2000&alone=false: 2048 turns in 2.021513136s | 200 2.028580 s
+/?x=9000&alone=false: 8676 turns in 9.021561717s | 200 9.028084 s
+/alone?x=128&lock=false: 128 turns alone beside a sleeper in 38.36µs | 200 0.035101 s
+/alone?x=2000&lock=false: 2000 turns alone beside a sleeper in 1.975452423s | 200 1.977000 s
+/alone?x=20000&lock=false: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in t
+/alone?x=50&lock=true: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in t
+/alone?x=50&lock=true: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in t
+/alone?x=20000&lock=false: 500 10.055669 s (kind wait)
+/alone?x=50&lock=true: 500 0.055134 s (kind wait)
+/alone?x=50&lock=true: 500 0.052524 s (kind wait)

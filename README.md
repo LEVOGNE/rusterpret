@@ -988,7 +988,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Not supported yet: files outside the served folder, the owner
-of a file, the environment, processes and sockets, threads on macOS, on macOS also everything that
+of a file, the environment, processes and sockets, on macOS threads, everything that
 waits for a time (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) and
 `available_parallelism`, `async` closures, crates with a build
 script or a procedural macro, workspaces without a package at their root, crates from git or from another registry than
@@ -1235,14 +1235,14 @@ From 0.1.48 a page waits for a time on Linux, with threads or without: `thread::
 waited, on the clock of the machine. A wait that is woken in time answers as natively, and one that
 is not answers as natively when its time has come. Threads that sleep at once wait together: two
 threads that each sleep 6 seconds cost the request 6 seconds, not 12, and the machine sleeps only
-while no thread can run. A thread that yields (`yield_now`, `spin_loop`) while no other can run and
-at least one sleeps makes the machine wait too, until the earliest time and 1 ms at most, so
-`while !handle.is_finished() { thread::yield_now() }` beside sleeping threads answers as natively.
-This wait counts toward the limit below, and such a loop makes about 930 rounds a second; without a
-sleeping thread nothing changed. Compared with native Rust is that a page sleeps at least as long as
-it asked for, in which order sleeping threads wake, and what a wait with a limit of time returns.
-How much longer than asked a wait takes is not compared, and neither is the order where a time and a
-wake come at the same moment.
+while no thread can run. A thread that yields (`yield_now`, `spin_loop`) more than 128 times in a
+row while no other can run and at least one sleeps makes the machine wait too, until the earliest
+time and 1 ms at most, so `while !handle.is_finished() { thread::yield_now() }` beside sleeping
+threads answers as natively. This wait counts toward the limit below, and after its first 128 rounds
+such a loop makes about 1,000 rounds a second; without a sleeping thread nothing changed. Compared
+with native Rust is that a page sleeps at least as long as it asked for, in which order sleeping
+threads wake, and what a wait with a limit of time returns. How much longer than asked a wait takes
+is not compared, and neither is the order where a time and a wake come at the same moment.
 
 Two things here are on purpose not what the native program does:
 
@@ -1266,7 +1266,7 @@ watched from outside as before and ends a session whose call takes longer, which
 comes before the limit of the page.
 
 A page that calls the system call `clock_nanosleep` by hand gets 501 for every clock other than
-`CLOCK_MONOTONIC`, and `futex` with `FUTEX_CLOCK_REALTIME` is 501. On macOS everything that waits
+`CLOCK_MONOTONIC` and for other flags, and `futex` with `FUTEX_CLOCK_REALTIME` is 501. On macOS everything that waits
 for a time and `available_parallelism` are not built; nothing of this paragraph was run on a Mac.
 A page that calls the system call `futex` by hand gets 501 for every
 operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes here. On

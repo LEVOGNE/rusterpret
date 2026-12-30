@@ -266,6 +266,53 @@ impl Dozing {
         sum.to_string()
     }
 
+    fn graced(rounds: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        let woken = Arc::new(AtomicU64::new(0));
+        let child = {
+            let woken = Arc::clone(&woken);
+            thread::spawn(move || {
+                loop {
+                    thread::park();
+                    woken.fetch_add(1, Ordering::SeqCst);
+                }
+            })
+        };
+        let mut yields = 0u64;
+        for _ in 0..rounds {
+            for _ in 0..128 {
+                yields += 1;
+                thread::yield_now();
+            }
+            child.thread().unpark();
+            thread::yield_now();
+        }
+        format!("{yields} {}", woken.load(Ordering::SeqCst) <= rounds)
+    }
+
+    fn contended(millis: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        let held = Arc::new(Mutex::new(0u64));
+        let child = {
+            let held = Arc::clone(&held);
+            thread::spawn(move || {
+                for _ in 0..200 {
+                    let mut guard = held.lock().unwrap();
+                    thread::sleep(Duration::from_millis(millis));
+                    *guard += 1;
+                    drop(guard);
+                    thread::yield_now();
+                }
+            })
+        };
+        for _ in 0..200 {
+            *held.lock().unwrap() += 1;
+            thread::yield_now();
+        }
+        let _ = child.join();
+        held.lock().map(|sum| sum.to_string()).unwrap_or_default()
+    }
+
     fn endless(x: u64) -> String {
         thread::park_timeout(Duration::MAX);
         x.to_string()
@@ -293,6 +340,8 @@ pub fn run(case: i32, x: u64) -> String {
         16 => Dozing::hinted(x),
         17 => Dozing::endless(x),
         18 => Dozing::passing(x),
+        19 => Dozing::graced(x),
+        20 => Dozing::contended(x),
         _ => x.to_string(),
     }
 }

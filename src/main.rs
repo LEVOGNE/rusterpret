@@ -1403,6 +1403,7 @@ impl Limits {
     const LOCK: &'static str = "--lock-limit";
     const WAIT: Duration = Duration::from_secs(10);
     const BEAT: Duration = Duration::from_millis(1);
+    const GRACE: u32 = 128;
     const SETTING: &'static str = "RUSTERPRET_MARK";
     const MARK: u8 = 0xA5;
 
@@ -4163,6 +4164,7 @@ struct Machine<'p> {
     locks: Vec<u64>,
     clock: Instant,
     waited: Duration,
+    yielded: u32,
     errno: u64,
     files: Files,
     ceiling: usize,
@@ -4264,6 +4266,7 @@ impl<'p> Machine<'p> {
             locks: Vec::new(),
             clock: Instant::now(),
             waited: Duration::ZERO,
+            yielded: 0,
             errno: 0,
             files,
             ceiling: start,
@@ -4796,7 +4799,13 @@ impl<'p> Machine<'p> {
     fn linger(&mut self) -> Result<(), Fault> {
         match self.due {
             Some(earliest) if self.queue.is_empty() => {
-                self.pause(Limits::BEAT.min(earliest.saturating_duration_since(Instant::now())))
+                self.yielded = self.yielded.saturating_add(1);
+                match self.yielded > Limits::GRACE {
+                    true => self.pause(
+                        Limits::BEAT.min(earliest.saturating_duration_since(Instant::now())),
+                    ),
+                    false => Ok(()),
+                }
             }
             _ => Ok(()),
         }
@@ -4854,6 +4863,7 @@ impl<'p> Machine<'p> {
         self.exchange(self.current);
         self.exchange(next);
         self.current = next;
+        self.yielded = 0;
         let program = self.program;
         for (order, cell) in program.locals.iter().enumerate() {
             let cell = *cell as usize;

@@ -45850,7 +45850,7 @@ struct Dozing;
 
 impl Dozing {
     const SOURCE: &'static str = include_str!("programs/dozing.rs");
-    const ALIKE: [(i32, &'static [u64], u64); 16] = [
+    const ALIKE: [(i32, &'static [u64], u64); 18] = [
         (0, &[0, 50], 1),
         (1, &[100], 4),
         (2, &[0, 50], 1),
@@ -45867,6 +45867,8 @@ impl Dozing {
         (15, &[5], 1),
         (16, &[50], 1),
         (18, &[20_000], 0),
+        (19, &[11_000], 0),
+        (20, &[1], 200),
     ];
 }
 
