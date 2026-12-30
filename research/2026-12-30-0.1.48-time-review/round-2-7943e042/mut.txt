@@ -1,0 +1,8 @@
+baseline: SURVIVED
+no-grace: KILLED by threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all
+beat-past-the-moment: SURVIVED
+no-beat: KILLED by threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all
+due-stale-after-a-wake: SURVIVED
+count-kept-over-a-switch: KILLED by threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all
+due-kept-in-home: SURVIVED
+beat-of-a-second: SURVIVED
