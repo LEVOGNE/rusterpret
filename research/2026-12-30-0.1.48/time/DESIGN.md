@@ -138,9 +138,52 @@ show is that nothing changed there.
    before the time and once not, and the call by hand.
 5. Behind `--api`, in a local library, the documents in six languages, the rows of the list.
 
+## Decided by the coordinator on 2026-12-30, 04:57, after this design
+
+### The playground
+
+The same 10 s, nothing of its own. Read in `src/main.rs`:
+
+- A session of the playground is a Rusterpret of its own behind a line (`Session::call`). A call
+  takes the lock of that line (`Session::line`) for its whole duration, so the calls of one
+  session run one after another. A sleeping page therefore holds the line of its session and no
+  other one: every session has a line of its own, and the playground handles every connection in
+  a thread of its own (`Server::accept`). Several sleeping requests of one session queue behind
+  each other, each for at most the limit.
+- `--call-limit` (default 120 s, 1 to 86400) is watched from outside: `Playground::due` ends a
+  session whose running call took longer than the limit ("because a call to it took longer than
+  N s"), and the call is answered with "the session has ended". The time counts from the moment
+  the call got the line, not from the moment it began to queue.
+- Which limit is met first follows from the two numbers. With the default, the 10 s inside the
+  session come first: the page ends with 500, class runtime, kind `wait`, and the session lives
+  on. With `--call-limit` below 10 the playground ends the session before, with its own
+  sentence. Stage 5 runs both, and it runs several sleeping requests of one session while another
+  session and the page of the playground itself answer.
+
+### How exact a time is
+
+A test proves "at least the duration", which is what native Rust guarantees. An upper bound is
+set only where it proves the limit: a request whose time lies behind the 10 s ends at once, so
+its answer comes clearly below 10 s. The tests with a time window are built by the rule for such
+tests (a window relative to the test's own events, the whole log of the server on a failure,
+run under forced load) and are checked against three wrong machines: one that does not sleep at
+all, one that always sleeps the whole limit, and one that adds the waits of every strand
+instead of reading the clock on the wall.
+
+### The end of the server and a client that leaves (stage 2)
+
+Read in `src/main.rs`: the server installs no handler for a signal, so SIGTERM and SIGINT end
+the process at once by the default of the system, with every sleeping request in it; nothing is
+drained and nothing is answered. Behind `--api` over the standard streams the end of the
+standard input ends the process the same way (`process::exit(0)`). A request is handled in a
+thread of its own that does not watch its connection while the page runs: when the client
+closes, the page runs on to its end or to the limit, and only the writing of the answer fails.
+So a client that left costs a thread for at most the limit of 10 s, never longer. Stage 2 runs
+both: a SIGTERM while a page sleeps (the process is gone well before the sleep would end, and
+the next start serves), and a client that closes while the page sleeps (the log shows the end of
+that request not later than the limit, and the server answers meanwhile).
+
 ## Open, to be decided by a run and not here
 
-- Whether the 10 s also bound a page of the playground the same way (a session runs a Rusterpret
-  of its own; nothing separate is planned).
-- How exact a time is: natively a sleep lasts at least the duration. The tests compare "at least",
-  and an upper bound only loosely, by the rule for tests with a time window.
+- Whether the preview of a session (the page served to a browser) queues behind the same line as
+  a call of the interface, to be read in stage 5 before its test.

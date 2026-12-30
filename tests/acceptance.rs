@@ -4045,8 +4045,9 @@ impl Review {
         ("found2/09-hash-capacity.rs", &[-7, 1, 2, 3, 4, 5, 6, 7]),
     ];
     const DETECTED: [(&'static str, &'static [i32]); 1] = [("pages/d08-library-for-miri.rs", &[0])];
+    const APPLE: [(&'static str, usize); 1] = [("pages/d02-environment.rs", 1)];
     const DIFFERENT: [(&'static str, usize); 27] = [
-        ("pages/d02-environment.rs", 4),
+        ("pages/d02-environment.rs", 3),
         ("pages/d04-async-closure.rs", 19),
         ("pages/d05-runtime-services.rs", 8),
         ("pages/d06-environment-more.rs", 11),
@@ -4108,6 +4109,11 @@ impl Review {
             .iter()
             .find(|(known, _)| *known == listed)
             .map_or(0, |(_, count)| *count);
+        let apple = Self::APPLE
+            .iter()
+            .find(|(known, _)| Foreign::apple() && *known == listed)
+            .map_or(0, |(_, count)| *count);
+        let count = count + apple;
         let mut platform = inputs(&Self::WIDER_GROUPS, native);
         platform.extend(inputs(&Self::DETECTED, native && page && Self::sse3()));
         (count, platform)
@@ -45357,4 +45363,80 @@ fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_nam
         assert!(reply.body.contains(named), "x={x}: {}", reply.body);
     }
     assert_eq!(live.run(3).body, "Some(6)");
+}
+
+struct Cores;
+
+impl Cores {
+    const SOURCE: &'static str = include_str!("programs/cores.rs");
+    const MAIN: &'static str = "\nfn main() {\n    let mut given = std::env::args().skip(1).map(|text| text.parse::<u64>().unwrap_or(0));\n    let case = given.next().unwrap_or(0) as i32;\n    print!(\"{}\", run(case, given.next().unwrap_or(0)));\n}\n";
+    const OWN: i32 = 10;
+    const FOREIGN: i32 = 10;
+    const INPUTS: [u64; 2] = [0, 5];
+    const REFUSED: &'static str = "a call to the foreign function `sched_getaffinity` for another process than the calling one";
+
+    fn native(binary: &Path, bound: bool, case: i32, x: u64) -> String {
+        let mut command = match bound {
+            true => {
+                let mut bound = Command::new("taskset");
+                bound.args(["-c", "0"]).arg(binary);
+                bound
+            }
+            false => Command::new(binary),
+        };
+        let ran = command
+            .args([case.to_string(), x.to_string()])
+            .output()
+            .expect("the native program, bound with `taskset` of util-linux, must run");
+        assert!(ran.status.success(), "case {case}: {:?}", ran);
+        String::from_utf8_lossy(&ran.stdout).into_owned()
+    }
+}
+
+#[test]
+fn a_page_counts_the_processors_of_a_native_program_bound_to_one() {
+    let live = Live::start("cores", Cores::SOURCE);
+    if Foreign::apple() {
+        let reply = live.get("/?case=0&x=0");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        return;
+    }
+    let work = live.directory.join("native");
+    let binary = Process::built("cores.rs", Cores::SOURCE, Cores::MAIN, &work);
+    for case in 0..Cores::OWN {
+        for x in Cores::INPUTS {
+            let reply = live.get(&format!("/?case={case}&x={x}"));
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, Cores::native(&binary, true, case, x).as_str()),
+                "case {case}, x={x}"
+            );
+        }
+    }
+    assert_eq!(live.get("/?case=0&x=0").body, "Ok(1)");
+    assert_eq!(live.get("/?case=7&x=5").body, "1 5");
+    assert_eq!(live.get("/?case=3&x=0").body, "-1 Some(22) 0 0 1");
+    let free = thread::available_parallelism().map(|count| count.get());
+    assert_eq!(
+        Cores::native(&binary, false, 0, 0),
+        format!("{free:?}"),
+        "a native program that nothing binds counts what the tests count"
+    );
+    let foreign = live.get(&format!("/?case={}&x=0", Cores::FOREIGN));
+    assert_eq!(
+        (foreign.status, foreign.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        foreign.body
+    );
+    assert!(foreign.body.contains(Cores::REFUSED), "{}", foreign.body);
+    assert!(
+        Cores::native(&binary, true, Cores::FOREIGN, 0).starts_with("0 None 1 "),
+        "natively the mask of the first process is readable"
+    );
 }

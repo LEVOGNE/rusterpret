@@ -493,6 +493,7 @@ enum Host {
     Symbol,
     Yield,
     Detach,
+    Processors,
 }
 
 impl Host {
@@ -548,7 +549,8 @@ impl Host {
     const DEADLOCK: u64 = 35;
     const WAITS: u32 = Self::WAIT | Self::PRIVATE;
     const WORD: u64 = 4;
-    const THREADS: [&'static str; 9] = [
+    const MASK: u64 = 8;
+    const THREADS: [&'static str; 10] = [
         "pthread_attr_init",
         "pthread_attr_destroy",
         "pthread_attr_setstacksize",
@@ -558,8 +560,9 @@ impl Host {
         "pthread_self",
         "pthread_setname_np",
         "dlsym",
+        "sched_getaffinity",
     ];
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 107] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 108] = [
         ("pthread_attr_init", &[8], 4, Host::Attribute),
         ("pthread_attr_destroy", &[8], 4, Host::Nothing),
         (
@@ -574,6 +577,7 @@ impl Host {
         ("pthread_self", &[], 8, Host::Myself),
         ("pthread_setname_np", &[8, 8], 4, Host::Nothing),
         ("dlsym", &[8, 8], 8, Host::Symbol),
+        ("sched_getaffinity", &[4, 8, 8], 4, Host::Processors),
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -821,6 +825,7 @@ wire!(enum Host {
     93 => Symbol,
     94 => Yield,
     95 => Detach,
+    96 => Processors,
 });
 
 #[derive(Clone, Copy)]
@@ -6529,6 +6534,22 @@ impl<'p> Machine<'p> {
                         "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
                     ))),
                 }
+            }
+            Host::Processors => {
+                let (process, length) = (word(self, 0)? as u32, word(self, 1)?);
+                if process != 0 && process != std::process::id() {
+                    return Err(Fault::Unsupported(String::from(
+                        "a call to the foreign function `sched_getaffinity` for another process than the calling one",
+                    )));
+                }
+                if length == 0 || length % Host::MASK != 0 {
+                    let invalid = Mishap::Code(Host::INVALID as i32);
+                    return self.answered(target, 4, Err(invalid), u64::MAX);
+                }
+                let mask = self.bytes_mut(Self::place(word(self, 2)?), length as usize)?;
+                mask.fill(0);
+                mask[0] = 1;
+                self.write(target, 4, 0)
             }
             Host::Yield => {
                 self.bytes_mut(target, size as usize)?.fill(0);
@@ -29256,6 +29277,7 @@ mod limits {
                         | Host::Detach
                         | Host::Myself
                         | Host::Symbol
+                        | Host::Processors
                 )
             })
             .map(|(name, ..)| *name)
