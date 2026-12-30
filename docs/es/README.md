@@ -1004,7 +1004,7 @@ declara.
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, de una biblioteca local o de un crate de crates.io, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
-| Hilos | en Linux, desde la 0.1.47: `std::thread::spawn`, `Builder` con un nombre y un tamaño de pila, `scope`, `join`, `park` y `unpark`, `yield_now`, `Mutex` y `RwLock` entre hilos con envenenamiento, `Condvar`, `Barrier`, `Once` y `OnceLock`, los canales de `std::sync::mpsc`, atómicos y valores `thread_local!` de cada hilo. Los hilos de una petición se turnan en el único intérprete, véase [Hilos](#hilos). No en macOS, y nada que espere un tiempo |
+| Hilos | en Linux, desde la 0.1.47: `std::thread::spawn`, `Builder` con un nombre y un tamaño de pila, `scope`, `join`, `park` y `unpark`, `yield_now`, `Mutex` y `RwLock` entre hilos con envenenamiento, `Condvar`, `Barrier`, `Once` y `OnceLock`, los canales de `std::sync::mpsc`, atómicos y valores `thread_local!` de cada hilo. Los hilos de una petición se turnan en el único intérprete, véase [Hilos](#hilos). Desde la 0.1.48 también lo que espera un tiempo, con hilos o sin ellos: `thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` y `wait_timeout_while`, hasta 10 segundos de espera en una petición, y `available_parallelism`, que responde 1. No en macOS |
 | Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página, también como enlace duro de un enlace, no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
@@ -1029,8 +1029,8 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Todavía no se admite: archivos fuera de la carpeta servida,
-el propietario de un archivo, el entorno, procesos y sockets, hilos en macOS, en un hilo todo lo que
-espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
+el propietario de un archivo, el entorno, procesos y sockets, hilos en macOS, en macOS también todo
+lo que espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
 `available_parallelism`, closures `async`, crates con un
 script de compilación o una macro procedimental, workspaces sin paquete en su raíz, crates de git o de un
 registry distinto de crates.io, funciones externas, ensamblador en línea, operaciones vectoriales
@@ -1189,8 +1189,9 @@ unos 0.5 segundos.
 
 Este presupuesto pertenece a la página en ejecución y se cuenta en pasos. La espera a un bloqueo de
 archivo no cuenta pasos, porque la página no hace ningún trabajo mientras espera, y tiene un límite
-propio en tiempo: 30 segundos, o `--lock-limit`. El límite de un análisis pertenece a la preparación
-de la página y se mide en tiempo.
+propio en tiempo: 30 segundos, o `--lock-limit`. La espera de un tiempo tampoco cuenta pasos y tiene
+un límite fijo, 10 segundos en una petición, véase [Hilos](#hilos). El límite de un análisis
+pertenece a la preparación de la página y se mide en tiempo.
 
 ### Hilos
 
@@ -1275,14 +1276,52 @@ de forma nativa. Aquí termina enseguida con 500, `X-Rusterpret-Error: runtime` 
 Esto, a propósito, no es lo que hace el programa nativo, que espera para siempre; `lock` sigue
 siendo el tipo de una espera a un bloqueo de archivo que alcanzó su límite de tiempo.
 
-No se admite en un hilo: todo lo que espera un tiempo, que se responde con 501 (`thread::sleep`,
-`park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), y `available_parallelism`. Una página que
-llama a mano a la llamada al sistema `futex` recibe 501 para cada operación sin
-`FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de un
-hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+Desde la 0.1.48 una página espera un tiempo en Linux, con hilos o sin ellos: `thread::sleep`,
+`park_timeout`, `recv_timeout`, `Condvar::wait_timeout` y `wait_timeout_while`. El tiempo se espera
+de verdad, en el reloj de la máquina. Una espera a la que se despierta a tiempo responde como de
+forma nativa, y una a la que no se despierta responde como de forma nativa cuando ha llegado su
+tiempo. Los hilos que duermen a la vez esperan juntos: dos hilos que duermen 6 segundos cada uno
+cuestan a la petición 6 segundos, no 12, y la máquina duerme solo mientras ningún hilo puede
+ejecutarse. Un hilo que cede el turno (`yield_now`, `spin_loop`) mientras ningún otro puede
+ejecutarse y al menos uno duerme hace esperar también a la máquina, hasta el tiempo más temprano y
+como mucho 1 ms, así que `while !handle.is_finished() { thread::yield_now() }` junto a hilos que
+duermen responde como de forma nativa. Esta espera cuenta para el límite de abajo, y un bucle así da
+unas 930 vueltas por segundo; sin un hilo que duerma no cambió nada. Se compara con Rust nativo que
+una página duerme al menos tanto como pidió, en qué orden despiertan los hilos que duermen y qué
+devuelve una espera con un límite de tiempo. No se compara cuánto más de lo pedido tarda una espera,
+ni el orden cuando un tiempo y un despertar llegan en el mismo momento.
 
-Aún no comprobado: una página con hilos bajo `--analysis-memory`, hilos en un crate de crates.io,
-Linux sobre aarch64, y macOS.
+Dos cosas de aquí no son, a propósito, lo que hace el programa nativo:
+
+- **Una petición espera un tiempo como mucho 10 segundos,** contados sobre toda la petición en el
+  reloj de la máquina. El límite es fijo, como el límite de pasos, y ninguna opción lo cambia. La
+  máquina nunca duerme más allá de él: una espera que lo pasaría termina la petición enseguida,
+  antes de esa espera, con 500, `X-Rusterpret-Error: runtime` y `X-Rusterpret-Error-Kind: wait`.
+  Así, `thread::sleep(Duration::from_millis(10_000))` vuelve al cabo de 10 segundos, y con `10_001`
+  la petición termina en milisegundos, donde el programa nativo duerme y sigue. Una espera sin
+  tiempo, a un cerrojo o a un canal, no cuenta; donde nadie puede terminarla, es un `deadlock` como
+  antes.
+- **`std::thread::available_parallelism()` responde 1,** tenga la máquina los procesadores que
+  tenga, porque los hilos de una petición se turnan en un único intérprete. Se compara con un
+  programa nativo ligado a un procesador (`taskset -c 0`).
+
+El servidor responde a otras peticiones mientras una página duerme. Un cliente que cierra la
+conexión no termina su petición: la página sigue durmiendo hasta su final o hasta el límite. En el
+playground valen los mismos 10 segundos. Las llamadas de una sesión se ejecutan una tras otra, así
+que tres llamadas que duermen cada una se esperan entre sí, mientras otras sesiones y el propio
+playground responden; `--call-limit` se vigila desde fuera como antes y termina una sesión cuya
+llamada tarda más, lo que por debajo de 10 segundos llega antes que el límite de la página.
+
+Una página que llama a mano a la llamada al sistema `clock_nanosleep` recibe 501 para cada reloj
+distinto de `CLOCK_MONOTONIC`, y `futex` con `FUTEX_CLOCK_REALTIME` es 501. En macOS todo lo que
+espera un tiempo y `available_parallelism` no están construidos; nada de este párrafo se ejecutó en
+un Mac. Una página que llama a mano a la llamada al sistema `futex` recibe 501 para cada operación
+sin `FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de
+un hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+
+Desde la 0.1.48 los hilos y las esperas de un tiempo se ejecutan también en un crate de crates.io y
+bajo `--analysis-memory`. Aún no comprobado: Linux sobre aarch64, macOS, y `thread::sleep_until`,
+que es inestable.
 
 ## MCP y API
 
@@ -1341,7 +1380,8 @@ Desde la 0.1.23 una respuesta que no es la respuesta de la propia página lleva 
 motivo, como datos. `class` es el valor de `X-Rusterpret-Error`. `kind` dice qué ocurrió: `panic`,
 `overflow`, `division`, `index`, `unwrap_none`, `expect_none` y `unwrap_err` para un pánico;
 `stack`, `steps`, `memory` y `lock` para un límite de una petición; desde la 0.1.47 `deadlock` para
-una página cuyos hilos esperan todos; `abort`, `exit` y `access` para
+una página cuyos hilos esperan todos; desde la 0.1.48 `wait` para una petición que habría
+esperado un tiempo de más de 10 segundos; `abort`, `exit` y `access` para
 un final; `unsupported`, `outside` y `hidden` para lo que una página no puede hacer aquí; `response`
 para un estado o un destino que una respuesta no puede llevar; y `diagnostic`, `unsupported` y
 `compiler` para una página que no se ejecutó. El tipo de un pánico se lee de la función de la
@@ -2064,6 +2104,14 @@ están en inglés.
 
 ## Límites conocidos de la 0.1.46
 
+- **Desde la 0.1.48: las peticiones que esperan un tiempo solo están limitadas por el sistema.** El
+  servidor no tiene un número de peticiones que puedan esperar a la vez: 300 peticiones que
+  durmieron 5 segundos cada una lo llevaron a 301 hilos y 80 MiB, de los que 74 MiB se quedaron
+  después (una ejecución en Linux bajo otra carga). Una petición cuyo cliente ha cerrado la conexión
+  no se termina; sigue esperando hasta su tiempo o hasta el límite de 10 segundos. Juntas, estas dos
+  cosas permiten a un cliente con conexiones cortas dejar atrás muchas peticiones que esperan. Esto
+  no es peor que una petición que calcula hasta el límite de pasos, pero es más barato de provocar.
+  No sirvas páginas que duermen a clientes en los que no confías.
 - **En macOS, desde la 0.1.43, `fs::copy` lo hace el propio sistema, a través de una carpeta
   propia,** para que los atributos extendidos, los flags y el resource fork de un archivo se copien
   como de forma nativa. Lo que se sigue de cómo está construido: una página en macOS no puede usar

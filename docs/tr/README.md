@@ -996,7 +996,7 @@ dosyasıdır.
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın, yerel bir kütüphanenin ya da crates.io'dan bir crate'in `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
-| Thread'ler | Linux'ta, 0.1.47'den itibaren: `std::thread::spawn`, adı ve yığın boyutuyla `Builder`, `scope`, `join`, `park` ve `unpark`, `yield_now`, thread'ler arasında zehirlenmeyle (poisoning) `Mutex` ve `RwLock`, `Condvar`, `Barrier`, `Once` ve `OnceLock`, `std::sync::mpsc` kanalları, atomic'ler ve her thread'in `thread_local!` değerleri. Bir isteğin thread'leri tek yorumlayıcıda sırayla çalışır, bkz. [Thread'ler](#threadler). macOS'te değil, bir süre bekleyen hiçbir şey de değil |
+| Thread'ler | Linux'ta, 0.1.47'den itibaren: `std::thread::spawn`, adı ve yığın boyutuyla `Builder`, `scope`, `join`, `park` ve `unpark`, `yield_now`, thread'ler arasında zehirlenmeyle (poisoning) `Mutex` ve `RwLock`, `Condvar`, `Barrier`, `Once` ve `OnceLock`, `std::sync::mpsc` kanalları, atomic'ler ve her thread'in `thread_local!` değerleri. Bir isteğin thread'leri tek yorumlayıcıda sırayla çalışır, bkz. [Thread'ler](#threadler). 0.1.48'den itibaren thread'li ya da thread'siz, bir süre bekleyen şeyler de: `thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` ve `wait_timeout_while`, bir istekte en fazla 10 saniye bekleme, ve 1 yanıtını veren `available_parallelism`. macOS'te değil |
 | Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
@@ -1021,7 +1021,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Henüz desteklenmeyenler: sunulan klasörün dışındaki
-dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler, bir thread içinde
+dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler, macOS'te ayrıca
 bir süre bekleyen her şey (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) ve
 `available_parallelism`, `async` closure'lar, build
 script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
@@ -1178,8 +1178,9 @@ ve sunucu erişilebilir kalır. Linux test makinesinde adım sınırına yaklaş
 
 Bu bütçe çalışan sayfaya aittir ve adımlarla sayılır. Bir dosya kilidi için yapılan bekleme adım
 saymaz, çünkü sayfa beklerken hiçbir iş yapmaz; onun zamanla ölçülen kendine ait bir sınırı vardır:
-30 saniye ya da `--lock-limit`. Bir analizin sınırı ise sayfanın hazırlanmasına aittir ve zamanla
-ölçülür.
+30 saniye ya da `--lock-limit`. Bir süre beklemek de adım saymaz ve sabit bir sınırı vardır: bir
+istekte 10 saniye, bkz. [Thread'ler](#threadler). Bir analizin sınırı ise sayfanın hazırlanmasına
+aittir ve zamanla ölçülür.
 
 ### Thread'ler
 
@@ -1263,15 +1264,52 @@ askıda kalırdı. Burada hemen 500, `X-Rusterpret-Error: runtime` ve
 programın yaptığı şey değildir; `lock`, zaman sınırına ulaşan bir dosya kilidi beklemesinin türü
 olarak kalır.
 
-Bir thread içinde desteklenmeyenler: 501 ile yanıtlanan, bir süre bekleyen her şey
-(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`) ve
-`available_parallelism`. `futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
+0.1.48'den itibaren bir sayfa Linux'ta, thread'li ya da thread'siz, bir süre bekler:
+`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` ve `wait_timeout_while`.
+Süre gerçekten, makinenin saatinde beklenir. Zamanında uyandırılan bir bekleme native olarak olduğu
+gibi yanıt verir, uyandırılmayan da zamanı geldiğinde native olarak olduğu gibi yanıt verir. Aynı
+anda uyuyan thread'ler birlikte bekler: her biri 6 saniye uyuyan iki thread isteğe 12 değil, 6
+saniyeye mal olur ve makine yalnızca hiçbir thread çalışamazken uyur. Başka hiçbiri çalışamazken ve
+en az biri uyurken sırayı bırakan (`yield_now`, `spin_loop`) bir thread de makineyi bekletir; en
+erken zamana kadar ve en fazla 1 ms. Böylece uyuyan thread'lerin yanında
+`while !handle.is_finished() { thread::yield_now() }` native olarak olduğu gibi yanıt verir. Bu
+bekleme aşağıdaki sınıra sayılır ve böyle bir döngü saniyede yaklaşık 930 tur yapar; uyuyan bir
+thread olmadan hiçbir şey değişmedi. Native Rust ile karşılaştırılanlar: bir sayfanın en az istediği
+kadar uyuması, uyuyan thread'lerin hangi sırayla uyandığı ve zaman sınırlı bir beklemenin ne
+döndürdüğü. Bir beklemenin istenenden ne kadar uzun sürdüğü karşılaştırılmaz, bir zamanın ve bir
+uyandırmanın aynı anda geldiği yerdeki sıra da karşılaştırılmaz.
+
+Burada iki şey bilerek native programın yaptığı şey değildir:
+
+- **Bir istek en fazla 10 saniye bir süre bekler;** bütün istek boyunca makinenin saatinde sayılır.
+  Sınır, adım sınırı gibi sabittir ve hiçbir seçenek onu değiştirmez. Makine asla onun ötesinde
+  uyumaz: onu aşacak bir bekleme isteği hemen, o beklemeden önce 500,
+  `X-Rusterpret-Error: runtime` ve `X-Rusterpret-Error-Kind: wait` ile sona erdirir. Böylece
+  `thread::sleep(Duration::from_millis(10_000))` 10 saniye sonra döner, `10_001` ile ise istek
+  milisaniyeler içinde biter; native program ise uyur ve devam eder. Bir kilit ya da bir kanal için
+  süresiz bir bekleme sayılmaz; kimsenin bitiremediği yerde önceden olduğu gibi bir `deadlock`'tur.
+- **`std::thread::available_parallelism()` makinede ne olursa olsun 1 yanıtını verir,** çünkü bir
+  isteğin thread'leri tek bir yorumlayıcıda sırayla çalışır. Tek bir işlemciye bağlı native bir
+  programla karşılaştırılır (`taskset -c 0`).
+
+Bir sayfa uyurken sunucu başka isteklere yanıt verir. Bağlantıyı kapatan bir istemci isteğini sona
+erdirmez: sayfa sonuna ya da sınıra kadar uyumaya devam eder. Playground'da da aynı 10 saniye
+geçerlidir. Bir oturumun çağrıları birbiri ardına çalışır; böylece her biri uyuyan üç çağrı
+birbirini bekler, bu sırada başka oturumlar ve playground'un kendisi yanıt verir; `--call-limit`
+önceden olduğu gibi dışarıdan izlenir ve çağrısı daha uzun süren bir oturumu sona erdirir; bu, 10
+saniyenin altında sayfanın sınırından önce gelir.
+
+`clock_nanosleep` sistem çağrısını elle çağıran bir sayfa, `CLOCK_MONOTONIC` dışındaki her saat
+için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 501'dir. macOS'te bir süre bekleyen her şey ve
+`available_parallelism` yapılmadı; bu paragrafın hiçbir şeyi bir Mac'te çalıştırılmadı.
+`futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
 olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaşılan bir futex yoktur.
 macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile
 yanıtlanır.
 
-Henüz denetlenmedi: `--analysis-memory` altında thread'li bir sayfa, crates.io'dan bir crate'te
-thread'ler, aarch64 üzerinde Linux ve macOS.
+0.1.48'den itibaren thread'ler ve bir süre beklemeler crates.io'dan bir crate'te ve
+`--analysis-memory` altında da çalıştırılır. Henüz denetlenmedi: aarch64 üzerinde Linux, macOS ve
+kararsız (unstable) olan `thread::sleep_until`.
 
 ## MCP ve API
 
@@ -1330,7 +1368,8 @@ oldukları gibi sayar.
 `class`, `X-Rusterpret-Error` başlığının değeridir. `kind` ne olduğunu söyler: bir panik için
 `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` ve `unwrap_err`; bir isteğin
 sınırı için `stack`, `steps`, `memory` ve `lock`; 0.1.47'den itibaren thread'lerinin hepsi bekleyen
-bir sayfa için `deadlock`; bir son için `abort`, `exit` ve `access`; bir
+bir sayfa için `deadlock`; 0.1.48'den itibaren 10 saniyeden uzun bir süre bekleyecek olan bir
+istek için `wait`; bir son için `abort`, `exit` ve `access`; bir
 sayfanın burada yapamadığı şey için `unsupported`, `outside` ve `hidden`; bir yanıtın taşıyamayacağı
 durum kodu ya da hedef için `response`; çalıştırılmamış bir sayfa için de `diagnostic`,
 `unsupported` ve `compiler`. Bir paniğin türü, mesajının metninden değil, onu başlatan standart
@@ -2037,6 +2076,13 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 
 ## 0.1.46 sürümünün bilinen sınırları
 
+- **0.1.48'den itibaren: bir süre bekleyen istekleri yalnızca sistem sınırlar.** Sunucunun aynı
+  anda bekleyebilecek istekler için bir sayısı yoktur: her biri 5 saniye uyuyan 300 istek onu 301
+  thread'e ve 80 MiB'a getirdi; bunun 74 MiB'ı sonrasında kaldı (başka yük altında Linux'ta tek bir
+  çalıştırma). İstemcisi bağlantıyı kapatmış bir istek sona erdirilmez; zamanına ya da 10 saniyelik
+  sınıra kadar beklemeye devam eder. Birlikte, kısa bağlantılı bir istemci arkasında bekleyen birçok
+  istek bırakabilir. Bu, adım sınırına kadar hesaplayan bir istekten daha kötü değildir, ama ona
+  yol açmak daha ucuzdur. Uyuyan sayfaları güvenmediğin istemcilere sunma.
 - **macOS'te `fs::copy` 0.1.43'ten beri sistemin kendisi tarafından, kendine ait bir klasör
   üzerinden yapılır;** böylece bir dosyanın genişletilmiş öznitelikleri, bayrakları ve kaynak çatalı
   (resource fork) native olarak olduğu gibi gelir. Bunun inşa ediliş biçiminden çıkanlar: macOS'te

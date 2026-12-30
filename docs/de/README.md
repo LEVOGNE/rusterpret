@@ -1027,7 +1027,7 @@ die sie deklariert.
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, einer lokalen Bibliothek oder einer Crate von crates.io, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
-| Threads | unter Linux, ab 0.1.47: `std::thread::spawn`, `Builder` mit einem Namen und einer Stackgröße, `scope`, `join`, `park` und `unpark`, `yield_now`, `Mutex` und `RwLock` zwischen Threads mit Vergiftung, `Condvar`, `Barrier`, `Once` und `OnceLock`, die Kanäle von `std::sync::mpsc`, Atomics und `thread_local!`-Werte jedes Threads. Die Threads einer Anfrage wechseln sich in dem einen Interpreter ab, siehe [Threads](#threads). Nicht unter macOS, und nichts, was auf eine Zeit wartet |
+| Threads | unter Linux, ab 0.1.47: `std::thread::spawn`, `Builder` mit einem Namen und einer Stackgröße, `scope`, `join`, `park` und `unpark`, `yield_now`, `Mutex` und `RwLock` zwischen Threads mit Vergiftung, `Condvar`, `Barrier`, `Once` und `OnceLock`, die Kanäle von `std::sync::mpsc`, Atomics und `thread_local!`-Werte jedes Threads. Die Threads einer Anfrage wechseln sich in dem einen Interpreter ab, siehe [Threads](#threads). Ab 0.1.48 auch, was auf eine Zeit wartet, mit oder ohne Threads: `thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` und `wait_timeout_while`, bis zu 10 Sekunden Warten in einer Anfrage, und `available_parallelism`, das 1 antwortet. Nicht unter macOS |
 | Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, auch als harter Link eines Links, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
@@ -1052,8 +1052,8 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Noch nicht unterstützt: Dateien außerhalb des ausgelieferten
-Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads unter macOS, in
-einem Thread alles, was auf eine Zeit wartet (`sleep`, `park_timeout`, `recv_timeout`,
+Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads unter macOS, unter
+macOS auch alles, was auf eine Zeit wartet (`sleep`, `park_timeout`, `recv_timeout`,
 `wait_timeout`) und `available_parallelism`, `async`-Closures,
 Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces ohne Paket an ihrer Wurzel, Crates aus
 git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
@@ -1214,8 +1214,9 @@ Schrittlimit nach etwa 0.5 Sekunden erreicht.
 
 Dieses Budget gehört zur laufenden Seite und wird in Schritten gezählt. Das Warten auf eine
 Dateisperre zählt keine Schritte, weil die Seite während des Wartens keine Arbeit tut, und hat ein
-eigenes Limit in Zeit: 30 Sekunden, oder `--lock-limit`. Die Frist einer Analyse gehört
-zur Vorbereitung der Seite und wird in Zeit gemessen.
+eigenes Limit in Zeit: 30 Sekunden, oder `--lock-limit`. Auch das Warten auf eine Zeit zählt keine
+Schritte und hat ein festes Limit, 10 Sekunden in einer Anfrage, siehe [Threads](#threads). Die
+Frist einer Analyse gehört zur Vorbereitung der Seite und wird in Zeit gemessen.
 
 ### Threads
 
@@ -1301,14 +1302,53 @@ hinge nativ. Hier endet sie sofort mit 500, `X-Rusterpret-Error: runtime` und
 Das ist mit Absicht nicht, was das native Programm tut, das für immer wartet; `lock` bleibt die Art
 eines Wartens auf eine Dateisperre, das sein Limit in Zeit erreicht hat.
 
-In einem Thread nicht unterstützt: alles, was auf eine Zeit wartet, das mit 501 beantwortet wird
-(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), und
-`available_parallelism`. Eine Seite, die den Systemaufruf `futex` von Hand aufruft, bekommt für jede
-Operation ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter
-macOS wird der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.
+Ab 0.1.48 wartet eine Seite unter Linux auf eine Zeit, mit Threads oder ohne: `thread::sleep`,
+`park_timeout`, `recv_timeout`, `Condvar::wait_timeout` und `wait_timeout_while`. Die Zeit wird
+wirklich gewartet, auf der Uhr der Maschine. Ein Warten, das rechtzeitig geweckt wird, antwortet wie
+nativ, und eines, das nicht geweckt wird, antwortet wie nativ, wenn seine Zeit gekommen ist.
+Threads, die zugleich schlafen, warten gemeinsam: Zwei Threads, die je 6 Sekunden schlafen, kosten
+die Anfrage 6 Sekunden, nicht 12, und die Maschine schläft nur, solange kein Thread laufen kann. Ein
+Thread, der abgibt (`yield_now`, `spin_loop`), während kein anderer laufen kann und mindestens einer
+schläft, lässt die Maschine ebenfalls warten, bis zum frühesten Zeitpunkt und höchstens 1 ms, sodass
+`while !handle.is_finished() { thread::yield_now() }` neben schlafenden Threads wie nativ antwortet.
+Dieses Warten zählt gegen das Limit unten, und eine solche Schleife macht etwa 930 Runden in der
+Sekunde; ohne schlafenden Thread hat sich nichts geändert. Mit nativem Rust verglichen wird, dass
+eine Seite mindestens so lange schläft, wie sie verlangt hat, in welcher Reihenfolge schlafende
+Threads aufwachen und was ein Warten mit einer Zeitgrenze zurückgibt. Wie viel länger als verlangt
+ein Warten dauert, wird nicht verglichen, und ebenso wenig die Reihenfolge, wo ein Zeitpunkt und ein
+Wecken im selben Moment kommen.
 
-Noch nicht geprüft: eine Seite mit Threads unter `--analysis-memory`, Threads in einem Crate von
-crates.io, Linux auf aarch64 und macOS.
+Zwei Dinge sind hier mit Absicht nicht, was das native Programm tut:
+
+- **Eine Anfrage wartet höchstens 10 Sekunden auf eine Zeit,** gezählt über die ganze Anfrage auf
+  der Uhr der Maschine. Das Limit ist fest, wie das Schrittlimit, und keine Option ändert es. Die
+  Maschine schläft nie darüber hinaus: Ein Warten, das es überschreiten würde, beendet die Anfrage
+  sofort, vor diesem Warten, mit 500, `X-Rusterpret-Error: runtime` und
+  `X-Rusterpret-Error-Kind: wait`. So kehrt `thread::sleep(Duration::from_millis(10_000))` nach 10
+  Sekunden zurück, und mit `10_001` endet die Anfrage innerhalb von Millisekunden, wo das native
+  Programm schläft und weitermacht. Ein Warten ohne Zeit, auf eine Sperre oder einen Kanal, zählt
+  nicht; wo niemand es beenden kann, ist es wie bisher ein `deadlock`.
+- **`std::thread::available_parallelism()` antwortet 1,** gleich, was die Maschine hat, weil sich
+  die Threads einer Anfrage in einem Interpreter abwechseln. Es wird mit einem nativen Programm
+  verglichen, das an einen Prozessor gebunden ist (`taskset -c 0`).
+
+Der Server beantwortet andere Anfragen, während eine Seite schläft. Ein Client, der die Verbindung
+schließt, beendet seine Anfrage nicht: Die Seite schläft weiter bis zu ihrem Ende oder bis zum
+Limit. Im Playground gelten dieselben 10 Sekunden. Die Aufrufe einer Sitzung laufen nacheinander,
+also warten drei Aufrufe, die je schlafen, aufeinander, während andere Sitzungen und der Playground
+selbst antworten; `--call-limit` wird wie bisher von außen überwacht und beendet eine Sitzung, deren
+Aufruf länger dauert, was unter 10 Sekunden vor dem Limit der Seite kommt.
+
+Eine Seite, die den Systemaufruf `clock_nanosleep` von Hand aufruft, bekommt für jede Uhr außer
+`CLOCK_MONOTONIC` 501, und `futex` mit `FUTEX_CLOCK_REALTIME` ist 501. Unter macOS sind alles, was
+auf eine Zeit wartet, und `available_parallelism` nicht gebaut; nichts aus diesem Absatz lief auf
+einem Mac. Eine Seite, die den Systemaufruf `futex` von Hand aufruft, bekommt für jede Operation
+ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter macOS
+wird der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.
+
+Ab 0.1.48 laufen Threads und das Warten auf eine Zeit auch in einem Crate von crates.io und unter
+`--analysis-memory`. Noch nicht geprüft: Linux auf aarch64, macOS und `thread::sleep_until`, das
+instabil ist.
 
 ## MCP und API
 
@@ -1369,8 +1409,9 @@ Seit 0.1.23 trägt eine Antwort, die keine Antwort der Seite selbst ist, außerd
 als Daten. `class` ist der Wert von `X-Rusterpret-Error`. `kind` sagt, was geschehen ist: `panic`,
 `overflow`, `division`, `index`, `unwrap_none`, `expect_none` und `unwrap_err` für einen Panic;
 `stack`, `steps`, `memory` und `lock` für eine Grenze einer Anfrage; ab 0.1.47 `deadlock` für eine
-Seite, deren Threads alle warten; `abort`, `exit` und `access`
-für ein Ende; `unsupported`, `outside` und `hidden` für das, was eine Seite hier nicht kann;
+Seite, deren Threads alle warten; ab 0.1.48 `wait` für eine Anfrage, die länger als 10 Sekunden auf
+eine Zeit gewartet hätte; `abort`, `exit` und `access` für ein Ende; `unsupported`, `outside` und
+`hidden` für das, was eine Seite hier nicht kann;
 `response` für einen Status oder ein Ziel, das eine Antwort nicht tragen kann; und `diagnostic`,
 `unsupported` und `compiler` für eine Seite, die nicht ausgeführt wurde. Die Art eines Panics wird
 aus der Funktion der Standardbibliothek gelesen, die ihn ausgelöst hat, nicht aus dem Text seiner
@@ -2108,6 +2149,14 @@ Compilers sind englisch.
 
 ## Bekannte Grenzen von 0.1.46
 
+- **Ab 0.1.48: Anfragen, die auf eine Zeit warten, begrenzt nur das System.** Der Server hat keine
+  Zahl von Anfragen, die zugleich warten dürfen: 300 Anfragen, die je 5 Sekunden schliefen, brachten
+  ihn auf 301 Threads und 80 MiB, von denen 74 MiB danach blieben (ein Lauf unter Linux unter
+  fremder Last). Eine Anfrage, deren Client die Verbindung geschlossen hat, wird nicht beendet; sie
+  wartet weiter bis zu ihrer Zeit oder bis zum Limit von 10 Sekunden. Zusammen kann ein Client mit
+  kurzen Verbindungen viele wartende Anfragen zurücklassen. Das ist nicht schlimmer als eine
+  Anfrage, die bis zum Schrittlimit rechnet, aber billiger herbeizuführen. Liefere Seiten, die
+  schlafen, nicht an Clients aus, denen du nicht vertraust.
 - **Unter macOS macht seit 0.1.43 das System selbst `fs::copy`, über einen eigenen Ordner,** damit
   die erweiterten Attribute, die Flags und der Resource Fork einer Datei wie nativ mitkommen. Was
   aus der Bauweise folgt: Eine Seite unter macOS kann keinen Namen verwenden, der mit
