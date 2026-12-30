@@ -135,6 +135,44 @@ showed the same order and ran while the check of the system held the disk, with 
 over 60 s (`lto-2-reversed.txt`). The profile of the release is unchanged: one unit, as since
 0.1.40.
 
+## 0.1.47 (not published yet)
+
+### Two arenas for the analysis process on Linux
+
+0.1.46 measured what it costs in time to bound the arenas of glibc in the analysis process, and
+found that two arenas cost nothing ("The arenas of the analysis process" under 0.1.46). The second
+part of that rule was left open: the memory after 100,000 preparations with two arenas against none.
+Measured on 2026-12-30 from 11:02 to 12:39 with 0.1.46 as installed by the one-line installer
+(2,839,256 bytes), the phase `long` of `measure.py`: four clients on four pages, each preparation an
+edit of a page of 196 lines, 100,000 preparations per run, the memory read after every 4,000.
+`MALLOC_ARENA_MAX` was set for the server and so inherited by its four analysis processes. Four runs
+in the order none, 2, 2, none (`research/2026-12-30-0.1.47/arenas/memory/`). Anonymous memory in
+MiB:
+
+| Run | one analysis process, highest | server and four analysis processes, highest | server and four analysis processes, at the end |
+| --- | ---: | ---: | ---: |
+| no bound, first | 124.0 | 469.2 | 355.7 |
+| `MALLOC_ARENA_MAX=2`, first | 56.7 | 247.9 | 200.8 |
+| `MALLOC_ARENA_MAX=2`, second | 56.9 | 243.2 | 239.2 |
+| no bound, second | 110.0 | 431.6 | 430.5 |
+
+With two arenas the server and its four analysis processes held 243.2 and 247.9 MiB at most, without
+a bound 431.6 and 469.2 MiB: 43 to 48 percent less, and no run with two arenas reached a run
+without. One analysis process held at most 56.9 MiB against 110.0 and 124.0 MiB.
+
+The times of these four runs do not count and are not given: the work of another user held the load
+of the machine, 17 to 28 at the ends of the runs. The pressure on the disk over 300 s was 5 to 22
+percent. A first run without a bound was stopped and is not among the four, because a folder with
+its cache was being deleted beside it.
+
+By the rule, two is the smallest number of arenas without a price in time, and it takes 43 to 48
+percent of the memory away. So from 0.1.47 the server starts its analysis process on Linux with
+`MALLOC_ARENA_MAX=2` when the variable is not set in its own environment. A value the operator sets,
+also an empty one, reaches the analysis process unchanged. The memory was measured with the variable
+set by hand for 0.1.46, not with the program of 0.1.47; what the first request after a change costs
+with the candidate itself is in the rounds of this version. Nothing is set on macOS: nothing was
+measured there with this variable.
+
 ## 0.1.46
 
 0.1.46 raises the limit of open files of the server at its start, removes what an ended server of

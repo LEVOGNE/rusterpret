@@ -1,0 +1,7 @@
+11:05:14 load 20.31 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/pub046/inst-line/bin/rusterpret is version 0.1.46, started in 17.76 s
+11:05:14 load 20.31 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/pub046/inst-line/bin/rusterpret is version 0.1.46, started in 0.01 s
+11:05:14 load 20.31 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/pub046/inst-line/bin/rusterpret has 2839256 bytes, sha256 a5029fc6590ee13d
+11:05:14 load 20.31 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/pub046/inst-line/bin/rusterpret has 2839256 bytes, sha256 a5029fc6590ee13d
+11:05:14 load 20.31 built alike: both programs are installed ones, and the newer one is the program a user installs
+11:31:34 load 17.46 long.txt done
+11:31:35 load 17.46 long-older.txt done
