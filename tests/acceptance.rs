@@ -44476,6 +44476,29 @@ fn the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_
 }
 
 #[test]
+fn a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads() {
+    let live = Live::folder_with(
+        "arenas-of-the-project",
+        &[
+            ("index.rs", Bounded::PAGE),
+            (".cargo/config.toml", "[env]\nMALLOC_ARENA_MAX = \"7\"\n"),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+        ],
+        &["--port", "0"],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "set to [7]"),
+        "the page reads the value of its project as with cargo run"
+    );
+}
+
+#[test]
 fn a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged() {
     if !cfg!(target_os = "linux") {
         Ground::skipped(
@@ -44526,10 +44549,14 @@ fn a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged()
 
 #[test]
 fn a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
-    for name in ["RUSTC_ICE", "RUSTERPRET_CACHE"] {
+    let mut names = vec!["RUSTC_ICE", "RUSTERPRET_CACHE"];
+    if cfg!(target_os = "linux") && std::env::var_os(Bounded::NAME).is_none() {
+        names.push(Bounded::NAME);
+    }
+    for name in names {
         for interface in [false, true] {
             let project = Tangle::project(
-                &format!("library-own-{}-{interface}", name.len()),
+                &format!("library-own-{}-{interface}", name.to_lowercase()),
                 "\n[dependencies]\na = { path = \"a\" }\n",
                 None,
             );
