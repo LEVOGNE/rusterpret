@@ -87,6 +87,63 @@ nicht).
 Seit 0.1.40 ist der Build eine Einheit, und seit 0.1.41 wird ein Release mit beiden Programmen so
 gemessen, wie sie installiert werden.
 
+## Was die Länge eines Textes im Programm wert ist
+
+Ergänzt am 2026-12-30, mit der Arbeit an 0.1.47. Eine Seite, die 1,000 Zeilen mit `println!`
+ausgibt, lief mit dem Stand der Threads 2.7 und 2.8 Prozent langsamer als mit 0.1.46, beide
+Programme aus einem gepackten Crate installiert, in Runden im Wechsel. Ein Abstand derselben Art,
+1.1 bis 4.4 Prozent über vier Läufe, zeigte sich auf einer Seite ohne jeden thread-lokalen Wert,
+fib(24), und auf einer Seite, die 1,000 Zeilen formatiert und nichts ausgibt, mit derselben Zahl von
+Schritten in beiden Programmen. Er gehörte also nicht zu den Zellen der thread-lokalen Werte.
+
+Die Suche nach einer Ursache änderte je Build eine Stelle des neuen Codes, und kein solcher Build
+erreichte 0.1.46 auf allen drei Seiten. Dann wurden Builds gemacht, die keinen Code ändern, der
+läuft: Der Text einer Meldung, die keine dieser Seiten je ausgibt, wurde länger oder kürzer gemacht,
+in der Quelle von 0.1.46 und im Stand der Threads. Alle Builds sind `cargo install --locked --path`
+aus einem Ordner mit einem Zielordner; 15 Runden im Wechsel und 15 in umgekehrter Reihenfolge, jede
+Runde der Median von 30 Anfragen nach 3 zum Aufwärmen; der Druck auf die Platte lag über 300 s unter
+3 Prozent und die Last bei 1.2 (`research/2026-12-29-0.1.46/threads/cells-time/arms/`,
+`neutral-1.txt` und `neutral-2-reversed.txt`). Die Mediane der Runden, in Millisekunden, vorwärts
+und in umgekehrter Reihenfolge:
+
+| Build | `println!`, 1,000 Zeilen | fib(24) | `format!`, 1,000 Zeilen |
+| --- | --- | --- | --- |
+| 0.1.46 | 18.266 / 18.191 | 7.605 / 7.597 | 5.618 / 5.602 |
+| 0.1.46, ein Text 16 Zeichen länger | 18.588 / 18.642 | 7.690 / 7.826 | 5.666 / 5.699 |
+| 0.1.46, der Text 25 Zeichen kürzer | 18.378 / 18.192 | 7.623 / 7.652 | 5.963 / 5.724 |
+| Threads, `4715645b` | 18.636 / 18.754 | 7.739 / 7.689 | 5.965 / 5.789 |
+| Threads, ein Text 27 Zeichen länger | 17.889 / 17.779 | 7.668 / 7.683 | 5.521 / 5.482 |
+| Threads, der Text 79 Zeichen länger | 18.967 / 18.748 | 8.027 / 7.959 | 6.115 / 6.059 |
+| Threads, der Text 26 Zeichen kürzer | 17.801 / 17.884 | 7.631 / 7.642 | 5.313 / 5.318 |
+
+Zwischen den drei Builds von 0.1.46 liegen die Mediane 1.8 und 2.5 Prozent auseinander für
+`println!`, 1.1 und 3.0 Prozent für fib(24) und 6.1 und 2.2 Prozent für `format!`. Zwischen den
+vier Builds des Stands der Threads liegen sie 6.6 und 5.5 Prozent auseinander, 5.2 und 4.1 Prozent
+und 15.1 und 13.9 Prozent. Der unveränderte Stand der Threads ist gegen das unveränderte 0.1.46 2.0
+und 3.1 Prozent langsamer, 1.8 und 1.2 Prozent und 6.2 und 3.3 Prozent, jeweils innerhalb der Spanne
+der Builds der Threads; zwei der drei geänderten Builds der Threads sind für `println!` und
+`format!` schneller als 0.1.46. Die Reihenfolge der Builds ist in beiden Läufen dieselbe, das ist
+also nicht das Rauschen eines Laufs: Die Länge eines Textes verschiebt, was ihm im Programm folgt,
+und die Zeit einer Anfrage verschiebt sich mit. Warum eine Stelle Code schneller oder langsamer
+macht, wurde nicht untersucht.
+
+Was daraus für das Lesen der Abschnitte folgt: Ein Abstand zwischen zwei Versionen innerhalb dieser
+Spanne ist nicht als einer der Programme gezeigt. Er löst keine Suche nach einer Ursache aus und
+wird trotzdem mit seinen Zahlen genannt. Die Schwelle von 4 Prozent gegen 0.1.40 wie installiert
+bleibt. Danach gilt der Stand der Threads als ohne gezeigten Verlust.
+
+Eine Einstellung wurde für einen Build versucht, dessen Zeit sich mit einem solchen Text nicht
+verschiebt, ohne eine Änderung des Produkts: Link-Time-Optimierung
+(`CARGO_PROFILE_RELEASE_LTO=fat`), auf dem Stand der Threads mit drei Längen des Textes
+(`lto-1.txt`). Die Spannen wurden kleiner, 2.0 Prozent für `println!`, 3.1 für fib(24) und 6.0 für
+`format!`, wo dieselben drei Builds ohne sie in diesem Lauf 5.5, 3.8 und 14.5 Prozent
+auseinanderlagen, und die Builds fielen nicht zusammen; mit und ohne sie war der Build mit dem
+längsten Text auf jeder Seite der langsamste. `cargo install` dauerte mit ihr 28.1 bis 28.8 s und
+ohne sie 25.2 bis 26.0 s, und das Programm hatte 2,859,776 Bytes gegen 2,871,520. Der Lauf in
+umgekehrter Reihenfolge zeigte dieselbe Reihenfolge und lief, während die Prüfung des Systems die
+Platte beanspruchte, mit 28 bis 33 Prozent über 60 s (`lto-2-reversed.txt`). Das Profil des Release
+ist unverändert: eine Einheit, wie seit 0.1.40.
+
 ## 0.1.46
 
 0.1.46 hebt beim Start des Servers die Grenze offener Dateien an, entfernt, was ein beendeter Server

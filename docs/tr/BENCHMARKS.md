@@ -83,6 +83,59 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## Programdaki bir metnin uzunluğunun değeri
+
+2026-12-30'da, 0.1.47 üzerindeki çalışmayla eklendi. `println!` ile 1,000 satır yazdıran bir sayfa,
+thread'lerin durumuyla 0.1.46'ya göre yüzde 2.7 ve 2.8 daha yavaş çalıştı; iki program da
+paketlenmiş bir crate'ten kuruldu, dönüşümlü turlarla. Aynı türden bir fark, dört çalıştırmada yüzde
+1.1 ila 4.4, thread'e yerel hiçbir değeri olmayan bir sayfada, fib(24), ve 1,000 satırı
+biçimlendirip hiçbir şey yazdırmayan bir sayfada da görüldü; iki programda da adım sayısı aynıydı.
+Dolayısıyla fark, thread'e yerel değerlerin hücrelerine ait değildi.
+
+Bir neden arayışı her derlemede yeni kodun bir yerini değiştirdi ve böyle hiçbir derleme üç sayfanın
+üçünde birden 0.1.46'ya ulaşmadı. Ardından çalışan hiçbir kodu değiştirmeyen derlemeler yapıldı: bu
+sayfaların hiçbirinin hiç yazdırmadığı bir iletinin metni, 0.1.46'nın kaynağında ve thread'lerin
+durumunda uzatıldı ya da kısaltıldı. Bütün derlemeler tek bir hedef klasörüyle tek bir klasörden
+`cargo install --locked --path`'tir; sırayla 15 tur ve ters sırayla 15 tur, her tur ısınmak için 3
+istekten sonraki 30 isteğin medyanı; 300 s boyunca diskin baskısı yüzde 3'ün altında, yük ise 1.2
+idi (`research/2026-12-29-0.1.46/threads/cells-time/arms/`, `neutral-1.txt` ve
+`neutral-2-reversed.txt`). Turların medyanları, milisaniye olarak, sırayla ve ters sırayla:
+
+| Derleme | `println!`, 1,000 satır | fib(24) | `format!`, 1,000 satır |
+| --- | --- | --- | --- |
+| 0.1.46 | 18.266 / 18.191 | 7.605 / 7.597 | 5.618 / 5.602 |
+| 0.1.46, bir metin 16 karakter daha uzun | 18.588 / 18.642 | 7.690 / 7.826 | 5.666 / 5.699 |
+| 0.1.46, metin 25 karakter daha kısa | 18.378 / 18.192 | 7.623 / 7.652 | 5.963 / 5.724 |
+| thread'ler, `4715645b` | 18.636 / 18.754 | 7.739 / 7.689 | 5.965 / 5.789 |
+| thread'ler, bir metin 27 karakter daha uzun | 17.889 / 17.779 | 7.668 / 7.683 | 5.521 / 5.482 |
+| thread'ler, metin 79 karakter daha uzun | 18.967 / 18.748 | 8.027 / 7.959 | 6.115 / 6.059 |
+| thread'ler, metin 26 karakter daha kısa | 17.801 / 17.884 | 7.631 / 7.642 | 5.313 / 5.318 |
+
+0.1.46'nın üç derlemesi arasında medyanlar `println!` için yüzde 1.8 ve 2.5, fib(24) için 1.1 ve
+3.0, `format!` için 6.1 ve 2.2 aralıklıdır. Thread'lerin durumunun dört derlemesi arasında yüzde 6.6
+ve 5.5, 5.2 ve 4.1, ve 15.1 ve 13.9 aralıklıdırlar. Değiştirilmemiş thread'lerin durumu,
+değiştirilmemiş 0.1.46'ya göre yüzde 2.0 ve 3.1, 1.8 ve 1.2, ve 6.2 ve 3.3 daha yavaştır; her biri
+thread'lerin derlemelerinin aralığı içindedir. Thread'lerin değiştirilmiş üç derlemesinden ikisi
+`println!` ve `format!` için 0.1.46'dan daha hızlıdır. Derlemelerin sırası iki çalıştırmada da
+aynıdır, yani bu bir çalıştırmanın gürültüsü değildir: bir metnin uzunluğu, programda ondan sonra
+gelenin yerini kaydırır ve bir isteğin süresi de onunla birlikte kayar. Bir yerin kodu neden daha
+hızlı ya da daha yavaş yaptığı incelenmedi.
+
+Bölümlerin okunması için sonucu: iki sürüm arasında bu aralığın içinde kalan bir fark, programlardan
+birinin farkı olarak gösterilmiş değildir. Bir neden arayışı başlatmaz ve yine de sayılarıyla
+adlandırılır. Kurulduğu haliyle 0.1.40'a karşı yüzde 4'lük eşik kalır. Buna göre thread'lerin durumu
+gösterilmiş bir kaybı olmayan durum sayılır.
+
+Ürünü değiştirmeden, süresi böyle bir metinle kaymayan bir derleme için bir ayar denendi: bağlama
+zamanında optimizasyon (`CARGO_PROFILE_RELEASE_LTO=fat`), thread'lerin durumu üzerinde metnin üç
+uzunluğuyla (`lto-1.txt`). Aralıklar küçüldü: `println!` için yüzde 2.0, fib(24) için 3.1 ve
+`format!` için 6.0; aynı üç derleme onsuz o çalıştırmada yüzde 5.5, 3.8 ve 14.5 aralıklıydı. Ama
+derlemeler eşitlenmedi: onunla da onsuz da en uzun metne sahip derleme her sayfada en
+yavaşıydı. `cargo install` onunla 28.1 ila 28.8 s, onsuz 25.2 ila 26.0 s sürdü ve program onunla
+2,859,776 bayt, onsuz 2,871,520 bayttı. Ters sıralı çalıştırma aynı sırayı gösterdi ve sistemin
+denetimi diski 60 s boyunca yüzde 28 ila 33 ile meşgul ederken çalıştı (`lto-2-reversed.txt`).
+Release profili değişmedi: 0.1.40'tan beri olduğu gibi tek bir birim.
+
 ## 0.1.46
 
 0.1.46, sunucunun başlatılmasında açık dosya sınırını yükseltir, aynı süreç numarasına sahip sona

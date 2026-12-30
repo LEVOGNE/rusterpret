@@ -86,6 +86,67 @@ leyeron).
 Desde la 0.1.40 la compilación es una sola unidad, y desde la 0.1.41 un release se mide con ambos
 programas tal como se instalan.
 
+## Lo que vale la longitud de un texto en el programa
+
+Añadido el 2026-12-30, con el trabajo en la 0.1.47. Una página que imprime 1,000 líneas con
+`println!` se ejecutó un 2.7 y un 2.8 por ciento más lenta con el estado de los hilos que con la
+0.1.46, ambos programas instalados desde un crate empaquetado, en rondas por turnos. Una distancia
+del mismo tipo, del 1.1 al 4.4 por ciento en cuatro ejecuciones, apareció en una página sin ningún
+valor local de hilo, fib(24), y en una página que formatea 1,000 líneas y no imprime nada, con el
+mismo número de pasos en ambos programas. Así que no se debía a las celdas de los valores locales de
+hilo.
+
+La búsqueda de una causa cambió un lugar del código nuevo por compilación, y ninguna de esas
+compilaciones alcanzó a la 0.1.46 en las tres páginas. Después se hicieron compilaciones que no
+cambian ningún código que se ejecute: el texto de un mensaje que ninguna de estas páginas imprime
+nunca se hizo más largo o más corto, en la fuente de la 0.1.46 y en el estado de los hilos. Todas
+las compilaciones son `cargo install --locked --path` desde una carpeta con una carpeta de destino;
+15 rondas por turnos y 15 en orden inverso, cada ronda la mediana de 30 peticiones tras 3 de
+calentamiento; la presión del disco durante 300 s estuvo por debajo del 3 por ciento y la carga en
+1.2 (`research/2026-12-29-0.1.46/threads/cells-time/arms/`, `neutral-1.txt` y
+`neutral-2-reversed.txt`). Las medianas de las rondas, en milisegundos, en orden directo y en orden
+inverso:
+
+| Compilación | `println!`, 1,000 líneas | fib(24) | `format!`, 1,000 líneas |
+| --- | --- | --- | --- |
+| 0.1.46 | 18.266 / 18.191 | 7.605 / 7.597 | 5.618 / 5.602 |
+| 0.1.46, un texto 16 caracteres más largo | 18.588 / 18.642 | 7.690 / 7.826 | 5.666 / 5.699 |
+| 0.1.46, el texto 25 caracteres más corto | 18.378 / 18.192 | 7.623 / 7.652 | 5.963 / 5.724 |
+| hilos, `4715645b` | 18.636 / 18.754 | 7.739 / 7.689 | 5.965 / 5.789 |
+| hilos, un texto 27 caracteres más largo | 17.889 / 17.779 | 7.668 / 7.683 | 5.521 / 5.482 |
+| hilos, el texto 79 caracteres más largo | 18.967 / 18.748 | 8.027 / 7.959 | 6.115 / 6.059 |
+| hilos, el texto 26 caracteres más corto | 17.801 / 17.884 | 7.631 / 7.642 | 5.313 / 5.318 |
+
+Entre las tres compilaciones de la 0.1.46 las medianas distan un 1.8 y un 2.5 por ciento para
+`println!`, un 1.1 y un 3.0 por ciento para fib(24) y un 6.1 y un 2.2 por ciento para `format!`.
+Entre las cuatro compilaciones del estado de los hilos distan un 6.6 y un 5.5 por ciento, un 5.2 y
+un 4.1 por ciento, y un 15.1 y un 13.9 por ciento. El estado de los hilos sin cambios frente a la
+0.1.46 sin cambios es un 2.0 y un 3.1 por ciento más lento, un 1.8 y un 1.2 por ciento, y un 6.2 y
+un 3.3 por ciento, cada uno dentro de la amplitud de las compilaciones de los hilos; dos de las tres
+compilaciones cambiadas de los hilos son más rápidas que la 0.1.46 para `println!` y `format!`. El
+orden de las compilaciones es el mismo en ambas ejecuciones, así que no es el ruido de una
+ejecución: la longitud de un texto desplaza lo que le sigue en el programa, y el tiempo de una
+petición se desplaza con ello. Por qué un lugar hace el código más rápido o más lento no se
+investigó.
+
+Lo que se sigue para leer las secciones: una distancia entre dos versiones dentro de esta amplitud
+no queda mostrada como una diferencia de los
+programas. No inicia ninguna búsqueda de una causa y se sigue
+nombrando con sus números. El umbral del 4 por ciento frente a la 0.1.40 instalada se mantiene.
+Según esto, el estado de los hilos cuenta como sin una pérdida mostrada.
+
+Se probó un ajuste para una compilación cuyo tiempo no se mueva con un texto así, sin un cambio del
+producto: la optimización en tiempo de enlace (`CARGO_PROFILE_RELEASE_LTO=fat`), sobre el estado de
+los hilos con tres longitudes del texto (`lto-1.txt`). Las amplitudes se hicieron más pequeñas, un
+2.0 por ciento para `println!`, un 3.1 para fib(24) y un 6.0 para `format!`, donde las mismas tres
+compilaciones sin ella distaban un 5.5, un 3.8 y un 14.5 por ciento en esa ejecución, y las
+compilaciones no coincidieron; con ella y sin ella la compilación con el texto más largo fue la más
+lenta en cada página. `cargo install` tardó de 28.1 a 28.8 s con ella y de 25.2 a 26.0 s sin ella, y
+el programa tenía 2,859,776 bytes frente a 2,871,520. La ejecución en orden inverso mostró el mismo
+orden y se ejecutó mientras la comprobación del sistema ocupaba el disco, con un 28 a 33 por ciento
+durante 60 s (`lto-2-reversed.txt`). El perfil del release no ha cambiado: una sola unidad, como
+desde la 0.1.40.
+
 ## 0.1.46
 
 La 0.1.46 eleva el límite de archivos abiertos del servidor en su arranque, elimina lo que un
