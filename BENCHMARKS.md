@@ -80,6 +80,60 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## What the length of a text in the program is worth
+
+Added on 2026-12-30, with the work on 0.1.47. A page that prints 1,000 lines with `println!` ran 2.7
+and 2.8 percent slower with the state of the threads than with 0.1.46, both programs installed from
+a packaged crate, in rounds in turn. A distance of the same kind, 1.1 to 4.4 percent over four runs,
+showed on a page without any thread-local value, fib(24), and on a page that formats 1,000 lines and
+prints nothing, with the same number of steps in both programs. So it did not belong to the cells of
+the thread-local values.
+
+The search for a cause changed one place of the new code per build, and no such build reached 0.1.46
+on all three pages. Then builds were made that change no code that runs: the text of one message
+that none of these pages ever prints was made longer or shorter, in the source of 0.1.46 and in the
+state of the threads. All builds are `cargo install --locked --path` from one folder with one target
+folder; 15 rounds in turn and 15 in reverse order, each round the median of 30 requests after 3 to
+warm up; the pressure on the disk over 300 s was below 3 percent and the load 1.2
+(`research/2026-12-29-0.1.46/threads/cells-time/arms/`, `neutral-1.txt` and
+`neutral-2-reversed.txt`). The medians of the rounds, in milliseconds, forward and in reverse order:
+
+| Build | `println!`, 1,000 lines | fib(24) | `format!`, 1,000 lines |
+| --- | --- | --- | --- |
+| 0.1.46 | 18.266 / 18.191 | 7.605 / 7.597 | 5.618 / 5.602 |
+| 0.1.46, one text 16 characters longer | 18.588 / 18.642 | 7.690 / 7.826 | 5.666 / 5.699 |
+| 0.1.46, the text 25 characters shorter | 18.378 / 18.192 | 7.623 / 7.652 | 5.963 / 5.724 |
+| threads, `4715645b` | 18.636 / 18.754 | 7.739 / 7.689 | 5.965 / 5.789 |
+| threads, one text 27 characters longer | 17.889 / 17.779 | 7.668 / 7.683 | 5.521 / 5.482 |
+| threads, the text 79 characters longer | 18.967 / 18.748 | 8.027 / 7.959 | 6.115 / 6.059 |
+| threads, the text 26 characters shorter | 17.801 / 17.884 | 7.631 / 7.642 | 5.313 / 5.318 |
+
+Between the three builds of 0.1.46 the medians lie 1.8 and 2.5 percent apart for `println!`, 1.1 and
+3.0 percent for fib(24) and 6.1 and 2.2 percent for `format!`. Between the four builds of the state
+of the threads they lie 6.6 and 5.5 percent apart, 5.2 and 4.1 percent, and 15.1 and 13.9 percent.
+The unchanged state of the threads against the unchanged 0.1.46 is 2.0 and 3.1 percent slower, 1.8
+and 1.2 percent, and 6.2 and 3.3 percent, each inside the span of the builds of the threads; two of
+the three changed builds of the threads are faster than 0.1.46 for `println!` and `format!`. The
+order of the builds is the same in both runs, so this is not the noise of a run: the length of a
+text moves what follows it in the program, and the time of a request moves with it. Why a place
+makes code faster or slower was not looked into.
+
+What follows for reading the sections: a distance between two versions inside this span is not shown
+to be one of the programs. It starts no search for a cause and is still named with its numbers. The
+threshold of 4 percent against 0.1.40 as installed stays. By this the state of the threads counts as
+without a shown loss.
+
+One setting was tried for a build whose time does not move with such a text, without a change of the
+product: link-time optimisation (`CARGO_PROFILE_RELEASE_LTO=fat`), on the state of the threads with
+three lengths of the text (`lto-1.txt`). The spans became smaller, 2.0 percent for `println!`, 3.1
+for fib(24) and 6.0 for `format!`, where the same three builds without it lay 5.5, 3.8 and 14.5
+percent apart in that run, and the builds did not fall together; with and without it the build with
+the longest text was the slowest on every page. `cargo install` took 28.1 to 28.8 s with it and 25.2
+to 26.0 s without, and the program had 2,859,776 bytes against 2,871,520. The run in reverse order
+showed the same order and ran while the check of the system held the disk, with 28 to 33 percent
+over 60 s (`lto-2-reversed.txt`). The profile of the release is unchanged: one unit, as since
+0.1.40.
+
 ## 0.1.46
 
 0.1.46 raises the limit of open files of the server at its start, removes what an ended server of

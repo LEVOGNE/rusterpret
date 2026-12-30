@@ -2469,6 +2469,11 @@ and a fixed case as well.
    up to 1.4 percent apart, and eleven builds that differ by one function without meaning 3.7
    percent (0.1.43, M16). The rule says what the measurement cannot tell apart, not that
    nothing is there.
+   Since 2026-12-30 the span is measured: builds that differ only in the length of a text no request
+   prints lay 1.1 to 6.1 percent apart on the source of 0.1.46 and 4.1 to 15.1 percent on the state
+   of the threads, on three pages (`BENCHMARKS.md`, "What the length of a text in the program is
+   worth"). A distance inside the span of such builds starts no search for a cause and is still
+   named with its numbers; the threshold of 4 percent against 0.1.40 stays.
    Nothing the documents say about a platform is written from reading: a sentence about macOS
    comes from a run on a Mac, or it says that it was not run there. A new option, a new way of
    starting a process and a new call of the system run on every platform the README names before
