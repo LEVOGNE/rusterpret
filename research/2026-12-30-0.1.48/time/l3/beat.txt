@@ -1,0 +1,12 @@
+L3, 2026-12-30 about 07:02: rounds of a loop that yields, release build of the state with the beat of 1 ms, load 4.2, disk under pressure. Not a release measurement. page.rs: 25 threads sleep x ms and the first one loops over is_finished with yield_now (alone=false), or one thread yields x times with no other thread (alone=true). The first request also prepared the page.
+1886 turns in 2.021812263s | 200 14.112828 s
+1886 turns in 2.020725175s | 200 2.032462 s
+8334 turns in 9.020917407s | 200 9.031069 s
+1000000 turns alone in 67.121464ms | 200 0.068035 s
+3000000 turns alone in 191.024704ms | 200 0.191423 s
+
+alone.rs: a thread sleeps an hour; the first one yields x times (lock=false), or sleeps x ms and then takes a lock a parked thread holds (lock=true): the lock of the library spins before it waits, and each round of the spin is a beat.
+alone?x=2000&lock=false: 2000 turns alone beside a sleeper in 2.167078872s | 200 2.221751 s
+alone?x=20000&lock=false: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait | 500 10.014519 s
+alone?x=50&lock=true: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait | 500 0.160935 s
+alone?x=50&lock=true: rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait | 500 0.160567 s

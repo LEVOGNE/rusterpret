@@ -45850,7 +45850,7 @@ struct Dozing;
 
 impl Dozing {
     const SOURCE: &'static str = include_str!("programs/dozing.rs");
-    const ALIKE: [(i32, &'static [u64], u64); 12] = [
+    const ALIKE: [(i32, &'static [u64], u64); 16] = [
         (0, &[0, 50], 1),
         (1, &[100], 4),
         (2, &[0, 50], 1),
@@ -45863,6 +45863,10 @@ impl Dozing {
         (9, &[20], 3),
         (11, &[0, 50], 1),
         (13, &[50], 1),
+        (14, &[2000], 1),
+        (15, &[5], 1),
+        (16, &[50], 1),
+        (18, &[20_000], 0),
     ];
 }
 
@@ -45897,6 +45901,7 @@ fn threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_onc
     }
     thread::scope(|scope| {
         let after = scope.spawn(|| Naps::timed(&live, 4, 6000));
+        let yielding = scope.spawn(|| Naps::timed(&live, 14, 11_000));
         let (both, took) = Naps::timed(&live, 3, 6000);
         assert_eq!(
             (both.status, both.body.as_str()),
@@ -45915,7 +45920,30 @@ fn threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_onc
             took >= Duration::from_secs(6),
             "the first of them was waited: {took:?}"
         );
+        let (reply, took) = yielding
+            .join()
+            .expect("the request that yields beside threads that sleep 11 s");
+        Naps::limited(
+            &reply,
+            "a thread that yields beside threads that sleep past the limit",
+        );
+        assert!(
+            took >= Naps::SOON && took < Naps::PATIENCE,
+            "the yielding thread waited to the limit: {took:?}"
+        );
     });
+    let (endless, took) = Naps::timed(&live, 17, 3);
+    assert_eq!(
+        (
+            endless.status,
+            endless.header("x-rusterpret-error"),
+            endless.header("x-rusterpret-error-kind")
+        ),
+        (500, "runtime", "deadlock"),
+        "a wait with the longest limit of time there is, which nobody ends: {}",
+        endless.body
+    );
+    assert!(took < Naps::SOON, "{took:?}");
     let (far, took) = Naps::timed(&live, 0, 20_000);
     Naps::limited(&far, "the only thread that could run sleeps past the limit");
     assert!(took < Naps::SOON, "it ended at once: {took:?}");
@@ -46075,6 +46103,93 @@ impl Waits {
             Warned::said(answer.find("status")),
             answer.get("body").text().to_owned(),
         )
+    }
+}
+
+impl Waits {
+    const NAPPING: &'static str = "[package]\nname = \"counted-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-napper = \"=0.1.0\"\n";
+    const NAPPED: &'static str =
+        "pub fn run(x: u64) -> String {\n    rusterpret_test_napper::Napper::napped(x)\n}\n";
+    const ASKED: &'static str = "fn main() {\n    println!(\"{}\", counted_page::run(40));\n}\n";
+    const MEMORY: [&'static str; 2] = ["--analysis-memory", "4096"];
+
+    fn bounded() -> Live {
+        let directory = Live::directory("waits-memory");
+        let site = directory.join("site");
+        for (path, content) in [
+            ("index.rs", Naps::SOURCE),
+            ("dozing.rs", Dozing::SOURCE),
+            ("timed.rs", Timed::SOURCE),
+        ] {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let mut command = Live::server();
+        command
+            .current_dir(&site)
+            .args(["--port", "0"])
+            .args(Self::MEMORY);
+        Live::launch(command, directory, site.join("index.rs"))
+    }
+}
+
+#[test]
+fn a_wait_for_a_time_in_a_crate_from_crates_io_and_under_a_limit_of_analysis_memory_answers_as_natively()
+ {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: a page waits for a time on Linux only",
+        );
+        return;
+    }
+    let toolchain = Local::origin("rust-toolchain.toml");
+    for (name, options) in [
+        ("waits-crate", &[][..]),
+        ("waits-crate-memory", &Waits::MEMORY[..]),
+    ] {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Waits::NAPPING),
+                ("index.rs", Waits::NAPPED),
+                ("src/main.rs", Waits::ASKED),
+                ("rust-toolchain.toml", toolchain.as_str()),
+            ],
+        );
+        project.locked();
+        let native = project.native();
+        assert_eq!(native, "true Err(Timeout) Ok(41) true true");
+        let live = project.serve(options, &[]);
+        let began = Instant::now();
+        let reply = live.get("/?x=40");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "a crate that waits for a time, with {options:?}\n{}",
+            live.told()
+        );
+        assert!(began.elapsed() >= Duration::from_millis(120));
+        let began = Instant::now();
+        Naps::limited(
+            &live.get("/?x=10001"),
+            "a sleep past the limit in a crate from crates.io",
+        );
+        assert!(began.elapsed() < Naps::SOON, "{:?}", began.elapsed());
+    }
+    let live = Waits::bounded();
+    for (page, case, x, expected) in Waits::KNOWN {
+        let reply = live.get(&format!("{page}?case={case}&x={x}"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, expected),
+            "{page}, case {case}, under a limit of analysis memory"
+        );
+    }
+    for (page, case, x) in Waits::BEYOND {
+        Naps::limited(
+            &live.get(&format!("{page}?case={case}&x={x}")),
+            "a wait past the limit under a limit of analysis memory",
+        );
     }
 }
 

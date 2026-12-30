@@ -218,6 +218,21 @@ that request not later than the limit, and the server answers meanwhile).
   change was wrong, and the tests showed it: a time left behind by a woken thread made the
   machine wait and then name a deadlock. The earliest time is now renewed at every wake, and
   four mutations of it are red (`z1/mutations.txt`).
+- L3 (reviewer on 58fa8e04, decision of the coordinator): `while !handle.is_finished() {
+  thread::yield_now() }` beside sleepers reached the limit of steps after about 0.6 s. A
+  thread that yields while no other can run and at least one sleeps with a time now makes the
+  machine wait until the earliest time and one beat at most (`Limits::BEAT`, 1 ms), counted
+  toward the 10 s. Not to the earliest time without the cap: a page that yields a moment beside
+  a thread that sleeps an hour would get `wait` at once. Why 1 ms: the loop then makes 1,886
+  rounds in 2.02 s and 8,334 in 9.02 s (a round of 1 ms takes 1.07 ms), so over the whole limit
+  about 9,400 rounds, and a round may cost about 10,000 steps before the limit of steps is met;
+  alone the same loop makes about 15 million rounds a second. A shorter beat buys nothing,
+  because nothing but a time can change while no other thread can run. What follows, measured
+  in `l3/beat.txt`: a thread that yields alone beside a sleeper is that slow too (2,000 yields
+  2.17 s, 20,000 yields `wait` after 10.0 s), and a lock of the library that spins 100 rounds
+  before it waits costs 0.11 s when the holder waits without a time beside a sleeper. Five
+  cases (dozing 14 to 18), four mutations red; the fourth, a beat also while another thread can
+  run, lived until case 18 (`l3/mutations.txt`).
 - A lesson for the runs: `testctl.py quick` checks the binary against `src/main.rs` of the
   working tree it was started in. A change of `src/main.rs` during the run turned 313 tests red
   ("the rusterpret binary is older than src/main.rs"). Nothing in `src/` is changed while a

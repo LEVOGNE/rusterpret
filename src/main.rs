@@ -1402,6 +1402,7 @@ impl Limits {
     };
     const LOCK: &'static str = "--lock-limit";
     const WAIT: Duration = Duration::from_secs(10);
+    const BEAT: Duration = Duration::from_millis(1);
     const SETTING: &'static str = "RUSTERPRET_MARK";
     const MARK: u8 = 0xA5;
 
@@ -4776,7 +4777,10 @@ impl<'p> Machine<'p> {
             };
         }
         match pace {
-            Pace::Ready => self.queue.push_back(self.current),
+            Pace::Ready => {
+                self.linger()?;
+                self.queue.push_back(self.current);
+            }
             Pace::Word(address) => self.waiting.push((address, self.current)),
             Pace::Until(moment) => self.doze(Sleeper {
                 moment,
@@ -4787,6 +4791,15 @@ impl<'p> Machine<'p> {
         }
         self.strands[self.current].pace = pace;
         self.next()
+    }
+
+    fn linger(&mut self) -> Result<(), Fault> {
+        match self.due {
+            Some(earliest) if self.queue.is_empty() => {
+                self.pause(Limits::BEAT.min(earliest.saturating_duration_since(Instant::now())))
+            }
+            _ => Ok(()),
+        }
     }
 
     fn wake(&mut self) -> Result<(), Fault> {

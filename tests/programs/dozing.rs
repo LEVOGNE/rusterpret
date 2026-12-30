@@ -196,6 +196,82 @@ impl Dozing {
     }
 }
 
+impl Dozing {
+    fn finished(millis: u64) -> String {
+        let began = Instant::now();
+        let handles: Vec<thread::JoinHandle<u64>> = (0..25)
+            .map(|rank: u64| {
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_millis(millis));
+                    rank
+                })
+            })
+            .collect();
+        while !handles.iter().all(|handle| handle.is_finished()) {
+            thread::yield_now();
+        }
+        let waited = began.elapsed() >= Duration::from_millis(millis);
+        let sum: u64 = handles
+            .into_iter()
+            .map(|handle| handle.join().unwrap_or(1000))
+            .sum();
+        format!("{sum} {waited}")
+    }
+
+    fn polled(millis: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        let began = Instant::now();
+        let mut turns = 0u64;
+        while began.elapsed() < Duration::from_millis(millis) {
+            turns += 1;
+            thread::yield_now();
+        }
+        format!("{} {}", turns > 0, began.elapsed() >= Duration::from_millis(millis))
+    }
+
+    fn hinted(millis: u64) -> String {
+        let done = Arc::new(AtomicBool::new(false));
+        let child = {
+            let done = Arc::clone(&done);
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(millis));
+                done.store(true, Ordering::SeqCst);
+            })
+        };
+        while !done.load(Ordering::SeqCst) {
+            std::hint::spin_loop();
+        }
+        let _ = child.join();
+        String::from("done")
+    }
+
+    fn passing(turns: u64) -> String {
+        thread::spawn(|| thread::sleep(Duration::from_secs(Self::LONG)));
+        let handles: Vec<thread::JoinHandle<u64>> = (0..2)
+            .map(|_| {
+                thread::spawn(move || {
+                    let mut done = 0;
+                    while done < turns {
+                        done += 1;
+                        thread::yield_now();
+                    }
+                    done
+                })
+            })
+            .collect();
+        let sum: u64 = handles
+            .into_iter()
+            .map(|handle| handle.join().unwrap_or(0))
+            .sum();
+        sum.to_string()
+    }
+
+    fn endless(x: u64) -> String {
+        thread::park_timeout(Duration::MAX);
+        x.to_string()
+    }
+}
+
 pub fn run(case: i32, x: u64) -> String {
     match case {
         0 => Dozing::joined(x),
@@ -212,6 +288,11 @@ pub fn run(case: i32, x: u64) -> String {
         11 => Dozing::parked(x),
         12 => Dozing::stuck(x),
         13 => Dozing::early(x),
+        14 => Dozing::finished(x),
+        15 => Dozing::polled(x),
+        16 => Dozing::hinted(x),
+        17 => Dozing::endless(x),
+        18 => Dozing::passing(x),
         _ => x.to_string(),
     }
 }
