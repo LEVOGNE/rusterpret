@@ -1329,8 +1329,12 @@ Zwei Dinge sind hier mit Absicht nicht, was das native Programm tut:
   sofort, vor diesem Warten, mit 500, `X-Rusterpret-Error: runtime` und
   `X-Rusterpret-Error-Kind: wait`. So kehrt `thread::sleep(Duration::from_millis(10_000))` nach 10
   Sekunden zurück, und mit `10_001` endet die Anfrage innerhalb von Millisekunden, wo das native
-  Programm schläft und weitermacht. Ein Warten ohne Zeit, auf eine Sperre oder einen Kanal, zählt
-  nicht; wo niemand es beenden kann, ist es wie bisher ein `deadlock`.
+  Programm schläft und weitermacht. Das gilt, wo kein Thread laufen kann. Wo ein Thread neben einem
+  Thread abgibt, der über das Limit hinaus schläft, laufen die Takte bis zum Limit, und `wait` kommt
+  nach 10 Sekunden: Der abgebende Thread muss nicht auf den Schläfer warten, und eine Seite, die
+  zurückkehrt, während ein Thread, den sie zurückgelassen hat, noch schläft, antwortet sofort, wie
+  nativ. Ein Warten ohne Zeit, auf eine Sperre oder einen Kanal, zählt nicht; wo niemand es beenden
+  kann, ist es wie bisher ein `deadlock`.
 - **`std::thread::available_parallelism()` antwortet 1,** gleich, was die Maschine hat, weil sich
   die Threads einer Anfrage in einem Interpreter abwechseln. Es wird mit einem nativen Programm
   verglichen, das an einen Prozessor gebunden ist (`taskset -c 0`).

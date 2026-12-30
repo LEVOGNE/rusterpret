@@ -1302,9 +1302,12 @@ Dos cosas de aquí no son, a propósito, lo que hace el programa nativo:
   máquina nunca duerme más allá de él: una espera que lo pasaría termina la petición enseguida,
   antes de esa espera, con 500, `X-Rusterpret-Error: runtime` y `X-Rusterpret-Error-Kind: wait`.
   Así, `thread::sleep(Duration::from_millis(10_000))` vuelve al cabo de 10 segundos, y con `10_001`
-  la petición termina en milisegundos, donde el programa nativo duerme y sigue. Una espera sin
-  tiempo, a un cerrojo o a un canal, no cuenta; donde nadie puede terminarla, es un `deadlock` como
-  antes.
+  la petición termina en milisegundos, donde el programa nativo duerme y sigue. Esto vale donde
+  ningún hilo puede ejecutarse. Donde un hilo cede el turno junto a un hilo que duerme más allá del
+  límite, los compases corren hasta el límite y `wait` llega al cabo de 10 segundos: el hilo que
+  cede el turno no tiene que esperar al que duerme, y una página que vuelve mientras un hilo que
+  dejó atrás todavía duerme responde enseguida, como de forma nativa. Una espera sin tiempo, a un
+  cerrojo o a un canal, no cuenta; donde nadie puede terminarla, es un `deadlock` como antes.
 - **`std::thread::available_parallelism()` responde 1,** tenga la máquina los procesadores que
   tenga, porque los hilos de una petición se turnan en un único intérprete. Se compara con un
   programa nativo ligado a un procesador (`taskset -c 0`).

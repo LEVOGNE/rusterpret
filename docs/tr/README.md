@@ -1289,8 +1289,12 @@ Burada iki şey bilerek native programın yaptığı şey değildir:
   uyumaz: onu aşacak bir bekleme isteği hemen, o beklemeden önce 500,
   `X-Rusterpret-Error: runtime` ve `X-Rusterpret-Error-Kind: wait` ile sona erdirir. Böylece
   `thread::sleep(Duration::from_millis(10_000))` 10 saniye sonra döner, `10_001` ile ise istek
-  milisaniyeler içinde biter; native program ise uyur ve devam eder. Bir kilit ya da bir kanal için
-  süresiz bir bekleme sayılmaz; kimsenin bitiremediği yerde önceden olduğu gibi bir `deadlock`'tur.
+  milisaniyeler içinde biter; native program ise uyur ve devam eder. Bu, hiçbir thread'in
+  çalışamadığı yerde geçerlidir. Sınırın ötesinde uyuyan bir thread'in yanında bir thread sırayı
+  bıraktığında, tıklar sınıra kadar çalışır ve `wait` 10 saniye sonra gelir: sırayı bırakan thread
+  uyuyanı beklemek zorunda değildir ve geride bıraktığı bir thread hâlâ uyurken dönen bir sayfa,
+  native olarak olduğu gibi hemen yanıt verir. Bir kilit ya da bir kanal için süresiz bir bekleme
+  sayılmaz; kimsenin bitiremediği yerde önceden olduğu gibi bir `deadlock`'tur.
 - **`std::thread::available_parallelism()` makinede ne olursa olsun 1 yanıtını verir,** çünkü bir
   isteğin thread'leri tek bir yorumlayıcıda sırayla çalışır. Tek bir işlemciye bağlı native bir
   programla karşılaştırılır (`taskset -c 0`).

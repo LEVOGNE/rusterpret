@@ -1326,8 +1326,12 @@ Deux choses ici ne sont volontairement pas ce que fait le programme natif :
   avant cette attente, avec 500, `X-Rusterpret-Error: runtime` et
   `X-Rusterpret-Error-Kind: wait`. Ainsi `thread::sleep(Duration::from_millis(10_000))` revient
   après 10 secondes, et avec `10_001` la requête se termine en quelques millisecondes, là où le
-  programme natif dort et continue. Une attente sans temps, d'un verrou ou d'un canal, ne compte
-  pas ; là où personne ne peut y mettre fin, c'est un `deadlock` comme avant.
+  programme natif dort et continue. Cela vaut là où aucun thread ne peut tourner. Là où un thread
+  cède la main à côté d'un thread qui dort au-delà de la limite, les battements se succèdent jusqu'à
+  la limite et `wait` arrive après 10 secondes : le thread qui cède la main n'a pas à attendre le
+  thread qui dort, et une page qui revient pendant qu'un thread qu'elle a laissé derrière elle dort
+  encore répond aussitôt, comme en natif. Une attente sans temps, d'un verrou ou d'un canal, ne
+  compte pas ; là où personne ne peut y mettre fin, c'est un `deadlock` comme avant.
 - **`std::thread::available_parallelism()` répond 1,** quoi qu'ait la machine, parce que les
   threads d'une requête se relaient dans un seul interpréteur. Il est comparé avec un programme
   natif lié à un seul processeur (`taskset -c 0`).
