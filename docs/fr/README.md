@@ -1046,9 +1046,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Pas encore pris en charge : les fichiers hors du
-dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, sous
-macOS les threads, tout ce qui attend un temps (`sleep`, `park_timeout`,
-`recv_timeout`, `wait_timeout`) et `available_parallelism`, les fermetures `async`, les crates
+dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, trois
+choses sous macOS (les threads, tout ce qui attend un temps, c'est-à-dire `sleep`, `park_timeout`,
+`recv_timeout` et `wait_timeout`, et `available_parallelism`), les fermetures `async`, les crates
 avec un script de build ou une macro procédurale, les
 workspaces sans paquet à leur racine, les crates de git ou d'un registre autre que crates.io, les fonctions
 externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles que la bibliothèque

@@ -1021,9 +1021,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Henüz desteklenmeyenler: sunulan klasörün dışındaki
-dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler,
-bir süre bekleyen her şey (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) ve
-`available_parallelism`, `async` closure'lar, build
+dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te üç şey (thread'ler, bir
+süre bekleyen her şey, yani `sleep`, `park_timeout`, `recv_timeout` ve `wait_timeout`, ve
+`available_parallelism`), `async` closure'lar, build
 script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
 crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math

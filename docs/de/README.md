@@ -1052,9 +1052,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Noch nicht unterstützt: Dateien außerhalb des ausgelieferten
-Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, unter macOS Threads,
-alles, was auf eine Zeit wartet (`sleep`, `park_timeout`, `recv_timeout`,
-`wait_timeout`) und `available_parallelism`, `async`-Closures,
+Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, drei Dinge unter macOS (Threads,
+alles, was auf eine Zeit wartet, also `sleep`, `park_timeout`, `recv_timeout` und
+`wait_timeout`, und `available_parallelism`), `async`-Closures,
 Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces ohne Paket an ihrer Wurzel, Crates aus
 git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
 Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16`, `f128` und die

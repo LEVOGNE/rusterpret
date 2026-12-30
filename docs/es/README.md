@@ -1029,9 +1029,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Todavía no se admite: archivos fuera de la carpeta servida,
-el propietario de un archivo, el entorno, procesos y sockets, en macOS los hilos, todo lo que
-espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
-`available_parallelism`, closures `async`, crates con un
+el propietario de un archivo, el entorno, procesos y sockets, tres cosas en macOS (los hilos, todo
+lo que espera un tiempo, es decir `sleep`, `park_timeout`, `recv_timeout` y `wait_timeout`, y
+`available_parallelism`), closures `async`, crates con un
 script de compilación o una macro procedimental, workspaces sin paquete en su raíz, crates de git o de un
 registry distinto de crates.io, funciones externas, ensamblador en línea, operaciones vectoriales
 más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intrínsecos de fast-math.
