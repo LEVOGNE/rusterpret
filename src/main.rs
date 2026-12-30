@@ -1922,6 +1922,12 @@ struct Frame {
     at: u32,
 }
 
+struct Sleeper {
+    moment: Instant,
+    strand: usize,
+    late: Option<(usize, u64)>,
+}
+
 #[derive(Default)]
 enum Pace {
     #[default]
@@ -4164,7 +4170,7 @@ struct Machine<'p> {
     current: usize,
     queue: VecDeque<usize>,
     waiting: Vec<(u64, usize)>,
-    sleeping: Vec<(Instant, usize, Option<(usize, u64)>)>,
+    sleeping: Vec<Sleeper>,
     pace: Pace,
     spare: Vec<usize>,
     serials: u64,
@@ -4770,7 +4776,11 @@ impl<'p> Machine<'p> {
         match pace {
             Pace::Ready => self.queue.push_back(self.current),
             Pace::Word(address) => self.waiting.push((address, self.current)),
-            Pace::Until(moment) => self.sleeping.push((moment, self.current, None)),
+            Pace::Until(moment) => self.sleeping.push(Sleeper {
+                moment,
+                strand: self.current,
+                late: None,
+            }),
             Pace::Join(_) | Pace::Ended => {}
         }
         self.strands[self.current].pace = pace;
@@ -4778,7 +4788,7 @@ impl<'p> Machine<'p> {
     }
 
     fn wake(&mut self) -> Result<(), Fault> {
-        let Some(earliest) = self.sleeping.iter().map(|(moment, ..)| *moment).min() else {
+        let Some(earliest) = self.sleeping.iter().map(|sleeper| sleeper.moment).min() else {
             return Ok(());
         };
         let mut now = Instant::now();
@@ -4786,14 +4796,17 @@ impl<'p> Machine<'p> {
             self.pause(earliest.saturating_duration_since(now))?;
             now = Instant::now().max(earliest);
         }
-        self.sleeping.sort_by_key(|(moment, ..)| *moment);
-        let due = self.sleeping.partition_point(|(moment, ..)| *moment <= now);
-        let woken: Vec<(usize, Option<(usize, u64)>)> = self
+        self.sleeping.sort_by_key(|sleeper| sleeper.moment);
+        let due = self
             .sleeping
-            .drain(..due)
-            .map(|(_, index, late)| (index, late))
-            .collect();
-        for (index, late) in woken {
+            .partition_point(|sleeper| sleeper.moment <= now);
+        let woken: Vec<Sleeper> = self.sleeping.drain(..due).collect();
+        for Sleeper {
+            strand: index,
+            late,
+            ..
+        } in woken
+        {
             if let Some((target, place)) = late {
                 self.waiting.retain(|(_, waiting)| *waiting != index);
                 self.write(Self::place(place), 4, Host::LATE)?;
@@ -5086,8 +5099,11 @@ impl<'p> Machine<'p> {
                     (Some(span), false) => {
                         let place = self.error_place()?;
                         let moment = Instant::now() + span.min(Host::FAR);
-                        self.sleeping
-                            .push((moment, self.current, Some((target, place))));
+                        self.sleeping.push(Sleeper {
+                            moment,
+                            strand: self.current,
+                            late: Some((target, place)),
+                        });
                     }
                     (None, _) => {}
                 }
@@ -5104,7 +5120,7 @@ impl<'p> Machine<'p> {
                 let mut kept = Vec::new();
                 for (waited, index) in std::mem::take(&mut self.waiting) {
                     if waited == address && woken < wanted {
-                        self.sleeping.retain(|(_, sleeping, _)| *sleeping != index);
+                        self.sleeping.retain(|sleeper| sleeper.strand != index);
                         self.strands[index].pace = Pace::Ready;
                         self.queue.push_back(index);
                         woken += 1;
