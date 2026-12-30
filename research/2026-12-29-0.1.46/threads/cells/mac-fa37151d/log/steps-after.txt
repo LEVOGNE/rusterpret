@@ -1,0 +1,7 @@
+fib.rs 0 200 219384 '6765'
+fib.rs 1 200 219384 '6765'
+output.rs 0 200 16828 '7'
+output.rs 1 200 16828 '7'
+local.rs 0 200 8765 '10 [0, 1, 2, 3, 4] 3'
+local.rs 1 200 8765 '10 [0, 1, 2, 3, 4] 3'
+'rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...\nrusterpret 0.1.46 serving <PRUEFORDNER>/steps-after/site\nhttp://127.0.0.1:28277/\nGET / -> 404 Not Found\nprepared fib.rs version 1 in 147 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)\nGET /fib?x=20 -> 200 OK X-Rusterpret-Steps=219384 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\nGET /fib?x=20 -> 200 OK X-Rusterpret-Steps=219384 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused\nprepared output.rs version 1 in 10 ms (ready, 1079 library functions kept, 86 translated, 86 sent)\nround 0\nround 1\nround 2\nround 3\nround 4\nround 5\nround 6\ndone 7\nGET /output?x=7 -> 200 OK X-Rusterpret-Steps=16828 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\nround 0\nround 1\nround 2\nround 3\nround 4\nround 5\nround 6\ndone 7\nGET /output?x=7 -> 200 OK X-Rusterpret-Steps=16828 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused\nprepared local.rs version 1 in 13 ms (ready, 1079 library functions kept, 102 translated, 102 sent)\ndropped 3\nGET /local?x=5 -> 200 OK X-Rusterpret-Steps=8765 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\ndropped 3\nGET /local?x=5 -> 200 OK X-Rusterpret-Steps=8765 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused\n'

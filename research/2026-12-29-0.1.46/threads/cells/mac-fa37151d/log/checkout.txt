@@ -1,0 +1,4 @@
+Final checkout HEAD: fa37151dfcb0784235fbaf6554e72e80f371483b
+Checkout is clean
+Manifest version: version = "0.1.46"
+Pinned toolchain: channel = "nightly-2026-11-14"

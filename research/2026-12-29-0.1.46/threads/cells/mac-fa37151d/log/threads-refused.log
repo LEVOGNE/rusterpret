@@ -1,0 +1,9 @@
+   Compiling rusterpret v0.1.46 (<PRUEFORDNER>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.85s
+     Running tests/acceptance.rs (<PRUEFORDNER>/target-debug/debug/build/rusterpret/ffbe27c0d8601732/out/acceptance-ffbe27c0d8601732)
+
+running 1 test
+test threads_give_what_native_rust_gives_where_the_program_fixes_the_result ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 582 filtered out; finished in 8.18s
+

@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<PRUEFORDNER>/target-debug/debug/build/rusterpret/ffbe27c0d8601732/out/acceptance-ffbe27c0d8601732)
+
+running 1 test
+test closures_as_function_pointers_and_thread_locals_answer_like_native_rust ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 582 filtered out; finished in 2.11s
+

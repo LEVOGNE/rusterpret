@@ -1,0 +1,17 @@
+03:37:43 pressure before: some avg10=1.61 avg60=3.85 avg300=14.71 total=135074539494
+03:37:45 round, load 3.88, some avg10=1.32 avg60=3.72 avg300=14.61 total=135074540023
+03:37:47 round, load 3.65, some avg10=1.08 avg60=3.60 avg300=14.51 total=135074540023
+03:37:49 round, load 3.65, some avg10=0.88 avg60=3.48 avg300=14.41 total=135074540131
+03:37:51 round, load 3.65, some avg10=0.72 avg60=3.37 avg300=14.31 total=135074572162
+03:37:53 round, load 3.44, some avg10=0.77 avg60=3.29 avg300=14.22 total=135074572186
+03:37:55 round, load 3.44, some avg10=0.63 avg60=3.18 avg300=14.12 total=135074574386
+03:37:57 round, load 3.24, some avg10=1.99 avg60=3.27 avg300=13.99 total=135074760723
+03:37:59 round, load 3.24, some avg10=1.63 avg60=3.16 avg300=13.90 total=135074760996
+03:38:01 round, load 3.24, some avg10=1.33 avg60=3.06 avg300=13.80 total=135074765669
+03:38:03 round, load 2.98, some avg10=1.09 avg60=2.96 avg300=13.71 total=135074765782
+10 rounds in turn, median of 30 requests after 3 to warm up, a page that prints 1,000 lines with println! and a page that counts 1,000 times without printing, ms
+threads	printed (steps 2148479)	18.284 to 18.833, median of the rounds 18.566
+threads	counted (steps 49467)	0.644 to 0.752, median of the rounds 0.686
+v0146	printed (steps 2148479)	17.848 to 18.139, median of the rounds 18.077
+v0146	counted (steps 49467)	0.633 to 0.788, median of the rounds 0.690
+03:38:03 pressure after: some avg10=1.09 avg60=2.96 avg300=13.71 total=135074765782

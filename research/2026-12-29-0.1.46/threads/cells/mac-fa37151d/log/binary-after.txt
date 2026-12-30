@@ -1,0 +1,2 @@
+rusterpret 0.1.46
+65bba101598d198056b5d7721bf01a6959812d0c6e752f117d4a78331146f3d1  <PRUEFORDNER>/target-release/release/rusterpret

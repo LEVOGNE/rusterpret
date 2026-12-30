@@ -675,8 +675,12 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    answered with 501 and `X-Rusterpret-Error: unsupported`. The two files of steps name the same
    number for each of the three pages and the same answer, apart from their last line, the end of
    the log of the server. The numbers themselves need not be those of Linux (219,346, 16,337 and
-   7,968 there). Not run on a Mac so far; until it is, the documents say that the cells are not
-   checked on macOS.
+   7,968 there). Run on `fa37151d` on 2026-12-30 by the agent "Rusterpret Debugger" on a MacBook
+   with Apple M5 Max (macOS 27.3): the four tests passed, each of the 100 requests was answered
+   with 501, and the published 0.1.46 and the release build of `fa37151d` named the same numbers
+   and answers, 219,384, 16,828 and 8,765
+   (`research/2026-12-29-0.1.46/threads/cells/mac-fa37151d/`). The run holds for that commit; a
+   change of `src/` before the tag is run again there.
 
 To report: the folder `~/rusterpret-results` as it is, and the output of `sw_vers`, `uname -m` and
 `sysctl -n machdep.cpu.brand_string`. What passed goes into the changelog of the next version with

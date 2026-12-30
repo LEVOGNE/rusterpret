@@ -1,0 +1,3 @@
+From the archive macOS-fa37151d-cells.tar.gz (12,272 bytes, sha256 c682aebdfa60c6db27329392784c69f40f17a8ba9962cb842fed1ab57f68f6c9), 52 files were taken over.
+Left out:
+- nothing
