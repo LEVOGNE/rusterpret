@@ -1,0 +1,22 @@
+{
+  "command": [
+    "<PRUEFORDNER>/locked/root/bin/rusterpret",
+    "serve",
+    "index.rs",
+    "--port",
+    "28240"
+  ],
+  "cache_empty": true,
+  "port": 28240,
+  "checkout_independent": true,
+  "binary_sha256": "fda25ea1a76509bbd126d83ca244290f3e86588cb004f5609ffee4c942a5a3eb",
+  "previous_toolchain_reads": "package builds and rustc -Vv",
+  "address_seconds": 7.824,
+  "full_response_seconds": 7.975,
+  "status": 200,
+  "bytes": 2,
+  "kind": null,
+  "server_exit_before_cleanup": null,
+  "server_exit_after_cleanup": -15,
+  "port_listeners_after_cleanup": ""
+}

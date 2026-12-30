@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/bin/sh",
+    "<PRUEFORDNER>/raw/readme-command.txt"
+  ],
+  "seconds": 21.291,
+  "exit": 0,
+  "version": "rusterpret 0.1.46",
+  "version_exit": 0,
+  "version_stderr": "",
+  "binary_sha256": "57bec0e16de6e66fcd4a1ca0acab2e177017c3fead4d2db8871787a417a96b72",
+  "installed_crate_sha256": [
+    "e3dc7189bf2716081d9516d45cf06618ba18f6841f7a7f76f519b68cfc49128e"
+  ]
+}

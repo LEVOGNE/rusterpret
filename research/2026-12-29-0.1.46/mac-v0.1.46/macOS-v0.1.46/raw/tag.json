@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/bin/sh",
+    "<PRUEFORDNER>/src/install.sh",
+    "--root",
+    "<PRUEFORDNER>/tag/root"
+  ],
+  "seconds": 19.965,
+  "exit": 0,
+  "version": "rusterpret 0.1.46",
+  "version_exit": 0,
+  "version_stderr": "",
+  "binary_sha256": "ec810da67e44364b1ba85c799e969c3b1320a333d8d7eaa8a2f6ef92dd96c0dd",
+  "installed_crate_sha256": [
+    "e3dc7189bf2716081d9516d45cf06618ba18f6841f7a7f76f519b68cfc49128e"
+  ]
+}

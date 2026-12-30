@@ -1,0 +1,8 @@
+rusterpret: `--analysis-memory 1024` is taken, and macOS has no limit of address space to set: an analysis process is not bounded here
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.46 serving index.rs
+http://127.0.0.1:28243/
+api http://127.0.0.1:28243/.rusterpret/api and mcp http://127.0.0.1:28243/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 151 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/about -> 200 OK

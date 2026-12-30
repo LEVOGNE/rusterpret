@@ -1,0 +1,16 @@
+[package]
+name = "real-traitobject"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "index.rs"
+
+[[bin]]
+name = "native-reference"
+path = "native.rs"
+
+[dependencies]
+traitobject = "=0.1.0"
+
+[workspace]

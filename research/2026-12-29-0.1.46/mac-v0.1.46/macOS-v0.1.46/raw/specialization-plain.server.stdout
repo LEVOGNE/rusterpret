@@ -1,0 +1,5 @@
+rusterpret: preparing the dependencies of <PRUEFORDNER>/projects/specialization with cargo ...
+prepared the dependencies of <PRUEFORDNER>/projects/specialization in 856 ms (unsupported)
+rusterpret 0.1.46 serving <PRUEFORDNER>/projects/specialization
+http://127.0.0.1:28246/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

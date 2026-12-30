@@ -1,0 +1,5 @@
+rusterpret: preparing the dependencies of <PRUEFORDNER>/projects/traitobject with cargo ...
+prepared the dependencies of <PRUEFORDNER>/projects/traitobject in 830 ms (diagnostic)
+rusterpret 0.1.46 serving <PRUEFORDNER>/projects/traitobject
+http://127.0.0.1:28248/
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

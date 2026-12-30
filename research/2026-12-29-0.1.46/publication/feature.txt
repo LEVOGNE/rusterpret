@@ -1,0 +1,41 @@
+== open files, soft limit 256 and 4096
+native under 256: 253 Some(24)
+rusterpret 0.1.45 under 256: 200 245 Some(24)
+rusterpret 0.1.46 under 256: 200 253 Some(24)
+native under 4096: 4093 Some(24)
+rusterpret 0.1.45 under 4096: 200 1021 Some(24)
+rusterpret 0.1.46 under 4096: 200 1021 Some(24)
+== --analysis-memory 1024 with an empty cache folder, then 4096 on the same folder
+rusterpret 0.1.45 with 1024: 200
+42
+rusterpret: an analysis process gets at most 1024 MiB of address space (`--analysis-memory`)
+rusterpret 0.1.45 with 4096: 200
+42
+rusterpret: an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)
+rusterpret 0.1.46 with 1024: 503
+rusterpret: cannot prepare the standard library: cargo ended with exit status: 101
+   Compiling compiler_builtins v0.1.160 (<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+   Compiling libc v0.2.191
+   Compiling object v0.39.1
+   Compiling std v0.0.0 (<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
+   Compiling test v0.0.0 (<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/test)
+memory allocation of 22020112 bytes failed
+stack backtrace:
+   0:     0x79351e609496 - <unknown>
+   1:     0x79351ec10da9 - <unknown>
+   2:     0x79351e61dffc - <unknown>
+   3:     0x79351e5fcc28 - <unknown>
+   4:     0x79351e5da836 - <unknown>
+   5:     0x79351e5d1059 - <unknown>
+   6:     0x79351e5fccaa - <unknown>
+   7:     0x79351e5dc7f3 - <unknown>
+   8:     0x79351af7bbb3 - <unknown>
+   9:     0x793520eaba22 - <unknown>
+  10:     0x79351a7c2a52 - <
+rusterpret: an analysis process, cargo and each compiler cargo starts get at most 1024 MiB of address space (`--analysis-memory`)
+rusterpret: the limit of 1024 MiB also bounds cargo and the compilers it starts; the standard library was prepared with 2304 MiB on a machine with 32 processors and not with 2176, so below that its preparation may fail
+It may have reached its limit of 1024 MiB of address space (`--analysis-memory`).
+rusterpret 0.1.46 with 4096: 200
+42
+rusterpret: an analysis process, cargo and each compiler cargo starts get at most 4096 MiB of address space (`--analysis-memory`)

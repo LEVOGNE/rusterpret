@@ -1,0 +1,31 @@
+rusterpret: cargo check ended with exit status: 101 for <PRUEFORDNER>/projects/traitobject/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error[E0119]: conflicting implementations of trait `Trait` for type `(dyn Send + Sync + 'static)`
+  --> <PRUEFORDNER>/runtime/traitobject/home/the file is a named pipe, a socket or a device and no file the compiler can read/registry/src/index.crates.io-1949cf8c6b5b557f/traitobject-0.1.0/src/impls.rs:72:1
+   |
+71 | unsafe impl Trait for ::std::marker::Send + Sync { }
+   | ------------------------------------------------ first implementation here
+72 | unsafe impl Trait for ::std::marker::Send + Send + Sync { }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `(dyn Send + Sync + 'static)`
+
+error[E0119]: conflicting implementations of trait `Trait` for type `(dyn Send + Sync + 'static)`
+  --> <PRUEFORDNER>/runtime/traitobject/home/the file is a named pipe, a socket or a device and no file the compiler can read/registry/src/index.crates.io-1949cf8c6b5b557f/traitobject-0.1.0/src/impls.rs:73:1
+   |
+71 | unsafe impl Trait for ::std::marker::Send + Sync { }
+   | ------------------------------------------------ first implementation here
+72 | unsafe impl Trait for ::std::marker::Send + Send + Sync { }
+73 | unsafe impl Trait for ::std::marker::Sync + Send { }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `(dyn Send + Sync + 'static)`
+
+error[E0119]: conflicting implementations of trait `Trait` for type `(dyn Send + Sync + 'static)`
+  --> <PRUEFORDNER>/runtime/traitobject/home/the file is a named pipe, a socket or a device and no file the compiler can read/registry/src/index.crates.io-1949cf8c6b5b557f/traitobject-0.1.0/src/impls.rs:75:1
+   |
+71 | unsafe impl Trait for ::std::marker::Send + Sync { }
+   | ------------------------------------------------ first implementation here
+...
+75 | unsafe impl Trait for ::std::marker::Sync + Send + Sync { }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `(dyn Send + Sync + 'static)`
+
+For more information about this error, try `rustc --explain E0119`.
+    Checking traitobject v0.1.0
+error: could not compile `traitobject` (lib) due to 3 previous errors

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "cargo",
+    "install",
+    "--locked",
+    "rusterpret",
+    "--version",
+    "0.1.46",
+    "--root",
+    "<PRUEFORDNER>/locked/root"
+  ],
+  "seconds": 24.703,
+  "exit": 0,
+  "version": "rusterpret 0.1.46",
+  "version_exit": 0,
+  "version_stderr": "",
+  "binary_sha256": "fda25ea1a76509bbd126d83ca244290f3e86588cb004f5609ffee4c942a5a3eb",
+  "installed_crate_sha256": [
+    "e3dc7189bf2716081d9516d45cf06618ba18f6841f7a7f76f519b68cfc49128e"
+  ]
+}
