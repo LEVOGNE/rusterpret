@@ -113,10 +113,11 @@ Between the three builds of 0.1.46 the medians lie 1.8 and 2.5 percent apart for
 of the threads they lie 6.6 and 5.5 percent apart, 5.2 and 4.1 percent, and 15.1 and 13.9 percent.
 The unchanged state of the threads against the unchanged 0.1.46 is 2.0 and 3.1 percent slower, 1.8
 and 1.2 percent, and 6.2 and 3.3 percent, each inside the span of the builds of the threads; two of
-the three changed builds of the threads are faster than 0.1.46 for `println!` and `format!`. The
-order of the builds is the same in both runs, so this is not the noise of a run: the length of a
-text moves what follows it in the program, and the time of a request moves with it. Why a place
-makes code faster or slower was not looked into.
+the three changed builds of the threads are faster than 0.1.46 for `println!` and `format!`. Within
+each of the two states the order of the builds is the same in both runs for fib(24) and `format!`;
+for `println!` the two fastest and the two slowest builds of the threads change places. So this is
+more than the noise of a run: the length of a text moves what follows it in the program, and the
+time of a request moves with it. Why a place makes code faster or slower was not looked into.
 
 What follows for reading the sections: a distance between two versions inside this span is not shown
 to be one of the programs. It starts no search for a cause and is still named with its numbers. The
