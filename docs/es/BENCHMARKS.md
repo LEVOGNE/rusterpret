@@ -123,8 +123,10 @@ Entre las cuatro compilaciones del estado de los hilos distan un 6.6 y un 5.5 po
 un 4.1 por ciento, y un 15.1 y un 13.9 por ciento. El estado de los hilos sin cambios frente a la
 0.1.46 sin cambios es un 2.0 y un 3.1 por ciento más lento, un 1.8 y un 1.2 por ciento, y un 6.2 y
 un 3.3 por ciento, cada uno dentro de la amplitud de las compilaciones de los hilos; dos de las tres
-compilaciones cambiadas de los hilos son más rápidas que la 0.1.46 para `println!` y `format!`. El
-orden de las compilaciones es el mismo en ambas ejecuciones, así que no es el ruido de una
+compilaciones cambiadas de los hilos son más rápidas que la 0.1.46 para `println!` y `format!`.
+Dentro de cada uno de los dos estados, el orden de las compilaciones es el mismo en ambas
+ejecuciones para fib(24) y `format!`; para `println!` las dos compilaciones más rápidas y las dos
+más lentas de los hilos intercambian sus puestos. Así que esto es más que el ruido de una
 ejecución: la longitud de un texto desplaza lo que le sigue en el programa, y el tiempo de una
 petición se desplaza con ello. Por qué un lugar hace el código más rápido o más lento no se
 investigó.

@@ -126,8 +126,10 @@ les quatre compilations de l'état des threads, elles sont à 6.6 et 5.5 pour ce
 cent, et à 15.1 et 13.9 pour cent. L'état inchangé des threads face à la 0.1.46 inchangée est plus
 lent de 2.0 et 3.1 pour cent, de 1.8 et 1.2 pour cent, et de 6.2 et 3.3 pour cent, chaque fois à
 l'intérieur de l'étendue des compilations des threads ; deux des trois compilations modifiées des
-threads sont plus rapides que la 0.1.46 pour `println!` et `format!`. L'ordre des compilations est
-le même dans les deux exécutions, ce n'est donc pas le bruit d'une exécution : la longueur d'un
+threads sont plus rapides que la 0.1.46 pour `println!` et `format!`. Au sein de chacun des deux
+états, l'ordre des compilations est le même dans les deux exécutions pour fib(24) et `format!` ;
+pour `println!`, les deux compilations les plus rapides et les deux plus lentes de l'état des
+threads échangent leurs places. C'est donc plus que le bruit d'une exécution : la longueur d'un
 texte déplace ce qui le suit dans le programme, et le temps d'une requête se déplace avec elle.
 Pourquoi un emplacement rend du code plus rapide ou plus lent n'a pas été examiné.
 

@@ -122,9 +122,11 @@ vier Builds des Stands der Threads liegen sie 6.6 und 5.5 Prozent auseinander, 5
 und 15.1 und 13.9 Prozent. Der unveränderte Stand der Threads ist gegen das unveränderte 0.1.46 2.0
 und 3.1 Prozent langsamer, 1.8 und 1.2 Prozent und 6.2 und 3.3 Prozent, jeweils innerhalb der Spanne
 der Builds der Threads; zwei der drei geänderten Builds der Threads sind für `println!` und
-`format!` schneller als 0.1.46. Die Reihenfolge der Builds ist in beiden Läufen dieselbe, das ist
-also nicht das Rauschen eines Laufs: Die Länge eines Textes verschiebt, was ihm im Programm folgt,
-und die Zeit einer Anfrage verschiebt sich mit. Warum eine Stelle Code schneller oder langsamer
+`format!` schneller als 0.1.46. Innerhalb jedes der beiden Stände ist die Reihenfolge der Builds
+in beiden Läufen dieselbe für fib(24) und `format!`; für `println!` tauschen die zwei schnellsten
+und die zwei langsamsten Builds der Threads die Plätze. Das ist also mehr als das Rauschen eines
+Laufs: Die Länge eines Textes verschiebt, was ihm im Programm folgt, und die Zeit einer Anfrage
+verschiebt sich mit. Warum eine Stelle Code schneller oder langsamer
 macht, wurde nicht untersucht.
 
 Was daraus für das Lesen der Abschnitte folgt: Ein Abstand zwischen zwei Versionen innerhalb dieser

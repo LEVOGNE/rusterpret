@@ -116,10 +116,11 @@ idi (`research/2026-12-29-0.1.46/threads/cells-time/arms/`, `neutral-1.txt` ve
 ve 5.5, 5.2 ve 4.1, ve 15.1 ve 13.9 aralıklıdırlar. Değiştirilmemiş thread'lerin durumu,
 değiştirilmemiş 0.1.46'ya göre yüzde 2.0 ve 3.1, 1.8 ve 1.2, ve 6.2 ve 3.3 daha yavaştır; her biri
 thread'lerin derlemelerinin aralığı içindedir. Thread'lerin değiştirilmiş üç derlemesinden ikisi
-`println!` ve `format!` için 0.1.46'dan daha hızlıdır. Derlemelerin sırası iki çalıştırmada da
-aynıdır, yani bu bir çalıştırmanın gürültüsü değildir: bir metnin uzunluğu, programda ondan sonra
-gelenin yerini kaydırır ve bir isteğin süresi de onunla birlikte kayar. Bir yerin kodu neden daha
-hızlı ya da daha yavaş yaptığı incelenmedi.
+`println!` ve `format!` için 0.1.46'dan daha hızlıdır. İki durumun her birinde derlemelerin sırası
+fib(24) ve `format!` için iki çalıştırmada da aynıdır; `println!` için thread'lerin en hızlı iki
+derlemesi ile en yavaş iki derlemesi yer değiştirir. Yani bu bir çalıştırmanın gürültüsünden
+fazlasıdır: bir metnin uzunluğu, programda ondan sonra gelenin yerini kaydırır ve bir isteğin süresi
+de onunla birlikte kayar. Bir yerin kodu neden daha hızlı ya da daha yavaş yaptığı incelenmedi.
 
 Bölümlerin okunması için sonucu: iki sürüm arasında bu aralığın içinde kalan bir fark, programlardan
 birinin farkı olarak gösterilmiş değildir. Bir neden arayışı başlatmaz ve yine de sayılarıyla
