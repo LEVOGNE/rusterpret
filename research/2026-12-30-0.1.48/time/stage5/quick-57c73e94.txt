@@ -1,0 +1,32 @@
+profile quick, state 18058455f372, commit 57c73e94913a3a6a93a8e653f95f7f532dfe5084
+budget 596 s, load at the start 2.86
+pressure of the disk at the start 66.39 percent, above 25: a red test of time under this pressure says nothing about the code
+executed   cache-prune     freed 0 MB, 6.2 s, outside the budget, .teststatus/logs/cache-prune-20261230T063954Z.log
+executed   format          passed, 0.9 s, .teststatus/logs/format-20261230T064000Z.log
+executed   lint            passed, 3.9 s, .teststatus/logs/lint-20261230T064001Z.log
+executed   fuzz-format     passed, 1.6 s, .teststatus/logs/fuzz-format-20261230T064005Z.log
+executed   fuzz-lint       passed, 5.5 s, .teststatus/logs/fuzz-lint-20261230T064007Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261230T064012Z.log
+executed   guest-lint      passed, 0.8 s, .teststatus/logs/guest-lint-20261230T064013Z.log
+executed   acceptance      passed, 468.0 s, .teststatus/logs/acceptance-20261230T064013Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20261230T064013Z.skips
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261230T064802Z.log, Node v24.20.0
+executed   leftovers       830 folders of tests of ended processes removed, 0 of living processes left, 2.6 s, outside the budget
+partial    foreign-new     passed, 365 tests new or changed since v0.1.46 run under aarch64-apple-darwin, 216.5 s, .teststatus/logs/foreign-new-20261230T064810Z.log; an early warning, never a proof for foreign-target, which full runs
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    mcp-client      the reference client is not installed: RUSTERPRET_REFERENCE must name a folder in which `pnpm add @modelcontextprotocol/sdk` has run
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0
