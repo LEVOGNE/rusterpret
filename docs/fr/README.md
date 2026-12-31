@@ -2001,11 +2001,13 @@ et du premier démarrage ont tourné de nouveau sur `c674ffa8`, le premier déma
 la 0.1.46, les lignes de la compilation, de l'installation, du paquet, du premier démarrage,
 `hello.rs`, `examples/calculator.rs`, la page avec `run(x: i32)`, `examples/site`,
 `examples/vorgaenge` et le premier formulaire de `examples/ablage` ont tourné de nouveau sur
-`eef2dcd1`, le premier démarrage en 14.6 s. Jusqu'à la 0.1.33, cette phrase nommait chaque
-nouvelle version, alors que le journal des modifications consigne la dernière exécution de ces
-commandes pour la 0.1.22. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
-`serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
-interrogé ce port :
+`eef2dcd1`, le premier démarrage en 14.6 s. Pour la 0.1.47, les mêmes lignes ont tourné de
+nouveau sur `c394852e`, le premier démarrage en 16.9 s sur une machine sous la charge d'un autre
+utilisateur, et avec elles une page qui démarre un thread et le joint, qui répond `42`. Jusqu'à
+la 0.1.33, cette phrase nommait chaque nouvelle version, alors que le journal des modifications
+consigne la dernière exécution de ces commandes pour la 0.1.22. Cette machine garde le port 8787
+libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été lancés
+avec un autre port, et chaque `curl` a interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |

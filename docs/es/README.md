@@ -1964,11 +1964,13 @@ una sola unidad, las filas de la compilación, la instalación, el paquete y el 
 ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Para la 0.1.46 las filas de la
 compilación, la instalación, el paquete, el primer arranque, `hello.rs`, `examples/calculator.rs`,
 la página con `run(x: i32)`, `examples/site`, `examples/vorgaenge` y el primer formulario de
-`examples/ablage` se ejecutaron de nuevo sobre `eef2dcd1`, el primer arranque en 14.6 s. Hasta la
-0.1.33 esta frase nombraba cada nueva versión, mientras que el registro de cambios recoge la última
-ejecución de estos comandos para la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros
-trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
-`curl` consultó ese puerto:
+`examples/ablage` se ejecutaron de nuevo sobre `eef2dcd1`, el primer arranque en 14.6 s. Para la
+0.1.47 las mismas filas se ejecutaron de nuevo sobre `c394852e`, el primer arranque en 16.9 s en una
+máquina bajo la carga de otro usuario, y con ellas una página que inicia un hilo y lo espera con
+join, que responde `42`. Hasta la 0.1.33 esta frase nombraba cada nueva versión, mientras que el
+registro de cambios recoge la última ejecución de estos comandos para la 0.1.22. Esa máquina
+mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` y cada `mcp` con puerto se
+ejecutaron allí con otro puerto, y cada `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
