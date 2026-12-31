@@ -1,0 +1,31 @@
+profile quick, state 8f33966248db, commit 7fda8e71cb7df3a5a44596ee64f36c817dfd8e25
+budget 596 s, load at the start 17.29, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 4.87 percent
+executed   cache-prune     freed 0 MB, 26.2 s, outside the budget, .teststatus/logs/cache-prune-20261231T055219Z.log
+executed   format          passed, 0.9 s, .teststatus/logs/format-20261231T055245Z.log
+executed   lint            passed, 0.5 s, .teststatus/logs/lint-20261231T055246Z.log
+executed   fuzz-format     passed, 1.7 s, .teststatus/logs/fuzz-format-20261231T055247Z.log
+executed   fuzz-lint       passed, 2.3 s, .teststatus/logs/fuzz-lint-20261231T055248Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261231T055251Z.log
+executed   guest-lint      passed, 1.8 s, .teststatus/logs/guest-lint-20261231T055251Z.log
+executed   acceptance      passed, 302.8 s, .teststatus/logs/acceptance-20261231T055253Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20261231T055253Z.skips
+executed   playground-page passed, 8.0 s, .teststatus/logs/playground-page-20261231T055756Z.log, Node v24.20.0
+executed   mcp-client      passed, 9.2 s, .teststatus/logs/mcp-client-20261231T055804Z.log, TypeScript SDK 1.32.2
+partial    foreign-new     passed, 375 tests new or changed since v0.1.46 run under aarch64-apple-darwin, 216.6 s, .teststatus/logs/foreign-new-20261231T055813Z.log; an early warning, never a proof for foreign-target, which full runs
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0 07:01:51

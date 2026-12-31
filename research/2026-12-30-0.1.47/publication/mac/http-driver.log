@@ -1,0 +1,7 @@
+{"probe": "hello", "path": "/hello", "status": 200, "time_s": 0.154971, "error": null, "version": "1", "prepared": "fresh"}
+{"probe": "vorgaenge-start", "path": "/vorgaenge?status=offen", "status": 200, "time_s": 0.014883, "error": null, "version": "1", "prepared": "fresh"}
+{"probe": "vorgaenge-edited", "path": "/vorgaenge?status=offen", "status": 200, "time_s": 0.010917, "error": null, "version": "2", "prepared": "fresh"}
+{"probe": "vorgaenge-type-error", "path": "/vorgaenge?status=offen", "status": 500, "time_s": 0.013418, "error": "diagnostic", "version": "3", "prepared": "fresh"}
+{"probe": "vorgaenge-repaired", "path": "/vorgaenge?status=offen", "status": 200, "time_s": 0.010882, "error": null, "version": "4", "prepared": "fresh"}
+{"probe": "threads", "path": "/threads", "status": 501, "time_s": 0.008715, "error": "unsupported", "version": "1", "prepared": "fresh"}
+{"probe": "arena", "path": "/arena", "status": 200, "time_s": 0.00604, "error": null, "version": "1", "prepared": "fresh"}
