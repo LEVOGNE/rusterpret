@@ -1351,11 +1351,15 @@ Aufruf länger dauert, was unter 10 Sekunden vor dem Limit der Seite kommt.
 
 Eine Seite, die den Systemaufruf `clock_nanosleep` von Hand aufruft, bekommt für jede Uhr außer
 `CLOCK_MONOTONIC` und für andere Flags 501, und `futex` mit `FUTEX_CLOCK_REALTIME` ist 501. Unter
-macOS sind alles, was auf eine Zeit wartet, und `available_parallelism` nicht gebaut; nichts aus
-diesem Absatz lief auf einem Mac. Eine Seite, die den Systemaufruf `futex` von Hand aufruft,
-bekommt für jede Operation ohne `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen
-geteilt wird. Unter macOS wird der Start eines Threads mit 501 `the start of a thread` beantwortet,
-wie vor 0.1.47.
+macOS werden `available_parallelism` und jedes Warten auf eine Zeit mit 501 beantwortet:
+`thread::sleep`, `Condvar::wait_timeout` sowie `park_timeout` und `recv_timeout`, wo sie warten
+müssten. Ein Warten ohne Zeit und eines, das nicht warten muss, weil der Thread geweckt wurde oder
+eine Nachricht da ist, antworten wie nativ. Bis 0.1.47 kehrte `park_timeout` dort sofort zurück,
+und `recv_timeout` hielt einen Prozessor beschäftigt bis zu seiner Zeit oder bis zum Schrittlimit.
+Die Ablehnung dieser beiden lief mit der Bibliothek von macOS unter Linux und nicht auf einem Mac.
+Eine Seite, die den Systemaufruf `futex` von Hand aufruft, bekommt für jede Operation ohne
+`FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter macOS wird
+der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.
 
 Ab 0.1.48 laufen Threads und das Warten auf eine Zeit auch in einem Crate von crates.io und unter
 `--analysis-memory`. Noch nicht geprüft: Linux auf aarch64, macOS und `thread::sleep_until`, das

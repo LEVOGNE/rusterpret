@@ -1310,9 +1310,13 @@ birbirini bekler, bu sırada başka oturumlar ve playground'un kendisi yanıt ve
 saniyenin altında sayfanın sınırından önce gelir.
 
 `clock_nanosleep` sistem çağrısını elle çağıran bir sayfa, `CLOCK_MONOTONIC` dışındaki her saat
-için ve başka bayraklar için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 501'dir. macOS'te bir
-süre bekleyen her şey ve `available_parallelism` yapılmadı; bu paragrafın hiçbir şeyi bir Mac'te
-çalıştırılmadı.
+için ve başka bayraklar için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 501'dir. macOS'te
+`available_parallelism` ve süreli her bekleme 501 ile yanıtlanır: `thread::sleep`,
+`Condvar::wait_timeout`, ve beklemek zorunda kalacakları yerde `park_timeout` ve `recv_timeout`.
+Sıfır süreli bir bekleme ve thread unpark edildiği ya da bir mesaj orada olduğu için beklemesi
+gerekmeyen bir bekleme native olarak olduğu gibi yanıt verir. 0.1.47'ye kadar orada `park_timeout`
+hemen dönüyordu ve `recv_timeout` süresi dolana ya da adım sınırına kadar bir işlemciyi meşgul
+ediyordu. Bu ikisinin reddi Linux'ta macOS kütüphanesiyle çalıştırıldı, bir Mac'te değil.
 `futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
 olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaşılan bir futex yoktur.
 macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile

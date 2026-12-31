@@ -1281,9 +1281,9 @@ A page that calls the system call `clock_nanosleep` by hand gets 501 for every c
 of no time, and one that need not wait because the thread was unparked or a message is there,
 answer as natively. Until 0.1.47 `park_timeout` returned at once there and `recv_timeout` kept a
 processor busy until its time or the limit of steps. The refusal of these two was run with the
-library of macOS on Linux and not on a Mac. A page that calls the system call `futex` by hand gets 501 for every
-operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes here. On macOS
-the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
+library of macOS on Linux and not on a Mac. A page that calls the system call `futex` by hand gets
+501 for every operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes
+here. On macOS the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
 
 From 0.1.48 threads and waits for a time are also run in a crate from crates.io and under
 `--analysis-memory`. Not checked yet: Linux on aarch64, macOS, and `thread::sleep_until`, which

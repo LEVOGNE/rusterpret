@@ -1348,11 +1348,15 @@ arrive avant la limite de la page.
 
 Une page qui fait à la main l'appel du système `clock_nanosleep` reçoit 501 pour chaque horloge
 autre que `CLOCK_MONOTONIC` et pour d'autres flags, et `futex` avec `FUTEX_CLOCK_REALTIME`
-reçoit 501. Sous macOS, tout ce qui attend un temps et `available_parallelism` ne sont pas
-construits ; rien de ce paragraphe n'a tourné sur un Mac. Une page qui fait à la main l'appel du
-système `futex` reçoit 501 pour chaque opération sans `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun
-futex n'est partagé entre processus. Sous macOS, le démarrage d'un thread reçoit 501
-`the start of a thread` pour réponse, comme avant la 0.1.47.
+reçoit 501. Sous macOS, `available_parallelism` et chaque attente d'un temps reçoivent 501 :
+`thread::sleep`, `Condvar::wait_timeout`, et `park_timeout` et `recv_timeout` là où ils devraient
+attendre. Une attente sans temps, et une qui n'a pas besoin d'attendre parce que le thread a été
+réveillé ou qu'un message est là, répondent comme en natif. Jusqu'à la 0.1.47, `park_timeout` y
+revenait aussitôt et `recv_timeout` occupait un processeur jusqu'à son temps ou la limite de pas.
+Le refus de ces deux-là a été exécuté avec la bibliothèque de macOS sous Linux et pas sur un Mac.
+Une page qui fait à la main l'appel du système `futex` reçoit 501 pour chaque opération sans
+`FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est partagé entre processus. Sous macOS, le
+démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant la 0.1.47.
 
 Depuis la 0.1.48, les threads et les attentes d'un temps tournent aussi dans un crate de crates.io
 et sous `--analysis-memory`. Pas encore vérifiés : Linux sur aarch64, macOS, et
