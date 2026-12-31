@@ -12,7 +12,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (not published yet)
 
-0.1.48 lets a page wait for a time on Linux, and `available_parallelism` answers. Nothing of this is published. It builds on the threads of 0.1.47. Nothing of it was run on a Mac or on Linux on aarch64, and `full` has not run.
+0.1.48 lets a page wait for a time on Linux, and `available_parallelism` answers. `cache prune` no longer adds up the folders it keeps. Nothing of this is published. It builds on the threads of 0.1.47. Nothing of it was run on a Mac or on Linux on aarch64, and `full` has not run.
 
 ### Waiting for a time on Linux
 
@@ -34,6 +34,14 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### The folders of ended tests
 
 - **The test control removes them after a green run.** A run of the tests left about 250 folders `rusterpret-<pid>-…` in `target/tmp`, because 36 tests make a folder nobody removes; 31,606 had gathered in one working tree and 3,713 in another. `testctl.py` now has a last step: after a green run it removes, in its own `target/tmp` only, the folders that follow this name and whose process does not live. After a red run they stay as evidence until the next green one. A process number in use again leaves its folder, never the other way round. A link is removed as a link and never followed, and a folder without rights is opened only inside the own tree. The step has a limit of 300 s and reports how many it removed and left. The first real run removed 3,713 folders in 124.5 s. Eleven wrong variants of the step were red (`research/2026-12-30-0.1.48/leftovers/mutations.txt`).
+
+### `cache prune` adds up only what it removes
+
+- **The output changed.** `rusterpret cache prune` named every folder with its size, also one it keeps: `kept <folder> (106 MB): this version`. It now names a folder that is kept without a size, `kept <folder>: this version`, and adds up only a folder it removes or would remove. `rusterpret cache` adds up all as before, and the last line `freed … MB` is the same. A script that read the size from a line that begins with `kept` finds none there now.
+- **Why.** To print the size, `cache prune` asked the system for every file of every folder, also where it removed nothing. The first step of `testctl.py quick` took 1,832.6 s this way on 2026-12-31 and freed 0 MB: the cache of the tests held 256,759 entries in 709 MB, in four folders of the version of the program, on a disk that had not read them lately, with a pressure on the disk of 8 to 10 percent. Twelve minutes later the same step took 2.0 s.
+- **Measured after the change** on that cache, read shortly before: `cache prune --all --dry-run` took 0.010 s in three runs, with 8 calls of `statx` and 4 of `getdents64` in all, where the step had taken 2.0 s. On a disk that has not read the cache lately the changed step was not measured; what it asks there are these few calls.
+- **Not changed.** Removing the folder of another version still reads all of it, once to add it up and once to remove it. How long that takes on such a disk is C27 in `CONTRIBUTING.md` and is not solved by this.
+- **Mutations.** Four, each red: a prune that adds up every folder again, one that adds up every folder left by an interrupted prune again, a removed folder without its size, and a removed left folder without its size (`research/2026-12-30-0.1.48/c27/mutations.txt`).
 
 ### Verification of 0.1.48
 

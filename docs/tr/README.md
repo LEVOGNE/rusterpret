@@ -1919,8 +1919,8 @@ başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 

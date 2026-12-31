@@ -1867,12 +1867,14 @@ take, without what else such a folder holds, which `cache` adds up.
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-It counts sizes in millions of bytes, so a library shows as 106 MB there. It touches only folders of
+It counts sizes in millions of bytes, so a library shows as 106 MB there. Since 0.1.48 a folder that
+is kept is named without its size: `cache prune` adds up only what it removes or would remove, and
+`cache` adds up all. It touches only folders of
 the cache folder whose name and files are those Rusterpret makes,
 follows no link, and leaves the library of the version that runs it. Since 0.1.35 every server and
 every analysis process holds a shared lock on the file `in-use` of the library it uses, and a start

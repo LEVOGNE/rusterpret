@@ -13404,7 +13404,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{pruned}"
     );
     assert!(
-        pruned.contains("kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35"),
+        pruned.contains("kept 0.1.33-2-nightly-early: a server of a version before 0.1.35"),
         "{pruned}"
     );
     let (code, all) = asked(&["cache", "prune", "--all"]);
@@ -13414,19 +13414,26 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{all}"
     );
     assert!(
-        all.contains("kept 0.9.97-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+        all.contains("kept 0.9.97-2-nightly-used: another process holds its file in-use: a server of that version, or another prune"),
         "{all}"
     );
     assert!(
         all.contains(
-            "kept 0.9.98-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+            "kept 0.9.98-2-nightly-preparing: another process holds its lock: a start of that version that prepares it, or another prune"
         ),
         "{all}"
     );
-    assert!(
-        all.contains(&format!("kept {own} (2 MB): this version")),
-        "{all}"
-    );
+    assert!(all.contains(&format!("kept {own}: this version")), "{all}");
+    for said in [&dry, &pruned, &all] {
+        let kept: Vec<&str> = said
+            .lines()
+            .filter(|line| line.starts_with("kept "))
+            .collect();
+        assert!(
+            !kept.is_empty() && kept.iter().all(|line| !line.contains(" MB)")),
+            "a folder that is kept is named without its size, which nothing reads for it: {said}"
+        );
+    }
     assert_eq!(
         left(),
         [
@@ -13598,7 +13605,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{pruned}"
     );
     assert!(
-        pruned.contains("kept .rusterpret-removing-4243-0.1.82-2-nightly-held (1 MB): left by a prune that was interrupted; another process holds its file in-use")
+        pruned.contains("kept .rusterpret-removing-4243-0.1.82-2-nightly-held: left by a prune that was interrupted; another process holds its file in-use")
             && living.is_dir(),
         "{pruned}"
     );
