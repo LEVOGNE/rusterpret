@@ -148,6 +148,300 @@ ist unverändert: eine Einheit, wie seit 0.1.40.
 
 ## 0.1.47 (noch nicht veröffentlicht)
 
+0.1.47 führt die Threads einer Seite unter Linux aus und startet den Analyseprozess mit zwei Arenen
+des Allokators. Keines von beiden liegt auf dem Pfad einer Anfrage ohne Threads; das Zweite liegt
+auf dem Pfad jeder Vorbereitung. Gemessen am 2026-12-30 und 2026-12-31 mit dem aus dem paketierten
+Crate installierten Programm, 2,872,096 Bytes, dieselben Bytes aus den Paketen von `a24533e9`,
+`63235edd` und `d8d96761` (sha256 `8e15968845bb440e`), als Runden im Wechsel installierter
+Programme, als Runden im Wechsel der Anfrage nach einer Änderung, mit gesetzter und leer gelassener
+Variablen der Arenen und mit jeder Phase von `measure.py`.
+
+**Die Maschine war nicht ruhig, und keine Zahl dieses Abschnitts lässt sich mit einer Zahl eines
+älteren Abschnitts vergleichen.** Während der ganzen Messung ließ ein anderer Nutzer der Maschine 14
+Prozesse von je einem Kern laufen: eine stetige fremde Last von etwa 16 auf 32 logischen
+Prozessoren. Die Regel der älteren Abschnitte, eine Last unter 0.9, ließ sich in einem Tag des
+Wartens nicht erfüllen. Ob ein Vergleich zählt, entscheidet hier deshalb eine Kontrolle in der
+Messung selbst: Dasselbe Programm läuft zweimal, als zwei Dateien mit denselben Bytes, im Wechsel
+mit den anderen, und eine Messung zählt als Beleg, wenn die beiden im Median höchstens 2 Prozent
+auseinanderliegen und ihre Spannen überlappen. Wo die Kontrolle nicht hält, heißt die Zeile
+Suchlauf, und aus ihr wird nichts geschlossen. Nur der im selben Lauf gemessene Abstand zu 0.1.46
+zählt; die absoluten Zeiten liegen etwa 5 Prozent über denen vom 2026-12-29. Die Last und der Druck
+auf die Platte wurden alle 10 s notiert (`research/2026-12-30-0.1.47/measurement/load.log`).
+
+### Die installierten Programme im Wechsel in 0.1.47
+
+| | |
+| --- | --- |
+| Datum | 2026-12-30, von 21:42 bis 22:08 |
+| Hardware | die Linux-Testmaschine, siehe „So wird gemessen“ |
+| Programme | 0.1.40 und 0.1.46, wie von crates.io installiert; eine Kopie der Datei von 0.1.46; 0.1.47 aus seinem paketierten Crate außerhalb des Checkouts installiert; und je drei Builds von 0.1.46 und von 0.1.47, die sich nur in der Länge eines Textes unterscheiden (siehe „Was die Länge eines Textes im Programm wert ist“), der unveränderte von 0.1.47 mit den Bytes des paketierten |
+| Last | `fib(27)`, 30 Anfragen; 5 Anfragen, die das Schrittlimit beendet; 300 Anfragen von `/vorgaenge?status=offen` (`vorgaenge.rs` mit `records.rs`); jedes Programm in jeder Runde neu gestartet |
+| Läufe | 15 Runden im Wechsel, zweimal, beim zweiten Mal in umgekehrter Reihenfolge; der Median der Mediane der Runden, für fib(27) mit der niedrigsten und der höchsten Runde |
+| Die Maschine | fremde stetige Last: 16.1 bis 21.5 im ersten Durchgang, 15.9 bis 16.3 im umgekehrten; Druck der Platte 4.0 bis 5.1 Prozent über 300 s (`research/2026-12-30-0.1.47/measurement/`) |
+
+| Programm | fib(27), erster Durchgang, ms | umgekehrt, ms | Schrittlimit, erster Durchgang, ms | umgekehrt, ms | `vorgaenge.rs`, erster Durchgang, ms | umgekehrt, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 wie installiert | 32.825 (32.456 bis 33.647) | 32.651 (32.461 bis 32.930) | 506.159 | 504.351 | 0.450 | 0.461 |
+| 0.1.46 wie installiert | 33.274 (32.929 bis 37.881) | 33.149 (32.865 bis 33.640) | 513.670 | 510.594 | 0.455 | 0.457 |
+| 0.1.46, eine Kopie derselben Datei | 33.199 (32.955 bis 35.259) | 33.071 (32.848 bis 33.418) | 512.501 | 510.877 | 0.456 | 0.458 |
+| 0.1.47 aus seinem paketierten Crate | 32.894 (32.663 bis 40.491) | 33.032 (32.662 bis 33.299) | 509.778 | 509.670 | 0.458 | 0.451 |
+| 0.1.46 gebaut, Text unverändert | 32.784 (32.538 bis 33.841) | 32.819 (32.568 bis 33.421) | 506.340 | 507.230 | 0.451 | 0.459 |
+| 0.1.46 gebaut, Text länger | 33.099 (32.780 bis 38.345) | 33.035 (32.850 bis 33.628) | 510.587 | 510.309 | 0.447 | 0.457 |
+| 0.1.46 gebaut, Text kürzer | 32.698 (32.447 bis 38.756) | 32.574 (32.301 bis 32.957) | 504.659 | 502.528 | 0.457 | 0.459 |
+| 0.1.47 gebaut, Text unverändert | 33.036 (32.730 bis 40.125) | 32.889 (32.622 bis 33.696) | 509.902 | 510.038 | 0.448 | 0.458 |
+| 0.1.47 gebaut, Text länger | 32.945 (32.624 bis 45.679) | 32.787 (32.423 bis 33.338) | 510.322 | 505.641 | 0.455 | 0.459 |
+| 0.1.47 gebaut, Text kürzer | 33.119 (32.596 bis 42.052) | 32.906 (32.684 bis 33.447) | 513.738 | 509.676 | 0.452 | 0.458 |
+
+- **Die Kontrolle hält.** Die beiden Dateien von 0.1.46 liegen für fib(27) in beiden Durchgängen 0.2
+  Prozent auseinander (33.274 und 33.199 ms, 33.149 und 33.071 ms) und 0.2 und 0.1 Prozent für das
+  Schrittlimit; die beiden Dateien von 0.1.47 liegen für fib(27) 0.4 Prozent auseinander (32.894 und
+  33.036 ms, 33.032 und 32.889 ms) und 0.02 und 0.07 Prozent für das Schrittlimit. Alle Spannen
+  überlappen.
+- **fib(27):** 0.1.47 liegt 1.1 und 0.4 Prozent unter 0.1.46 wie installiert und 0.2 und 1.2 Prozent
+  über der festen Version 0.1.40.
+- **Die vom Schrittlimit gestoppte Anfrage:** 0.8 und 0.2 Prozent unter 0.1.46, 0.7 und 1.1 Prozent
+  über 0.1.40.
+- **Die Länge eines Textes verschiebt so viel wie die Version.** Die drei Builds von 0.1.46 brauchen
+  für fib(27) 32.574 bis 33.099 ms, 1.6 Prozent zwischen dem niedrigsten und dem höchsten; die drei
+  von 0.1.47 brauchen 32.787 bis 33.119 ms, 1.0 Prozent, fast dieselbe Spanne. Kein Unterschied, den
+  diese Messung erkennen kann, und alles weit unter der Schwelle von 4 Prozent.
+- **`vorgaenge.rs`:** 0.447 bis 0.461 ms mit jedem Programm, mit denselben 9957 Schritten.
+- Einzelne Runden des ersten Durchgangs liegen hoch, bis 45.679 ms für fib(27) und 732.204 ms am
+  Schrittlimit: Die Last stieg zwischen 21:44 und 21:47 von 16 auf 21.5. Die Mediane der Runden
+  verschieben sie nicht.
+
+### Die Anfrage nach einer Änderung im Wechsel in 0.1.47
+
+Die vollständige Messung unten konnte die Anfrage nach einer Änderung zweier Versionen unter dieser
+Last nicht unterscheiden: Bei drei Läufen lag dasselbe Programm für 196 Zeilen 2.0 Prozent von sich
+selbst entfernt, mit getrennten Spannen. Deshalb wurde diese Anfrage in Runden im Wechsel gemessen,
+und das brauchte zwei Versuche. Beide werden angegeben.
+
+| | |
+| --- | --- |
+| Datum | 2026-12-31, von 02:23 bis 02:41 |
+| Programme | 0.1.46 wie installiert, eine Kopie seiner Datei, 0.1.47 aus seinem paketierten Crate und der Build von 0.1.47 mit denselben Bytes; jedes auf einen Pfad derselben Länge kopiert (`bin/arm-a/rusterpret` bis `bin/arm-d/rusterpret`) |
+| Last | 100 Anfragen nach einer Änderung von `doubled.rs` (7 Zeilen), von `scope.rs` (59 Zeilen) und von `abstractions.rs` (196 Zeilen); 100 nach einer Änderung von `records.rs` neben `vorgaenge.rs`; 20 nach einer Änderung der Seite des Projekts von `research/2026-12-04-first-crate/`; für jede der drei in jeder Runde ein neu gestarteter Server; ein Ordner der Seite für alle Programme, die Cache-Ordner mit Namen derselben Länge |
+| Läufe | eine Runde, die nicht zählt, dann 30 Runden in einem Stück; die Reihenfolge der vier Programme in jeder Runde neu gezogen, mit dem vor dem Lauf notierten Seed 20261231; der Median der Mediane der Runden mit der niedrigsten und der höchsten Runde |
+| Die Maschine | fremde stetige Last 15.9 bis 17.3; Druck der Platte 3.5 bis 4.6 Prozent über 300 s (`research/2026-12-30-0.1.47/measurement/edits/`) |
+
+| Anfrage nach einer Änderung von | 0.1.46, ms | 0.1.46, Kopie, ms | 0.1.47, ms | 0.1.47, dieselben Bytes, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 7 Zeilen | 5.598 (5.506 bis 6.040) | 5.583 (5.473 bis 6.046) | 5.597 (5.365 bis 6.066) | 5.566 (5.388 bis 6.073) |
+| 59 Zeilen | 6.846 (6.735 bis 7.544) | 6.814 (6.708 bis 7.590) | 6.834 (6.714 bis 7.420) | 6.813 (6.704 bis 7.548) |
+| 196 Zeilen | 29.038 (28.654 bis 35.237) | 28.907 (28.467 bis 33.510) | 29.022 (28.634 bis 33.839) | 28.952 (28.460 bis 34.000) |
+| einem Modul, Seite und Modul mit 101 Zeilen | 19.798 (19.518 bis 23.189) | 19.680 (19.429 bis 23.378) | 19.860 (19.441 bis 23.300) | 19.809 (19.355 bis 23.263) |
+| der Seite eines Projekts mit einem Crate | 6.400 (6.236 bis 6.968) | 6.346 (6.238 bis 6.903) | 6.368 (6.269 bis 6.923) | 6.340 (6.275 bis 6.933) |
+
+Abstände der Mediane in Prozent:
+
+| Anfrage nach einer Änderung von | 0.1.46 gegen seine Kopie | 0.1.47 gegen dieselben Bytes | 0.1.47 gegen 0.1.46 |
+| --- | ---: | ---: | ---: |
+| 7 Zeilen | -0.27 | -0.56 | -0.02 |
+| 59 Zeilen | -0.46 | -0.30 | -0.17 |
+| 196 Zeilen | -0.45 | -0.24 | -0.06 |
+| einem Modul, Seite und Modul mit 101 Zeilen | -0.60 | -0.26 | +0.31 |
+| der Seite eines Projekts mit einem Crate | -0.84 | -0.44 | -0.50 |
+
+- **Die Kontrolle hält für alle fünf.** Beide Paare derselben Bytes liegen weniger als 1 Prozent
+  auseinander, und jede Spanne überlappt.
+- **0.1.47 gegen 0.1.46:** zwischen 0.50 Prozent darunter und 0.31 Prozent darüber, weniger, als
+  dasselbe Programm von sich selbst abweicht. Unter der Schwelle von 2 Prozent für die Anfrage nach
+  einer Änderung.
+- **Der erste Versuch hielt nicht, und warum, ist nicht gezeigt.** Von 00:47 bis 01:07 liefen
+  dieselben vier Programme von ihren eigenen Pfaden verschiedener Länge, mit Armen namens `pub046`,
+  `pub046-same`, `cand047` und `c47`, einem Ordner der Seite je Arm, 15 Runden in fester Reihenfolge
+  und 15 umgekehrt. Dieselben Bytes lagen 3 bis 8 Prozent auseinander, und nicht zufällig: In beiden
+  Reihenfolgen und Runde für Runde lagen dieselben zwei Arme hoch und dieselben zwei niedrig, je
+  einer jeder Version (Tabelle unten). Mit Armen, deren Namen dieselbe Länge haben, in einer anderen
+  Reihenfolge, 8 Runden um 01:08, lagen die zwei Dateien von 0.1.46 beieinander (6.156 und 6.151 ms
+  für 7 Zeilen) und die zwei von 0.1.47 4.6 Prozent auseinander (5.901 und 6.172 ms), alle auf einer
+  dritten, höheren Stufe, 34.1 bis 35.2 ms für 196 Zeilen. Mit Pfaden derselben Länge, einem Ordner
+  der Seite und einer gezogenen Reihenfolge war der Abstand verschwunden. Das passt zur Länge eines
+  Pfads als einer Ursache; sie wurde nicht allein variiert und wird nicht behauptet.
+- **Die Stufe ändert sich auch mit der Zeit, für alle Programme zugleich.** In den 30 Runden dauerte
+  die Anfrage nach einer Änderung von 196 Zeilen mit 0.1.46 wie installiert 31.9 bis 35.2 ms in den
+  Runden 1 bis 5, 28.7 bis 29.1 ms in den Runden 6 bis 23 und 33.6 bis 34.0 ms in drei der Runden 24
+  bis 27; die anderen drei Programme bewegten sich in denselben Runden. Gesehen, nicht untersucht
+  (M19 in `CONTRIBUTING.md`).
+
+Der erste Versuch, Mediane von 15 Runden in Millisekunden, erster Durchgang und umgekehrt, kein
+Beleg:
+
+| Anfrage nach einer Änderung von | 0.1.46 | 0.1.46, Kopie | 0.1.47 | 0.1.47, dieselben Bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 7 Zeilen | 5.899 und 6.026 | 5.622 und 5.679 | 5.640 und 5.684 | 5.910 und 6.007 |
+| 59 Zeilen | 7.204 und 7.611 | 6.842 und 6.956 | 6.846 und 7.139 | 7.249 und 7.544 |
+| 196 Zeilen | 30.651 und 34.687 | 29.194 und 32.231 | 29.241 und 32.291 | 30.901 und 33.350 |
+| einem Modul, Seite und Modul mit 101 Zeilen | 21.531 und 23.691 | 19.975 und 21.999 | 20.101 und 20.591 | 21.576 und 23.149 |
+| der Seite eines Projekts mit einem Crate | 6.599 und 6.789 | 6.419 und 6.640 | 6.385 und 6.471 | 6.629 und 6.755 |
+
+### Die vollständige Messung von 0.1.47
+
+Gemessen von 23:17 am 2026-12-30 bis 00:47 am 2026-12-31, nach einer Kontrolle von 22:42 bis 23:16.
+Jede Phase von `measure.py` lief mit beiden Programmen installiert, 0.1.46 von crates.io durch den
+einzeiligen Installer mit 2,839,256 Bytes und 0.1.47 aus seinem paketierten Crate mit 2,872,096
+Bytes. `measure.py` wiederholt einen Lauf, während dessen andere Prozesse mehr als 0.25 Prozessoren
+nutzten, und wartet auf eine Last unter 0.9; unter einer stetigen Last von 16 findet keine
+Wiederholung einen ruhigeren Lauf. Deshalb wurde es über
+`research/2026-12-30-0.1.47/measurement/measure047.py` gestartet, das beide Grenzen auf 24 setzt und
+sonst nichts ändert, und mit `--load 24`. Sein Protokoll nennt, was andere Prozesse in jedem Lauf
+nutzten: 13.1 bis 14.2 Prozessoren in den 30 Läufen der Messung, 14.1 bis 14.9 in den 12 der
+Kontrolle. Die Last lag bei 16.1 bis 20.5 außerhalb der Phase `endurance`, die selbst jeden
+Prozessor belastet (bis 41.0), der Druck der Platte bei 2.9 bis 6.7 Prozent über 300 s.
+
+Die Kontrolle ist dieselbe Messung mit 0.1.46 wie installiert gegen eine Kopie seiner Datei, für die
+Phasen, die zwei Programme vergleichen. Ihre Spalte sagt, wie weit dasselbe Programm von sich selbst
+entfernt lag. Bei drei Läufen hält sie für 13 der 25 Zeilen, wenn die Bibliotheken vor jedem Lauf
+aus dem Seitencache entfernt wurden, und für 7 von 25, wenn die Bibliotheken vor jedem Lauf neu in
+den Seitencache geschrieben wurden: Die Zeilen mit mehreren Millisekunden Rechnen halten, die Zeilen
+unter 1 ms, die Zeilen der Platte und die größeren Änderungen nicht. Eine Zeile, deren Kontrolle
+nicht hält, ist ein Suchlauf, was immer sie zeigt. Der Median der Mediane von drei Läufen im Wechsel
+mit dem niedrigsten und dem höchsten, Millisekunden, Bibliotheken entfernt:
+
+| Messung | Messwerte | 0.1.46, Median von drei Läufen | 0.1.47, Median von drei Läufen | 0.1.47 gegen 0.1.46, Prozent | dasselbe Programm zweimal, Prozent | zählt als |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Prozessstart, bis der Port offen ist | 20 | 7.157 (7.133 bis 7.193) | 7.168 (7.120 bis 7.241) | +0.2 | +0.5 | Beleg |
+| Erste Anfrage eines frischen Prozesses | 20 | 35.744 (35.663 bis 35.826) | 34.370 (34.247 bis 34.450) | -3.8, Spannen getrennt | +0.6 | Beleg |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.156 (0.148 bis 0.170) | 0.162 (0.151 bis 0.181) | +3.8 | +2.5 | Suchlauf |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.183 (6.018 bis 6.209) | 6.188 (6.060 bis 6.364) | +0.1 | -1.0 | Beleg |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.608 (7.604 bis 7.848) | 7.833 (7.764 bis 8.001) | +3.0 | +0.9 | Beleg |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.234 (9.970 bis 10.298) | 10.486 (9.888 bis 10.646) | +2.5 | +1.6 | Beleg |
+| Anfrage fib(27), interpretiert | 30 | 32.976 (32.878 bis 33.139) | 32.780 (32.408 bis 33.127) | -0.6 | +0.2 | Beleg |
+| fib(27) natives Rust, im Prozess | 300 | 0.655 (0.637 bis 0.660) | 0.643 (0.630 bis 0.643) | -1.8 | +2.9 | Suchlauf |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 512.532 (509.059 bis 521.020) | 512.989 (510.328 bis 535.971) | +0.1 | +0.4 | Beleg |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.192 (32.301 bis 35.926) | 35.263 (31.867 bis 36.041) | +0.2 | +2.0, Spannen getrennt | Suchlauf |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 22.601 (22.528 bis 24.199) | 24.262 (22.299 bis 24.668) | +7.3 | +2.1 | Suchlauf |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 155.964 (133.894 bis 167.208) | 156.031 (144.842 bis 167.110) | +0.0 | +39.8 | Suchlauf |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.433 (0.423 bis 0.435) | 0.410 (0.403 bis 0.425) | -5.3 | -2.7 | Suchlauf |
+| Liste, aus der Ablage gelesen | 300 | 0.399 (0.387 bis 0.414) | 0.398 (0.396 bis 0.487) | -0.3 | -3.3, Spannen getrennt | Suchlauf |
+| `doubled.rs` | 2,000 | 0.172 (0.142 bis 0.182) | 0.148 (0.145 bis 0.166) | -14.0 | -5.7 | Suchlauf |
+| `numbers.rs` | 2,000 | 0.468 (0.444 bis 0.469) | 0.447 (0.445 bis 0.451) | -4.5 | +2.0 | Beleg |
+| `shapes.rs` | 2,000 | 0.381 (0.356 bis 0.387) | 0.359 (0.358 bis 0.362) | -5.8 | +1.7 | Beleg |
+| `collections.rs` | 2,000 | 1.052 (1.041 bis 1.065) | 1.061 (1.052 bis 1.085) | +0.9 | -0.8 | Beleg |
+| `abstractions.rs` | 2,000 | 0.387 (0.369 bis 0.396) | 0.369 (0.366 bis 0.370) | -4.7 | -2.1 | Suchlauf |
+| `system.rs` | 2,000 | 0.495 (0.482 bis 0.507) | 0.483 (0.478 bis 0.486) | -2.4 | +1.0 | Beleg |
+| `waiting.rs` | 2,000 | 0.224 (0.194 bis 0.226) | 0.202 (0.191 bis 0.210) | -9.8 | -10.3 | Suchlauf |
+| `details.rs` | 2,000 | 0.823 (0.814 bis 0.845) | 0.826 (0.820 bis 0.842) | +0.4 | +0.0 | Beleg |
+| `math.rs` | 2,000 | 3.267 (3.202 bis 3.280) | 3.297 (3.243 bis 3.352) | +0.9 | -2.1 | Suchlauf |
+| `integers.rs` | 2,000 | 8.732 (8.728 bis 8.827) | 8.972 (8.906 bis 9.013) | +2.7, Spannen getrennt | -0.8 | Beleg |
+| `vorgaenge.rs` mit `records.rs` | 2,000 | 0.341 (0.324 bis 0.352) | 0.331 (0.330 bis 0.332) | -2.9 | -5.2 | Suchlauf |
+
+- **Die erste Anfrage eines frischen Prozesses ist schneller,** 34.370 ms neben 35.744 ms mit
+  getrennten Spannen, 3.8 Prozent, wo dasselbe Programm 0.6 Prozent von sich selbst entfernt lag;
+  mit den Bibliotheken neu geschrieben 33.324 neben 35.189 ms, 5.3 Prozent, bei einer Kontrolle von
+  1.0 Prozent. Nach einer Ursache wurde nicht gesucht; die zwei Arenen sind die einzige Änderung auf
+  diesem Pfad.
+- **`integers.rs` ist langsamer,** 8.972 ms neben 8.732 ms mit getrennten Spannen, 2.7 Prozent, und
+  9.005 neben 8.805 ms, 2.3 Prozent, mit den Bibliotheken geschrieben; die Kontrolle lag 0.8 Prozent
+  darunter und 1.9 Prozent darüber. Unter der Schwelle von 4 Prozent, und fib(27) und das
+  Schrittlimit, die denselben Interpreter ausführen, liegen 0.6 Prozent darunter und 0.1 Prozent
+  darüber. Eine Ursache wird nicht behauptet.
+- **Das Formular, das einen Vorgang speichert,** zeigt, was drei Läufe unter dieser Last wert sind:
+  Dasselbe Programm brauchte im Median von drei Läufen 111.557 und 155.910 ms, 39.8 Prozent
+  auseinander, mit einzelnen Läufen zwischen 111.5 und 156.0 ms.
+- **Die Anfragen nach einer Änderung** von 7 Zeilen und mit dem Typfehler sind hier Beleg und liegen
+  0.1 und 2.5 Prozent darüber; 59 Zeilen liegen 3.0 Prozent darüber mit überlappenden Spannen, und
+  0.5 Prozent mit den Bibliotheken geschrieben. Die Runden im Wechsel oben wurden für diese Frage
+  gemacht und ergeben höchstens 0.31 Prozent.
+- **Mit den Bibliotheken vor jedem Lauf neu geschrieben** hält die Kontrolle für 7 Zeilen; die
+  Tabelle ist `main-pairs-written.txt` neben der Rohausgabe. Von diesen Zeilen liegt die erste
+  Anfrage eines frischen Prozesses getrennt darunter, und `collections.rs` (3.6 Prozent) und
+  `integers.rs` (2.3 Prozent) getrennt darüber.
+
+Die Phasen, die ein Programm messen, haben keinen zweiten Arm und damit keine Kontrolle. Sie liefen
+unter der bei jeder genannten Last und stehen neben den Zahlen von 0.1.46 nur mit diesem Hinweis:
+
+- **`endurance`, drei Läufe, ohne Kontrolle, Last 16.2 bis 41.0:** Eine Vorbereitung von 196 Zeilen
+  dauert im Median 31.2 bis 34.7 ms mit einem Client und 40.3 bis 41.6 ms mit vier Clients auf vier
+  Seiten, und 98.0 bis 101.3 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen
+  eines Clients hält der Analyseprozess 47.5 bis 65.9 MiB anonymen Speicher, wo 0.1.46 am 2026-12-29
+  63.2 bis 63.8 MiB hielt.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle, ohne Kontrolle,
+  Last 19.3 bis 19.9:** Der Server hält am Ende mit beiden Programmen 43.5 MiB anonymen Speicher,
+  der Analyseprozess 105.8 MiB mit 0.1.47 und 132.4 MiB mit 0.1.46.
+- **Der lange Lauf, vier Clients auf vier Seiten, ohne Kontrolle, Last 19 bis 21:** 100,000
+  Vorbereitungen mit 0.1.47 und 20,000 mit 0.1.46. Nach 20,000 halten die Analyseprozesse zusammen
+  186.6 MiB anonymen Speicher, wo 0.1.46 337.5 MiB hält, und 212.4 MiB nach 100,000; mit dem Server
+  212.4, 363.1 und 239.8 MiB. Der höchste Wert des Servers und seiner vier Analyseprozesse lag bei
+  244.9 MiB bei 40,000 Vorbereitungen. Das ist das Programm von 0.1.47, das die zwei Arenen selbst
+  setzt, und es stimmt mit den vier Läufen unten überein, in denen die Variable von Hand gesetzt
+  war.
+- **Die Schnittstelle, drei Läufe, ohne Kontrolle, Last 20.8:** Die erste Anfrage nach einer
+  Änderung der Seite mit 8 Zeilen dauert im Median über die vier Wege und drei Läufe 6.029 bis 7.107
+  ms, wo 0.1.46 auf einer ruhigen Maschine 5.976 bis 6.633 ms ergab.
+- **Der Playground, drei Läufe mit 15 Sitzungen, ohne Kontrolle, Last 16.8:** Ein Speichern, bis die
+  Vorschau es zeigt, dauert im Median 18.81 bis 21.22 ms; beide Prozesse einer Sitzung halten nach
+  ihrer ersten Vorschau 133.4 bis 133.6 MiB, wo 0.1.46 131.1 bis 131.2 MiB hielt. Gemessen mit dem
+  Release-Build des Checkouts von `4cd32035`, dessen `src` das des Kandidaten ist, wie es die Phase
+  tut.
+- **Ein Projekt mit einem Crate, drei Läufe, ohne Kontrolle, Last 16.5:** Der erste Start bereitet
+  die Abhängigkeiten in 562 bis 1,928 ms vor, spätere Starts dauern 134.59 bis 136.11 ms; die
+  Anfrage nach einer Änderung der Seite dauert im Median 7.06 bis 7.08 ms, nach einer Änderung von
+  `Cargo.toml` 132.88 bis 134.29 ms. Mit einem Paket mit anderen Überlaufprüfungen dauert die erste
+  Vorbereitung 824 bis 876 ms, spätere Starts 248.82 bis 249.96 ms und die Anfrage nach einer
+  Änderung von `Cargo.toml` 246.46 bis 248.14 ms. Die erste Vorbereitung führt cargo und seine
+  Compiler neben der fremden Last aus; 0.1.46 brauchte dafür auf einer ruhigen Maschine 435 bis 443
+  ms, und die beiden liefen hier nicht im Wechsel.
+
+### Der Start von 0.1.47
+
+Der Prozessstart, bis der Port offen ist, dauert 7.168 ms neben 7.157 ms in der Tabelle oben. Die
+Phase `pause`, 15 Starts je Pause vor der ersten Anfrage, Mediane in Millisekunden, ohne Kontrolle,
+Last 16.2; in der Kontrolle ergaben die beiden Dateien von 0.1.46 34.9 und 35.5 ms ohne Pause und
+24.9 bis 25.6 ms mit einer:
+
+| Pause vor der ersten Anfrage, s | 0.1.46 | 0.1.47 |
+| ---: | ---: | ---: |
+| 0.0 | 35.8 | 34.9 |
+| 0.2 | 25.5 | 24.4 |
+| 0.5 | 25.5 | 24.5 |
+| 1.0 | 26.0 | 24.3 |
+
+### Was die zwei Arenen mit 0.1.47 an Zeit kosten
+
+0.1.46 hat den Preis einer Grenze der Arenen mit von Hand gesetzter Variable gemessen. Hier wurde
+der Kandidat selbst in drei Einstellungen im Wechsel gemessen: die Variable in der Umgebung des
+Servers nicht gesetzt, sodass Rusterpret zwei Arenen setzt (zweimal, A und B, die Kontrolle), und
+die Variable vom Betreiber leer gesetzt, was den Analyseprozess unverändert erreicht und nichts
+begrenzt. 2026-12-30, von 22:11 bis 22:39, 15 Runden im Wechsel und 15 umgekehrt, mit
+`research/2026-12-30-0.1.47/measurement/arenas047.py`; Last 18.6 bis 20.8, wovon die Messung selbst
+etwa 4 ausmacht, Druck der Platte 2.9 bis 4.5 Prozent über 300 s. Der Median der Runden mit der
+niedrigsten und der höchsten:
+
+| Messung | Reihenfolge | von Rusterpret gesetzt, A | leer vom Betreiber | von Rusterpret gesetzt, B | A gegen B, Prozent |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Anfrage nach einer Änderung einer Seite von 196 Zeilen neben dem größten Programm, ms | erster Durchgang | 34.31 (29.94 bis 35.13) | 34.36 (33.21 bis 35.38) | 34.48 (30.51 bis 35.11) | 0.5 |
+| Anfrage nach einer Änderung einer Seite von 196 Zeilen neben dem größten Programm, ms | umgekehrt | 30.89 (29.63 bis 34.90) | 31.16 (29.80 bis 35.13) | 30.73 (30.13 bis 35.20) | 0.5 |
+| erste Anfrage für das größte Programm, ms | erster Durchgang | 113.19 (103.62 bis 118.03) | 116.48 (114.87 bis 120.79) | 112.62 (103.83 bis 120.05) | 0.5 |
+| erste Anfrage für das größte Programm, ms | umgekehrt | 109.28 (102.05 bis 119.87) | 111.84 (104.81 bis 131.08) | 105.12 (101.56 bis 131.87) | 4.0 |
+| Anfrage nach einer Änderung der Seite eines Projekts mit einem Crate, ms | erster Durchgang | 6.62 (6.32 bis 7.07) | 6.69 (6.47 bis 7.27) | 6.96 (6.48 bis 7.37) | 5.2 |
+| Anfrage nach einer Änderung der Seite eines Projekts mit einem Crate, ms | umgekehrt | 6.65 (6.43 bis 7.17) | 6.71 (6.57 bis 7.31) | 6.75 (6.52 bis 7.19) | 1.5 |
+| Vorbereitungen je Sekunde, vier Clients auf vier Seiten | erster Durchgang | 95.17 (89.25 bis 97.17) | 94.98 (91.80 bis 97.03) | 95.30 (88.71 bis 99.19) | 0.1 |
+| Vorbereitungen je Sekunde, vier Clients auf vier Seiten | umgekehrt | 92.33 (85.38 bis 97.15) | 93.45 (89.89 bis 96.62) | 92.19 (86.74 bis 98.12) | 0.2 |
+| Vorbereitungen je Sekunde, acht Clients auf acht Seiten | erster Durchgang | 94.41 (90.35 bis 95.77) | 91.85 (89.59 bis 94.87) | 93.94 (92.54 bis 96.76) | 0.5 |
+| Vorbereitungen je Sekunde, acht Clients auf acht Seiten | umgekehrt | 92.95 (90.95 bis 95.18) | 90.74 (86.08 bis 93.05) | 91.52 (90.22 bis 97.16) | 1.6 |
+
+- **Die Kontrolle hält in beiden Reihenfolgen für drei der fünf:** die Anfrage nach einer Änderung
+  und die zwei mit mehreren Clients. Für die erste Anfrage des größten Programms hält sie in der
+  ersten Reihenfolge (0.5 Prozent) und nicht in der umgekehrten (4.0 Prozent), für das Projekt mit
+  einem Crate in der umgekehrten Reihenfolge (1.5 Prozent) und nicht in der ersten (5.2 Prozent);
+  diese zwei Hälften sind Suchläufe.
+- **Die Anfrage nach einer Änderung:** 34.36 neben 34.31 und 34.48 ms, und 31.16 neben 30.89 und
+  30.73 ms. Kein Abstand.
+- **Die erste Anfrage des größten Programms, erste Reihenfolge:** mit zwei Arenen 112.62 und 113.19
+  ms, ohne Grenze 116.48 ms, 2.9 bis 3.4 Prozent mehr ohne die Grenze; die Spannen überlappen.
+- **Acht Clients auf acht Seiten:** mit zwei Arenen 94.41 und 93.94 Vorbereitungen je Sekunde, ohne
+  Grenze 91.85, und 92.95 und 91.52 neben 90.74. Als Vorbereitungen je Sekunde gelesen, ist die
+  Grenze hier 0.9 bis 2.8 Prozent schneller, nicht langsamer; die Kontrolle liegt bei 0.5 und 1.6
+  Prozent.
+- **Kein klarer Preis.** Nichts in dieser Messung zeigt, dass die zwei Arenen Zeit kosten. Was sie
+  nicht ausschließen kann, ist ein kleiner Unterschied in die eine oder andere Richtung bei acht
+  Vorbereitungen zur selben Zeit.
+- **Die Anfrage nach einer Änderung hat zwei Stufen.** Ihr Median liegt in der ersten Reihenfolge
+  bei 34.3 bis 34.5 ms und in der umgekehrten bei 30.7 bis 31.2 ms, mit derselben Spanne von etwa 30
+  bis 35 ms in beiden. Gesehen, nicht untersucht (M19).
+
 ### Zwei Arenen für den Analyseprozess unter Linux
 
 0.1.46 hat gemessen, was es an Zeit kostet, die Arenen von glibc im Analyseprozess zu begrenzen, und

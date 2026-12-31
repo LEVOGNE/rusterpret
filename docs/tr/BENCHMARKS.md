@@ -139,6 +139,284 @@ Release profili değişmedi: 0.1.40'tan beri olduğu gibi tek bir birim.
 
 ## 0.1.47 (henüz yayımlanmadı)
 
+0.1.47, bir sayfanın thread'lerini Linux'ta çalıştırır ve analiz sürecini bellek ayırıcısının iki
+arenasıyla başlatır. İkisi de thread'siz bir isteğin yolunda değildir; ikincisi her hazırlığın
+yolundadır. 2026-12-30 ve 2026-12-31 tarihlerinde paketlenmiş crate'ten kurulan programla ölçüldü,
+2,872,096 bayt, `a24533e9`, `63235edd` ve `d8d96761` commit'lerinin paketlerinden aynı baytlar
+(sha256 `8e15968845bb440e`): kurulu programların sırayla turları olarak, düzenlemeden sonraki
+isteğin sırayla turları olarak, arenaların değişkeni ayarlanmış ve boş bırakılmış olarak ve
+`measure.py` betiğinin her aşamasıyla.
+
+**Makine sakin değildi ve bu bölümün hiçbir sayısı daha eski bir bölümün bir sayısıyla
+karşılaştırılamaz.** Ölçümün tamamı boyunca makinenin başka bir kullanıcısı her biri tek çekirdekli
+14 süreç çalıştırdı: 32 mantıksal işlemci üzerinde yaklaşık 16'lık sürekli bir yabancı yük. Eski
+bölümlerin kuralı, 0.9'un altında bir yük, bir günlük beklemede karşılanamadı. Bu yüzden burada bir
+karşılaştırmanın sayılıp sayılmadığına ölçümün kendi içindeki bir kontrol karar verir: aynı program,
+aynı baytlara sahip iki dosya olarak, ötekilerle sırayla iki kez çalışır, ve ikisi medyanda en fazla
+yüzde 2 uzak durduğunda ve aralıkları örtüştüğünde bir ölçüm kanıt sayılır. Kontrolün tutmadığı
+yerde satıra arama çalıştırması denir ve ondan hiçbir sonuç çıkarılmaz. Yalnızca aynı çalıştırmada
+ölçülen 0.1.46'ya uzaklık sayılır; mutlak süreler 2026-12-29'dakilerin yaklaşık yüzde 5 üzerindedir.
+Yük ve diskin baskısı her 10 s'de bir kaydedildi
+(`research/2026-12-30-0.1.47/measurement/load.log`).
+
+### 0.1.47'de sırayla kurulu programlar
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-30, 21:42'den 22:08'e kadar |
+| Donanım | Linux test makinesi, bkz. "Nasıl ölçülür" |
+| Programlar | crates.io'dan kuruldukları haliyle 0.1.40 ve 0.1.46; 0.1.46'nın dosyasının bir kopyası; paketlenmiş crate'inden checkout'un dışına kurulan 0.1.47; ve 0.1.46'nın ve 0.1.47'nin yalnızca bir metnin uzunluğunda farklı olan üçer derlemesi (bkz. "Programdaki bir metnin uzunluğunun değeri"), 0.1.47'nin değiştirilmemiş olanı paketlenmiş olanın baytlarıyla |
+| Yük | `fib(27)`, 30 istek; adım sınırının sona erdirdiği 5 istek; `/vorgaenge?status=offen` için 300 istek (`vorgaenge.rs`, `records.rs` ile birlikte); her program her turda yeniden başlatıldı |
+| Çalıştırmalar | sırayla 15 tur, iki kez, ikincisi ters sırayla; turların medyanlarının medyanı, fib(27) için en düşük ve en yüksek turla |
+| Makine | sürekli yabancı yük: ilk geçişte 16.1 ila 21.5, ters sıralı geçişte 15.9 ila 16.3; diskin baskısı 300 s boyunca yüzde 4.0 ila 5.1 (`research/2026-12-30-0.1.47/measurement/`) |
+
+| Program | fib(27), ilk geçiş, ms | ters, ms | adım sınırı, ilk geçiş, ms | ters, ms | `vorgaenge.rs`, ilk geçiş, ms | ters, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| kurulduğu haliyle 0.1.40 | 32.825 (32.456 ila 33.647) | 32.651 (32.461 ila 32.930) | 506.159 | 504.351 | 0.450 | 0.461 |
+| kurulduğu haliyle 0.1.46 | 33.274 (32.929 ila 37.881) | 33.149 (32.865 ila 33.640) | 513.670 | 510.594 | 0.455 | 0.457 |
+| 0.1.46, aynı dosyanın bir kopyası | 33.199 (32.955 ila 35.259) | 33.071 (32.848 ila 33.418) | 512.501 | 510.877 | 0.456 | 0.458 |
+| paketlenmiş crate'inden 0.1.47 | 32.894 (32.663 ila 40.491) | 33.032 (32.662 ila 33.299) | 509.778 | 509.670 | 0.458 | 0.451 |
+| derlenmiş 0.1.46, metin değişmemiş | 32.784 (32.538 ila 33.841) | 32.819 (32.568 ila 33.421) | 506.340 | 507.230 | 0.451 | 0.459 |
+| derlenmiş 0.1.46, metin daha uzun | 33.099 (32.780 ila 38.345) | 33.035 (32.850 ila 33.628) | 510.587 | 510.309 | 0.447 | 0.457 |
+| derlenmiş 0.1.46, metin daha kısa | 32.698 (32.447 ila 38.756) | 32.574 (32.301 ila 32.957) | 504.659 | 502.528 | 0.457 | 0.459 |
+| derlenmiş 0.1.47, metin değişmemiş | 33.036 (32.730 ila 40.125) | 32.889 (32.622 ila 33.696) | 509.902 | 510.038 | 0.448 | 0.458 |
+| derlenmiş 0.1.47, metin daha uzun | 32.945 (32.624 ila 45.679) | 32.787 (32.423 ila 33.338) | 510.322 | 505.641 | 0.455 | 0.459 |
+| derlenmiş 0.1.47, metin daha kısa | 33.119 (32.596 ila 42.052) | 32.906 (32.684 ila 33.447) | 513.738 | 509.676 | 0.452 | 0.458 |
+
+-  **Kontrol tutar.** 0.1.46'nın iki dosyası fib(27) için iki geçişte de yüzde 0.2 uzak durur
+  (33.274 ve 33.199 ms, 33.149 ve 33.071 ms), adım sınırı için yüzde 0.2 ve 0.1; 0.1.47'nin iki
+  dosyası fib(27) için yüzde 0.4 uzak durur (32.894 ve 33.036 ms, 33.032 ve 32.889 ms), adım sınırı
+  için yüzde 0.02 ve 0.07. Bütün aralıklar örtüşür.
+-  **fib(27):** 0.1.47, kurulduğu haliyle 0.1.46'nın yüzde 1.1 ve 0.4 altında, sabit sürüm 0.1.40'ın
+  yüzde 0.2 ve 1.2 üzerindedir.
+-  **Adım sınırının durdurduğu istek:** 0.1.46'nın yüzde 0.8 ve 0.2 altında, 0.1.40'ın yüzde 0.7 ve
+  1.1 üzerinde.
+-  **Bir metnin uzunluğu sürüm kadar kaydırır.** 0.1.46'nın üç derlemesi fib(27) için 32.574 ila
+  33.099 ms sürer, en düşükle en yüksek arasında yüzde 1.6; 0.1.47'nin üç derlemesi 32.787 ila
+  33.119 ms sürer, yüzde 1.0, neredeyse aynı aralık. Bu ölçümün söyleyebileceği bir fark yok, ve
+  hepsi yüzde 4'lük eşiğin çok altında.
+-  **`vorgaenge.rs`:** her programla aynı 9957 adımla 0.447 ila 0.461 ms.
+-  İlk geçişin tek tek turları yüksek durur, fib(27) için 45.679 ms'ye ve adım sınırında 732.204
+  ms'ye kadar: yük 21:44 ile 21:47 arasında 16'dan 21.5'e çıktı. Turların medyanları bunlardan
+  kaymaz.
+
+### 0.1.47'de sırayla düzenlemeden sonraki istek
+
+Aşağıdaki tam ölçüm, bu yük altında iki sürümün düzenlemeden sonraki isteğini birbirinden ayıramadı:
+üç çalıştırmayla aynı program 196 satır için kendisinden yüzde 2.0 uzak durdu, aralıklar ayrıydı. Bu
+yüzden bu istek sırayla turlar olarak ölçüldü ve bu iki deneme sürdü. İkisi de verilir.
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-31, 02:23'ten 02:41'e kadar |
+| Programlar | kurulduğu haliyle 0.1.46, dosyasının bir kopyası, paketlenmiş crate'inden 0.1.47 ve 0.1.47'nin aynı baytlara sahip derlemesi; her biri aynı uzunlukta bir yola kopyalandı (`bin/arm-a/rusterpret` ila `bin/arm-d/rusterpret`) |
+| Yük | `doubled.rs` (7 satır), `scope.rs` (59 satır) ve `abstractions.rs` (196 satır) dosyalarının bir düzenlemesinden sonra 100'er istek; `vorgaenge.rs` yanında `records.rs` dosyasının bir düzenlemesinden sonra 100; `research/2026-12-04-first-crate/` projesinin sayfasının bir düzenlemesinden sonra 20; her turda üçünün her biri için yeniden başlatılan bir sunucu; bütün programlar için sayfanın tek bir klasörü, önbellek klasörleri aynı uzunlukta adlarla |
+| Çalıştırmalar | sayılmayan bir tur, ardından tek parça halinde 30 tur; dört programın sırası her turda yeniden çekildi, tohum 20261231 çalıştırmadan önce yazıldı; turların medyanlarının medyanı, en düşük ve en yüksek turla |
+| Makine | sürekli yabancı yük 15.9 ila 17.3; diskin baskısı 300 s boyunca yüzde 3.5 ila 4.6 (`research/2026-12-30-0.1.47/measurement/edits/`) |
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.46, ms | 0.1.46, kopya, ms | 0.1.47, ms | 0.1.47, aynı baytlar, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | 5.598 (5.506 ila 6.040) | 5.583 (5.473 ila 6.046) | 5.597 (5.365 ila 6.066) | 5.566 (5.388 ila 6.073) |
+| 59 satır | 6.846 (6.735 ila 7.544) | 6.814 (6.708 ila 7.590) | 6.834 (6.714 ila 7.420) | 6.813 (6.704 ila 7.548) |
+| 196 satır | 29.038 (28.654 ila 35.237) | 28.907 (28.467 ila 33.510) | 29.022 (28.634 ila 33.839) | 28.952 (28.460 ila 34.000) |
+| bir modül, sayfa ve 101 satırlık modül | 19.798 (19.518 ila 23.189) | 19.680 (19.429 ila 23.378) | 19.860 (19.441 ila 23.300) | 19.809 (19.355 ila 23.263) |
+| bir crate'li bir projenin sayfası | 6.400 (6.236 ila 6.968) | 6.346 (6.238 ila 6.903) | 6.368 (6.269 ila 6.923) | 6.340 (6.275 ila 6.933) |
+
+Medyanların uzaklıkları, yüzde olarak:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.46, kopyasına karşı | 0.1.47, aynı baytlara karşı | 0.1.47, 0.1.46'ya karşı |
+| --- | ---: | ---: | ---: |
+| 7 satır | -0.27 | -0.56 | -0.02 |
+| 59 satır | -0.46 | -0.30 | -0.17 |
+| 196 satır | -0.45 | -0.24 | -0.06 |
+| bir modül, sayfa ve 101 satırlık modül | -0.60 | -0.26 | +0.31 |
+| bir crate'li bir projenin sayfası | -0.84 | -0.44 | -0.50 |
+
+-  **Kontrol beşinin hepsi için tutar.** Aynı baytlara sahip iki çift de birbirinden yüzde 1'den az
+  uzak durur ve her aralık örtüşür.
+-  **0.1.47, 0.1.46'ya karşı:** yüzde 0.50 altı ile yüzde 0.31 üstü arasında, aynı programın
+  kendisinden farkından daha az. Düzenlemeden sonraki istek için yüzde 2'lik eşiğin altında.
+-  **İlk deneme tutmadı ve nedeni gösterilmedi.** 00:47 ile 01:07 arasında aynı dört program farklı
+  uzunluklardaki kendi yollarından çalıştı; kolların adları `pub046`, `pub046-same`, `cand047` ve
+  `c47` idi, kol başına sayfanın bir klasörü, sabit bir sırayla 15 tur ve ters sırayla 15 tur. Aynı
+  baytlar yüzde 3 ila 8 uzak durdu, ve bu tesadüf değildi: iki sırada da ve tur ardından tur aynı
+  iki kol yüksek, aynı iki kol düşük durdu, her sürümden biri (aşağıdaki tablo). Adları aynı
+  uzunlukta olan kollarla başka bir sırada, 01:08'de 8 tur, 0.1.46'nın iki dosyası birlikte durdu (7
+  satır için 6.156 ve 6.151 ms) ve 0.1.47'nin ikisi yüzde 4.6 uzak durdu (5.901 ve 6.172 ms), hepsi
+  üçüncü, daha yüksek bir düzeyde, 196 satır için 34.1 ila 35.2 ms. Aynı uzunlukta yollarla,
+  sayfanın tek bir klasörüyle ve çekilmiş bir sırayla uzaklık kayboldu. Bu, bir yolun uzunluğuna bir
+  neden olarak uyar; yalnız başına değiştirilmedi ve ileri sürülmez.
+-  **Düzey zamanla da değişir, bütün programlar için birlikte.** 30 turda 196 satırlık bir
+  düzenlemeden sonraki istek, kurulduğu haliyle 0.1.46 ile 1'den 5'e kadar olan turlarda 31.9 ila
+  35.2 ms, 6'dan 23'e kadar olan turlarda 28.7 ila 29.1 ms ve 24 ile 27 arasındaki turlardan üçünde
+  33.6 ila 34.0 ms sürdü; öteki üç program aynı turlarda kaydı. Görüldü, incelenmedi
+  (`CONTRIBUTING.md` içinde M19).
+
+İlk deneme, 15 turun medyanları, milisaniye, ilk geçiş ve ters, kanıt değil:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.46 | 0.1.46, kopya | 0.1.47 | 0.1.47, aynı baytlar |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | 5.899 ve 6.026 | 5.622 ve 5.679 | 5.640 ve 5.684 | 5.910 ve 6.007 |
+| 59 satır | 7.204 ve 7.611 | 6.842 ve 6.956 | 6.846 ve 7.139 | 7.249 ve 7.544 |
+| 196 satır | 30.651 ve 34.687 | 29.194 ve 32.231 | 29.241 ve 32.291 | 30.901 ve 33.350 |
+| bir modül, sayfa ve 101 satırlık modül | 21.531 ve 23.691 | 19.975 ve 21.999 | 20.101 ve 20.591 | 21.576 ve 23.149 |
+| bir crate'li bir projenin sayfası | 6.599 ve 6.789 | 6.419 ve 6.640 | 6.385 ve 6.471 | 6.629 ve 6.755 |
+
+### 0.1.47'nin tam ölçümü
+
+2026-12-30 23:17'den 2026-12-31 00:47'ye kadar, 22:42'den 23:16'ya kadar süren bir kontrolden sonra
+ölçüldü. `measure.py` betiğinin her aşaması iki program kurulu olarak çalıştı: tek satırlık kurulum
+betiğiyle crates.io'dan 2,839,256 baytlık 0.1.46 ve paketlenmiş crate'inden 2,872,096 baytlık
+0.1.47. `measure.py`, başka süreçlerin 0.25 işlemciden fazlasını kullandığı bir çalıştırmayı yineler
+ve 0.9'un altında bir yük bekler; 16'lık sürekli bir yük altında hiçbir yineleme daha sakin bir
+çalıştırma bulmaz. Bu yüzden iki sınırı da 24'e ayarlayan ve başka hiçbir şeyi değiştirmeyen
+`research/2026-12-30-0.1.47/measurement/measure047.py` üzerinden ve `--load 24` ile başlatıldı.
+Günlüğü, başka süreçlerin her çalıştırmada ne kullandığını adlandırır: ölçümün 30 çalıştırmasında
+13.1 ila 14.2 işlemci, kontrolün 12 çalıştırmasında 14.1 ila 14.9. Yük, her işlemciyi kendisi
+yükleyen (41.0'a kadar) `endurance` aşaması dışında 16.1 ila 20.5, diskin baskısı 300 s boyunca
+yüzde 2.9 ila 6.7 idi.
+
+Kontrol, iki programı karşılaştıran aşamalar için, kurulduğu haliyle 0.1.46 ile dosyasının bir
+kopyasına karşı aynı ölçümdür. Sütunu, aynı programın kendisinden ne kadar uzak durduğunu söyler. Üç
+çalıştırmayla, her çalıştırmadan önce kütüphaneler sayfa önbelleğinden çıkarılarak 25 satırın 13'ü
+için ve her çalıştırmadan önce kütüphaneler yeniden yazılarak 25 satırın 7'si için tutar: birkaç
+milisaniyelik hesaplama satırları tutar, 1 ms'nin altındaki satırlar, diskin satırları ve daha büyük
+düzenlemeler tutmaz. Kontrolü tutmayan bir satır, ne gösterirse göstersin, bir arama
+çalıştırmasıdır. Sırayla üç çalıştırmanın medyanlarının medyanı, en düşük ve en yüksekle,
+milisaniye, kütüphaneler çıkarılarak:
+
+| Ölçüm | Örnek sayısı | 0.1.46, üç çalıştırmanın medyanı | 0.1.47, üç çalıştırmanın medyanı | 0.1.47, 0.1.46'ya karşı, yüzde | aynı program iki kez, yüzde | sayılır |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.157 (7.133 ila 7.193) | 7.168 (7.120 ila 7.241) | +0.2 | +0.5 | kanıt |
+| yeni bir sürecin ilk isteği | 20 | 35.744 (35.663 ila 35.826) | 34.370 (34.247 ila 34.450) | -3.8, aralıklar ayrı | +0.6 | kanıt |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.156 (0.148 ila 0.170) | 0.162 (0.151 ila 0.181) | +3.8 | +2.5 | arama çalıştırması |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.183 (6.018 ila 6.209) | 6.188 (6.060 ila 6.364) | +0.1 | -1.0 | kanıt |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.608 (7.604 ila 7.848) | 7.833 (7.764 ila 8.001) | +3.0 | +0.9 | kanıt |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.234 (9.970 ila 10.298) | 10.486 (9.888 ila 10.646) | +2.5 | +1.6 | kanıt |
+| fib(27) isteği, yorumlanmış | 30 | 32.976 (32.878 ila 33.139) | 32.780 (32.408 ila 33.127) | -0.6 | +0.2 | kanıt |
+| fib(27) native Rust, süreç içinde | 300 | 0.655 (0.637 ila 0.660) | 0.643 (0.630 ila 0.643) | -1.8 | +2.9 | arama çalıştırması |
+| adım sınırının durdurduğu istek | 10 | 512.532 (509.059 ila 521.020) | 512.989 (510.328 ila 535.971) | +0.1 | +0.4 | kanıt |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.192 (32.301 ila 35.926) | 35.263 (31.867 ila 36.041) | +0.2 | +2.0, aralıklar ayrı | arama çalıştırması |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 22.601 (22.528 ila 24.199) | 24.262 (22.299 ila 24.668) | +7.3 | +2.1 | arama çalıştırması |
+| bir kaydı saklayan form (`sync_all`) | 300 | 155.964 (133.894 ila 167.208) | 156.031 (144.842 ila 167.110) | +0.0 | +39.8 | arama çalıştırması |
+| zaten saklanmış bir kayıt için form | 300 | 0.433 (0.423 ila 0.435) | 0.410 (0.403 ila 0.425) | -5.3 | -2.7 | arama çalıştırması |
+| depodan okunan liste | 300 | 0.399 (0.387 ila 0.414) | 0.398 (0.396 ila 0.487) | -0.3 | -3.3, aralıklar ayrı | arama çalıştırması |
+| `doubled.rs` | 2,000 | 0.172 (0.142 ila 0.182) | 0.148 (0.145 ila 0.166) | -14.0 | -5.7 | arama çalıştırması |
+| `numbers.rs` | 2,000 | 0.468 (0.444 ila 0.469) | 0.447 (0.445 ila 0.451) | -4.5 | +2.0 | kanıt |
+| `shapes.rs` | 2,000 | 0.381 (0.356 ila 0.387) | 0.359 (0.358 ila 0.362) | -5.8 | +1.7 | kanıt |
+| `collections.rs` | 2,000 | 1.052 (1.041 ila 1.065) | 1.061 (1.052 ila 1.085) | +0.9 | -0.8 | kanıt |
+| `abstractions.rs` | 2,000 | 0.387 (0.369 ila 0.396) | 0.369 (0.366 ila 0.370) | -4.7 | -2.1 | arama çalıştırması |
+| `system.rs` | 2,000 | 0.495 (0.482 ila 0.507) | 0.483 (0.478 ila 0.486) | -2.4 | +1.0 | kanıt |
+| `waiting.rs` | 2,000 | 0.224 (0.194 ila 0.226) | 0.202 (0.191 ila 0.210) | -9.8 | -10.3 | arama çalıştırması |
+| `details.rs` | 2,000 | 0.823 (0.814 ila 0.845) | 0.826 (0.820 ila 0.842) | +0.4 | +0.0 | kanıt |
+| `math.rs` | 2,000 | 3.267 (3.202 ila 3.280) | 3.297 (3.243 ila 3.352) | +0.9 | -2.1 | arama çalıştırması |
+| `integers.rs` | 2,000 | 8.732 (8.728 ila 8.827) | 8.972 (8.906 ila 9.013) | +2.7, aralıklar ayrı | -0.8 | kanıt |
+| `vorgaenge.rs`, `records.rs` ile birlikte | 2,000 | 0.341 (0.324 ila 0.352) | 0.331 (0.330 ila 0.332) | -2.9 | -5.2 | arama çalıştırması |
+
+-  **Yeni bir sürecin ilk isteği daha hızlıdır,** 35.744 ms'nin yanında 34.370 ms, aralıklar ayrı,
+  yüzde 3.8; aynı program kendisinden yüzde 0.6 uzak durdu. Kütüphaneler yeniden yazılarak 35.189
+  ms'nin yanında 33.324, yüzde 5.3, yüzde 1.0'lık bir kontrolle. Bir neden aranmadı; iki arena bu
+  yoldaki tek değişikliktir.
+-  **`integers.rs` daha yavaştır,** 8.732 ms'nin yanında 8.972 ms, aralıklar ayrı, yüzde 2.7, ve
+  kütüphaneler yazılarak 8.805 ms'nin yanında 9.005, yüzde 2.3; kontrol yüzde 0.8 altında ve yüzde
+  1.9 üzerinde durdu. Yüzde 4'lük eşiğin altında, ve aynı yorumlayıcıyı çalıştıran fib(27) ve adım
+  sınırı yüzde 0.6 altında ve yüzde 0.1 üzerinde durur. Hiçbir neden ileri sürülmez.
+-  **Bir kaydı saklayan form**, üç çalıştırmanın bu yük altında ne değer taşıdığını gösterir: aynı
+  program üç çalıştırmanın medyanında 111.557 ve 155.910 ms sürdü, yüzde 39.8 uzak, tek
+  çalıştırmalar 111.5 ile 156.0 ms arasında.
+-  **Düzenlemeden sonraki istekler** 7 satır ve tip hatası için burada kanıttır ve yüzde 0.1 ve 2.5
+  üzerinde durur; 59 satır örtüşen aralıklarla yüzde 3.0 üzerinde, kütüphaneler yazılarak yüzde 0.5
+  üzerinde durur. Yukarıdaki sırayla turlar bu soru için yapıldı ve en fazla yüzde 0.31 verir.
+-  **Her çalıştırmadan önce kütüphaneler yeniden yazılarak** kontrol 7 satır için tutar; tablo, ham
+  çıktının yanında `main-pairs-written.txt` dosyasındadır. Bu satırlardan yeni bir sürecin ilk
+  isteği aralığı ayrı olarak altta, `collections.rs` (yüzde 3.6) ve `integers.rs` (yüzde 2.3)
+  aralıkları ayrı olarak üstte durur.
+
+Tek bir programı ölçen aşamaların ikinci bir kolu ve dolayısıyla bir kontrolü yoktur. Her birinin
+yanında adı geçen yük altında çalıştılar ve 0.1.46'nın sayılarının yanında yalnızca bu notla
+dururlar:
+
+-  **`endurance`, üç çalıştırma, kontrolsüz, yük 16.2 ila 41.0:** 196 satırlık bir hazırlık medyanda
+  bir istemciyle 31.2 ila 34.7 ms, dört sayfada dört istemciyle 40.3 ila 41.6 ms ve her işlemci
+  meşgulken 98.0 ila 101.3 ms sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 47.5 ila
+  65.9 MiB anonim bellek tutar; 0.1.46 ise 2026-12-29'da 63.2 ila 63.8 MiB tutmuştu.
+-  **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle, kontrolsüz, yük 19.3 ila
+  19.9:** sunucu sonunda iki programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.47 ile
+  105.8 MiB, 0.1.46 ile 132.4 MiB.
+-  **Uzun çalıştırma, dört sayfada dört istemci, kontrolsüz, yük 19 ila 21:** 0.1.47 ile 100,000 ve
+  0.1.46 ile 20,000 hazırlık. 20,000'den sonra analiz süreçleri birlikte 186.6 MiB anonim bellek
+  tutar, 0.1.46 ise 337.5 MiB, ve 100,000'den sonra 212.4 MiB; sunucuyla birlikte 212.4, 363.1 ve
+  239.8 MiB. Sunucunun ve dört analiz sürecinin en yüksek değeri 40,000 hazırlıkta 244.9 MiB idi.
+  Bu, iki arenayı kendisi ayarlayan 0.1.47 programıdır ve değişkenin elle ayarlandığı aşağıdaki dört
+  çalıştırmayla uyuşur.
+-  **Arayüz, üç çalıştırma, kontrolsüz, yük 20.8:** 8 satırlık sayfanın bir değişikliğinden sonraki
+  ilk istek, dört yol ve üç çalıştırma üzerinden medyanda 6.029 ila 7.107 ms sürer; 0.1.46 ise sakin
+  bir makinede 5.976 ila 6.633 ms vermişti.
+-  **Playground, 15 oturumluk üç çalıştırma, kontrolsüz, yük 16.8:** bir kaydetmeden önizlemenin onu
+  göstermesine kadar medyanda 18.81 ila 21.22 ms sürer; bir oturumun iki süreci ilk önizlemesinden
+  sonra 133.4 ila 133.6 MiB tutar, 0.1.46 ise 131.1 ila 131.2 MiB tutmuştu. Aşamanın yaptığı gibi,
+  `src` klasörü adayınki olan `4cd32035` checkout'unun release derlemesiyle ölçüldü.
+-  **Bir crate'li bir proje, üç çalıştırma, kontrolsüz, yük 16.5:** ilk başlatma bağımlılıkları 562
+  ila 1,928 ms'de hazırlar, sonraki başlatmalar 134.59 ila 136.11 ms sürer; sayfanın bir
+  değişikliğinden sonraki istek medyanda 7.06 ila 7.08 ms, `Cargo.toml` değişikliğinden sonra 132.88
+  ila 134.29 ms sürer. Başka taşma denetimlerine sahip bir paketle ilk hazırlık 824 ila 876 ms,
+  sonraki başlatmalar 248.82 ila 249.96 ms ve `Cargo.toml` değişikliğinden sonraki istek 246.46 ila
+  248.14 ms sürer. İlk hazırlık cargo'yu ve derleyicilerini yabancı yükün yanında çalıştırır; 0.1.46
+  bunun için sakin bir makinede 435 ila 443 ms sürmüştü ve ikisi burada sırayla çalıştırılmadı.
+
+### 0.1.47'nin başlatılması
+
+Süreç başlangıcından portun açılmasına kadar, yukarıdaki tabloda 7.157 ms'nin yanında 7.168 ms
+sürer. `pause` aşaması, ilk istekten önceki duraklama başına 15 başlatma, milisaniye cinsinden
+medyanlar, kontrolsüz, yük 16.2; kontrolde 0.1.46'nın iki dosyası duraklamasız 34.9 ve 35.5 ms,
+duraklamayla 24.9 ila 25.6 ms verdi:
+
+| İlk istekten önceki duraklama, s | 0.1.46 | 0.1.47 |
+| ---: | ---: | ---: |
+| 0.0 | 35.8 | 34.9 |
+| 0.2 | 25.5 | 24.4 |
+| 0.5 | 25.5 | 24.5 |
+| 1.0 | 26.0 | 24.3 |
+
+### 0.1.47 ile iki arenanın zaman olarak bedeli
+
+0.1.46, arenaların bir sınırının bedelini elle ayarlanan değişkenle ölçtü. Burada adayın kendisi
+sırayla üç ayarda ölçüldü: değişken sunucunun ortamında ayarlı değil, böylece Rusterpret iki arena
+ayarlar (iki kez, A ve B, kontrol), ve değişken işletmeci tarafından boş ayarlanmış; boş değer
+analiz sürecine değişmeden ulaşır ve hiçbir şeyi sınırlamaz. 2026-12-30, 22:11'den 22:39'a kadar,
+sırayla 15 tur ve ters sırayla 15 tur, `research/2026-12-30-0.1.47/measurement/arenas047.py` ile;
+yük 18.6 ila 20.8, bunun yaklaşık 4'ünü ölçümün kendisi yapar, diskin baskısı 300 s boyunca yüzde
+2.9 ila 4.5. Turların medyanı, en düşük ve en yüksekle:
+
+| Ölçüm | Sıra | Rusterpret'in ayarladığı, A | işletmeciden boş | Rusterpret'in ayarladığı, B | A, B'ye karşı, yüzde |
+| --- | --- | ---: | ---: | ---: | ---: |
+| en büyük programın yanında 196 satırlık bir sayfanın düzenlemesinden sonraki istek, ms | ilk | 34.31 (29.94 ila 35.13) | 34.36 (33.21 ila 35.38) | 34.48 (30.51 ila 35.11) | 0.5 |
+| en büyük programın yanında 196 satırlık bir sayfanın düzenlemesinden sonraki istek, ms | ters | 30.89 (29.63 ila 34.90) | 31.16 (29.80 ila 35.13) | 30.73 (30.13 ila 35.20) | 0.5 |
+| en büyük program için ilk istek, ms | ilk | 113.19 (103.62 ila 118.03) | 116.48 (114.87 ila 120.79) | 112.62 (103.83 ila 120.05) | 0.5 |
+| en büyük program için ilk istek, ms | ters | 109.28 (102.05 ila 119.87) | 111.84 (104.81 ila 131.08) | 105.12 (101.56 ila 131.87) | 4.0 |
+| bir crate'li bir projenin sayfasının düzenlemesinden sonraki istek, ms | ilk | 6.62 (6.32 ila 7.07) | 6.69 (6.47 ila 7.27) | 6.96 (6.48 ila 7.37) | 5.2 |
+| bir crate'li bir projenin sayfasının düzenlemesinden sonraki istek, ms | ters | 6.65 (6.43 ila 7.17) | 6.71 (6.57 ila 7.31) | 6.75 (6.52 ila 7.19) | 1.5 |
+| saniye başına hazırlık, dört sayfada dört istemci | ilk | 95.17 (89.25 ila 97.17) | 94.98 (91.80 ila 97.03) | 95.30 (88.71 ila 99.19) | 0.1 |
+| saniye başına hazırlık, dört sayfada dört istemci | ters | 92.33 (85.38 ila 97.15) | 93.45 (89.89 ila 96.62) | 92.19 (86.74 ila 98.12) | 0.2 |
+| saniye başına hazırlık, sekiz sayfada sekiz istemci | ilk | 94.41 (90.35 ila 95.77) | 91.85 (89.59 ila 94.87) | 93.94 (92.54 ila 96.76) | 0.5 |
+| saniye başına hazırlık, sekiz sayfada sekiz istemci | ters | 92.95 (90.95 ila 95.18) | 90.74 (86.08 ila 93.05) | 91.52 (90.22 ila 97.16) | 1.6 |
+
+-  **Kontrol, beşin üçü için iki sırada da tutar:** düzenlemeden sonraki istek ve birkaç istemcili
+  iki ölçüm. En büyük programın ilk isteği için ilk sırada tutar (yüzde 0.5) ve ters sırada tutmaz
+  (yüzde 4.0), crate'li proje için ters sırada tutar (yüzde 1.5) ve ilk sırada tutmaz (yüzde 5.2);
+  bu iki yarı arama çalıştırmasıdır.
+-  **Düzenlemeden sonraki istek:** 34.31 ve 34.48 ms'nin yanında 34.36, ve 30.89 ve 30.73 ms'nin
+  yanında 31.16 ms. Uzaklık yok.
+-  **En büyük programın ilk isteği, ilk sıra:** iki arenayla 112.62 ve 113.19 ms, sınırsız 116.48
+  ms, sınır olmadan yüzde 2.9 ila 3.4 daha fazla; aralıklar örtüşür.
+-  **Sekiz sayfada sekiz istemci:** iki arenayla saniyede 94.41 ve 93.94 hazırlık, sınırsız 91.85,
+  ve 90.74'ün yanında 92.95 ve 91.52. Saniye başına hazırlık olarak okunduğunda sınır burada yüzde
+  0.9 ila 2.8 daha hızlıdır, daha yavaş değil; kontrol yüzde 0.5 ve 1.6'te durur.
+-  **Açık bir bedel yok.** Bu ölçümdeki hiçbir şey iki arenanın zamana mal olduğunu göstermez.
+  Dışlayamadığı şey, aynı anda sekiz hazırlıkta iki yönden birinde küçük bir farktır.
+-  **Düzenlemeden sonraki isteğin iki düzeyi var.** Medyanı ilk sırada 34.3 ila 34.5 ms, ters sırada
+  30.7 ila 31.2 ms, ikisinde de yaklaşık 30 ila 35 ms'lik aynı aralıkla. Görüldü, incelenmedi (M19).
+
 ### Linux'ta analiz süreci için iki arena
 
 0.1.46, analiz sürecinde glibc'nin arenalarını sınırlamanın zaman olarak neye mal olduğunu ölçtü ve

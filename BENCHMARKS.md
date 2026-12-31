@@ -407,7 +407,7 @@ with the lowest and the highest:
   without a bound 116.48 ms, 2.9 to 3.4 percent more without the bound; the ranges overlap.
 - **Eight clients on eight pages:** with two arenas 94.41 and 93.94 preparations per second, without
   a bound 91.85, and 92.95 and 91.52 beside 90.74. Read as preparations per second the bound is 0.9
-  to 2.8 percent faster here, not slower; the control lies at 0.5 and 1.5 percent.
+  to 2.8 percent faster here, not slower; the control lies at 0.5 and 1.6 percent.
 - **No clear price.** Nothing in this measurement shows that the two arenas cost time. What it
   cannot rule out is a small difference in either direction at eight preparations at the same time.
 - **The request after an edit has two levels.** Its median is 34.3 to 34.5 ms in the first order and
