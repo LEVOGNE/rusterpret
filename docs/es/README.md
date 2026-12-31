@@ -1329,7 +1329,7 @@ macOS `available_parallelism` y cada espera de un tiempo se responden con 501: `
 sin tiempo, y una que no necesita esperar porque al hilo se le hizo unpark o un mensaje ya está,
 responden como de forma nativa. Hasta la 0.1.47 `park_timeout` volvía allí enseguida y
 `recv_timeout` mantenía ocupado un procesador hasta su tiempo o el límite de pasos. El rechazo de
-estos dos se ejecutó con la biblioteca de macOS en Linux y no en un Mac. Una página que llama a mano
+estos dos se ejecutó en un Mac con 20 ms, 3 s y 15 s. Una página que llama a mano
 a la llamada al sistema `futex` recibe 501 para cada operación sin `FUTEX_PRIVATE_FLAG`, porque aquí
 ningún futex se comparte entre procesos. En macOS el inicio de un hilo se responde con 501
 `the start of a thread`, como antes de la 0.1.47.

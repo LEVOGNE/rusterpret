@@ -1316,7 +1316,7 @@ için ve başka bayraklar için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 
 Sıfır süreli bir bekleme ve thread unpark edildiği ya da bir mesaj orada olduğu için beklemesi
 gerekmeyen bir bekleme native olarak olduğu gibi yanıt verir. 0.1.47'ye kadar orada `park_timeout`
 hemen dönüyordu ve `recv_timeout` süresi dolana ya da adım sınırına kadar bir işlemciyi meşgul
-ediyordu. Bu ikisinin reddi Linux'ta macOS kütüphanesiyle çalıştırıldı, bir Mac'te değil.
+ediyordu. Bu ikisinin reddi bir Mac'te 20 ms, 3 s ve 15 s ile çalıştırıldı.
 `futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
 olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaşılan bir futex yoktur.
 macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile

@@ -1356,7 +1356,7 @@ macOS werden `available_parallelism` und jedes Warten auf eine Zeit mit 501 bean
 müssten. Ein Warten ohne Zeit und eines, das nicht warten muss, weil der Thread geweckt wurde oder
 eine Nachricht da ist, antworten wie nativ. Bis 0.1.47 kehrte `park_timeout` dort sofort zurück,
 und `recv_timeout` hielt einen Prozessor beschäftigt bis zu seiner Zeit oder bis zum Schrittlimit.
-Die Ablehnung dieser beiden lief mit der Bibliothek von macOS unter Linux und nicht auf einem Mac.
+Die Ablehnung dieser beiden lief auf einem Mac mit 20 ms, 3 s und 15 s.
 Eine Seite, die den Systemaufruf `futex` von Hand aufruft, bekommt für jede Operation ohne
 `FUTEX_PRIVATE_FLAG` 501, weil hier kein Futex zwischen Prozessen geteilt wird. Unter macOS wird
 der Start eines Threads mit 501 `the start of a thread` beantwortet, wie vor 0.1.47.

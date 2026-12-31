@@ -1353,7 +1353,7 @@ reçoit 501. Sous macOS, `available_parallelism` et chaque attente d'un temps re
 attendre. Une attente sans temps, et une qui n'a pas besoin d'attendre parce que le thread a été
 réveillé ou qu'un message est là, répondent comme en natif. Jusqu'à la 0.1.47, `park_timeout` y
 revenait aussitôt et `recv_timeout` occupait un processeur jusqu'à son temps ou la limite de pas.
-Le refus de ces deux-là a été exécuté avec la bibliothèque de macOS sous Linux et pas sur un Mac.
+Le refus de ces deux-là a été exécuté sur un Mac avec 20 ms, 3 s et 15 s.
 Une page qui fait à la main l'appel du système `futex` reçoit 501 pour chaque opération sans
 `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est partagé entre processus. Sous macOS, le
 démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant la 0.1.47.
