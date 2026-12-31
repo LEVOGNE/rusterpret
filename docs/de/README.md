@@ -2015,11 +2015,11 @@ entfernt würde, und entfernt nichts. Ein Ordner, den es entfernt, wird zuerst i
 Namen umbenannt und dann entfernt, sodass ein zweites `prune` zur selben Zeit ihn nicht mehr
 vorfindet; einen solchen versteckten Ordner, den ein `prune` zurückließ, als es hart endete, führt
 `cache` auf, und das nächste `prune` entfernt ihn. Seit 0.1.48 nennt eine Zeile `removing` einen
-Ordner, bevor er entfernt wird, weil das Entfernen auf einer Platte, die den Ordner in letzter Zeit
-nicht gelesen hat, lange dauern kann; ein `prune`, das dort unterbrochen wird, lässt einen solchen
-versteckten Ordner zurück. Seit 0.1.37 hält ein `prune`, während es
-arbeitet, eine eigene Sperre, und einen versteckten Ordner, den ein anderes `prune` in diesem
-Augenblick entfernt, überlässt es diesem; 0.1.35 und 0.1.36 konnten ihn nehmen und doppelt zählen.
+Ordner, bevor er zusammengezählt und entfernt wird, weil beides auf einer Platte, die den Ordner in
+letzter Zeit nicht gelesen hat, lange dauern kann; die Größe steht in der Zeile `removed`. Ein
+`prune`, das dort unterbrochen wird, lässt einen solchen versteckten Ordner zurück. Seit 0.1.37
+hält ein `prune`, während es arbeitet, eine eigene Sperre, und einen versteckten Ordner, den ein
+anderes `prune` in diesem Augenblick entfernt, überlässt es diesem; 0.1.35 und 0.1.36 konnten ihn nehmen und doppelt zählen.
 `RUSTERPRET_CACHE` nennt den Ordner, in dem es arbeitet: Ein Ordner dort, dessen Name und Dateien dem Schema folgen, wird für einen von Rusterpret
 gehalten; nenne deshalb keinen Ordner, der etwas anderes enthält. Die Schnittstelle für Programme
 hat keine solche Operation: Ein Programm entfernt nichts im Cache-Ordner des Benutzers, der den

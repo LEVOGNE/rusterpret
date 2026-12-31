@@ -2005,9 +2005,10 @@ page jusqu'à son redémarrage. `--dry-run` montre ce qui serait supprimé et ne
 dossier qu'il supprime est d'abord renommé en un nom caché puis supprimé, de sorte qu'un second
 `prune` au même moment ne le trouve plus ; un tel dossier caché, laissé par un `prune` qui s'est
 arrêté brutalement, est listé par `cache` et supprimé par le `prune` suivant. Depuis la 0.1.48, une
-ligne `removing` nomme un dossier avant qu'il soit supprimé, parce que la suppression peut prendre
-longtemps sur un disque qui n'a pas lu le dossier récemment ; un `prune` interrompu à ce moment-là
-laisse un tel dossier caché. Depuis la 0.1.37, un
+ligne `removing` nomme un dossier avant qu'il soit additionné et supprimé, parce que les deux
+peuvent prendre longtemps sur un disque qui n'a pas lu le dossier récemment ; la taille figure dans
+la ligne `removed`. Un `prune` interrompu à ce moment-là laisse un tel dossier caché. Depuis la
+0.1.37, un
 `prune` tient un verrou à lui pendant qu'il travaille, et un dossier caché qu'un autre `prune` est
 en train de supprimer à ce moment-là lui est laissé ; la 0.1.35 et la 0.1.36 pouvaient le prendre et
 le compter deux fois. `RUSTERPRET_CACHE` désigne le dossier dans lequel il travaille : un dossier qui s'y trouve et dont le nom et les

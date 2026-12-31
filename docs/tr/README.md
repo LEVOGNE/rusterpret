@@ -1942,9 +1942,10 @@ sonra yeniden başlatılana kadar bir sayfanın hiçbir değişikliğini almaz. 
 kaldırılacağını gösterir ve hiçbir şeyi kaldırmaz. Kaldırdığı bir klasör önce gizli bir adla yeniden
 adlandırılır, sonra kaldırılır; böylece aynı anda çalışan ikinci bir `prune` onu artık bulamaz. Bir
 `prune` sert biçimde sona erdiğinde geride bıraktığı böyle gizli bir klasörü `cache` listeler ve bir
-sonraki `prune` kaldırır. 0.1.48'den beri bir `removing` satırı bir klasörü kaldırılmadan önce
-adlandırır, çünkü kaldırmak, klasörü son zamanlarda okumamış bir diskte uzun sürebilir; orada yarıda
-kesilen bir `prune` böyle gizli bir klasör bırakır.
+sonraki `prune` kaldırır. 0.1.48'den beri bir `removing` satırı bir klasörü toplanmadan ve
+kaldırılmadan önce adlandırır, çünkü ikisi de klasörü son zamanlarda okumamış bir diskte uzun
+sürebilir; boyut `removed` satırında durur. Orada yarıda kesilen bir `prune` böyle gizli bir klasör
+bırakır.
 0.1.37'den beri bir `prune` çalışırken kendine ait bir kilit tutar ve
 başka bir `prune` komutunun o anda kaldırmakta olduğu gizli bir klasörü ona bırakır; 0.1.35 ve
 0.1.36 onu alıp iki kez sayabiliyordu. `RUSTERPRET_CACHE` üzerinde çalıştığı klasörü belirtir: orada adı ve

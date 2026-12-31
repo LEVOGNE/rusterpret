@@ -1966,9 +1966,9 @@ entonces ningún cambio de una página hasta que se reinicie. `--dry-run` muestr
 y no elimina nada. Una carpeta que elimina se renombra primero a un nombre oculto y después se
 elimina, así que un segundo `prune` al mismo tiempo ya no la encuentra; una carpeta oculta así, que
 dejó un `prune` al terminar abruptamente, la lista `cache` y la elimina el siguiente `prune`. Desde
-la 0.1.48 una línea `removing` nombra una carpeta antes de eliminarla, porque eliminar puede tardar
-en un disco que no ha leído la carpeta últimamente; un `prune` interrumpido ahí deja una carpeta
-oculta así. Desde
+la 0.1.48 una línea `removing` nombra una carpeta antes de sumarla y eliminarla, porque ambas cosas
+pueden tardar en un disco que no ha leído la carpeta últimamente; el tamaño figura en la línea
+`removed`. Un `prune` interrumpido ahí deja una carpeta oculta así. Desde
 la 0.1.37 un `prune` mantiene un bloqueo propio mientras trabaja, y una carpeta oculta que otro
 `prune` está eliminando en ese momento se le deja a él; la 0.1.35 y la 0.1.36 podían tomarla y
 contarla dos veces. `RUSTERPRET_CACHE` indica la carpeta en la que trabaja: una carpeta allí cuyo
