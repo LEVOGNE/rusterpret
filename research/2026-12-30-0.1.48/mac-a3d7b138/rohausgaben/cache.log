@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.79s
+     Running tests/acceptance.rs (<PRUEFORDNER>/target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)
+
+running 3 tests
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+test the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions ... ok
+test the_line_that_names_a_folder_is_written_before_the_folder_is_removed ... ok
+
+successes:
+
+---- the_line_that_names_a_folder_is_written_before_the_folder_is_removed stdout ----
+the_line_that_names_a_folder_is_written_before_the_folder_is_removed: platform-proc: the test not run on this platform: the write a prune waits in is read from /proc
+
+
+successes:
+    a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays
+    the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions
+    the_line_that_names_a_folder_is_written_before_the_folder_is_removed
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.67s
+
+real 2.80
+user 0.40
+sys 0.18

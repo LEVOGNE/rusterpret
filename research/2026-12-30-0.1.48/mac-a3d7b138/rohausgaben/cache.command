@@ -1,0 +1,1 @@
+cargo test --locked --test acceptance -- --exact --show-output the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays the_line_that_names_a_folder_is_written_before_the_folder_is_removed
