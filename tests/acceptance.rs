@@ -45801,6 +45801,85 @@ fn a_page_counts_the_processors_of_a_native_program_bound_to_one() {
     );
 }
 
+struct Lingers;
+
+impl Lingers {
+    const SOURCE: &'static str = include_str!("programs/lingers.rs");
+    const ALIKE: [(i32, u64, &'static str); 5] = [
+        (0, 0, "returned true"),
+        (1, 0, "Err(Timeout) true"),
+        (2, 0, "Ok(0) true"),
+        (2, 3000, "Ok(3000) true"),
+        (3, 3000, "returned"),
+    ];
+    const WAITING: [(i32, u64, &'static str); 4] = [
+        (0, 1, "returned true"),
+        (0, 30, "returned true"),
+        (1, 1, "Err(Timeout) true"),
+        (1, 30, "Err(Timeout) true"),
+    ];
+    const NAMED: &'static str = "`dispatch_semaphore_wait` with a time";
+}
+
+#[test]
+fn a_wait_with_a_time_answers_as_natively_where_the_page_can_wait_and_is_refused_by_name_on_macos()
+{
+    let live = Live::start("lingers", Lingers::SOURCE);
+    let work = live.directory.join("native");
+    let native = (!Foreign::apple())
+        .then(|| Process::built("lingers.rs", Lingers::SOURCE, Cores::MAIN, &work));
+    for (case, x, expected) in Lingers::ALIKE.into_iter().chain(Lingers::WAITING) {
+        if let Some(binary) = &native {
+            let ran = Command::new(binary)
+                .args([case.to_string(), x.to_string()])
+                .output()
+                .expect("the native program");
+            assert_eq!(
+                String::from_utf8_lossy(&ran.stdout).trim(),
+                expected,
+                "case {case}, x={x}: the native program"
+            );
+        }
+    }
+    for (case, x, expected) in Lingers::ALIKE {
+        let began = Instant::now();
+        let reply = live.get(&format!("/?case={case}&x={x}"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, expected),
+            "case {case}, x={x}: nothing is waited for here"
+        );
+        assert!(
+            began.elapsed() < Naps::SOON,
+            "case {case}, x={x}: answered after {:?}",
+            began.elapsed()
+        );
+    }
+    for (case, x, expected) in Lingers::WAITING {
+        let reply = live.get(&format!("/?case={case}&x={x}"));
+        match Foreign::apple() {
+            true => {
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "case {case}, x={x}: {}",
+                    reply.body
+                );
+                assert!(
+                    reply.body.contains(Lingers::NAMED),
+                    "case {case}, x={x}: {}",
+                    reply.body
+                );
+            }
+            false => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, expected),
+                "case {case}, x={x}"
+            ),
+        }
+    }
+}
+
 struct Naps;
 
 impl Naps {

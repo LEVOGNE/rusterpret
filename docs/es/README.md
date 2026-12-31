@@ -1323,11 +1323,16 @@ playground responden; `--call-limit` se vigila desde fuera como antes y termina 
 llamada tarda más, lo que por debajo de 10 segundos llega antes que el límite de la página.
 
 Una página que llama a mano a la llamada al sistema `clock_nanosleep` recibe 501 para cada reloj
-distinto de `CLOCK_MONOTONIC` y para otros flags, y `futex` con `FUTEX_CLOCK_REALTIME` es 501. En macOS todo lo que
-espera un tiempo y `available_parallelism` no están construidos; nada de este párrafo se ejecutó en
-un Mac. Una página que llama a mano a la llamada al sistema `futex` recibe 501 para cada operación
-sin `FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de
-un hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+distinto de `CLOCK_MONOTONIC` y para otros flags, y `futex` con `FUTEX_CLOCK_REALTIME` es 501. En
+macOS `available_parallelism` y cada espera de un tiempo se responden con 501: `thread::sleep`,
+`Condvar::wait_timeout`, y `park_timeout` y `recv_timeout` donde tendrían que esperar. Una espera
+sin tiempo, y una que no necesita esperar porque al hilo se le hizo unpark o un mensaje ya está,
+responden como de forma nativa. Hasta la 0.1.47 `park_timeout` volvía allí enseguida y
+`recv_timeout` mantenía ocupado un procesador hasta su tiempo o el límite de pasos. El rechazo de
+estos dos se ejecutó con la biblioteca de macOS en Linux y no en un Mac. Una página que llama a mano
+a la llamada al sistema `futex` recibe 501 para cada operación sin `FUTEX_PRIVATE_FLAG`, porque aquí
+ningún futex se comparte entre procesos. En macOS el inicio de un hilo se responde con 501
+`the start of a thread`, como antes de la 0.1.47.
 
 Desde la 0.1.48 los hilos y las esperas de un tiempo se ejecutan también en un crate de crates.io y
 bajo `--analysis-memory`. Aún no comprobado: Linux sobre aarch64, macOS, y `thread::sleep_until`,
