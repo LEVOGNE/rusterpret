@@ -16324,7 +16324,7 @@ impl Pantry {
     const REMNANT: &'static str = "left by a prune that was interrupted";
     const WORKING: &'static str = "rusterpret-pruning";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
-    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
+    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing. Before a folder is removed a line `removing` names it, because that can take long; a prune that is interrupted leaves the folder under a hidden name, and the next prune removes it.";
 
     fn run(rest: &[&str]) -> ExitCode {
         let (prune, all, dry) = match rest {
@@ -16493,6 +16493,7 @@ impl Pantry {
                 std::process::id(),
                 shelf.name
             ));
+            println!("removing {}", shelf.shown());
             let removed =
                 fs::rename(&shelf.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
             match removed {
@@ -16544,6 +16545,7 @@ impl Pantry {
             let aside = self
                 .cache
                 .join(format!("{start}{}-{rest}", std::process::id()));
+            println!("removing {}", remnant.shown());
             let removed =
                 fs::rename(&remnant.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
             match removed {

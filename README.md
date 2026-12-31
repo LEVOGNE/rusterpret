@@ -1885,6 +1885,9 @@ that version that still runs then takes no change of a page until it is restarte
 shows what would be removed and removes nothing. A folder it removes is first renamed to a hidden
 name and then removed, so a second `prune` at the same time finds it gone; such a hidden folder
 that a `prune` left when it ended hard is listed by `cache` and removed by the next `prune`. Since
+0.1.48 a line `removing` names a folder before it is removed, because removing can take long on a
+disk that has not read the folder lately; a `prune` that is interrupted there leaves such a hidden
+folder. Since
 0.1.37 a `prune` holds a lock of its own while it works, and a hidden folder another `prune` is
 removing at that moment is left to it; 0.1.35 and 0.1.36 could take it and count it twice. `RUSTERPRET_CACHE` names
 the folder it works in: a folder there whose name and files follow the scheme is taken for one of
