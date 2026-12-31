@@ -1,0 +1,26 @@
+benchmark-older against benchmark: median of the three runs, span, distance of the medians, overlap
+process start until the port is open                           7.165 (7.057-7.232)     7.201 (7.108-7.252)   +0.5 % overlap
+first request of a fresh process (includes first preparati    35.136 (34.914-35.289)    35.341 (35.044-35.713)   +0.6 % overlap
+request on a reused version, 7-line program, x=7               0.158 (0.148-0.166)     0.162 (0.154-0.167)   +2.5 % overlap  <-- not carried
+request after an edit, 7-line program                          6.128 (6.069-6.194)     6.068 (6.015-6.148)   -1.0 % overlap
+request after an edit, 59-line program                         7.916 (7.480-7.964)     7.987 (7.902-8.008)   +0.9 % overlap
+request after an edit, type error (diagnostic)                 9.930 (9.743-10.119)    10.088 (10.063-10.733)   +1.6 % overlap
+request fib(27) interpreted                                   32.743 (32.624-33.404)    32.817 (32.747-32.856)   +0.2 % overlap
+fib(27) native Rust, same file, in process, after 300 ms o     0.630 (0.630-0.645)     0.648 (0.630-0.659)   +2.9 % overlap  <-- not carried
+request stopped by the step limit (100,000,000 steps)        511.623 (511.242-514.185)   513.472 (510.147-514.892)   +0.4 % overlap
+request after an edit, 196-line program                       34.824 (31.423-34.887)    35.535 (35.303-36.161)   +2.0 % APART  <-- not carried
+request after an edit of a module, page and module of 101     24.028 (22.036-24.195)    24.539 (22.658-25.002)   +2.1 % overlap  <-- not carried
+form that stores a case: lock, new file, sync_all, rename    111.557 (111.544-156.012)   155.910 (111.567-155.979)  +39.8 % overlap  <-- not carried
+form for a case that is stored already: lock and read          0.415 (0.410-0.491)     0.404 (0.400-0.492)   -2.7 % overlap  <-- not carried
+list read from the store (examples/ablage)                     0.390 (0.387-0.444)     0.377 (0.376-0.383)   -3.3 % APART  <-- not carried
+doubled.rs                                                     0.159 (0.149-0.178)     0.150 (0.143-0.159)   -5.7 % overlap  <-- not carried
+numbers.rs                                                     0.460 (0.452-0.466)     0.469 (0.445-0.526)   +2.0 % overlap
+shapes.rs                                                      0.359 (0.358-0.382)     0.365 (0.363-0.377)   +1.7 % overlap
+collections.rs                                                 1.066 (1.030-1.084)     1.058 (1.037-1.059)   -0.8 % overlap
+abstractions.rs                                                0.389 (0.374-0.411)     0.381 (0.372-0.394)   -2.1 % overlap  <-- not carried
+system.rs                                                      0.485 (0.476-0.494)     0.490 (0.483-0.497)   +1.0 % overlap
+waiting.rs                                                     0.233 (0.212-0.241)     0.209 (0.194-0.228)  -10.3 % overlap  <-- not carried
+details.rs                                                     0.823 (0.799-0.830)     0.823 (0.803-0.830)   +0.0 % overlap
+math.rs                                                        3.284 (3.249-3.322)     3.214 (3.209-3.299)   -2.1 % overlap  <-- not carried
+integers.rs                                                    8.788 (8.781-9.405)     8.722 (8.702-8.814)   -0.8 % overlap
+vorgaenge.rs with records.rs                                   0.362 (0.340-0.378)     0.343 (0.331-0.368)   -5.2 % overlap  <-- not carried

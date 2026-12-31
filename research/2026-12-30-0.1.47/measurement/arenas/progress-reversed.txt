@@ -1,0 +1,15 @@
+22:26:48 round 1 load 20.29 some avg10=2.72 avg60=2.96 avg300=3.25 total=155188982334
+22:27:44 round 2 load 20.48 some avg10=2.80 avg60=2.97 avg300=3.20 total=155191002759
+22:28:39 round 3 load 20.24 some avg10=3.17 avg60=2.92 avg300=3.14 total=155192869202
+22:29:34 round 4 load 20.21 some avg10=3.29 avg60=3.14 avg300=3.15 total=155195029857
+22:30:30 round 5 load 20.37 some avg10=2.85 avg60=3.25 avg300=3.19 total=155197268382
+22:31:28 round 6 load 20.62 some avg10=3.23 avg60=3.21 avg300=3.20 total=155199462915
+22:32:24 round 7 load 20.37 some avg10=4.36 avg60=3.59 avg300=3.29 total=155201841664
+22:33:20 round 8 load 20.34 some avg10=2.58 avg60=3.05 avg300=3.19 total=155203779528
+22:34:16 round 9 load 20.41 some avg10=2.87 avg60=2.92 avg300=3.12 total=155205687255
+22:35:12 round 10 load 20.18 some avg10=2.89 avg60=2.87 avg300=3.06 total=155207553811
+22:36:08 round 11 load 20.17 some avg10=2.96 avg60=3.02 avg300=3.08 total=155209625324
+22:37:05 round 12 load 20.14 some avg10=2.95 avg60=2.99 avg300=3.06 total=155211536440
+22:38:00 round 13 load 20.03 some avg10=2.91 avg60=2.85 avg300=3.00 total=155213367753
+22:38:56 round 14 load 20.19 some avg10=2.94 avg60=2.81 avg300=2.96 total=155215207411
+22:39:51 round 15 load 20.55 some avg10=2.37 avg60=2.71 avg300=2.91 total=155217000157

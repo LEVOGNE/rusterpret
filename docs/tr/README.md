@@ -1984,10 +1984,12 @@ derleme, kurulum, paket ve ilk başlatma satırları `c674ffa8` üzerinde yenide
 14.9 s içinde. 0.1.46 için derleme, kurulum, paket, ilk başlatma, `hello.rs`,
 `examples/calculator.rs`, `run(x: i32)` içeren sayfa, `examples/site`, `examples/vorgaenge` ve
 `examples/ablage` sayfasının ilk formu satırları `eef2dcd1` üzerinde yeniden çalıştı, ilk başlatma
-14.6 s içinde. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu, oysa değişiklik günlüğü bu
-komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787 portunu başka işler için boş
-tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir portla çalıştı ve her `curl`
-o porta istek gönderdi:
+14.6 s içinde. 0.1.47 için aynı satırlar `c394852e` üzerinde yeniden çalıştı, ilk başlatma başka
+bir kullanıcının yükü altındaki bir makinede 16.9 s içinde, ve onlarla birlikte bir thread başlatıp
+onu join eden ve `42` yanıtını veren bir sayfa. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
+oysa değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787
+portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir
+portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |

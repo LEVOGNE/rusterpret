@@ -3006,12 +3006,21 @@ impl Suite {
         "warnings",
     ];
     const WRAPPER: &'static str = "\npub fn run() -> i32 {\n    let _ = main();\n    0\n}\n";
-    const DIFFERENT: [(&'static str, &'static str); 4] = [
+    const DIFFERENT: [(&'static str, &'static str); 2] = [
         ("f16-f128-lit.rs", "unsupported"),
         ("float_math.rs", "unsupported"),
-        ("int-abs-overflow.rs", "unsupported"),
-        ("issue-8460.rs", "unsupported"),
     ];
+    const ONCE_DIFFERENT: [&'static str; 2] = ["int-abs-overflow.rs", "issue-8460.rs"];
+
+    fn different(name: &str) -> Option<&'static str> {
+        Self::DIFFERENT
+            .iter()
+            .find(|(case, _)| *case == name)
+            .map(|(_, kind)| *kind)
+            .or_else(|| {
+                (!Foreign::linux() && Self::ONCE_DIFFERENT.contains(&name)).then_some("unsupported")
+            })
+    }
 
     fn files() -> Vec<PathBuf> {
         let mut files: Vec<PathBuf> = fs::read_dir(Self::FOLDER)
@@ -4504,12 +4513,17 @@ fn compiler_suite_for_arithmetic_answers_like_native_rust() {
         fs::copy(source, live.site(&name)).expect("case in the site");
     }
     let step = if Random::rounds() >= 20_000 { 1 } else { 7 };
-    for source in files.iter().step_by(step) {
+    for (index, source) in files.iter().enumerate() {
         let name = source.file_name().expect("name").to_string_lossy();
+        let listed = Suite::DIFFERENT.iter().any(|(case, _)| *case == name)
+            || Suite::ONCE_DIFFERENT.contains(&name.as_ref());
+        if index % step != 0 && !listed {
+            continue;
+        }
         let native = Suite::native(source, &work);
         let interpreted = Suite::interpreted(&live, source);
-        match Suite::DIFFERENT.iter().find(|(case, _)| *case == name) {
-            Some((_, kind)) => assert_eq!(interpreted.0, *kind, "{name}: {}", interpreted.1),
+        match Suite::different(&name) {
+            Some(kind) => assert_eq!(interpreted.0, kind, "{name}: {}", interpreted.1),
             None => assert_eq!(interpreted, native, "{name}"),
         }
     }
@@ -4674,6 +4688,14 @@ impl Foreign {
         std::env::var("RUSTERPRET_TARGET")
             .ok()
             .is_some_and(|target| !target.is_empty() && target != env!("RUSTERPRET_HOST"))
+    }
+
+    fn linux() -> bool {
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .unwrap_or_else(|| String::from(env!("RUSTERPRET_HOST")))
+            .contains("-linux-")
     }
 
     fn apple() -> bool {
