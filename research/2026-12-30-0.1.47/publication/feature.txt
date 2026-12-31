@@ -1,0 +1,16 @@
+== a page with four threads and a mutex, and a page whose threads all wait
+native thread: 100 exit 0 
+rusterpret 0.1.46 thread, request 1: 501 X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run::{closure#0}`: the program reached the start of a thread, which is not supported yet
+rusterpret 0.1.46 thread, request 2: 501 X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run::{closure#0}`: the program reached the start of a thread, which is not supported yet
+rusterpret 0.1.47 thread, request 1: 200 100
+rusterpret 0.1.47 thread, request 2: 200 100
+native deadlock: exit 124 
+rusterpret 0.1.46 deadlock, request 1: 501 X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached the start of a thread, which is not supported yet
+rusterpret 0.1.46 deadlock, request 2: 501 X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached the start of a thread, which is not supported yet
+rusterpret 0.1.47 deadlock, request 1: 500 X-Rusterpret-Error: runtime X-Rusterpret-Error-Kind: deadlock rusterpret: runtime error in `run::{closure#0}`: every thread of the page waits and none can wake another
+rusterpret 0.1.47 deadlock, request 2: 500 X-Rusterpret-Error: runtime X-Rusterpret-Error-Kind: deadlock rusterpret: runtime error in `run::{closure#0}`: every thread of the page waits and none can wake another
+== MALLOC_ARENA_MAX in the environment of the analysis process, read from /proc
+rusterpret 0.1.46 answers 42
+  child <home>/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4: MALLOC_ARENA_MAX is not set
+rusterpret 0.1.47 answers 42
+  child <work>/inst-line/bin/rusterpret --worker <work>/cache-featur: MALLOC_ARENA_MAX=2

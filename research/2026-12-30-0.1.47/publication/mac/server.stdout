@@ -1,0 +1,17 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.47 serving <PRUEFORDNER>/site
+http://127.0.0.1:21900/
+prepared hello.rs version 1 in 151 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /hello -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared vorgaenge.rs version 1 in 14 ms (ready, 1079 library functions kept, 28 translated, 28 sent)
+GET /vorgaenge?status=offen -> 200 OK X-Rusterpret-Steps=9995 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared vorgaenge.rs version 2 in 10 ms (ready, 1107 library functions kept, 0 translated, 0 sent)
+GET /vorgaenge?status=offen -> 200 OK X-Rusterpret-Steps=6470 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+prepared vorgaenge.rs version 3 in 12 ms (diagnostic)
+GET /vorgaenge?status=offen -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+prepared vorgaenge.rs version 4 in 10 ms (ready, 1107 library functions kept, 0 translated, 0 sent)
+GET /vorgaenge?status=offen -> 200 OK X-Rusterpret-Steps=6470 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh
+prepared threads.rs version 1 in 8 ms (ready, 1079 library functions kept, 37 translated, 37 sent)
+GET /threads -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared arena.rs version 1 in 5 ms (ready, 1079 library functions kept, 1 translated, 1 sent)
+GET /arena -> 200 OK X-Rusterpret-Steps=486 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

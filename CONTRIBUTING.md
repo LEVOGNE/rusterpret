@@ -2534,6 +2534,11 @@ and a fixed case as well.
    `the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_large_file` checks
    what `git ls-files` lists (coordinator, 2026-12-22, after build folders were found in the tags
    `v0.1.28` and `v0.1.29`).
+   Before the release commit `main` is merged into the working branch, and `git log main --not HEAD`
+   is empty there: a release commit is the tree of the branch on top of `main`, so a commit made on
+   `main` after the last version that the branch does not have is taken back by it without a word
+   (0.1.47: two commits of documents were on `main` only, found by reading that list before the
+   commit). The tests and the check of the package run again on the merged state.
 8. `cargo publish --target-dir target/verify`.
 9. `mcp-publisher publish`, so that the MCP Registry knows the new version, and then the check that
    https://registry.modelcontextprotocol.io/v0/servers?search=io.github.LEVOGNE/rusterpret shows
