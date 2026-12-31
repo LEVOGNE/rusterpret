@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/main.rs (<PRUEFORDNER>/target/debug/build/rusterpret/abb9560931ea8e61/out/rusterpret-abb9560931ea8e61)
+
+running 4 tests
+test limits::reading_the_limit_of_open_files_never_raises_it ... ok
+test limits::the_limit_of_memory_is_data_only_where_the_server_has_that_limit_and_said_the_sentence ... ok
+test limits::the_rows_of_threads_are_rows_on_linux_only ... ok
+test limits::the_second_request_for_the_limit_of_open_files_never_lowers_it ... ok
+
+successes:
+
+successes:
+    limits::reading_the_limit_of_open_files_never_raises_it
+    limits::the_limit_of_memory_is_data_only_where_the_server_has_that_limit_and_said_the_sentence
+    limits::the_rows_of_threads_are_rows_on_linux_only
+    limits::the_second_request_for_the_limit_of_open_files_never_lowers_it
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

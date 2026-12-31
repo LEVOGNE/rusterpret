@@ -4064,6 +4064,7 @@ impl Review {
     const MAIN: &'static str = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let answer = run(x).to_string();\n    let _ = std::fs::write(std::env::args().nth(2).unwrap_or_default(), answer);\n}\n";
     const PATIENCE: Duration = Duration::from_secs(60);
     const SPARSE: usize = 17;
+    const SAMPLED: usize = 2;
     const WIDER_GROUPS: [(&'static str, &'static [i32]); 4] = [
         ("pages/l17-allocator-accounting.rs", &Review::INPUTS),
         ("pages/m25-hash-order.rs", &[11]),
@@ -4071,35 +4072,53 @@ impl Review {
         ("found2/09-hash-capacity.rs", &[-7, 1, 2, 3, 4, 5, 6, 7]),
     ];
     const DETECTED: [(&'static str, &'static [i32]); 1] = [("pages/d08-library-for-miri.rs", &[0])];
-    const APPLE: [(&'static str, usize); 1] = [("pages/d02-environment.rs", 2)];
-    const DIFFERENT: [(&'static str, usize); 27] = [
-        ("pages/d02-environment.rs", 2),
-        ("pages/d04-async-closure.rs", 19),
-        ("pages/d05-runtime-services.rs", 8),
-        ("pages/d06-environment-more.rs", 11),
-        ("pages/d07-process-identity.rs", 2),
-        ("pages/d08-library-for-miri.rs", 2),
-        ("pages/e02-output-more.rs", 2),
-        ("pages/l05-char-tables.rs", 3),
-        ("pages/l08-maps-and-sets.rs", 3),
-        ("pages/l19-allocator-runtime.rs", 19),
-        ("pages/m08-names.rs", 9),
-        ("pages/m26-panic-allocations.rs", 19),
-        ("pages/m27-panic-loop.rs", 11),
-        ("pages/r-big-string.rs", 19),
-        ("pages/r-run-tracked.rs", 1),
-        ("pages/w13-game-boards.rs", 1),
-        ("pages/w24-bytecode-machine.rs", 3),
-        ("pages/w34-large-text.rs", 5),
-        ("found/04-std-source-path-in-panic.rs", 19),
-        ("found/05-crate-name-in-type-names.rs", 19),
-        ("found/10-printed-cut-at-one-mebibyte.rs", 19),
-        ("found2/01-std-source-path-two-forms.rs", 16),
-        ("found2/04-caught-panics-exhaust-the-heap.rs", 2),
-        ("found2/05-arguments-and-variables-are-empty.rs", 19),
-        ("found2/06-backtrace-status.rs", 1),
-        ("found2/07-type-id-text.rs", 1),
-        ("found2/08-panic-allocation-count.rs", 19),
+    const APPLE: [(&'static str, &'static [i32]); 2] = [
+        ("pages/d02-environment.rs", &[2, 8, 9]),
+        ("pages/d05-runtime-services.rs", &[3]),
+    ];
+    const DIFFERENT: [(&'static str, &'static [i32]); 27] = [
+        ("pages/d02-environment.rs", &[16]),
+        ("pages/d04-async-closure.rs", &Review::INPUTS),
+        (
+            "pages/d05-runtime-services.rs",
+            &[2, 10, 11, 12, 13, 14, 15],
+        ),
+        (
+            "pages/d06-environment-more.rs",
+            &[0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12],
+        ),
+        ("pages/d07-process-identity.rs", &[4, 8]),
+        ("pages/d08-library-for-miri.rs", &[2, 3]),
+        ("pages/e02-output-more.rs", &[0, 14]),
+        ("pages/l05-char-tables.rs", &[0, 5, 8]),
+        ("pages/l08-maps-and-sets.rs", &[8, 9, 39]),
+        ("pages/l19-allocator-runtime.rs", &Review::INPUTS),
+        ("pages/m08-names.rs", &[1, 2, 3, 4, 5, 6, 7, 12, 13]),
+        ("pages/m26-panic-allocations.rs", &Review::INPUTS),
+        (
+            "pages/m27-panic-loop.rs",
+            &[-7, 1, 2, 3, 6, 7, 10, 11, 14, 15, 39],
+        ),
+        ("pages/r-big-string.rs", &Review::INPUTS),
+        ("pages/r-run-tracked.rs", &[3]),
+        ("pages/w13-game-boards.rs", &[14]),
+        ("pages/w24-bytecode-machine.rs", &[-7, 1, 9]),
+        ("pages/w34-large-text.rs", &[3, 7, 11, 15, 39]),
+        ("found/04-std-source-path-in-panic.rs", &Review::INPUTS),
+        ("found/05-crate-name-in-type-names.rs", &Review::INPUTS),
+        ("found/10-printed-cut-at-one-mebibyte.rs", &Review::INPUTS),
+        (
+            "found2/01-std-source-path-two-forms.rs",
+            &[-7, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39],
+        ),
+        ("found2/04-caught-panics-exhaust-the-heap.rs", &[-7, 1]),
+        (
+            "found2/05-arguments-and-variables-are-empty.rs",
+            &Review::INPUTS,
+        ),
+        ("found2/06-backtrace-status.rs", &[0]),
+        ("found2/07-type-id-text.rs", &[0]),
+        ("found2/08-panic-allocation-count.rs", &Review::INPUTS),
     ];
 
     fn files() -> Vec<(String, PathBuf)> {
@@ -4119,7 +4138,16 @@ impl Review {
         files
     }
 
-    fn expected(listed: &str) -> (usize, Vec<i32>) {
+    fn listed(name: &str) -> bool {
+        Self::DIFFERENT
+            .iter()
+            .chain(&Self::APPLE)
+            .chain(&Self::WIDER_GROUPS)
+            .chain(&Self::DETECTED)
+            .any(|(known, _)| *known == name)
+    }
+
+    fn expected(listed: &str) -> (Vec<i32>, Vec<i32>) {
         let inputs = |list: &[(&str, &[i32])], applies: bool| {
             list.iter()
                 .filter(|(known, _)| applies && *known == listed)
@@ -4131,18 +4159,28 @@ impl Review {
             .ok()
             .filter(|target| !target.is_empty())
             .map_or(native, |target| target.starts_with("x86_64"));
-        let count = Self::DIFFERENT
-            .iter()
-            .find(|(known, _)| *known == listed)
-            .map_or(0, |(_, count)| *count);
-        let apple = Self::APPLE
-            .iter()
-            .find(|(known, _)| Foreign::apple() && *known == listed)
-            .map_or(0, |(_, count)| *count);
-        let count = count + apple;
+        let mut everywhere = inputs(&Self::DIFFERENT, true);
+        everywhere.extend(inputs(&Self::APPLE, Foreign::apple()));
         let mut platform = inputs(&Self::WIDER_GROUPS, native);
         platform.extend(inputs(&Self::DETECTED, native && page && Self::sse3()));
-        (count, platform)
+        (everywhere, platform)
+    }
+
+    fn asked(known: &[i32], sparse: bool) -> Vec<i32> {
+        match sparse && !known.is_empty() {
+            true => Self::INPUTS
+                .into_iter()
+                .filter(|x| known.contains(x))
+                .take(Self::SAMPLED)
+                .chain(
+                    Self::INPUTS
+                        .into_iter()
+                        .filter(|x| !known.contains(x))
+                        .take(1),
+                )
+                .collect(),
+            false => Self::INPUTS.to_vec(),
+        }
     }
 
     #[cfg(target_arch = "x86_64")]
@@ -4252,15 +4290,15 @@ impl Review {
 
 #[test]
 fn pages_of_the_review_answer_like_native_rust_where_they_did() {
-    let step = if Random::rounds() >= 20_000 {
-        1
-    } else {
-        Review::SPARSE
-    };
+    let sparse = Random::rounds() < 20_000;
     let chosen: Vec<(String, PathBuf)> = Review::files()
         .into_iter()
         .filter(|(_, path)| path.extension().is_some_and(|kind| kind == "rs"))
-        .step_by(step)
+        .enumerate()
+        .filter(|(index, (listed, _))| {
+            !sparse || index % Review::SPARSE == 0 || Review::listed(listed)
+        })
+        .map(|(_, file)| file)
         .collect();
     let data: Vec<(String, String)> = Review::files()
         .into_iter()
@@ -4307,11 +4345,14 @@ fn pages_of_the_review_answer_like_native_rust_where_they_did() {
     for ((listed, _), (name, source)) in chosen.iter().zip(&sources) {
         let binary = Process::built(name, source, Review::MAIN, &work);
         let page = name.trim_end_matches(".rs");
-        let compared: Vec<(i32, bool, bool)> = Review::INPUTS
-            .into_iter()
+        let (everywhere, platform) = Review::expected(listed);
+        let known: Vec<i32> = everywhere.iter().chain(&platform).copied().collect();
+        let asked = Review::asked(&known, sparse);
+        let compared: Vec<(i32, bool, bool)> = asked
+            .iter()
             .map(|x| {
-                let (same, answered) = Review::agrees(&live, &binary, &work, page, x);
-                (x, same, answered)
+                let (same, answered) = Review::agrees(&live, &binary, &work, page, *x);
+                (*x, same, answered)
             })
             .collect();
         let different: Vec<i32> = compared
@@ -4319,24 +4360,19 @@ fn pages_of_the_review_answer_like_native_rust_where_they_did() {
             .filter(|(_, same, _)| !same)
             .map(|(x, ..)| *x)
             .collect();
-        let (count, platform) = Review::expected(listed);
+        let expected: Vec<i32> = asked
+            .iter()
+            .filter(|x| known.contains(x))
+            .copied()
+            .collect();
         let unanswered: Vec<i32> = compared
             .iter()
             .filter(|(x, _, answered)| platform.contains(x) && !answered)
             .map(|(x, ..)| *x)
             .collect();
-        let missing: Vec<i32> = platform
-            .iter()
-            .filter(|x| !different.contains(x))
-            .copied()
-            .collect();
-        if different.len() != count + platform.len()
-            || !missing.is_empty()
-            || !unanswered.is_empty()
-        {
+        if different != expected || !unanswered.is_empty() {
             wrong.push(format!(
-                "{listed}: {} inputs differ ({different:?}), expected {count} on every system and {platform:?} on this one; agreeing where they should differ: {missing:?}; not answered with 200 and the same output: {unanswered:?}",
-                different.len()
+                "{listed}: of the inputs {asked:?} these differ: {different:?}, expected {expected:?} ({everywhere:?} on every system and {platform:?} on this one); not answered with 200 and the same output: {unanswered:?}"
             ));
         }
     }
@@ -4344,9 +4380,10 @@ fn pages_of_the_review_answer_like_native_rust_where_they_did() {
     let known = Review::files();
     let listed = Review::DIFFERENT
         .iter()
-        .map(|(name, _)| name)
-        .chain(Review::WIDER_GROUPS.iter().map(|(name, _)| name))
-        .chain(Review::DETECTED.iter().map(|(name, _)| name));
+        .chain(&Review::APPLE)
+        .chain(&Review::WIDER_GROUPS)
+        .chain(&Review::DETECTED)
+        .map(|(name, _)| name);
     for listed in listed {
         assert!(
             known.iter().any(|(name, _)| name == listed),

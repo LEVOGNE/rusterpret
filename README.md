@@ -1280,8 +1280,8 @@ A page that calls the system call `clock_nanosleep` by hand gets 501 for every c
 `Condvar::wait_timeout`, and `park_timeout` and `recv_timeout` where they would have to wait. A wait
 of no time, and one that need not wait because the thread was unparked or a message is there,
 answer as natively. Until 0.1.47 `park_timeout` returned at once there and `recv_timeout` kept a
-processor busy until its time or the limit of steps. The refusal of these two was run with the
-library of macOS on Linux and not on a Mac. A page that calls the system call `futex` by hand gets
+processor busy until its time or the limit of steps. The refusal of these two was run on a Mac
+with 20 ms, 3 s and 15 s. A page that calls the system call `futex` by hand gets
 501 for every operation without `FUTEX_PRIVATE_FLAG`, because no futex is shared between processes
 here. On macOS the start of a thread is answered with 501 `the start of a thread`, as before 0.1.47.
 

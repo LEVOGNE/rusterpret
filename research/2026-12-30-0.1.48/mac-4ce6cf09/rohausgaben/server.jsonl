@@ -1,0 +1,2 @@
+{"run": 1, "pid": 38670, "argv": ["<PRUEFORDNER>/target/debug/rusterpret", "serve", ".", "--port", "21900"]}
+{"run": 1, "pid": 38670, "exit": -15}
