@@ -1,0 +1,3 @@
+park: keine definierte Fehlerantwort
+receive: keine definierte Fehlerantwort
+condvar: keine definierte Fehlerantwort

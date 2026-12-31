@@ -12,7 +12,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (not published yet)
 
-0.1.48 lets a page wait for a time on Linux, and `available_parallelism` answers. On macOS a wait with a time is refused by name instead of answered at once. `cache prune` no longer adds up the folders it keeps. Nothing of this is published. It builds on the threads of 0.1.47. Nothing of it was run on a Mac or on Linux on aarch64, and `full` has not run.
+0.1.48 lets a page wait for a time on Linux, and `available_parallelism` answers. On macOS a wait with a time is refused by name instead of answered at once. `cache prune` no longer adds up the folders it keeps. Nothing of this is published. It builds on the threads of 0.1.47. The acceptance tests ran on a Mac on `56ff4b5f`, before the changes to the wait on macOS and to `cache prune`; nothing was run on Linux on aarch64, and `full` has not run.
 
 ### Waiting for a time on Linux
 
@@ -56,7 +56,9 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Verification of 0.1.48
 
-Not written yet: `full`, the commands of the README and the check on a Mac have not run for this version. `quick` ran green on the stages as search runs on a machine under other load, which is no evidence of a release.
+Not complete: `full` and the commands of the README have not run for this version. `quick` ran green on the stages as search runs on a machine under other load, which is no evidence of a release.
+
+**On a Mac, on `56ff4b5f`** (the agent "Rusterpret Debugger", macOS 27.3 on arm64, `cargo test --locked` in the debug profile, 2026-12-31): 547 tests passed and none failed, 4 of the unit tests and 543 acceptance tests, of which 380 ran in full, 22 in part and 141 ended at a condition of the platform; 37 are ignored and 15 were left out by filters. Asked directly: the start of a thread 501, `available_parallelism` 501, a sleep of 30 ms 501 and a sleep of no time 200 `true 1`. Six tests of the waits wrote their line `platform-linux` and checked nothing there: the server beside a sleeping page, threads that sleep, the wait with a limit of time, the crate with a wait, the waits behind the interface and in a local library, and the sleeping calls of a session of the playground. So this run shows that nothing changed on macOS; what the six guarantee about times and their order was run on Linux only. Pages of his own, each beside the native program, found `park_timeout` and `recv_timeout` answered with 200 there, which the section on macOS above describes and changes; `Condvar::wait_timeout` was 501, and `Instant::now` and `SystemTime::now` answered as natively. The candidate after these changes, `4ce6cf09`, has not run on a Mac yet (`research/2026-12-30-0.1.48/mac-56ff4b5f/`).
 
 ### Mistakes and what they taught in 0.1.48
 
