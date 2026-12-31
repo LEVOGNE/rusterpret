@@ -1883,7 +1883,13 @@ wurde die Standardbibliothek mit 2304 MiB vorbereitet und nicht mit 2176, wo der
 Threads nicht starten konnte; ein Crate wurde mit 512 MiB geprüft und nicht mit 448. Unter 2304 sagt
 der Start in einer Zeile, dass die Vorbereitung der Standardbibliothek scheitern kann, sofern sie
 nicht schon vorbereitet ist, und der Server startet trotzdem. Die Zahl wurde auf dieser einen
-Maschine gemessen und hängt von der Zahl der Prozessoren ab. Eine Vorbereitung, die die Grenze
+Maschine gemessen und hängt von der Zahl der Prozessoren ab. Das ändert ein Update von 0.1.45, wo
+die Option cargo nicht begrenzte: Ein Server, der mit einem Wert unter 2304 und einem leeren
+Cache-Ordner gestartet wurde, bereitete dort die Standardbibliothek vor und antwortete mit 200, und
+0.1.46 antwortet mit 503, bis die Bibliothek einmal mit einer höheren Grenze oder ohne eine
+vorbereitet wurde. Nach der Veröffentlichung mit 1024 ausgeführt, endete der Compiler mit „memory
+allocation of 22020112 bytes failed“, und derselbe Cache-Ordner antwortete nach einem Start mit
+4096 mit 200. Eine Vorbereitung, die die Grenze
 stoppte, hinterlässt nichts, was ein späterer Start für vorbereitet hält: Der nächste Start mit
 einer höheren Grenze oder ohne eine bereitet die Standardbibliothek vor und antwortet. Build-Skripte
 und prozedurale Makros werden abgelehnt, bevor cargo läuft, sodass die Grenze sie nicht trifft; sie
