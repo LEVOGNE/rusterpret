@@ -1996,7 +1996,9 @@ kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-Es zählt Größen in Millionen Bytes, deshalb erscheint eine Bibliothek dort mit 106 MB. Es berührt
+Es zählt Größen in Millionen Bytes, deshalb erscheint eine Bibliothek dort mit 106 MB. Seit 0.1.48
+wird ein Ordner, der behalten wird, ohne seine Größe genannt: `cache prune` zählt nur zusammen, was
+es entfernt oder entfernen würde, und `cache` zählt alles zusammen. `cache prune` berührt
 nur Ordner des Cache-Ordners, deren Name und Dateien die sind, die Rusterpret anlegt, folgt keinem
 Link und lässt die Bibliothek der Version stehen, die es ausführt. Seit 0.1.35 hält jeder Server und
 jeder Analyseprozess eine gemeinsame Sperre auf die Datei `in-use` der Bibliothek, die er nutzt, und

@@ -13,7 +13,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (pas encore publiée)
 
-La 0.1.48 permet à une page d'attendre un temps sous Linux, et `available_parallelism` répond. Rien de cela n'est publié. Elle repose sur les threads de la 0.1.47. Rien de cela n'a tourné sur un Mac ni sous Linux sur aarch64, et `full` n'a pas tourné.
+La 0.1.48 permet à une page d'attendre un temps sous Linux, et `available_parallelism` répond. `cache prune` n'additionne plus les dossiers qu'il garde. Rien de cela n'est publié. Elle repose sur les threads de la 0.1.47. Rien de cela n'a tourné sur un Mac ni sous Linux sur aarch64, et `full` n'a pas tourné.
 
 ### Attendre un temps sous Linux
 
@@ -35,6 +35,14 @@ La 0.1.48 permet à une page d'attendre un temps sous Linux, et `available_paral
 ### Les dossiers des tests terminés
 
 - **Le contrôle des tests les retire après une exécution verte.** Une exécution des tests laissait environ 250 dossiers `rusterpret-<pid>-…` dans `target/tmp`, parce que 36 tests créent un dossier que personne ne retire ; 31,606 s'étaient accumulés dans un arbre de travail et 3,713 dans un autre. `testctl.py` a désormais une dernière étape : après une exécution verte, il retire, dans son propre `target/tmp` seulement, les dossiers qui suivent ce nom et dont le processus ne vit plus. Après une exécution rouge, ils restent comme preuve jusqu'à la prochaine verte. Un numéro de processus de nouveau utilisé laisse son dossier, jamais l'inverse. Un lien est retiré comme lien et jamais suivi, et un dossier sans droits n'est ouvert qu'à l'intérieur de l'arbre propre. L'étape a une limite de 300 s et rapporte combien elle en a retiré et laissé. La première exécution réelle a retiré 3,713 dossiers en 124.5 s. Onze variantes fausses de l'étape ont été rouges (`research/2026-12-30-0.1.48/leftovers/mutations.txt`).
+
+### `cache prune` n'additionne que ce qu'il supprime
+
+- **La sortie a changé.** `rusterpret cache prune` nommait chaque dossier avec sa taille, aussi un dossier qu'il garde : `kept <folder> (106 MB): this version`. Il nomme désormais un dossier gardé sans taille, `kept <folder>: this version`, et n'additionne qu'un dossier qu'il supprime ou supprimerait. `rusterpret cache` additionne tout comme avant, et la dernière ligne `freed … MB` est la même. Un script qui lisait la taille dans une ligne commençant par `kept` n'y en trouve plus.
+- **Pourquoi.** Pour afficher la taille, `cache prune` interrogeait le système sur chaque fichier de chaque dossier, aussi là où il ne supprimait rien. La première étape de `testctl.py quick` a pris ainsi 1,832.6 s le 2026-12-31 et a libéré 0 MB : le cache des tests contenait 256,759 entrées dans 709 MB, dans quatre dossiers de la version du programme, sur un disque qui ne les avait pas lues récemment, avec une pression sur le disque de 8 à 10 pour cent. Douze minutes plus tard, la même étape a pris 2.0 s.
+- **Mesuré après le changement** sur ce cache, lu peu avant : `cache prune --all --dry-run` a pris 0.010 s en trois exécutions, avec 8 appels de `statx` et 4 de `getdents64` en tout, là où l'étape avait pris 2.0 s. Sur un disque qui n'a pas lu le cache récemment, l'étape changée n'a pas été mesurée ; ce qu'elle y demande, ce sont ces quelques appels.
+- **Inchangé.** Supprimer le dossier d'une autre version lit toujours tout son contenu, une fois pour l'additionner et une fois pour le supprimer. Le temps que cela prend sur un tel disque est C27 dans `CONTRIBUTING.md` et n'est pas résolu par ceci.
+- **Mutations.** Quatre, chacune rouge : un élagage qui additionne de nouveau chaque dossier, un qui additionne de nouveau chaque dossier laissé par un élagage interrompu, un dossier supprimé sans sa taille, et un dossier laissé supprimé sans sa taille (`research/2026-12-30-0.1.48/c27/mutations.txt`).
 
 ### Vérification de la 0.1.48
 

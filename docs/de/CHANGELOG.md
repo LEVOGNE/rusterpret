@@ -12,7 +12,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (noch nicht veröffentlicht)
 
-0.1.48 lässt eine Seite unter Linux auf eine Zeit warten, und `available_parallelism` antwortet. Nichts davon ist veröffentlicht. Es baut auf den Threads von 0.1.47 auf. Nichts davon lief auf einem Mac oder unter Linux auf aarch64, und `full` ist nicht gelaufen.
+0.1.48 lässt eine Seite unter Linux auf eine Zeit warten, und `available_parallelism` antwortet. `cache prune` zählt die Ordner, die es behält, nicht mehr zusammen. Nichts davon ist veröffentlicht. Es baut auf den Threads von 0.1.47 auf. Nichts davon lief auf einem Mac oder unter Linux auf aarch64, und `full` ist nicht gelaufen.
 
 ### Warten auf eine Zeit unter Linux
 
@@ -34,6 +34,14 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### Die Ordner beendeter Tests
 
 - **Die Teststeuerung entfernt sie nach einem grünen Lauf.** Ein Lauf der Tests ließ etwa 250 Ordner `rusterpret-<pid>-…` in `target/tmp` zurück, weil 36 Tests einen Ordner anlegen, den niemand entfernt; in einem Arbeitsbaum hatten sich 31,606 gesammelt und in einem anderen 3,713. `testctl.py` hat jetzt einen letzten Schritt: Nach einem grünen Lauf entfernt er, nur in seinem eigenen `target/tmp`, die Ordner, die diesem Namen folgen und deren Prozess nicht lebt. Nach einem roten Lauf bleiben sie als Beleg bis zum nächsten grünen. Eine wieder vergebene Prozessnummer lässt ihren Ordner stehen, nie umgekehrt. Ein Link wird als Link entfernt und nie verfolgt, und ein Ordner ohne Rechte wird nur innerhalb des eigenen Baums geöffnet. Der Schritt hat ein Limit von 300 s und meldet, wie viele er entfernt und stehen gelassen hat. Der erste echte Lauf entfernte 3,713 Ordner in 124.5 s. Elf falsche Varianten des Schritts waren rot (`research/2026-12-30-0.1.48/leftovers/mutations.txt`).
+
+### `cache prune` zählt nur zusammen, was es entfernt
+
+- **Die Ausgabe hat sich geändert.** `rusterpret cache prune` nannte jeden Ordner mit seiner Größe, auch einen, den es behält: `kept <folder> (106 MB): this version`. Jetzt nennt es einen Ordner, der behalten wird, ohne Größe, `kept <folder>: this version`, und zählt nur einen Ordner zusammen, den es entfernt oder entfernen würde. `rusterpret cache` zählt wie bisher alles zusammen, und die letzte Zeile `freed … MB` ist dieselbe. Ein Skript, das die Größe aus einer Zeile las, die mit `kept` beginnt, findet dort jetzt keine.
+- **Warum.** Um die Größe auszugeben, fragte `cache prune` das System nach jeder Datei jedes Ordners, auch wo es nichts entfernte. Der erste Schritt von `testctl.py quick` brauchte so am 2026-12-31 1,832.6 s und gab 0 MB frei: Der Cache der Tests hielt 256,759 Einträge in 709 MB, in vier Ordnern der Version des Programms, auf einer Platte, die sie in letzter Zeit nicht gelesen hatte, bei einem Druck auf der Platte von 8 bis 10 Prozent. Zwölf Minuten später brauchte derselbe Schritt 2.0 s.
+- **Nach der Änderung gemessen**, an diesem Cache, kurz zuvor gelesen: `cache prune --all --dry-run` brauchte in drei Läufen 0.010 s, mit insgesamt 8 Aufrufen von `statx` und 4 von `getdents64`, wo der Schritt 2.0 s gebraucht hatte. Auf einer Platte, die den Cache in letzter Zeit nicht gelesen hat, wurde der geänderte Schritt nicht gemessen; was er dort fragt, sind diese wenigen Aufrufe.
+- **Nicht geändert.** Den Ordner einer anderen Version zu entfernen, liest ihn weiterhin ganz, einmal, um ihn zusammenzuzählen, und einmal, um ihn zu entfernen. Wie lange das auf einer solchen Platte dauert, ist C27 in `CONTRIBUTING.md` und wird hiermit nicht gelöst.
+- **Mutationen.** Vier, jede rot: ein prune, das wieder jeden Ordner zusammenzählt, eines, das wieder jeden Ordner zusammenzählt, den ein unterbrochenes prune zurückließ, ein entfernter Ordner ohne seine Größe und ein entfernter zurückgelassener Ordner ohne seine Größe (`research/2026-12-30-0.1.48/c27/mutations.txt`).
 
 ### Überprüfung von 0.1.48
 

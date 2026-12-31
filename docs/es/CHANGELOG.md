@@ -13,7 +13,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (aún no publicada)
 
-La 0.1.48 permite que una página espere un tiempo en Linux, y `available_parallelism` responde. Nada de esto está publicado. Se apoya en los hilos de la 0.1.47. Nada de ello se ejecutó en un Mac ni en Linux sobre aarch64, y `full` no se ha ejecutado.
+La 0.1.48 permite que una página espere un tiempo en Linux, y `available_parallelism` responde. `cache prune` ya no suma las carpetas que conserva. Nada de esto está publicado. Se apoya en los hilos de la 0.1.47. Nada de ello se ejecutó en un Mac ni en Linux sobre aarch64, y `full` no se ha ejecutado.
 
 ### Esperar un tiempo en Linux
 
@@ -35,6 +35,14 @@ La 0.1.48 permite que una página espere un tiempo en Linux, y `available_parall
 ### Las carpetas de las pruebas terminadas
 
 - **El control de las pruebas las elimina tras una ejecución en verde.** Una ejecución de las pruebas dejaba unas 250 carpetas `rusterpret-<pid>-…` en `target/tmp`, porque 36 pruebas crean una carpeta que nadie elimina; 31,606 se habían acumulado en un árbol de trabajo y 3,713 en otro. `testctl.py` tiene ahora un último paso: tras una ejecución en verde elimina, solo en su propio `target/tmp`, las carpetas que siguen este nombre y cuyo proceso no vive. Tras una ejecución en rojo se quedan como prueba hasta la siguiente en verde. Un número de proceso que vuelve a estar en uso deja su carpeta, nunca al revés. Un enlace se elimina como enlace y nunca se sigue, y una carpeta sin permisos solo se abre dentro del propio árbol. El paso tiene un límite de 300 s e informa de cuántas eliminó y cuántas dejó. La primera ejecución real eliminó 3,713 carpetas en 124.5 s. Once variantes erróneas del paso estuvieron en rojo (`research/2026-12-30-0.1.48/leftovers/mutations.txt`).
+
+### `cache prune` suma solo lo que elimina
+
+- **La salida cambió.** `rusterpret cache prune` nombraba cada carpeta con su tamaño, también una que conserva: `kept <folder> (106 MB): this version`. Ahora nombra una carpeta que se conserva sin tamaño, `kept <folder>: this version`, y suma solo una carpeta que elimina o eliminaría. `rusterpret cache` lo suma todo como antes, y la última línea `freed … MB` es la misma. Un script que leía el tamaño de una línea que empieza por `kept` ya no encuentra ninguno allí.
+- **Por qué.** Para imprimir el tamaño, `cache prune` preguntaba al sistema por cada archivo de cada carpeta, también donde no eliminaba nada. El primer paso de `testctl.py quick` tardó así 1,832.6 s el 2026-12-31 y liberó 0 MB: la caché de las pruebas contenía 256,759 entradas en 709 MB, en cuatro carpetas de la versión del programa, en un disco que no las había leído últimamente, con una presión sobre el disco del 8 al 10 por ciento. Doce minutos después el mismo paso tardó 2.0 s.
+- **Medido tras el cambio** sobre esa caché, leída poco antes: `cache prune --all --dry-run` tardó 0.010 s en tres ejecuciones, con 8 llamadas de `statx` y 4 de `getdents64` en total, donde el paso había tardado 2.0 s. En un disco que no ha leído la caché últimamente el paso cambiado no se midió; lo que pregunta allí son estas pocas llamadas.
+- **Sin cambios.** Eliminar la carpeta de otra versión sigue leyéndola entera, una vez para sumarla y otra para eliminarla. Cuánto tarda eso en un disco así es la fila C27 de `CONTRIBUTING.md` y esto no lo resuelve.
+- **Mutaciones.** Cuatro, cada una en rojo: un prune que vuelve a sumar cada carpeta, uno que vuelve a sumar cada carpeta dejada por un prune interrumpido, una carpeta eliminada sin su tamaño y una carpeta dejada eliminada sin su tamaño (`research/2026-12-30-0.1.48/c27/mutations.txt`).
 
 ### Verificación de la 0.1.48
 

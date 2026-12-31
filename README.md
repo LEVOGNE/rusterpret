@@ -1874,7 +1874,7 @@ would free 106 MB
 
 It counts sizes in millions of bytes, so a library shows as 106 MB there. Since 0.1.48 a folder that
 is kept is named without its size: `cache prune` adds up only what it removes or would remove, and
-`cache` adds up all. It touches only folders of
+`cache` adds up all. `cache prune` touches only folders of
 the cache folder whose name and files are those Rusterpret makes,
 follows no link, and leaves the library of the version that runs it. Since 0.1.35 every server and
 every analysis process holds a shared lock on the file `in-use` of the library it uses, and a start

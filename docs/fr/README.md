@@ -1986,8 +1986,10 @@ kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-Il compte les tailles en millions d'octets, une bibliothèque y apparaît donc avec 106 MB. Il ne
-touche que des dossiers du dossier de cache dont le nom et les fichiers sont ceux que crée
+Il compte les tailles en millions d'octets, une bibliothèque y apparaît donc avec 106 MB. Depuis
+la 0.1.48, un dossier gardé est nommé sans sa taille : `cache prune` n'additionne que ce qu'il
+supprime ou supprimerait, et `cache` additionne tout. `cache prune` ne touche que des dossiers du
+dossier de cache dont le nom et les fichiers sont ceux que crée
 Rusterpret, ne suit aucun lien et laisse la bibliothèque de la version qui l'exécute. Depuis la
 0.1.35, chaque serveur et chaque processus d'analyse tient un verrou partagé sur le fichier `in-use`
 de la bibliothèque qu'il utilise, et un démarrage qui en prépare une tient `lock` ; `prune` ne
