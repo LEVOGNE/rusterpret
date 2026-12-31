@@ -696,6 +696,7 @@ impl Host {
     const AGAIN: u64 = 11;
     const BUSY: u64 = 16;
     const FOREVER: u64 = u64::MAX;
+    const NOW: u64 = 0;
     const REALTIME: u64 = 0;
     const UPTIME: Duration = Duration::from_secs(86_400);
     const RANGE: u64 = 34;
@@ -6066,7 +6067,10 @@ impl<'p> Machine<'p> {
                     (0, Host::FOREVER) => Err(Fault::Unsupported(String::from(
                         "a wait until the thread is unparked, which never comes in a single thread",
                     ))),
-                    (0, _) => self.write(target, 8, 1),
+                    (0, Host::NOW) => self.write(target, 8, 1),
+                    (0, _) => Err(Fault::Unsupported(String::from(
+                        "a wait for a time on macOS (`dispatch_semaphore_wait` with a time)",
+                    ))),
                     _ => {
                         self.write(Self::place(semaphore), 8, count - 1)?;
                         self.write(target, 8, 0)
@@ -6081,7 +6085,14 @@ impl<'p> Machine<'p> {
             }
             Host::Moment => {
                 let delta = word(self, 1)? as i64;
-                self.write(target, 8, delta.max(1) as u64)
+                self.write(
+                    target,
+                    8,
+                    match delta > 0 {
+                        true => (delta as u64).saturating_add(1).min(Host::FOREVER - 1),
+                        false => Host::NOW,
+                    },
+                )
             }
             Host::Thread => {
                 self.write(
