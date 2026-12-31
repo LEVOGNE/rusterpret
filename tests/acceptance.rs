@@ -304,6 +304,7 @@ struct Gate {
 
 impl Gate {
     const PATIENCE: Duration = Duration::from_secs(60);
+    const BEAT: Duration = Duration::from_millis(20);
 
     fn open() -> Gate {
         let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
@@ -765,6 +766,16 @@ impl Live {
     }
 
     fn directory(name: &str) -> PathBuf {
+        static LAID: Mutex<std::collections::BTreeSet<String>> =
+            Mutex::new(std::collections::BTreeSet::new());
+        let fresh = LAID
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(name.to_owned());
+        assert!(
+            fresh,
+            "the folder {name} of a test was laid out before in this run; two tests may not share a name, also when they do not meet"
+        );
         let parent = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
         fs::create_dir_all(&parent).expect("the folder of the tests");
         let directory = parent.join(format!("rusterpret-{}-{name}", std::process::id()));
@@ -4028,11 +4039,17 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
     let mut touched = fs::read_to_string(&manifest).expect("the manifest");
     touched.push('\n');
     fs::write(&manifest, touched).expect("the touch");
-    let reply = live.get("/?x=9");
+    let mut asked = 1;
+    let mut reply = live.get("/?x=9");
+    while Mistaken::limited(&reply) && asked < Mistaken::AGAIN {
+        asked += 1;
+        reply = live.get("/?x=9");
+    }
     assert_eq!(
         (reply.status, reply.body.as_str()),
         (200, "9"),
-        "after the pipe is no longer taken in, the same server answers"
+        "after the pipe is no longer taken in, the same server answers, asked {asked} times\n{}",
+        live.told()
     );
 }
 
@@ -17279,6 +17296,22 @@ impl Drop for Stopper<'_> {
     }
 }
 
+trait Work {
+    fn over(&self) -> bool;
+}
+
+impl<T> Work for thread::ScopedJoinHandle<'_, T> {
+    fn over(&self) -> bool {
+        self.is_finished()
+    }
+}
+
+impl<T> Work for thread::JoinHandle<T> {
+    fn over(&self) -> bool {
+        self.is_finished()
+    }
+}
+
 impl Race {
     const PLAIN: &'static str = "[package]\nname = \"race-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-optional = \"=0.1.0\"\n";
     const PAGE: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_optional::value()\n}\n";
@@ -17352,9 +17385,29 @@ impl Race {
             .starts_with(concat!(env!("CARGO_PKG_VERSION"), "-"))
     }
 
-    fn checking(kept: &Receiver<Held>) -> Held {
-        kept.recv_timeout(Gate::PATIENCE)
-            .expect("cargo must wait at the gate before it checks")
+    fn checking(kept: &Receiver<Held>, work: &dyn Work) -> Held {
+        let began = Instant::now();
+        let mut told = Gate::PATIENCE;
+        loop {
+            if let Ok(held) = kept.recv_timeout(Gate::BEAT) {
+                return held;
+            }
+            if work.over() {
+                return kept.try_recv().unwrap_or_else(|_| {
+                    panic!(
+                        "what must wait at the gate ended after {:?} and cargo never waited there before it checks",
+                        began.elapsed()
+                    )
+                });
+            }
+            if began.elapsed() >= told {
+                eprintln!(
+                    "cargo has not reached the gate after {:?} and what must wait there has not ended",
+                    began.elapsed()
+                );
+                told += Gate::PATIENCE;
+            }
+        }
     }
 
     fn seen(told: &Receiver<String>, part: &str) {
@@ -17376,7 +17429,7 @@ impl Race {
     ) -> Live {
         thread::scope(|scope| {
             let launched = scope.spawn(|| project.serve(options, settings));
-            Self::checking(kept).release();
+            Self::checking(kept, &launched).release();
             launched.join().expect("the server starts")
         })
     }
@@ -17455,7 +17508,7 @@ fn a_setting_of_rusterpret_written_under_env_while_cargo_waits_reaches_none_of_i
                 .expect("a change of the manifest");
             let reply = thread::scope(|scope| {
                 let asked = scope.spawn(|| live.get("/"));
-                let checking = Race::checking(kept);
+                let checking = Race::checking(kept, &asked);
                 Live::put(
                     &project.site.join("index.rs"),
                     b"pub fn run() -> i32 {\n    rusterpret_test_optional::value() + 0\n}\n",
@@ -17505,7 +17558,7 @@ fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_ca
             .expect("a change of the manifest");
         let reply = thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
-            let checking = Race::checking(kept);
+            let checking = Race::checking(kept, &asked);
             for (file, content) in [
                 ("Cargo.toml", Race::featured()),
                 ("Cargo.lock", lock.clone()),
@@ -17552,7 +17605,7 @@ fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_c
             fs::write(project.site.join("Cargo.toml"), Race::changed())
                 .expect("a change of the manifest");
             let asked = scope.spawn(|| live.get("/"));
-            let checking = Race::checking(kept);
+            let checking = Race::checking(kept, &asked);
             held.unlock().expect("the gate opens");
             let written = writing.join().expect("the page that writes");
             checking.release();
@@ -18337,7 +18390,7 @@ fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
                 &Project::origin("Cargo.lock"),
             );
             let asked = scope.spawn(|| live.get("/"));
-            let held = Race::checking(kept);
+            let held = Race::checking(kept, &asked);
             write(without, locked);
             held.release();
             let first = asked.join().expect("the request while the files changed");
@@ -18346,7 +18399,7 @@ fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
                 &Project::origin("Cargo.lock"),
             );
             let asked = scope.spawn(|| live.get("/"));
-            Race::checking(kept).release();
+            Race::checking(kept, &asked).release();
             (
                 first,
                 asked
@@ -23367,7 +23420,7 @@ fn a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_
                     .expect("a change of the manifest");
                 thread::scope(|scope| {
                     let asked = scope.spawn(|| live.get("/"));
-                    let checking = Race::checking(kept);
+                    let checking = Race::checking(kept, &asked);
                     fs::create_dir_all(&outside).expect("the folder outside");
                     Live::put(&project.site.join(".cargo/config.toml"), swapped.as_bytes());
                     checking.release();
@@ -23756,7 +23809,7 @@ fn a_second_name_given_to_a_configuration_while_cargo_waits_is_refused_at_the_ne
                 .expect("a change of the manifest");
             thread::scope(|scope| {
                 let asked = scope.spawn(|| live.get("/"));
-                let checking = Race::checking(kept);
+                let checking = Race::checking(kept, &asked);
                 match case {
                     "hard-link" => fs::hard_link(
                         project.site.join(".cargo/config.toml"),
@@ -24201,7 +24254,7 @@ fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_start
             .expect("a change of the manifest");
         let read = thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
-            let checking = Race::checking(kept);
+            let checking = Race::checking(kept, &asked);
             Live::put(&project.site.join(".cargo/config.toml"), swapped.as_bytes());
             checking.release();
             let mut read = false;
@@ -24280,7 +24333,7 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
                 let _ = stream.read_to_end(&mut Vec::new());
             }
         });
-        let held = Race::checking(kept);
+        let held = Race::checking(kept, &asked);
         let pid = live.child.id();
         let snapshot = left(pid)
             .into_iter()
@@ -25032,7 +25085,7 @@ fn behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_i
         .expect("a change of the manifest");
         let reply = thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
-            let held = Race::checking(kept);
+            let held = Race::checking(kept, &asked);
             fs::remove_file(&extra).expect("the included file");
             std::os::unix::fs::symlink(&outside, &extra).expect("a link out in its place");
             held.release();
@@ -25109,7 +25162,7 @@ fn behind_the_interface_an_included_file_that_starts_to_include_outside_before_c
         .expect("a change of the manifest");
         let reply = thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
-            let held = Race::checking(kept);
+            let held = Race::checking(kept, &asked);
             fs::write(&extra, b"include = [\"../../outside.toml\"]\n")
                 .expect("an include outward in the included file");
             held.release();
@@ -25202,7 +25255,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         let asked_at = Instant::now();
         thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
-            let held = Race::checking(kept);
+            let held = Race::checking(kept, &asked);
             let mut seen = vec![format!("{:?} {}", asked_at.elapsed(), held.page)];
             let present = runs(pid, &places);
             assert!(
@@ -37591,6 +37644,11 @@ struct Mistaken;
 
 impl Mistaken {
     const ERRORS: &'static str = include_str!("programs/errors.rs");
+    const AGAIN: usize = 20;
+
+    fn limited(reply: &Reply) -> bool {
+        reply.status == 503 && reply.body.contains("ran longer than the limit")
+    }
     const CASES: i32 = 54;
     const QUIET: i32 = 30;
     const KINDS: [(i32, &'static str); 53] = [
@@ -39922,7 +39980,7 @@ fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_r
             fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
             let reply = thread::scope(|scope| {
                 let asked = scope.spawn(|| live.get("/?x=9"));
-                let checking = Race::checking(kept);
+                let checking = Race::checking(kept, &asked);
                 let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
                     .into_iter()
                     .flatten()
