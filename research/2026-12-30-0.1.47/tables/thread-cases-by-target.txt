@@ -2,7 +2,10 @@ The two cases that start threads, by target (31.12.2026, tests/acceptance.rs Sui
 
 Where the target is not Linux, int-abs-overflow.rs and issue-8460.rs are listed as an exception:
 natively they end with 0 on Linux (native-against-interpreted.txt), interpreted they answer 501 unsupported,
-like every case that starts a thread there. Natively on a Mac the two cases were not run here.
+like every case that starts a thread there. Natively on a Mac (macOS 27.3, arm64, the pinned toolchain)
+both were built and ended with 0 on 2026-12-31: ../mac-c394852e/rohausgaben/native-status,
+int-abs-overflow.run.log and issue-8460.run.log. On the Mac as the host the test passed with
+unsupported for both.
 
 == host x86_64-unknown-linux-gnu, as committed
 test compiler_suite_for_arithmetic_answers_like_native_rust ... ok
