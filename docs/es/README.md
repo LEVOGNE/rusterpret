@@ -118,13 +118,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.46
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.47
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.46`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.47`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.46 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.47 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -249,7 +249,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.46 serving hello.rs
+rusterpret 0.1.47 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -681,7 +681,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.46 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.47 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -901,12 +901,18 @@ un 501 que la nombra (los nombres de macOS son `DYLD_LIBRARY_PATH` y
 pregunta por una variable que Rusterpret fija o lee para sí mismo, `RUSTC_ICE` o uno de los nombres
 `RUSTERPRET_…` que lee el programa, recibe un 501 que la nombra cuando el proceso de análisis la
 tiene, y `None` cuando no la tiene (desde la 0.1.45; hasta la 0.1.44 una página recibía
-`Some("0")` para `RUSTC_ICE`). Desde la 0.1.45 un crate que cargo compila para el proyecto lee
+`Some("0")` para `RUSTC_ICE`). Desde la 0.1.47 lo mismo vale en Linux para `MALLOC_ARENA_MAX` cuando
+Rusterpret la fijó para el proceso de análisis: la pregunta es 501, mientras que un valor que tú
+fijas para el servidor se lee sin la interfaz como de forma nativa. Desde la 0.1.45 un crate que
+cargo compila para el proyecto lee
 `RUSTC_WRAPPER`, `RUSTC`, `CARGO_TARGET_DIR`, `CARGO_ENCODED_RUSTFLAGS`, el enlazador del target y
 sus parientes tal como los da `cargo run` en el entorno del servidor, y no los valores que
-Rusterpret da a cargo; `PATH` y `RUST_RECURSION_COUNT` son tal como los da el cargo de la
-toolchain, sin el proxy de rustup, y `RUST_TARGET_PATH` es una carpeta vacía de Rusterpret (véase
-Límites conocidos). Desde la 0.1.20 diez flags para el compilador se toman como los toma
+Rusterpret da a cargo. Para `PATH` y `RUST_RECURSION_COUNT` la medida es `cargo run` con el cargo de
+la toolchain fijada iniciado por su ruta, como lo inicia Rusterpret, y no a través del proxy de
+rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y cuenta el segundo uno más; para un
+crate de un registro `RUST_TARGET_PATH` es una carpeta vacía de Rusterpret, y una biblioteca local
+lo lee como de forma nativa en Linux (véase Límites conocidos). Desde la 0.1.20 diez flags para el
+compilador se toman como los toma
 `cargo run`, de `build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de
 `RUSTFLAGS` y sus parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint
 `-A`, `-W`, `-D`, `-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y
@@ -937,7 +943,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.46. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.47. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -988,12 +994,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.46
+## Qué puede ejecutar la 0.1.47
 
-Rusterpret 0.1.46 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.47 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.46 |
+| Área | Admitido en la 0.1.47 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1001,6 +1007,7 @@ declara.
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, de una biblioteca local o de un crate de crates.io, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
+| Hilos | en Linux, desde la 0.1.47: `std::thread::spawn`, `Builder` con un nombre y un tamaño de pila, `scope`, `join`, `park` y `unpark`, `yield_now`, `Mutex` y `RwLock` entre hilos con envenenamiento, `Condvar`, `Barrier`, `Once` y `OnceLock`, los canales de `std::sync::mpsc`, atómicos y valores `thread_local!` de cada hilo. Los hilos de una petición se turnan en el único intérprete, véase [Hilos](#hilos). No en macOS, y nada que espere un tiempo |
 | Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página, también como enlace duro de un enlace, no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
@@ -1025,7 +1032,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Todavía no se admite: archivos fuera de la carpeta servida,
-el propietario de un archivo, el entorno, procesos y sockets, hilos, closures `async`, crates con un
+el propietario de un archivo, el entorno, procesos y sockets, hilos en macOS, en un hilo todo lo que
+espera un tiempo (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) y
+`available_parallelism`, closures `async`, crates con un
 script de compilación o una macro procedimental, workspaces sin paquete en su raíz, crates de git o de un
 registry distinto de crates.io, funciones externas, ensamblador en línea, operaciones vectoriales
 más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intrínsecos de fast-math.
@@ -1186,6 +1195,98 @@ archivo no cuenta pasos, porque la página no hace ningún trabajo mientras espe
 propio en tiempo: 30 segundos, o `--lock-limit`. El límite de un análisis pertenece a la preparación
 de la página y se mide en tiempo.
 
+### Hilos
+
+Desde la 0.1.47 una página puede iniciar hilos en Linux. Son hilos del intérprete, no del sistema:
+todos los hilos de una petición se ejecutan en la única máquina de esa petición, uno cada vez. Un
+hilo se ejecuta hasta que espera (un cerrojo, un `Condvar`, un canal, un `join`, `park`), hasta
+que cede el turno (`yield_now`, `spin_loop`) o hasta que termina, y entonces sigue el siguiente que
+puede ejecutarse. Ningún hilo se interrumpe en ningún otro punto. Así, dos peticiones a la misma
+página con la misma entrada toman el mismo camino, con el mismo número de pasos, y lo que calcula
+una página no depende de una carrera.
+
+```rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+pub fn run(x: u64) -> u64 {
+    let sum = Arc::new(Mutex::new(0));
+    let workers: Vec<_> = (1..=4)
+        .map(|part| {
+            let sum = Arc::clone(&sum);
+            thread::spawn(move || *sum.lock().unwrap() += part * x)
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+    *sum.lock().unwrap()
+}
+```
+
+Los pasos de todos los hilos cuentan contra el único límite de la petición, y también su memoria: la
+pila de un hilo iniciado tiene 2 MiB, o lo que pida `Builder::stack_size`, y se toma de los 64 MiB
+del heap. Así, con la pila por defecto una petición mantiene 31 hilos a la vez, y solo una página
+que pide pilas más pequeñas alcanza el otro límite, 256 hilos que no han terminado. Donde la memoria
+o ese número se agotan, `spawn` falla como en un sistema en su límite, con
+`Os { code: 11, kind: WouldBlock, .. }`. Un programa que trata este error sigue con menos hilos, y
+uno que usa `thread::spawn` entra en pánico: una página que inicia 400 hilos que esperan todos
+cuenta 400 iniciados de forma nativa y 31 aquí. Los resultados se comparan con Rust nativo donde el
+programa los fija: lo que un hilo devuelve a `join`, lo que contiene al final un cerrojo, un canal o
+un atómico.
+
+Cinco cosas difieren de un programa nativo, y cada una es un límite de esta versión:
+
+1. **Un hilo que espera sin decirlo nunca recibe su respuesta.** Un bucle como
+   `while !flag.load(Ordering::SeqCst) {}` espera a otro hilo sin una llamada al sistema, sin
+   `yield_now` y sin `spin_loop`. De forma nativa el otro hilo pone la bandera entretanto. Aquí
+   nunca se ejecuta, y la petición termina en el límite de pasos con 500. Falla; nunca calcula un
+   valor erróneo. Con `std::hint::spin_loop()` o `thread::yield_now()` en el bucle se ejecuta como
+   de forma nativa.
+2. **Un límite de pila puede llegar antes que de forma nativa.** La pila de un hilo tiene el tamaño
+   que tiene de forma nativa, pero un marco del intérprete no es el marco de la función compilada.
+   Una recursión profunda en un hilo puede terminar con `stack limit of 2 MiB exceeded` donde el
+   hilo nativo todavía tiene espacio, nunca al revés.
+3. **Cuando termina el primer hilo, los demás se abandonan.** Después de que `run` haya devuelto,
+   los hilos iniciados siguen solo mientras el final de la petición espera a uno de ellos. Un hilo
+   al que nadie esperó con join se detiene donde estaba, y lo que habría hecho después no ocurre,
+   donde de forma nativa podría haber seguido. Después de `exit` en cualquier hilo y después de un
+   error en el primer hilo los demás se abandonan enseguida, y la respuesta es esa salida o ese
+   error. El hilo que llamó a `exit` se cierra como de forma nativa: sus valores locales de hilo se
+   abandonan y se escribe lo que había en el búfer de la salida estándar. Donde el final de una
+   petición necesita un cerrojo que tiene un hilo abandonado, el programa nativo se cuelga, porque
+   ese hilo nunca lo suelta. Aquí una petición que devolvió termina como interbloqueo, y una que
+   terminó con un pánico o con `exit` conserva esa respuesta.
+4. **El orden de la salida que escriben varios hilos a la vez no se compara.** Sigue el orden
+   descrito arriba y es el mismo en cada ejecución, pero es uno de los órdenes que puede mostrar un
+   programa nativo, no el que muestra.
+5. **Un hilo iniciado no se ejecuta antes de que el que lo inició espere o ceda el turno.** Un bucle
+   que inicia 40 hilos y suelta sus handles mantiene 40 pilas a la vez y falla en el 32.º con
+   `WouldBlock`, donde de forma nativa cada hilo termina antes de que empiece el siguiente:
+
+   ```rust
+   for round in 0..40 {
+       drop(thread::spawn(move || round));
+   }
+   ```
+
+   Con un `join`, o un `thread::yield_now()` después de cada inicio, se ejecutan los 40.
+
+Una página cuyos hilos esperan todos, sin que quede ninguno que pueda despertar a otro, se colgaría
+de forma nativa. Aquí termina enseguida con 500, `X-Rusterpret-Error: runtime` y
+`X-Rusterpret-Error-Kind: deadlock`: `every thread of the page waits and none can wake another`.
+Esto, a propósito, no es lo que hace el programa nativo, que espera para siempre; `lock` sigue
+siendo el tipo de una espera a un bloqueo de archivo que alcanzó su límite de tiempo.
+
+No se admite en un hilo: todo lo que espera un tiempo, que se responde con 501 (`thread::sleep`,
+`park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), y `available_parallelism`. Una página que
+llama a mano a la llamada al sistema `futex` recibe 501 para cada operación sin
+`FUTEX_PRIVATE_FLAG`, porque aquí ningún futex se comparte entre procesos. En macOS el inicio de un
+hilo se responde con 501 `the start of a thread`, como antes de la 0.1.47.
+
+Aún no comprobado: una página con hilos bajo `--analysis-memory`, hilos en un crate de crates.io,
+Linux sobre aarch64, y macOS.
+
 ## MCP y API
 
 Todo lo que haces a mano con Rusterpret también lo puede hacer un programa: listar las páginas, leer y
@@ -1242,7 +1343,8 @@ límite de 1,048,576 bytes de un cuerpo cuenta los bytes tal como son, como desd
 Desde la 0.1.23 una respuesta que no es la respuesta de la propia página lleva además `error`: el
 motivo, como datos. `class` es el valor de `X-Rusterpret-Error`. `kind` dice qué ocurrió: `panic`,
 `overflow`, `division`, `index`, `unwrap_none`, `expect_none` y `unwrap_err` para un pánico;
-`stack`, `steps`, `memory` y `lock` para un límite de una petición; `abort`, `exit` y `access` para
+`stack`, `steps`, `memory` y `lock` para un límite de una petición; desde la 0.1.47 `deadlock` para
+una página cuyos hilos esperan todos; `abort`, `exit` y `access` para
 un final; `unsupported`, `outside` y `hidden` para lo que una página no puede hacer aquí; `response`
 para un estado o un destino que una respuesta no puede llevar; y `diagnostic`, `unsupported` y
 `compiler` para una página que no se ejecutó. El tipo de un pánico se lee de la función de la
@@ -1400,7 +1502,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.46 serving /home/you/site
+rusterpret 0.1.47 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1590,7 +1692,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.46 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.47 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1641,7 +1743,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.46 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.47 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1713,7 +1815,13 @@ direcciones, que es más que la memoria en uso, así que un límite por debajo d
 detener un análisis corriente; protege contra un análisis que crece de forma enorme y no contra la
 memoria que un proceso de análisis retiene a lo largo de muchas preparaciones, que en Linux estuvo
 entre 37 y 113 MiB para una página de 196 líneas y depende de las arenas del asignador de memoria
-(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44); y en macOS, que no tiene ningún límite de
+(véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.44). Desde la 0.1.47 el servidor inicia su proceso de
+análisis en Linux con `MALLOC_ARENA_MAX=2` cuando esa variable no está fijada en su propio entorno,
+y un proceso de análisis retuvo entonces como máximo 56.9 MiB de memoria anónima a lo largo de
+100,000 preparaciones donde sin ella retenía hasta 124.0 MiB (medido con la 0.1.46 y la variable
+fijada a mano, véase [`BENCHMARKS.md`](BENCHMARKS.md), 0.1.47); un valor que fijas tú mismo para el
+servidor llega sin cambios al proceso de análisis, y entonces Rusterpret no fija nada; y en macOS,
+que no tiene ningún límite de
 espacio de direcciones que fijar, la opción se acepta y no limita nada, lo que el arranque dice en
 una línea y `about` de la interfaz como `analysis_memory_enforced` (ejecutado en un Mac para la 0.1.42, véase el changelog). En la 0.1.41 eso se prometió y
 no era así: en macOS el servidor terminaba en su arranque con código de salida 2 cuando se daba la
@@ -1788,7 +1896,7 @@ carpetas de otras versiones que ningún servidor usa y ningún arranque prepara:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.46-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1827,7 +1935,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.46: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.47: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1861,11 +1969,13 @@ una sola unidad, las filas de la compilación, la instalación, el paquete y el 
 ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Para la 0.1.46 las filas de la
 compilación, la instalación, el paquete, el primer arranque, `hello.rs`, `examples/calculator.rs`,
 la página con `run(x: i32)`, `examples/site`, `examples/vorgaenge` y el primer formulario de
-`examples/ablage` se ejecutaron de nuevo sobre `eef2dcd1`, el primer arranque en 14.6 s. Hasta la
-0.1.33 esta frase nombraba cada nueva versión, mientras que el registro de cambios recoge la última
-ejecución de estos comandos para la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros
-trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
-`curl` consultó ese puerto:
+`examples/ablage` se ejecutaron de nuevo sobre `eef2dcd1`, el primer arranque en 14.6 s. Para la
+0.1.47 las mismas filas se ejecutaron de nuevo sobre `c394852e`, el primer arranque en 16.9 s en una
+máquina bajo la carga de otro usuario, y con ellas una página que inicia un hilo y lo espera con
+join, que responde `42`. Hasta la 0.1.33 esta frase nombraba cada nueva versión, mientras que el
+registro de cambios recoge la última ejecución de estos comandos para la 0.1.22. Esa máquina
+mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` y cada `mcp` con puerto se
+ejecutaron allí con otro puerto, y cada `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
@@ -1892,7 +2002,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | `rusterpret serve` en una copia de `examples/ablage`, después `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge` y después `GET /vorgaenge` | `303 See Other` con `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` contiene `A-101`, y la lista muestra A-101 como terminado |
 | el mismo servidor detenido con Ctrl+C e iniciado de nuevo, y después `GET /vorgaenge` | A-101 sigue terminado |
 | `chmod 555 .daten`, después `curl -i -d id=A-102` sobre la misma dirección y después `GET /vorgaenge` | 500 con `Nicht gespeichert` y `Permission denied (os error 13)`, y después la lista como antes |
-| una página que cambia el propietario de un archivo, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó, y para el hilo `the start of a thread` |
+| una página que cambia el propietario de un archivo y una que lee el entorno | el estado 501 con el nombre de la función que se alcanzó |
 | una página que copia un archivo, lista su carpeta y pide su carpeta de trabajo | el número de bytes copiados, los nombres ordenados de la carpeta y la carpeta servida como carpeta de trabajo |
 | una página que cambia su carpeta de trabajo, lee allí un archivo y fija su marca de tiempo de modificación | `true`, el contenido del archivo y la marca de tiempo que fijó |
 | una página que lee `../outside.txt` | el estado 501 y `which lies outside the served folder` |
@@ -1968,7 +2078,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.46
+## Límites conocidos de la 0.1.47
 
 - **En macOS, desde la 0.1.43, `fs::copy` lo hace el propio sistema, a través de una carpeta
   propia,** para que los atributos extendidos, los flags y el resource fork de un archivo se copien
@@ -2037,8 +2147,10 @@ están en inglés.
 - Una petición que espera un bloqueo de archivo lo intenta de nuevo cada 1 a 16 ms, así que puede
   tardar hasta 16 ms más que un programa nativo en obtener un bloqueo que se soltó, y su espera no
   aparece en `/proc/locks`. A los 30 segundos, o a los que fije `--lock-limit`, termina con un error.
-- El entorno, los hilos y las funciones externas todavía no se admiten. Tampoco se
-  admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué más
+- El entorno y las funciones externas todavía no se admiten, y la entrada estándar tampoco. Desde
+  la 0.1.47 los hilos se ejecutan en Linux, uno cada vez y con los cinco límites enumerados en
+  [Hilos](#hilos); en macOS el inicio de un hilo se responde con 501. El registro de cambios
+  de la 0.1.3 enumera qué más
   encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
   nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página,
@@ -2230,11 +2342,14 @@ están en inglés.
   `Cargo.toml`, en cualquier escritura, no buscando la palabra: una dependencia que se llama ella
   misma `patch`, `replace` o `lints` funciona. Un `Cargo.toml` cuya forma Rusterpret no puede seguir
   se rechaza.
-- Un crate lee `PATH` y `RUST_RECURSION_COUNT` tal como los da el cargo de la toolchain fijada, no
-  como `cargo run` a través del proxy de rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y
-  cuenta uno más, y `RUST_TARGET_PATH` como una carpeta vacía de Rusterpret, que el compilador lee
-  él mismo. Igual en Linux y en macOS; la comparación de todo el entorno con `cargo run` solo se
-  ejecuta en Linux, porque lee `/proc`.
+- Un crate lee `PATH` y `RUST_RECURSION_COUNT` tal como los da el cargo de la toolchain fijada
+  iniciado por su ruta, que es la medida desde la 0.1.47 y así se compara, y no como `cargo run` a
+  través del proxy de rustup, que pone `$CARGO_HOME/bin` delante de `PATH` y cuenta uno más.
+  Un crate de un registro lee `RUST_TARGET_PATH` como una carpeta vacía de Rusterpret donde
+  `cargo run` no lee nada, porque el compilador lee él mismo ese mismo nombre para buscar la
+  descripción de un objetivo, y sin él buscaría en la copia del proyecto; una biblioteca local lo
+  lee como de forma nativa, ejecutado en Linux. Igual en Linux y en macOS; la comparación de todo
+  el entorno con `cargo run` solo se ejecuta en Linux, porque lee `/proc`.
 - Un proyecto cuyo `Cargo.toml` nombra su workspace con `package.workspace` se responde con 501,
   «a project that belongs to a workspace named so is not supported yet», también donde de forma
   nativa se ejecuta.

@@ -1,0 +1,30 @@
+03:56:48 pressure before: some avg10=0.06 avg60=0.53 avg300=4.03 total=135230382927
+03:57:10 round, load 2.52, some avg10=0.03 avg60=0.39 avg300=3.74 total=135230428222
+03:57:18 round, load 2.29, some avg10=0.01 avg60=0.35 avg300=3.66 total=135230430879
+03:57:25 round, load 2.18, some avg10=0.00 avg60=0.31 avg300=3.56 total=135230435582
+03:57:33 round, load 2.08, some avg10=0.00 avg60=0.27 avg300=3.46 total=135230447639
+03:57:40 round, load 1.99, some avg10=1.03 avg60=0.45 avg300=3.42 total=135230597587
+03:57:47 round, load 1.84, some avg10=0.56 avg60=0.41 avg300=3.35 total=135230600554
+03:57:55 round, load 1.69, some avg10=0.25 avg60=0.36 avg300=3.25 total=135230602736
+03:58:02 round, load 1.58, some avg10=0.11 avg60=0.31 avg300=3.17 total=135230603826
+03:58:10 round, load 1.46, some avg10=0.06 avg60=0.28 avg300=3.10 total=135230604675
+03:58:17 round, load 1.39, some avg10=0.02 avg60=0.24 avg300=3.02 total=135230606217
+03:58:25 round, load 1.27, some avg10=0.01 avg60=0.21 avg300=2.93 total=135230606959
+03:58:32 round, load 1.23, some avg10=0.00 avg60=0.18 avg300=2.85 total=135230608687
+12 rounds in turn, median of 30 requests after 3 to warm up, a page that prints 1,000 lines with println!, fib(24) and a page that formats 1,000 lines without printing, ms
+neutral	printed (steps 2148479)	17.478 to 18.100, median of the rounds 17.765
+neutral	fib (steps 1500926)	7.531 to 7.880, median of the rounds 7.595
+neutral	formatted (steps 707707)	5.178 to 5.674, median of the rounds 5.379
+cold	printed (steps 2148479)	18.266 to 19.171, median of the rounds 18.637
+cold	fib (steps 1500926)	7.632 to 8.180, median of the rounds 7.737
+cold	formatted (steps 707707)	5.220 to 5.676, median of the rounds 5.369
+enter	printed (steps 2148479)	17.761 to 18.445, median of the rounds 18.135
+enter	fib (steps 1500926)	7.720 to 7.999, median of the rounds 7.804
+enter	formatted (steps 707707)	5.651 to 5.836, median of the rounds 5.708
+threads	printed (steps 2148479)	18.408 to 19.097, median of the rounds 18.616
+threads	fib (steps 1500926)	7.675 to 7.878, median of the rounds 7.753
+threads	formatted (steps 707707)	5.558 to 6.007, median of the rounds 5.765
+base	printed (steps 2148479)	17.766 to 18.577, median of the rounds 18.260
+base	fib (steps 1500926)	7.496 to 7.794, median of the rounds 7.615
+base	formatted (steps 707707)	5.531 to 6.256, median of the rounds 5.671
+03:58:32 pressure after: some avg10=0.00 avg60=0.18 avg300=2.85 total=135230608687

@@ -70,6 +70,22 @@ mod shapes;
 mod collections;
 
 #[allow(clippy::all)]
+#[path = "programs/threads.rs"]
+mod threads;
+
+#[allow(clippy::all)]
+#[path = "programs/stuck.rs"]
+mod stuck;
+
+#[allow(clippy::all)]
+#[path = "programs/futex.rs"]
+mod futex;
+
+#[allow(clippy::all)]
+#[path = "programs/closing.rs"]
+mod closing;
+
+#[allow(clippy::all)]
 #[path = "programs/abstractions.rs"]
 mod abstractions;
 
@@ -514,6 +530,11 @@ impl Live {
     const NUMBERS: &'static str = include_str!("programs/numbers.rs");
     const SHAPES: &'static str = include_str!("programs/shapes.rs");
     const COLLECTIONS: &'static str = include_str!("programs/collections.rs");
+    const THREADS: &'static str = include_str!("programs/threads.rs");
+    const STUCK: &'static str = include_str!("programs/stuck.rs");
+    const FUTEX: &'static str = include_str!("programs/futex.rs");
+    const CLOSING: &'static str = include_str!("programs/closing.rs");
+    const LEAVING: &'static str = include_str!("programs/leaving.rs");
     const ABSTRACTIONS: &'static str = include_str!("programs/abstractions.rs");
     const SYSTEM: &'static str = include_str!("programs/system.rs");
     const WAITING: &'static str = include_str!("programs/waiting.rs");
@@ -1727,6 +1748,11 @@ fn rust_outside_the_scope_is_reported() {
     ] {
         live.write(source);
         let reached = live.run(7);
+        if named.ends_with("the start of a thread, which is not supported yet") && !Foreign::apple()
+        {
+            assert_eq!((reached.status, reached.body.as_str()), (200, "8"));
+            continue;
+        }
         assert_eq!(
             (reached.status, reached.header("x-rusterpret-error")),
             (501, "unsupported"),
@@ -2980,12 +3006,21 @@ impl Suite {
         "warnings",
     ];
     const WRAPPER: &'static str = "\npub fn run() -> i32 {\n    let _ = main();\n    0\n}\n";
-    const DIFFERENT: [(&'static str, &'static str); 4] = [
+    const DIFFERENT: [(&'static str, &'static str); 2] = [
         ("f16-f128-lit.rs", "unsupported"),
         ("float_math.rs", "unsupported"),
-        ("int-abs-overflow.rs", "unsupported"),
-        ("issue-8460.rs", "unsupported"),
     ];
+    const ONCE_DIFFERENT: [&'static str; 2] = ["int-abs-overflow.rs", "issue-8460.rs"];
+
+    fn different(name: &str) -> Option<&'static str> {
+        Self::DIFFERENT
+            .iter()
+            .find(|(case, _)| *case == name)
+            .map(|(_, kind)| *kind)
+            .or_else(|| {
+                (!Foreign::linux() && Self::ONCE_DIFFERENT.contains(&name)).then_some("unsupported")
+            })
+    }
 
     fn files() -> Vec<PathBuf> {
         let mut files: Vec<PathBuf> = fs::read_dir(Self::FOLDER)
@@ -4020,7 +4055,7 @@ impl Review {
     ];
     const DETECTED: [(&'static str, &'static [i32]); 1] = [("pages/d08-library-for-miri.rs", &[0])];
     const DIFFERENT: [(&'static str, usize); 27] = [
-        ("pages/d02-environment.rs", 4),
+        ("pages/d02-environment.rs", 2),
         ("pages/d04-async-closure.rs", 19),
         ("pages/d05-runtime-services.rs", 8),
         ("pages/d06-environment-more.rs", 11),
@@ -4472,12 +4507,17 @@ fn compiler_suite_for_arithmetic_answers_like_native_rust() {
         fs::copy(source, live.site(&name)).expect("case in the site");
     }
     let step = if Random::rounds() >= 20_000 { 1 } else { 7 };
-    for source in files.iter().step_by(step) {
+    for (index, source) in files.iter().enumerate() {
         let name = source.file_name().expect("name").to_string_lossy();
+        let listed = Suite::DIFFERENT.iter().any(|(case, _)| *case == name)
+            || Suite::ONCE_DIFFERENT.contains(&name.as_ref());
+        if index % step != 0 && !listed {
+            continue;
+        }
         let native = Suite::native(source, &work);
         let interpreted = Suite::interpreted(&live, source);
-        match Suite::DIFFERENT.iter().find(|(case, _)| *case == name) {
-            Some((_, kind)) => assert_eq!(interpreted.0, *kind, "{name}: {}", interpreted.1),
+        match Suite::different(&name) {
+            Some(kind) => assert_eq!(interpreted.0, kind, "{name}: {}", interpreted.1),
             None => assert_eq!(interpreted, native, "{name}"),
         }
     }
@@ -4642,6 +4682,14 @@ impl Foreign {
         std::env::var("RUSTERPRET_TARGET")
             .ok()
             .is_some_and(|target| !target.is_empty() && target != env!("RUSTERPRET_HOST"))
+    }
+
+    fn linux() -> bool {
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .unwrap_or_else(|| String::from(env!("RUSTERPRET_HOST")))
+            .contains("-linux-")
     }
 
     fn apple() -> bool {
@@ -13144,8 +13192,8 @@ fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
         ("index.rs", asm),
         ("entry.rs", "pub fn start(x: i32) -> i32 {\n    x\n}\n"),
         (
-            "thread.rs",
-            "pub fn run() -> i32 {\n    std::thread::spawn(|| 1).join().unwrap()\n}\n",
+            "asked.rs",
+            "pub fn run() -> usize {\n    std::env::args().count()\n}\n",
         ),
         ("wrong.rs", "pub fn run() -> i32 {\n    \"text\"\n}\n"),
         ("fine.rs", "pub fn run() -> i32 {\n    1\n}\n"),
@@ -13216,7 +13264,7 @@ fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
             && missing[0].find("line").is_none(),
         "a finding without a place has none in the data: {entry:?}"
     );
-    for page in ["/thread", "/wrong"] {
+    for page in ["/asked", "/wrong"] {
         let other = asked(page);
         assert!(
             other.get("error").find("findings").is_none(),
@@ -39759,7 +39807,7 @@ fn a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and
     }
     let said =
         "\n\nIt may have reached its limit of 1024 MiB of address space (`--analysis-memory`).\n";
-    let directory = Live::directory("memory-library");
+    let directory = Live::directory("memory-cargo-library");
     let cache = directory.join("cache");
     let site = directory.join("site");
     Live::put(
@@ -44357,7 +44405,9 @@ fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
             );
             let unlisted: Vec<&String> = given
                 .iter()
-                .filter(|name| *name != "RUSTC_ICE" && !read.contains(name))
+                .filter(|name| {
+                    *name != "RUSTC_ICE" && *name != Bounded::NAME && !read.contains(name)
+                })
                 .collect();
             assert_eq!(
                 unlisted,
@@ -44368,12 +44418,167 @@ fn a_page_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
     }
 }
 
+struct Bounded;
+
+impl Bounded {
+    const NAME: &'static str = "MALLOC_ARENA_MAX";
+    const PAGE: &'static str = "pub fn run() -> String {\n    match option_env!(\"MALLOC_ARENA_MAX\") {\n        Some(value) => format!(\"set to [{value}]\"),\n        None => String::from(\"-\"),\n    }\n}\n";
+
+    fn options(interface: bool, memory: bool) -> Vec<&'static str> {
+        let mut options = Vec::new();
+        if interface {
+            options.push("--api");
+        }
+        if memory {
+            options.extend(["--analysis-memory", "4096"]);
+        }
+        options
+    }
+
+    fn held(live: &Live) -> Vec<Option<String>> {
+        live.analysers()
+            .iter()
+            .map(|pid| {
+                fs::read(format!("/proc/{pid}/environ"))
+                    .unwrap_or_default()
+                    .split(|byte| *byte == 0)
+                    .find_map(|entry| {
+                        String::from_utf8_lossy(entry)
+                            .strip_prefix(Self::NAME)
+                            .and_then(|rest| rest.strip_prefix('='))
+                            .map(str::to_owned)
+                    })
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn the_analysis_process_runs_with_two_arenas_of_the_allocator_and_the_page_does_not_read_that() {
+    for interface in [false, true] {
+        for memory in [false, true] {
+            let case = format!("interface {interface}, memory {memory}");
+            let project = Project::lay(
+                &format!("arenas-{interface}-{memory}"),
+                &[("index.rs", Bounded::PAGE)],
+            );
+            let live = project.served(
+                &Bounded::options(interface, memory),
+                &Project::TOKEN,
+                &[Bounded::NAME],
+            );
+            let reply = live.get("/");
+            if !cfg!(target_os = "linux") {
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "-"),
+                    "{case}: outside Linux nothing is set and the page reads what the server has"
+                );
+                Ground::skipped(
+                    "platform-linux",
+                    "the test not run on this platform: the number of arenas is set on Linux only, and the environment of the analysis process is read from /proc",
+                );
+                continue;
+            }
+            assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+            assert!(
+                reply
+                    .body
+                    .contains(&format!("for {}, {}", Bounded::NAME, Owned::OWN)),
+                "{case}: {}",
+                reply.body
+            );
+            let held = Bounded::held(&live);
+            assert!(
+                !held.is_empty() && held.iter().all(|value| value.as_deref() == Some("2")),
+                "{case}: every analysis process runs with two arenas: {held:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads() {
+    let live = Live::folder_with(
+        "arenas-of-the-project",
+        &[
+            ("index.rs", Bounded::PAGE),
+            (".cargo/config.toml", "[env]\nMALLOC_ARENA_MAX = \"7\"\n"),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+        ],
+        &["--port", "0"],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "set to [7]"),
+        "the page reads the value of its project as with cargo run"
+    );
+}
+
+#[test]
+fn a_number_of_arenas_the_operator_sets_reaches_the_analysis_process_unchanged() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: the number of arenas is set on Linux only, and the environment of the analysis process is read from /proc",
+        );
+        return;
+    }
+    for value in ["5", ""] {
+        for interface in [false, true] {
+            for memory in [false, true] {
+                let case = format!("[{value}], interface {interface}, memory {memory}");
+                let project = Project::lay(
+                    &format!("arenas-own-{}-{interface}-{memory}", value.len()),
+                    &[("index.rs", Bounded::PAGE)],
+                );
+                let mut settings = Project::TOKEN.to_vec();
+                settings.push((Bounded::NAME, value));
+                let live = project.serve(&Bounded::options(interface, memory), &settings);
+                let reply = live.get("/");
+                match interface {
+                    false => assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, format!("set to [{value}]").as_str()),
+                        "{case}: the page reads the value of the operator as the native program does"
+                    ),
+                    true => assert!(
+                        reply.status == 501
+                            && reply.body.contains(&format!(
+                                "for {}, {}",
+                                Bounded::NAME,
+                                Owned::OWN
+                            )),
+                        "{case}: behind the interface a page reads nothing of the server: {} {}",
+                        reply.status,
+                        reply.body
+                    ),
+                }
+                let held = Bounded::held(&live);
+                assert!(
+                    !held.is_empty() && held.iter().all(|held| held.as_deref() == Some(value)),
+                    "{case}: the value of the operator reaches every analysis process: {held:?}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn a_local_library_never_reads_a_variable_rusterpret_sets_or_reads_for_itself() {
-    for name in ["RUSTC_ICE", "RUSTERPRET_CACHE"] {
+    let mut names = vec!["RUSTC_ICE", "RUSTERPRET_CACHE"];
+    if cfg!(target_os = "linux") && std::env::var_os(Bounded::NAME).is_none() {
+        names.push(Bounded::NAME);
+    }
+    for name in names {
         for interface in [false, true] {
             let project = Tangle::project(
-                &format!("library-own-{}-{interface}", name.len()),
+                &format!("library-own-{}-{interface}", name.to_lowercase()),
                 "\n[dependencies]\na = { path = \"a\" }\n",
                 None,
             );
@@ -44668,7 +44873,16 @@ fn with_a_limit_a_project_reads_the_pwd_cargo_gives_it_also_when_the_server_has_
 struct Mirrored;
 
 impl Mirrored {
-    const LIMITS: [&'static str; 3] = ["RUST_TARGET_PATH", "RUST_RECURSION_COUNT", "PATH"];
+    const LIMITS: [&'static str; 1] = ["RUST_TARGET_PATH"];
+
+    fn cargo() -> PathBuf {
+        let toolchain = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .expect("rustc must run");
+        PathBuf::from(String::from_utf8_lossy(&toolchain.stdout).trim()).join("bin/cargo")
+    }
 
     fn names() -> Vec<String> {
         let host = Cold::host().to_uppercase().replace(['-', '.'], "_");
@@ -44796,7 +45010,7 @@ fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_th
         let environ = fs::read(format!("/proc/{}/environ", live.child.id()))
             .expect("the environment of the server");
         let folder = fs::read_link(format!("/proc/{}/cwd", live.child.id())).expect("its folder");
-        let mut native = Command::new("cargo");
+        let mut native = Command::new(Mirrored::cargo());
         native.env_clear().current_dir(&folder);
         if !interface {
             for entry in environ
@@ -44875,4 +45089,451 @@ fn a_crate_and_a_page_read_the_environment_of_cargo_run_in_the_environment_of_th
             "interface {interface}, memory {memory}: what a crate and a page read is what they read under cargo run started in the environment of the server"
         );
     }
+}
+
+struct Strands;
+
+impl Strands {
+    const CASES: i32 = 25;
+    const INPUTS: [i32; 4] = [0, 1, 3, 6];
+    const STUCK: i32 = 4;
+    const HUNG: Duration = Duration::from_millis(400);
+    const PRIVATE: i32 = 9;
+    const TOGETHER: i32 = 8;
+    const LEFT: [(i32, bool); 5] = [(1, true), (2, true), (3, true), (4, false), (5, false)];
+    const ANSWERED: &'static str = "the sibling ran\nthe sibling answered\n";
+    const CLOSED: [(i32, &'static str); 4] = [
+        (20, "deadlock"),
+        (21, "panic"),
+        (22, "exit"),
+        (23, "deadlock"),
+    ];
+    const CALLER: &'static str =
+        "pub fn run(case: i32, x: i32) -> String {\n    mylib::run(case, x)\n}\n";
+    const SHARED: [(i32, u32); 3] = [(9, 1), (10, 1), (11, 9)];
+    const NUMBER: u32 = if cfg!(target_arch = "aarch64") {
+        98
+    } else {
+        202
+    };
+    const LIMIT: &'static str = "use std::thread;\n\npub fn run(x: usize) -> String {\n    let mut held = Vec::new();\n    let failed = loop {\n        let built = match x {\n            0 => thread::Builder::new(),\n            size => thread::Builder::new().stack_size(size),\n        };\n        match built.spawn(thread::park) {\n            Ok(handle) => held.push(handle),\n            Err(error) => break error,\n        }\n    };\n    format!(\"{} {:?} {:?}\", held.len(), failed.kind(), failed.raw_os_error())\n}\n";
+    const PANICKING: &'static str = "use std::thread;\n\npub fn run(x: usize) -> usize {\n    let mut held = Vec::new();\n    loop {\n        held.push(thread::spawn(thread::park));\n        if held.len() > 100_000 {\n            return x;\n        }\n    }\n}\n";
+    const FOREIGN: &'static str = include_str!("programs/strands.rs");
+    const PANICKED: &'static str = "use std::thread;\n\nstruct Slow(i32);\n\nimpl Drop for Slow {\n    fn drop(&mut self) {\n        for _ in 0..self.0 {\n            thread::yield_now();\n        }\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    thread::spawn(move || {\n        let _slow = Slow(x + 5);\n        panic!(\"the child gave up\");\n    });\n    let _slow = Slow(1);\n    panic!(\"the first thread gave up at {x}\");\n}\n";
+    const TIMED: &'static str = "use std::time::Duration;\n\npub fn run(x: u64) -> u64 {\n    std::thread::park_timeout(Duration::from_millis(x));\n    x\n}\n";
+    const ENDLESS: &'static str = "use std::thread;\n\nfn deep(level: u64) -> u64 {\n    let room = [level; 4096];\n    match level {\n        0 => room[0],\n        _ => deep(level - 1) + std::hint::black_box(room)[1],\n    }\n}\n\npub fn run(x: u64) -> String {\n    let handle = thread::spawn(move || match x {\n        0 => loop {\n            std::hint::spin_loop();\n        },\n        level => deep(level),\n    });\n    format!(\"{:?}\", handle.join().ok())\n}\n";
+
+    fn hangs(case: i32) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || sender.send(stuck::run(case, 7)));
+        receiver.recv_timeout(Self::HUNG).is_err()
+    }
+}
+
+#[test]
+fn threads_give_what_native_rust_gives_where_the_program_fixes_the_result() {
+    let live = Live::start("threads", Live::THREADS);
+    for case in 0..Strands::CASES {
+        for x in Strands::INPUTS {
+            let target = format!("/?case={case}&x={x}");
+            let reply = live.get(&target);
+            if Foreign::apple() {
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "case {case}, x={x}: {}",
+                    reply.body
+                );
+                continue;
+            }
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, threads::run(case, x).as_str()),
+                "case {case}, x={x}"
+            );
+            let again = live.get(&target);
+            assert_eq!(
+                (again.body.as_str(), again.header("x-rusterpret-steps")),
+                (reply.body.as_str(), reply.header("x-rusterpret-steps")),
+                "case {case}, x={x}: a second run takes the same way"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_page_whose_threads_all_wait_ends_as_a_deadlock_where_native_rust_hangs() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::start("stuck", Live::STUCK);
+    for case in 0..Strands::STUCK {
+        assert!(Strands::hangs(case), "case {case} ends natively");
+        let reply = live.get(&format!("/?case={case}&x=7"));
+        assert_eq!(
+            (
+                reply.status,
+                reply.header("x-rusterpret-error"),
+                reply.header("x-rusterpret-error-kind")
+            ),
+            (500, "runtime", "deadlock"),
+            "case {case}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("every thread of the page waits and none can wake another"),
+            "case {case}: {}",
+            reply.body
+        );
+    }
+    live.write(Live::DOUBLED);
+    assert_eq!(live.run(7).body, "14");
+}
+
+#[test]
+fn threads_behind_the_interface_answer_as_without_it_and_a_deadlock_comes_as_data() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::interface(
+        "threads-interface",
+        &[("index.rs", Live::THREADS), ("stuck.rs", Live::STUCK)],
+    );
+    for case in 0..Strands::CASES {
+        let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"case\":{case},\"x\":3}}}}");
+        let ran = Parsed::parse(&live.api("run", &asked).body);
+        assert_eq!(
+            (ran.get("status"), ran.get("body").text()),
+            (
+                &Parsed::Number(String::from("200")),
+                threads::run(case, 3).as_str()
+            ),
+            "case {case}"
+        );
+        assert_eq!(
+            live.get(&format!("/?case={case}&x=3")).body,
+            ran.get("body").text(),
+            "case {case}"
+        );
+    }
+    let stuck = Parsed::parse(
+        &live
+            .api(
+                "run",
+                "{\"page\":\"/stuck\",\"arguments\":{\"case\":0,\"x\":7}}",
+            )
+            .body,
+    );
+    assert_eq!(stuck.get("status"), &Parsed::Number(String::from("500")));
+    assert_eq!(stuck.get("error").get("class").text(), "runtime");
+    assert_eq!(stuck.get("error").get("kind").text(), "deadlock");
+    assert_eq!(
+        stuck.get("error").get("message").text(),
+        "every thread of the page waits and none can wake another"
+    );
+}
+
+#[test]
+fn requests_with_threads_at_the_same_time_answer_each_as_alone() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::start("threads-together", Live::THREADS);
+    let alone: Vec<_> = (0..Strands::CASES)
+        .map(|case| {
+            let reply = live.get(&format!("/?case={case}&x=6"));
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, threads::run(case, 6).as_str()),
+                "case {case}"
+            );
+            (
+                reply.body.clone(),
+                String::from(reply.header("x-rusterpret-steps")),
+            )
+        })
+        .collect();
+    thread::scope(|scope| {
+        for client in 0..Strands::TOGETHER {
+            let (live, alone) = (&live, &alone);
+            scope.spawn(move || {
+                for turn in 0..Strands::CASES {
+                    let case = (turn + client * 3) % Strands::CASES;
+                    let reply = live.get(&format!("/?case={case}&x=6"));
+                    assert_eq!(
+                        (reply.body.as_str(), reply.header("x-rusterpret-steps")),
+                        (
+                            alone[case as usize].0.as_str(),
+                            alone[case as usize].1.as_str()
+                        ),
+                        "client {client}, case {case}"
+                    );
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn threads_in_a_local_library_answer_as_in_the_page() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let project = Local::project("threads-library");
+    fs::write(project.site.join(Local::LIBRARY), Live::THREADS).expect("the library");
+    fs::write(project.site.join("index.rs"), Strands::CALLER).expect("the page");
+    let live = project.serve(&[], &[]);
+    for case in 0..Strands::CASES {
+        let reply = live.get(&format!("/?case={case}&x=1"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, threads::run(case, 1).as_str()),
+            "case {case}"
+        );
+    }
+}
+
+#[test]
+fn the_end_of_a_request_that_needs_a_lock_of_a_dropped_thread_ends_where_native_rust_hangs() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(closing::run(Strands::CLOSED[3].0)));
+    assert!(
+        receiver.recv_timeout(Strands::HUNG).is_err(),
+        "the destructor that needs the lock ends natively"
+    );
+    let live = Live::start("closing", Live::CLOSING);
+    for (x, kind) in Strands::CLOSED {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, kind),
+            "x={x}: {}",
+            reply.body
+        );
+    }
+    for x in [0, 10] {
+        assert_eq!(live.run(x).body, x.to_string(), "x={x}");
+    }
+}
+
+#[test]
+fn an_exit_in_any_thread_closes_that_thread_as_natively_and_drops_the_others() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::interface(
+        "leaving",
+        &[("index.rs", Live::DOUBLED), ("leaving.rs", Live::LEAVING)],
+    );
+    let work = live.directory.join("native");
+    let binary = Process::built("leaving.rs", Live::LEAVING, Process::MAIN, &work);
+    for (x, whole) in Strands::LEFT {
+        let (code, native) = Process::ran(&binary, &work, x);
+        assert_eq!(code, Some(3), "x={x}: {native}");
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/leaving\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let answer = Parsed::parse(&reply.body);
+        assert_eq!(
+            (
+                answer.get("status"),
+                answer.get("headers").get("X-Rusterpret-Error-Kind").text()
+            ),
+            (&Parsed::Number(String::from("500")), "exit"),
+            "x={x}: {}",
+            reply.body
+        );
+        let printed = answer.get("printed").text();
+        assert!(!native.contains("after"), "x={x}: {native}");
+        assert_eq!(
+            native.ends_with(Strands::ANSWERED),
+            !whole,
+            "x={x}: {native}"
+        );
+        assert_eq!(printed, native.trim_end_matches(Strands::ANSWERED), "x={x}");
+    }
+    let (code, native) = Process::ran(&binary, &work, 0);
+    let reply = live.api("run", "{\"page\":\"/leaving\",\"arguments\":{\"x\":0}}");
+    let answer = Parsed::parse(&reply.body);
+    assert_eq!(code, Some(0), "{native}");
+    assert_eq!(answer.get("body").text(), "0", "{}", reply.body);
+    assert_eq!(answer.get("printed").text(), native);
+}
+
+#[test]
+fn a_futex_called_by_hand_answers_like_the_system_and_a_shared_one_is_refused() {
+    if Foreign::apple() || !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::start("futex", Live::FUTEX);
+    for case in 0..Strands::PRIVATE {
+        let reply = live.get(&format!("/?case={case}"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, futex::run(case).as_str()),
+            "case {case}"
+        );
+    }
+    for (case, operation) in Strands::SHARED {
+        let reply = live.get(&format!("/?case={case}"));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "case {case}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "the operation {operation} of the system call {} without the private flag",
+                Strands::NUMBER
+            )),
+            "case {case}: {}",
+            reply.body
+        );
+    }
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(futex::run(Strands::SHARED[0].0)));
+    assert!(
+        receiver.recv_timeout(Strands::HUNG).is_err(),
+        "a wake without the private flag wakes a private wait natively"
+    );
+}
+
+#[test]
+fn the_limits_of_threads_answer_as_a_system_at_its_limit_and_the_borders_are_named() {
+    if Foreign::apple() {
+        Ground::skipped(
+            "platform-linux",
+            "the test not run on this platform: threads run on Linux only",
+        );
+        return;
+    }
+    let live = Live::start("strands", Strands::LIMIT);
+    assert_eq!(live.run(0).body, "31 WouldBlock Some(11)");
+    assert_eq!(live.run(16384).body, "255 WouldBlock Some(11)");
+    live.write(Strands::PANICKING);
+    let reply = live.run(7);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "unwrap_err"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("failed to spawn thread: Os { code: 11, kind: WouldBlock, message: \"Resource temporarily unavailable\" }"),
+        "{}",
+        reply.body
+    );
+    live.write(Strands::FOREIGN);
+    for (x, answer) in [
+        (1, "0x0"),
+        (5, "-1 Some(11)"),
+        (6, "true"),
+        (7, "true 35"),
+        (9, "3 3"),
+        (10, "1 1 0 [Some(0), Some(0)]"),
+        (300, "300"),
+        (-300, "300"),
+    ] {
+        assert_eq!(live.run(x).body, answer, "x={x}");
+    }
+    for (x, named) in [
+        (0, "the system call 999"),
+        (
+            2,
+            "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
+        ),
+        (
+            3,
+            "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
+        ),
+        (4, "the operation 5 of the system call 202"),
+        (
+            8,
+            "a call to the foreign function `pthread_join` that takes what the thread returned",
+        ),
+    ] {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "x={x}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "x={x}: {}", reply.body);
+    }
+    live.write(Strands::PANICKED);
+    let reply = live.run(7);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error-kind")),
+        (500, "panic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("live.rs:19:5:\nthe first thread gave up at 7"),
+        "{}",
+        reply.body
+    );
+    live.write(Strands::TIMED);
+    let reply = live.run(5);
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("a wait for another thread with a limit of time"),
+        "{}",
+        reply.body
+    );
+    live.write(Strands::ENDLESS);
+    for (x, kind, named) in [
+        (0, "steps", "step limit of"),
+        (100_000, "stack", "stack limit of 2 MiB exceeded"),
+    ] {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (500, kind),
+            "x={x}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "x={x}: {}", reply.body);
+    }
+    assert_eq!(live.run(3).body, "Some(6)");
 }

@@ -1,0 +1,4 @@
+arenas-none-1-0.1.46	11:02:58 to 11:31:35	exit 0	load 17.46	some avg10=18.43 avg60=21.88 avg300=22.46 total=150460460902	some avg10=5.22 avg60=5.06 avg300=5.63 total=150622792339
+arenas-2-2-0.1.46	11:31:35 to 11:55:15	exit 0	load 19.78	some avg10=5.22 avg60=5.06 avg300=5.63 total=150622792889	some avg10=4.64 avg60=6.00 avg300=5.29 total=150688127406
+arenas-2-1-0.1.46	11:55:31 to 12:18:06	exit 0	load 28.22	some avg10=3.74 avg60=5.39 avg300=5.18 total=150688777814	some avg10=3.91 avg60=4.54 avg300=5.25 total=150764778755
+arenas-none-2-0.1.46	12:18:06 to 12:39:51	exit 0	load 26.82	some avg10=3.91 avg60=4.54 avg300=5.25 total=150764778755	some avg10=7.20 avg60=7.50 avg300=6.37 total=150830137738

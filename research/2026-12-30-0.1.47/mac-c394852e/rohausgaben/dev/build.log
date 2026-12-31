@@ -1,0 +1,4 @@
+   Compiling rusterpret v0.1.47 (<PRUEFORDNER>-dev/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.26s
+  Executable unittests src/main.rs (<PRUEFORDNER>-dev/target/debug/build/rusterpret/abb9560931ea8e61/out/rusterpret-abb9560931ea8e61)
+  Executable tests/acceptance.rs (<PRUEFORDNER>-dev/target/debug/build/rusterpret/6e7f8323a8f0725b/out/acceptance-6e7f8323a8f0725b)

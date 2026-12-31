@@ -1,0 +1,9 @@
+   Compiling rusterpret v0.1.46 (<PRUEFORDNER>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.13s
+     Running unittests src/main.rs (<PRUEFORDNER>/target-debug/debug/build/rusterpret/92f7f7c459f11724/out/rusterpret-92f7f7c459f11724)
+
+running 1 test
+test limits::the_rows_of_threads_are_rows_on_linux_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+

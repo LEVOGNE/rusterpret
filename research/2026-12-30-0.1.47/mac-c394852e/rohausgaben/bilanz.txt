@@ -1,0 +1,19 @@
+Acceptance-Inventar 586
+Cargo {'ok': 524, 'ignored': 37, 'FAILED': 10}
+FAILED	10
+Filter	15
+an Schranke	135
+ignored	37
+teilweise	22
+voll	367
+FAILED	arithmetic_catalogue_answers_like_native_rust
+FAILED	constructs_beyond_the_promised_scope_answer_like_native_rust
+FAILED	details_of_the_language_answer_like_native_rust
+FAILED	edit_is_live_and_the_prepared_version_is_reused
+FAILED	mathematical_functions_answer_like_native_rust
+FAILED	ordinary_rust_answers_like_native_rust
+FAILED	panics_are_caught_and_destructors_run_like_native_rust
+FAILED	parameter_program_answers_like_native_rust
+FAILED	plain_pairs_of_number_and_flag_answer_like_native_rust
+FAILED	supported_scope_answers_like_native_rust
+Skip-Zeilen 161

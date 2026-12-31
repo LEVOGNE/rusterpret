@@ -1,0 +1,1 @@
+seed 20261231, 30 rounds, arms arm-a=0.1.46 installed, arm-b=its copy, arm-c=candidate from the package, arm-d=c47; noted 01:25:14 before the run

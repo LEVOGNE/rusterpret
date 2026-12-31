@@ -1,0 +1,13 @@
+closed unset in Some("child")
+printed by the first and by the childclosed unset in Some("main")
+GET /held?x=0 -> 200 OK X-Rusterpret-Steps=12823 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+closed unset in Some("child")
+printed by the first and by the childclosed unset in Some("main")
+GET /held?x=0 -> 200 OK X-Rusterpret-Steps=12823 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+printed by the first and by the childclosed unset in Some("main")
+GET /held?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=exit X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+printed by the first and by the child
+GET /held?x=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=stack X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+printed by the first and by the child
+GET /held?x=3 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /held?x=4 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=abort X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

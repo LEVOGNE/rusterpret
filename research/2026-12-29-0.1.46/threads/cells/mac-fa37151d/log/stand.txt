@@ -1,0 +1,13 @@
+fa37151dfcb0784235fbaf6554e72e80f371483b
+fa37151dfcb0784235fbaf6554e72e80f371483b
+fa37151dfcb0784235fbaf6554e72e80f371483b	refs/heads/dev-0.1.47
+fa37151dfcb0784235fbaf6554e72e80f371483b	refs/heads/wip-0.1.47-threads
+806cda308db74fc92c65e64dac3adaf533473d09	refs/tags/v0.1.46
+a566e9a27d89abea4185ddd552a5de90a0e9a67e	refs/tags/v0.1.46^{}
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+arm64
+Apple M5 Max
+/Applications/Xcode.app/Contents/Developer
+0a9d3962ac9f8c0667486adf5d765bec05ac92e29fcbe70e68613c43f3ae8755  research/2026-12-29-0.1.46/threads/cells/steps.py

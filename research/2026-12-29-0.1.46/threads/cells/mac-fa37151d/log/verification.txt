@@ -1,0 +1,38 @@
+threads-rows: one test passed, exit 0, no skip
+threads-refused: one test passed, exit 0, no skip
+threads-locals: one test passed, exit 0, no skip
+threads-printing: one test passed, exit 0, no skip
+preflight: 4 assigned bind(s)
+steps-before: 1 assigned bind(s)
+steps-after: 1 assigned bind(s)
+threads-rows: 0 assigned bind(s)
+threads-refused: 1 assigned bind(s)
+threads-locals: 1 assigned bind(s)
+threads-printing: 1 assigned bind(s)
+fib.rs 0 200 219384 '6765'
+fib.rs 1 200 219384 '6765'
+output.rs 0 200 16828 '7'
+output.rs 1 200 16828 '7'
+local.rs 0 200 8765 '10 [0, 1, 2, 3, 4] 3'
+local.rs 1 200 8765 '10 [0, 1, 2, 3, 4] 3'
+Compared the first six output lines byte for byte, omitting the final server-log line.
+127.0.0.1:28260 TCP bind/listen and UDP bind free
+127.0.0.1:28261 TCP bind/listen and UDP bind free
+127.0.0.1:28262 TCP bind/listen and UDP bind free
+127.0.0.1:28263 TCP bind/listen and UDP bind free
+127.0.0.1:28264 TCP bind/listen and UDP bind free
+127.0.0.1:28265 TCP bind/listen and UDP bind free
+127.0.0.1:28266 TCP bind/listen and UDP bind free
+127.0.0.1:28267 TCP bind/listen and UDP bind free
+127.0.0.1:28268 TCP bind/listen and UDP bind free
+127.0.0.1:28269 TCP bind/listen and UDP bind free
+127.0.0.1:28270 TCP bind/listen and UDP bind free
+127.0.0.1:28271 TCP bind/listen and UDP bind free
+127.0.0.1:28272 TCP bind/listen and UDP bind free
+127.0.0.1:28273 TCP bind/listen and UDP bind free
+127.0.0.1:28274 TCP bind/listen and UDP bind free
+127.0.0.1:28275 TCP bind/listen and UDP bind free
+127.0.0.1:28276 TCP bind/listen and UDP bind free
+127.0.0.1:28277 TCP bind/listen and UDP bind free
+127.0.0.1:28278 TCP bind/listen and UDP bind free
+127.0.0.1:28279 TCP bind/listen and UDP bind free

@@ -1,0 +1,31 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.46 serving <PRUEFORDNER>/steps-after/site
+http://127.0.0.1:28277/
+GET / -> 404 Not Found
+prepared fib.rs version 1 in 147 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /fib?x=20 -> 200 OK X-Rusterpret-Steps=219384 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /fib?x=20 -> 200 OK X-Rusterpret-Steps=219384 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared output.rs version 1 in 10 ms (ready, 1079 library functions kept, 86 translated, 86 sent)
+round 0
+round 1
+round 2
+round 3
+round 4
+round 5
+round 6
+done 7
+GET /output?x=7 -> 200 OK X-Rusterpret-Steps=16828 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+round 0
+round 1
+round 2
+round 3
+round 4
+round 5
+round 6
+done 7
+GET /output?x=7 -> 200 OK X-Rusterpret-Steps=16828 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared local.rs version 1 in 13 ms (ready, 1079 library functions kept, 102 translated, 102 sent)
+dropped 3
+GET /local?x=5 -> 200 OK X-Rusterpret-Steps=8765 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+dropped 3
+GET /local?x=5 -> 200 OK X-Rusterpret-Steps=8765 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

@@ -1,0 +1,22 @@
+== 0
+before|answer 0|closing local|closed local 0| [exit 0]
+== 1
+thread 'main' (2741471) panicked at native/../site/held.rs:53:14:|gave up|beforeclosing local|closed local 0| [exit 101]
+== 2
+beforeclosing local|closed local 0| [exit 3]
+== 3
+thread 'main' (2741481) panicked at native/../site/held.rs:57:13:|gave up with a value|closing own|closed own 0|beforeclosing local|closed local 0| [exit 101]
+== 10
+ [exit 124]
+== 11
+thread 'main' (2741492) panicked at native/../site/held.rs:53:14:|gave up| [exit 101]
+== 12
+ [exit 3]
+== 20
+before|answer 20|closing local| [exit 124]
+== 21
+thread 'main' (2741510) panicked at native/../site/held.rs:53:14:|gave up|beforeclosing local| [exit 124]
+== 22
+beforeclosing local| [exit 124]
+== 23
+thread 'main' (2741525) panicked at native/../site/held.rs:57:13:|gave up with a value|closing own| [exit 124]

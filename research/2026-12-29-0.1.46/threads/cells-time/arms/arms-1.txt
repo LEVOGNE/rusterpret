@@ -1,0 +1,24 @@
+03:51:11 pressure before: some avg10=1.73 avg60=4.18 avg300=11.67 total=135228095313
+03:51:45 round, load 2.32, some avg10=0.46 avg60=2.50 avg300=10.41 total=135228236667
+03:51:49 round, load 2.22, some avg10=0.30 avg60=2.34 avg300=10.27 total=135228236958
+03:51:54 round, load 2.12, some avg10=0.16 avg60=2.12 avg300=10.06 total=135228239658
+03:51:58 round, load 1.95, some avg10=0.29 avg60=2.01 avg300=9.93 total=135228440844
+03:52:03 round, load 1.87, some avg10=1.38 avg60=2.14 avg300=9.85 total=135228442066
+03:52:07 round, load 1.80, some avg10=0.92 avg60=2.00 avg300=9.71 total=135228443586
+03:52:12 round, load 1.66, some avg10=0.50 avg60=1.81 avg300=9.52 total=135228446603
+03:52:16 round, load 1.66, some avg10=5.52 avg60=2.64 avg300=9.58 total=135229036518
+03:52:21 round, load 1.60, some avg10=3.70 avg60=2.47 avg300=9.45 total=135229038916
+03:52:25 round, load 1.64, some avg10=2.48 avg60=2.31 avg300=9.32 total=135229040493
+03:52:30 round, load 1.50, some avg10=1.36 avg60=2.09 avg300=9.13 total=135229068154
+03:52:34 round, load 1.46, some avg10=1.06 avg60=1.98 avg300=9.01 total=135229068309
+12 rounds in turn, median of 30 requests after 3 to warm up, a page that prints 1,000 lines with println!, fib(24) and a page that formats 1,000 lines without printing, ms
+base	printed (steps 2148479)	17.878 to 18.603, median of the rounds 18.127
+base	fib (steps 1500926)	7.481 to 8.034, median of the rounds 7.612
+base	formatted (steps 707707)	5.338 to 5.885, median of the rounds 5.618
+threads	printed (steps 2148479)	18.170 to 19.179, median of the rounds 18.563
+threads	fib (steps 1500926)	7.574 to 8.183, median of the rounds 7.772
+threads	formatted (steps 707707)	5.559 to 6.202, median of the rounds 5.962
+hostq	printed (steps 2148479)	18.411 to 19.347, median of the rounds 18.750
+hostq	fib (steps 1500926)	7.613 to 8.197, median of the rounds 7.733
+hostq	formatted (steps 707707)	5.659 to 6.341, median of the rounds 5.807
+03:52:34 pressure after: some avg10=1.06 avg60=1.98 avg300=9.01 total=135229068309

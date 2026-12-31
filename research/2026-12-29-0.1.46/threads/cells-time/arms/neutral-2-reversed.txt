@@ -1,0 +1,39 @@
+04:05:21 pressure before: some avg10=0.03 avg60=0.24 avg300=1.53 total=135238269119
+04:05:32 round, load 1.06, some avg10=0.01 avg60=0.20 avg300=1.48 total=135238291361
+04:05:42 round, load 1.04, some avg10=0.10 avg60=0.19 avg300=1.42 total=135238328551
+04:05:53 round, load 1.04, some avg10=0.03 avg60=0.16 avg300=1.37 total=135238333199
+04:06:03 round, load 0.95, some avg10=0.01 avg60=0.13 avg300=1.33 total=135238336425
+04:06:14 round, load 0.96, some avg10=0.00 avg60=0.11 avg300=1.28 total=135238341766
+04:06:24 round, load 0.96, some avg10=0.00 avg60=0.09 avg300=1.23 total=135238363248
+04:06:35 round, load 0.89, some avg10=0.08 avg60=0.10 avg300=1.19 total=135238399433
+04:06:46 round, load 0.91, some avg10=0.11 avg60=0.11 avg300=1.16 total=135238437581
+04:06:56 round, load 0.85, some avg10=0.03 avg60=0.09 avg300=1.11 total=135238451455
+04:07:07 round, load 0.87, some avg10=0.13 avg60=0.11 avg300=1.07 total=135238493615
+04:07:17 round, load 0.90, some avg10=0.04 avg60=0.09 avg300=1.04 total=135238494702
+04:07:28 round, load 0.92, some avg10=0.01 avg60=0.07 avg300=1.00 total=135238501615
+04:07:38 round, load 0.86, some avg10=0.00 avg60=0.06 avg300=0.97 total=135238504114
+04:07:48 round, load 0.80, some avg10=0.00 avg60=0.05 avg300=0.92 total=135238506096
+04:07:59 round, load 0.83, some avg10=0.00 avg60=0.04 avg300=0.89 total=135238509140
+15 rounds in turn, median of 30 requests after 3 to warm up, a page that prints 1,000 lines with println!, fib(24) and a page that formats 1,000 lines without printing, ms
+neutral-short	printed (steps 2148479)	17.658 to 18.238, median of the rounds 17.884
+neutral-short	fib (steps 1500926)	7.585 to 7.941, median of the rounds 7.642
+neutral-short	formatted (steps 707707)	5.164 to 5.692, median of the rounds 5.318
+neutral-long	printed (steps 2148479)	18.477 to 18.931, median of the rounds 18.748
+neutral-long	fib (steps 1500926)	7.811 to 8.551, median of the rounds 7.959
+neutral-long	formatted (steps 707707)	5.674 to 6.277, median of the rounds 6.059
+neutral	printed (steps 2148479)	17.414 to 18.139, median of the rounds 17.779
+neutral	fib (steps 1500926)	7.603 to 7.979, median of the rounds 7.683
+neutral	formatted (steps 707707)	5.277 to 5.705, median of the rounds 5.482
+threads	printed (steps 2148479)	18.416 to 19.114, median of the rounds 18.754
+threads	fib (steps 1500926)	7.576 to 7.934, median of the rounds 7.689
+threads	formatted (steps 707707)	5.538 to 6.128, median of the rounds 5.789
+base-short	printed (steps 2148479)	17.829 to 18.765, median of the rounds 18.192
+base-short	fib (steps 1500926)	7.569 to 8.008, median of the rounds 7.652
+base-short	formatted (steps 707707)	5.504 to 6.479, median of the rounds 5.724
+base-neutral	printed (steps 2148479)	18.297 to 19.146, median of the rounds 18.642
+base-neutral	fib (steps 1500926)	7.647 to 8.052, median of the rounds 7.826
+base-neutral	formatted (steps 707707)	5.493 to 5.892, median of the rounds 5.699
+base	printed (steps 2148479)	17.850 to 18.704, median of the rounds 18.191
+base	fib (steps 1500926)	7.514 to 8.020, median of the rounds 7.597
+base	formatted (steps 707707)	5.417 to 6.198, median of the rounds 5.602
+04:07:59 pressure after: some avg10=0.00 avg60=0.04 avg300=0.89 total=135238509140

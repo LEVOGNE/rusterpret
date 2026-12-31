@@ -1,0 +1,4 @@
+   Compiling rusterpret v0.1.47 (<PRUEFORDNER>/src)
+    Finished `release` profile [optimized] target(s) in 42.72s
+  Executable unittests src/main.rs (<PRUEFORDNER>/target/release/build/rusterpret/cc230f218fd65b0e/out/rusterpret-cc230f218fd65b0e)
+  Executable tests/acceptance.rs (<PRUEFORDNER>/target/release/build/rusterpret/ed4528b8c15bea6d/out/acceptance-ed4528b8c15bea6d)

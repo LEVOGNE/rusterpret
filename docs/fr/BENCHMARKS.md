@@ -90,6 +90,405 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
+## Ce que vaut la longueur d'un texte dans le programme
+
+Ajouté le 2026-12-30, avec le travail sur la 0.1.47. Une page qui affiche 1,000 lignes avec
+`println!` a tourné 2.7 et 2.8 pour cent plus lentement avec l'état des threads qu'avec la 0.1.46,
+les deux programmes installés depuis un crate empaqueté, en tours à tour de rôle. Un écart du même
+genre, 1.1 à 4.4 pour cent sur quatre exécutions, est apparu sur une page sans aucune valeur locale
+au thread, fib(24), et sur une page qui formate 1,000 lignes et n'affiche rien, avec le même nombre
+de pas dans les deux programmes. Il ne tenait donc pas aux cellules des valeurs locales au thread.
+
+La recherche d'une cause a changé un endroit du nouveau code par compilation, et aucune de ces
+compilations n'a atteint la 0.1.46 sur les trois pages. Ensuite ont été faites des compilations qui
+ne changent aucun code exécuté : le texte d'un message qu'aucune de ces pages n'affiche jamais a été
+allongé ou raccourci, dans la source de la 0.1.46 et dans l'état des threads. Toutes les
+compilations sont `cargo install --locked --path` depuis un seul dossier avec un seul dossier
+cible ; 15 tours à tour de rôle et 15 dans l'ordre inverse, chaque tour la médiane de 30 requêtes
+après 3 d'échauffement ; la pression sur le disque sur 300 s était inférieure à 3 pour cent et la
+charge de 1.2 (`research/2026-12-29-0.1.46/threads/cells-time/arms/`, `neutral-1.txt` et
+`neutral-2-reversed.txt`). Les médianes des tours, en millisecondes, premier passage et ordre
+inverse :
+
+| Compilation | `println!`, 1,000 lignes | fib(24) | `format!`, 1,000 lignes |
+| --- | --- | --- | --- |
+| 0.1.46 | 18.266 / 18.191 | 7.605 / 7.597 | 5.618 / 5.602 |
+| 0.1.46, un texte plus long de 16 caractères | 18.588 / 18.642 | 7.690 / 7.826 | 5.666 / 5.699 |
+| 0.1.46, le texte plus court de 25 caractères | 18.378 / 18.192 | 7.623 / 7.652 | 5.963 / 5.724 |
+| threads, `4715645b` | 18.636 / 18.754 | 7.739 / 7.689 | 5.965 / 5.789 |
+| threads, un texte plus long de 27 caractères | 17.889 / 17.779 | 7.668 / 7.683 | 5.521 / 5.482 |
+| threads, le texte plus long de 79 caractères | 18.967 / 18.748 | 8.027 / 7.959 | 6.115 / 6.059 |
+| threads, le texte plus court de 26 caractères | 17.801 / 17.884 | 7.631 / 7.642 | 5.313 / 5.318 |
+
+Entre les trois compilations de la 0.1.46, les médianes sont à 1.8 et 2.5 pour cent l'une de l'autre
+pour `println!`, à 1.1 et 3.0 pour cent pour fib(24) et à 6.1 et 2.2 pour cent pour `format!`. Entre
+les quatre compilations de l'état des threads, elles sont à 6.6 et 5.5 pour cent, à 5.2 et 4.1 pour
+cent, et à 15.1 et 13.9 pour cent. L'état inchangé des threads face à la 0.1.46 inchangée est plus
+lent de 2.0 et 3.1 pour cent, de 1.8 et 1.2 pour cent, et de 6.2 et 3.3 pour cent, chaque fois à
+l'intérieur de l'étendue des compilations des threads ; deux des trois compilations modifiées des
+threads sont plus rapides que la 0.1.46 pour `println!` et `format!`. Au sein de chacun des deux
+états, l'ordre des compilations est le même dans les deux exécutions pour fib(24) et `format!` ;
+pour `println!`, les deux compilations les plus rapides et les deux plus lentes de l'état des
+threads échangent leurs places. C'est donc plus que le bruit d'une exécution : la longueur d'un
+texte déplace ce qui le suit dans le programme, et le temps d'une requête se déplace avec elle.
+Pourquoi un emplacement rend du code plus rapide ou plus lent n'a pas été examiné.
+
+Ce qui en découle pour la lecture des sections : un écart entre deux versions à l'intérieur de cette
+étendue n'est pas montré comme étant celui des programmes. Il ne déclenche aucune recherche de cause
+et reste nommé avec ses chiffres. Le seuil de 4 pour cent face à la 0.1.40 telle qu'installée reste.
+Selon cela, l'état des threads compte comme sans perte montrée.
+
+Un réglage a été essayé pour obtenir une compilation dont le temps ne bouge pas avec un tel texte,
+sans changement du produit : l'optimisation à l'édition de liens (`CARGO_PROFILE_RELEASE_LTO=fat`),
+sur l'état des threads avec trois longueurs du texte (`lto-1.txt`). Les étendues sont devenues plus
+petites, 2.0 pour cent pour `println!`, 3.1 pour fib(24) et 6.0 pour `format!`, là où les trois
+mêmes compilations sans elle étaient à 5.5, 3.8 et 14.5 pour cent l'une de l'autre dans cette
+exécution, et les compilations ne se sont pas rejointes ; avec et sans elle, la compilation au texte
+le plus long était la plus lente sur chaque page. `cargo install` a pris 28.1 à 28.8 s avec elle et
+25.2 à 26.0 s sans, et le programme faisait 2,859,776 octets contre 2,871,520. L'exécution dans
+l'ordre inverse a montré le même ordre et a tourné pendant que la vérification du système occupait
+le disque, à 28 à 33 pour cent sur 60 s (`lto-2-reversed.txt`). Le profil de la release est
+inchangé : une seule unité, comme depuis la 0.1.40.
+
+## 0.1.47
+
+La 0.1.47 exécute les threads d'une page sous Linux et démarre le processus d'analyse avec deux
+arènes de l'allocateur. Ni l'un ni l'autre ne se trouve sur le chemin d'une requête sans threads ;
+le second se trouve sur le chemin de chaque préparation. Mesurée le 2026-12-30 et le 2026-12-31 avec
+le programme installé depuis la crate empaquetée, 2,872,096 octets, les mêmes octets depuis les
+paquets de `a24533e9`, `63235edd` et `d8d96761` (sha256 `8e15968845bb440e`), en tours à tour de rôle
+de programmes installés, en tours à tour de rôle de la requête après une modification, avec la
+variable des arènes fixée et laissée vide, et avec chaque phase de `measure.py`.
+
+**La machine n'était pas calme, et aucun nombre de cette section ne peut être comparé à un nombre
+d'une section plus ancienne.** Pendant toute la mesure, un autre utilisateur de la machine a fait
+tourner 14 processus d'un cœur chacun : une charge étrangère constante d'environ 16 sur 32
+processeurs logiques. La règle des sections plus anciennes, une charge inférieure à 0.9, n'a pas pu
+être respectée en un jour d'attente. Ce qui décide ici si une comparaison compte est donc un
+contrôle dans la mesure elle-même : le même programme tourne deux fois, sous forme de deux fichiers
+aux mêmes octets, à tour de rôle avec les autres, et une mesure compte comme preuve quand les deux
+se trouvent à au plus 2 pour cent l'un de l'autre en médiane et que leurs plages se chevauchent. Là
+où le contrôle ne tient pas, la ligne est appelée une exécution de recherche et rien n'en est
+conclu. Seul compte l'écart à la 0.1.46 mesuré dans la même exécution ; les temps absolus se
+trouvent environ 5 pour cent au-dessus de ceux du 2026-12-29. La charge et la pression sur le disque
+ont été notées toutes les 10 s (`research/2026-12-30-0.1.47/measurement/load.log`).
+
+### Les programmes installés à tour de rôle dans la 0.1.47
+
+| | |
+| --- | --- |
+| Date | 2026-12-30, de 21:42 à 22:08 |
+| Matériel | la machine de test Linux, voir « Comment mesurer » |
+| Programmes | la 0.1.40 et la 0.1.46 telles qu'installées depuis crates.io ; une copie du fichier de la 0.1.46 ; la 0.1.47 installée depuis sa crate empaquetée hors du checkout ; et trois compilations chacune de la 0.1.46 et de la 0.1.47 qui ne diffèrent que par la longueur d'un texte (voir « Ce que vaut la longueur d'un texte dans le programme »), celle de la 0.1.47 inchangée avec les octets de celle empaquetée |
+| Charge | `fib(27)`, 30 requêtes ; 5 requêtes que la limite de pas termine ; 300 requêtes de `/vorgaenge?status=offen` (`vorgaenge.rs` avec `records.rs`) ; chaque programme redémarré à chaque tour |
+| Exécutions | 15 tours à tour de rôle, deux fois, la deuxième fois dans l'ordre inverse ; la médiane des médianes des tours, pour fib(27) avec le tour le plus bas et le plus haut |
+| La machine | charge étrangère constante : 16.1 à 21.5 dans le premier passage, 15.9 à 16.3 dans l'ordre inverse ; pression du disque de 4.0 à 5.1 pour cent sur 300 s (`research/2026-12-30-0.1.47/measurement/`) |
+
+| Programme | fib(27), premier passage, ms | ordre inverse, ms | limite de pas, premier passage, ms | ordre inverse, ms | `vorgaenge.rs`, premier passage, ms | ordre inverse, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 telle qu'installée | 32.825 (32.456 à 33.647) | 32.651 (32.461 à 32.930) | 506.159 | 504.351 | 0.450 | 0.461 |
+| 0.1.46 telle qu'installée | 33.274 (32.929 à 37.881) | 33.149 (32.865 à 33.640) | 513.670 | 510.594 | 0.455 | 0.457 |
+| 0.1.46, une copie du même fichier | 33.199 (32.955 à 35.259) | 33.071 (32.848 à 33.418) | 512.501 | 510.877 | 0.456 | 0.458 |
+| 0.1.47 depuis sa crate empaquetée | 32.894 (32.663 à 40.491) | 33.032 (32.662 à 33.299) | 509.778 | 509.670 | 0.458 | 0.451 |
+| 0.1.46 compilée, texte inchangé | 32.784 (32.538 à 33.841) | 32.819 (32.568 à 33.421) | 506.340 | 507.230 | 0.451 | 0.459 |
+| 0.1.46 compilée, texte plus long | 33.099 (32.780 à 38.345) | 33.035 (32.850 à 33.628) | 510.587 | 510.309 | 0.447 | 0.457 |
+| 0.1.46 compilée, texte plus court | 32.698 (32.447 à 38.756) | 32.574 (32.301 à 32.957) | 504.659 | 502.528 | 0.457 | 0.459 |
+| 0.1.47 compilée, texte inchangé | 33.036 (32.730 à 40.125) | 32.889 (32.622 à 33.696) | 509.902 | 510.038 | 0.448 | 0.458 |
+| 0.1.47 compilée, texte plus long | 32.945 (32.624 à 45.679) | 32.787 (32.423 à 33.338) | 510.322 | 505.641 | 0.455 | 0.459 |
+| 0.1.47 compilée, texte plus court | 33.119 (32.596 à 42.052) | 32.906 (32.684 à 33.447) | 513.738 | 509.676 | 0.452 | 0.458 |
+
+- **Le contrôle tient.** Les deux fichiers de la 0.1.46 se trouvent à 0.2 pour cent l'un de l'autre
+  pour fib(27) dans les deux passages (33.274 et 33.199 ms, 33.149 et 33.071 ms) et à 0.2 et 0.1
+  pour cent pour la limite de pas ; les deux fichiers de la 0.1.47 se trouvent à 0.4 pour cent l'un
+  de l'autre pour fib(27) (32.894 et 33.036 ms, 33.032 et 32.889 ms) et à 0.02 et 0.07 pour cent
+  pour la limite de pas. Toutes les plages se chevauchent.
+- **fib(27) :** la 0.1.47 se trouve 1.1 et 0.4 pour cent sous la 0.1.46 telle qu'installée, et 0.2
+  et 1.2 pour cent au-dessus de la version fixe 0.1.40.
+- **La requête arrêtée par la limite de pas :** 0.8 et 0.2 pour cent sous la 0.1.46, 0.7 et 1.1 pour
+  cent au-dessus de la 0.1.40.
+- **La longueur d'un texte fait bouger autant que la version.** Les trois compilations de la 0.1.46
+  prennent 32.574 à 33.099 ms pour fib(27), 1.6 pour cent entre la plus basse et la plus haute ; les
+  trois de la 0.1.47 prennent 32.787 à 33.119 ms, 1.0 pour cent, presque la même plage. Aucune
+  différence que cette mesure puisse distinguer, et tout très en dessous du seuil de 4 pour cent.
+- **`vorgaenge.rs` :** 0.447 à 0.461 ms avec chaque programme, avec les mêmes 9957 pas.
+- Des tours isolés du premier passage se trouvent haut, jusqu'à 45.679 ms pour fib(27) et 732.204 ms
+  à la limite de pas : la charge est montée de 16 à 21.5 entre 21:44 et 21:47. Les médianes des
+  tours n'en sont pas déplacées.
+
+### La requête après une modification à tour de rôle dans la 0.1.47
+
+La mesure complète plus bas n'a pas pu distinguer la requête après une modification de deux versions
+sous cette charge : avec trois exécutions, le même programme se trouvait à 2.0 pour cent de lui-même
+pour 196 lignes, avec des plages séparées. Cette requête a donc été mesurée en tours à tour de rôle,
+et cela a demandé deux tentatives. Les deux sont données.
+
+| | |
+| --- | --- |
+| Date | 2026-12-31, de 02:23 à 02:41 |
+| Programmes | la 0.1.46 telle qu'installée, une copie de son fichier, la 0.1.47 depuis sa crate empaquetée, et la compilation de la 0.1.47 avec les mêmes octets ; chacun copié vers un chemin de même longueur (`bin/arm-a/rusterpret` à `bin/arm-d/rusterpret`) |
+| Charge | 100 requêtes après une modification de `doubled.rs` (7 lignes), de `scope.rs` (59 lignes) et de `abstractions.rs` (196 lignes) ; 100 après une modification de `records.rs` à côté de `vorgaenge.rs` ; 20 après une modification de la page du projet de `research/2026-12-04-first-crate/` ; un serveur redémarré pour chacun des trois à chaque tour ; un seul dossier de la page pour tous les programmes, les dossiers de cache avec des noms de même longueur |
+| Exécutions | un tour qui ne compte pas, puis 30 tours d'un seul tenant ; l'ordre des quatre programmes tiré de nouveau à chaque tour, avec la graine 20261231 notée avant l'exécution ; la médiane des médianes des tours avec le tour le plus bas et le plus haut |
+| La machine | charge étrangère constante de 15.9 à 17.3 ; pression du disque de 3.5 à 4.6 pour cent sur 300 s (`research/2026-12-30-0.1.47/measurement/edits/`) |
+
+| Requête après une modification de | 0.1.46, ms | 0.1.46, copie, ms | 0.1.47, ms | 0.1.47, mêmes octets, ms |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lignes | 5.598 (5.506 à 6.040) | 5.583 (5.473 à 6.046) | 5.597 (5.365 à 6.066) | 5.566 (5.388 à 6.073) |
+| 59 lignes | 6.846 (6.735 à 7.544) | 6.814 (6.708 à 7.590) | 6.834 (6.714 à 7.420) | 6.813 (6.704 à 7.548) |
+| 196 lignes | 29.038 (28.654 à 35.237) | 28.907 (28.467 à 33.510) | 29.022 (28.634 à 33.839) | 28.952 (28.460 à 34.000) |
+| un module, page et module de 101 lignes | 19.798 (19.518 à 23.189) | 19.680 (19.429 à 23.378) | 19.860 (19.441 à 23.300) | 19.809 (19.355 à 23.263) |
+| la page d'un projet avec un crate | 6.400 (6.236 à 6.968) | 6.346 (6.238 à 6.903) | 6.368 (6.269 à 6.923) | 6.340 (6.275 à 6.933) |
+
+Écarts des médianes en pour cent :
+
+| Requête après une modification de | 0.1.46 contre sa copie | 0.1.47 contre les mêmes octets | 0.1.47 contre 0.1.46 |
+| --- | ---: | ---: | ---: |
+| 7 lignes | -0.27 | -0.56 | -0.02 |
+| 59 lignes | -0.46 | -0.30 | -0.17 |
+| 196 lignes | -0.45 | -0.24 | -0.06 |
+| un module, page et module de 101 lignes | -0.60 | -0.26 | +0.31 |
+| la page d'un projet avec un crate | -0.84 | -0.44 | -0.50 |
+
+- **Le contrôle tient pour les cinq.** Les deux paires aux mêmes octets se trouvent à moins de 1
+  pour cent l'une de l'autre, et chaque plage se chevauche.
+- **La 0.1.47 contre la 0.1.46 :** entre 0.50 pour cent en dessous et 0.31 pour cent au-dessus,
+  moins que ce dont le même programme diffère de lui-même. Sous le seuil de 2 pour cent pour la
+  requête après une modification.
+- **La première tentative n'a pas tenu, et la raison n'est pas démontrée.** De 00:47 à 01:07, les
+  quatre mêmes programmes ont tourné depuis leurs propres chemins de longueurs différentes, avec des
+  bras nommés `pub046`, `pub046-same`, `cand047` et `c47`, un dossier de la page par bras, 15 tours
+  dans un ordre fixe et 15 dans l'ordre inverse. Les mêmes octets se trouvaient à 3 à 8 pour cent
+  l'un de l'autre, et pas par hasard : dans les deux ordres et tour après tour, les deux mêmes bras
+  se trouvaient haut et les deux mêmes bas, un de chaque version (tableau plus bas). Avec des bras
+  aux noms de même longueur dans un autre ordre, 8 tours à 01:08, les deux fichiers de la 0.1.46 se
+  trouvaient ensemble (6.156 et 6.151 ms pour 7 lignes) et les deux de la 0.1.47 à 4.6 pour cent
+  l'un de l'autre (5.901 et 6.172 ms), tous à un troisième niveau, plus haut, 34.1 à 35.2 ms pour
+  196 lignes. Avec des chemins de même longueur, un seul dossier de la page et un ordre tiré,
+  l'écart avait disparu. Cela s'accorde avec la longueur d'un chemin comme une cause ; elle n'a pas
+  été variée seule et ce n'est pas affirmé.
+- **Le niveau change aussi avec le temps, pour tous les programmes à la fois.** Dans les 30 tours,
+  la requête après une modification de 196 lignes a pris 31.9 à 35.2 ms dans les tours 1 à 5 avec la
+  0.1.46 telle qu'installée, 28.7 à 29.1 ms dans les tours 6 à 23, et 33.6 à 34.0 ms dans trois des
+  tours 24 à 27 ; les trois autres programmes ont bougé dans les mêmes tours. Vu, pas examiné (M19
+  dans `CONTRIBUTING.md`).
+
+La première tentative, médianes de 15 tours en millisecondes, premier passage et ordre inverse,
+aucune preuve :
+
+| Requête après une modification de | 0.1.46 | 0.1.46, copie | 0.1.47 | 0.1.47, mêmes octets |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lignes | 5.899 et 6.026 | 5.622 et 5.679 | 5.640 et 5.684 | 5.910 et 6.007 |
+| 59 lignes | 7.204 et 7.611 | 6.842 et 6.956 | 6.846 et 7.139 | 7.249 et 7.544 |
+| 196 lignes | 30.651 et 34.687 | 29.194 et 32.231 | 29.241 et 32.291 | 30.901 et 33.350 |
+| un module, page et module de 101 lignes | 21.531 et 23.691 | 19.975 et 21.999 | 20.101 et 20.591 | 21.576 et 23.149 |
+| la page d'un projet avec un crate | 6.599 et 6.789 | 6.419 et 6.640 | 6.385 et 6.471 | 6.629 et 6.755 |
+
+### La mesure complète de la 0.1.47
+
+Mesuré de 23:17 le 2026-12-30 à 00:47 le 2026-12-31, après un contrôle de 22:42 à 23:16. Chaque
+phase de `measure.py` a tourné avec les deux programmes installés, la 0.1.46 depuis crates.io par
+l'installeur en une ligne avec 2,839,256 octets et la 0.1.47 depuis sa crate empaquetée avec
+2,872,096 octets. `measure.py` répète une exécution pendant laquelle d'autres processus ont utilisé
+plus de 0.25 processeur, et attend une charge inférieure à 0.9 ; sous une charge constante de 16,
+aucune répétition ne trouve d'exécution plus calme. Elle a donc été lancée par
+`research/2026-12-30-0.1.47/measurement/measure047.py`, qui fixe les deux limites à 24 et ne change
+rien d'autre, et avec `--load 24`. Son journal nomme ce que d'autres processus ont utilisé dans
+chaque exécution : 13.1 à 14.2 processeurs dans les 30 exécutions de la mesure, 14.1 à 14.9 dans les
+12 du contrôle. La charge était de 16.1 à 20.5 hors de la phase `endurance`, qui charge elle-même
+chaque processeur (jusqu'à 41.0), la pression du disque de 2.9 à 6.7 pour cent sur 300 s.
+
+Le contrôle est la même mesure avec la 0.1.46 telle qu'installée contre une copie de son fichier,
+pour les phases qui comparent deux programmes. Sa colonne dit à quelle distance de lui-même se
+trouvait le même programme. Avec trois exécutions, il tient pour 13 des 25 lignes avec les
+bibliothèques retirées du cache de pages avant chaque exécution et pour 7 sur 25 avec les
+bibliothèques écrites de nouveau avant chaque exécution : les lignes de plusieurs millisecondes de
+calcul tiennent, les lignes sous 1 ms, les lignes du disque et les modifications plus grandes ne
+tiennent pas. Une ligne dont le contrôle ne tient pas est une exécution de recherche, quoi qu'elle
+montre. La médiane des médianes de trois exécutions à tour de rôle avec la plus basse et la plus
+haute, en millisecondes, bibliothèques retirées :
+
+| Mesure | Échantillons | 0.1.46, médiane de trois exécutions | 0.1.47, médiane de trois exécutions | 0.1.47 contre 0.1.46, pour cent | le même programme deux fois, pour cent | compte comme |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| du démarrage du processus à l'ouverture du port | 20 | 7.157 (7.133 à 7.193) | 7.168 (7.120 à 7.241) | +0.2 | +0.5 | preuve |
+| première requête d'un processus neuf | 20 | 35.744 (35.663 à 35.826) | 34.370 (34.247 à 34.450) | -3.8, plages séparées | +0.6 | preuve |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.156 (0.148 à 0.170) | 0.162 (0.151 à 0.181) | +3.8 | +2.5 | exécution de recherche |
+| requête après une modification, 7 lignes | 300 | 6.183 (6.018 à 6.209) | 6.188 (6.060 à 6.364) | +0.1 | -1.0 | preuve |
+| requête après une modification, 59 lignes | 300 | 7.608 (7.604 à 7.848) | 7.833 (7.764 à 8.001) | +3.0 | +0.9 | preuve |
+| requête après une modification, erreur de type | 300 | 10.234 (9.970 à 10.298) | 10.486 (9.888 à 10.646) | +2.5 | +1.6 | preuve |
+| requête fib(27) interprétée | 30 | 32.976 (32.878 à 33.139) | 32.780 (32.408 à 33.127) | -0.6 | +0.2 | preuve |
+| fib(27) en Rust natif, dans le processus | 300 | 0.655 (0.637 à 0.660) | 0.643 (0.630 à 0.643) | -1.8 | +2.9 | exécution de recherche |
+| requête arrêtée par la limite de pas | 10 | 512.532 (509.059 à 521.020) | 512.989 (510.328 à 535.971) | +0.1 | +0.4 | preuve |
+| requête après une modification, 196 lignes | 300 | 35.192 (32.301 à 35.926) | 35.263 (31.867 à 36.041) | +0.2 | +2.0, plages séparées | exécution de recherche |
+| requête après une modification d'un module, 101 lignes | 300 | 22.601 (22.528 à 24.199) | 24.262 (22.299 à 24.668) | +7.3 | +2.1 | exécution de recherche |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 155.964 (133.894 à 167.208) | 156.031 (144.842 à 167.110) | +0.0 | +39.8 | exécution de recherche |
+| formulaire pour une affaire déjà stockée | 300 | 0.433 (0.423 à 0.435) | 0.410 (0.403 à 0.425) | -5.3 | -2.7 | exécution de recherche |
+| liste lue depuis le stockage | 300 | 0.399 (0.387 à 0.414) | 0.398 (0.396 à 0.487) | -0.3 | -3.3, plages séparées | exécution de recherche |
+| `doubled.rs` | 2,000 | 0.172 (0.142 à 0.182) | 0.148 (0.145 à 0.166) | -14.0 | -5.7 | exécution de recherche |
+| `numbers.rs` | 2,000 | 0.468 (0.444 à 0.469) | 0.447 (0.445 à 0.451) | -4.5 | +2.0 | preuve |
+| `shapes.rs` | 2,000 | 0.381 (0.356 à 0.387) | 0.359 (0.358 à 0.362) | -5.8 | +1.7 | preuve |
+| `collections.rs` | 2,000 | 1.052 (1.041 à 1.065) | 1.061 (1.052 à 1.085) | +0.9 | -0.8 | preuve |
+| `abstractions.rs` | 2,000 | 0.387 (0.369 à 0.396) | 0.369 (0.366 à 0.370) | -4.7 | -2.1 | exécution de recherche |
+| `system.rs` | 2,000 | 0.495 (0.482 à 0.507) | 0.483 (0.478 à 0.486) | -2.4 | +1.0 | preuve |
+| `waiting.rs` | 2,000 | 0.224 (0.194 à 0.226) | 0.202 (0.191 à 0.210) | -9.8 | -10.3 | exécution de recherche |
+| `details.rs` | 2,000 | 0.823 (0.814 à 0.845) | 0.826 (0.820 à 0.842) | +0.4 | +0.0 | preuve |
+| `math.rs` | 2,000 | 3.267 (3.202 à 3.280) | 3.297 (3.243 à 3.352) | +0.9 | -2.1 | exécution de recherche |
+| `integers.rs` | 2,000 | 8.732 (8.728 à 8.827) | 8.972 (8.906 à 9.013) | +2.7, plages séparées | -0.8 | preuve |
+| `vorgaenge.rs` avec `records.rs` | 2,000 | 0.341 (0.324 à 0.352) | 0.331 (0.330 à 0.332) | -2.9 | -5.2 | exécution de recherche |
+
+- **La première requête d'un processus neuf est plus rapide,** 34.370 ms à côté de 35.744 ms avec
+  des plages séparées, 3.8 pour cent, là où le même programme se trouvait à 0.6 pour cent de
+  lui-même ; avec les bibliothèques écrites de nouveau, 33.324 à côté de 35.189 ms, 5.3 pour cent,
+  pour un contrôle de 1.0 pour cent. Aucune cause n'a été cherchée ; les deux arènes sont le seul
+  changement sur ce chemin.
+- **`integers.rs` est plus lent,** 8.972 ms à côté de 8.732 ms avec des plages séparées, 2.7 pour
+  cent, et 9.005 à côté de 8.805 ms, 2.3 pour cent, avec les bibliothèques écrites ; le contrôle se
+  trouvait 0.8 pour cent en dessous et 1.9 pour cent au-dessus. Sous le seuil de 4 pour cent, et
+  fib(27) et la limite de pas, qui font tourner le même interpréteur, se trouvent 0.6 pour cent en
+  dessous et 0.1 pour cent au-dessus. Aucune cause n'est avancée.
+- **Le formulaire qui stocke une affaire** montre ce que valent trois exécutions sous cette charge :
+  le même programme a pris 111.557 et 155.910 ms en médiane de trois exécutions, à 39.8 pour cent
+  l'un de l'autre, avec des exécutions isolées entre 111.5 et 156.0 ms.
+- **Les requêtes après une modification** de 7 lignes et l'erreur de type sont ici des preuves et se
+  trouvent 0.1 et 2.5 pour cent au-dessus ; 59 lignes se trouvent 3.0 pour cent au-dessus avec des
+  plages qui se chevauchent, et 0.5 pour cent avec les bibliothèques écrites. Les tours à tour de
+  rôle plus haut ont été faits pour cette question et donnent au plus 0.31 pour cent.
+- **Avec les bibliothèques écrites de nouveau avant chaque exécution,** le contrôle tient pour 7
+  lignes ; le tableau est `main-pairs-written.txt` à côté de la sortie brute. Parmi ces lignes, la
+  première requête d'un processus neuf se trouve séparée en dessous, et `collections.rs` (3.6 pour
+  cent) et `integers.rs` (2.3 pour cent) séparés au-dessus.
+
+Les phases qui mesurent un seul programme n'ont pas de deuxième bras et donc pas de contrôle. Elles
+ont tourné sous la charge nommée avec chacune et ne se trouvent à côté des nombres de la 0.1.46
+qu'avec cette remarque :
+
+- **`endurance`, trois exécutions, sans contrôle, charge de 16.2 à 41.0 :** une préparation de 196
+  lignes prend 31.2 à 34.7 ms en médiane avec un client et 40.3 à 41.6 ms avec quatre clients sur
+  quatre pages, et 98.0 à 101.3 ms pendant que chaque processeur est occupé. Après 5,001
+  préparations d'un client, le processus d'analyse tient 47.5 à 65.9 MiB de mémoire anonyme, là où
+  la 0.1.46 tenait 63.2 à 63.8 MiB le 2026-12-29.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface, sans contrôle,
+  charge de 19.3 à 19.9 :** le serveur tient à la fin 43.5 MiB de mémoire anonyme avec les deux
+  programmes, le processus d'analyse 105.8 MiB avec la 0.1.47 et 132.4 MiB avec la 0.1.46.
+- **La longue exécution, quatre clients sur quatre pages, sans contrôle, charge de 19 à 21 :**
+  100,000 préparations avec la 0.1.47 et 20,000 avec la 0.1.46. Après 20,000, les processus
+  d'analyse tiennent ensemble 186.6 MiB de mémoire anonyme là où la 0.1.46 tient 337.5 MiB, et 212.4
+  MiB après 100,000 ; avec le serveur 212.4, 363.1 et 239.8 MiB. La valeur la plus haute du serveur
+  et de ses quatre processus d'analyse était de 244.9 MiB à 40,000 préparations. C'est le programme
+  de la 0.1.47 qui fixe lui-même les deux arènes, et cela s'accorde avec les quatre exécutions plus
+  bas, où la variable était fixée à la main.
+- **L'interface, trois exécutions, sans contrôle, charge de 20.8 :** la première requête après une
+  modification de la page de 8 lignes prend 6.029 à 7.107 ms en médiane sur les quatre voies et les
+  trois exécutions, là où la 0.1.46 donnait 5.976 à 6.633 ms sur une machine calme.
+- **Le playground, trois exécutions de 15 sessions, sans contrôle, charge de 16.8 :** un
+  enregistrement jusqu'à ce que l'aperçu le montre prend 18.81 à 21.22 ms en médiane ; les deux
+  processus d'une session tiennent 133.4 à 133.6 MiB après son premier aperçu, là où la 0.1.46
+  tenait 131.1 à 131.2 MiB. Mesuré avec la compilation release du checkout de `4cd32035`, dont le
+  `src` est celui du candidat, comme le fait la phase.
+- **Un projet avec un crate, trois exécutions, sans contrôle, charge de 16.5 :** le premier
+  démarrage prépare les dépendances en 562 à 1,928 ms, les démarrages suivants prennent 134.59 à
+  136.11 ms ; la requête après une modification de la page prend 7.06 à 7.08 ms en médiane, après
+  une modification de `Cargo.toml` 132.88 à 134.29 ms. Avec un paquet qui a d'autres vérifications
+  des dépassements, la première préparation prend 824 à 876 ms, les démarrages suivants 248.82 à
+  249.96 ms et la requête après une modification de `Cargo.toml` 246.46 à 248.14 ms. La première
+  préparation fait tourner cargo et ses compilateurs à côté de la charge étrangère ; la 0.1.46
+  prenait 435 à 443 ms pour elle sur une machine calme, et les deux n'ont pas tourné à tour de rôle
+  ici.
+
+### Le démarrage de la 0.1.47
+
+Du démarrage du processus à l'ouverture du port, il faut 7.168 ms à côté de 7.157 ms dans le tableau
+plus haut. La phase `pause`, 15 démarrages par pause avant la première requête, médianes en
+millisecondes, sans contrôle, charge de 16.2 ; dans le contrôle, les deux fichiers de la 0.1.46 ont
+donné 34.9 et 35.5 ms sans pause et 24.9 à 25.6 ms avec une pause :
+
+| Pause avant la première requête, s | 0.1.46 | 0.1.47 |
+| ---: | ---: | ---: |
+| 0.0 | 35.8 | 34.9 |
+| 0.2 | 25.5 | 24.4 |
+| 0.5 | 25.5 | 24.5 |
+| 1.0 | 26.0 | 24.3 |
+
+### Ce que coûtent en temps les deux arènes avec la 0.1.47
+
+La 0.1.46 a mesuré le prix d'une borne des arènes avec la variable fixée à la main. Ici, le candidat
+lui-même a été mesuré dans trois réglages à tour de rôle : la variable non fixée dans
+l'environnement du serveur, de sorte que Rusterpret fixe deux arènes (deux fois, A et B, le
+contrôle), et la variable fixée vide par l'opérateur, qui parvient inchangée au processus d'analyse
+et ne borne rien. Le 2026-12-30, de 22:11 à 22:39, 15 tours à tour de rôle et 15 dans l'ordre
+inverse, avec `research/2026-12-30-0.1.47/measurement/arenas047.py` ; charge de 18.6 à 20.8, dont la
+mesure elle-même fait environ 4, pression du disque de 2.9 à 4.5 pour cent sur 300 s. La médiane des
+tours avec le plus bas et le plus haut :
+
+| Mesure | Ordre | fixée par Rusterpret, A | vide de la part de l'opérateur | fixée par Rusterpret, B | A contre B, pour cent |
+| --- | --- | ---: | ---: | ---: | ---: |
+| requête après une modification d'une page de 196 lignes à côté du plus grand programme, ms | premier | 34.31 (29.94 à 35.13) | 34.36 (33.21 à 35.38) | 34.48 (30.51 à 35.11) | 0.5 |
+| requête après une modification d'une page de 196 lignes à côté du plus grand programme, ms | inverse | 30.89 (29.63 à 34.90) | 31.16 (29.80 à 35.13) | 30.73 (30.13 à 35.20) | 0.5 |
+| première requête pour le plus grand programme, ms | premier | 113.19 (103.62 à 118.03) | 116.48 (114.87 à 120.79) | 112.62 (103.83 à 120.05) | 0.5 |
+| première requête pour le plus grand programme, ms | inverse | 109.28 (102.05 à 119.87) | 111.84 (104.81 à 131.08) | 105.12 (101.56 à 131.87) | 4.0 |
+| requête après une modification de la page d'un projet avec un crate, ms | premier | 6.62 (6.32 à 7.07) | 6.69 (6.47 à 7.27) | 6.96 (6.48 à 7.37) | 5.2 |
+| requête après une modification de la page d'un projet avec un crate, ms | inverse | 6.65 (6.43 à 7.17) | 6.71 (6.57 à 7.31) | 6.75 (6.52 à 7.19) | 1.5 |
+| préparations par seconde, quatre clients sur quatre pages | premier | 95.17 (89.25 à 97.17) | 94.98 (91.80 à 97.03) | 95.30 (88.71 à 99.19) | 0.1 |
+| préparations par seconde, quatre clients sur quatre pages | inverse | 92.33 (85.38 à 97.15) | 93.45 (89.89 à 96.62) | 92.19 (86.74 à 98.12) | 0.2 |
+| préparations par seconde, huit clients sur huit pages | premier | 94.41 (90.35 à 95.77) | 91.85 (89.59 à 94.87) | 93.94 (92.54 à 96.76) | 0.5 |
+| préparations par seconde, huit clients sur huit pages | inverse | 92.95 (90.95 à 95.18) | 90.74 (86.08 à 93.05) | 91.52 (90.22 à 97.16) | 1.6 |
+
+- **Le contrôle tient dans les deux ordres pour trois des cinq :** la requête après une modification
+  et les deux avec plusieurs clients. Pour la première requête du plus grand programme, il tient
+  dans le premier ordre (0.5 pour cent) et pas dans l'ordre inverse (4.0 pour cent), pour le projet
+  avec un crate dans l'ordre inverse (1.5 pour cent) et pas dans le premier (5.2 pour cent) ; ces
+  deux moitiés sont des exécutions de recherche.
+- **La requête après une modification :** 34.36 à côté de 34.31 et 34.48 ms, et 31.16 à côté de
+  30.89 et 30.73 ms. Aucun écart.
+- **La première requête du plus grand programme, premier ordre :** avec deux arènes 112.62 et 113.19
+  ms, sans borne 116.48 ms, 2.9 à 3.4 pour cent de plus sans la borne ; les plages se chevauchent.
+- **Huit clients sur huit pages :** avec deux arènes 94.41 et 93.94 préparations par seconde, sans
+  borne 91.85, et 92.95 et 91.52 à côté de 90.74. Lue en préparations par seconde, la borne est ici
+  0.9 à 2.8 pour cent plus rapide, pas plus lente ; le contrôle se trouve à 0.5 et 1.6 pour cent.
+- **Aucun prix net.** Rien dans cette mesure ne montre que les deux arènes coûtent du temps. Ce
+  qu'elle ne peut pas exclure, c'est une petite différence dans un sens ou dans l'autre à huit
+  préparations en même temps.
+- **La requête après une modification a deux niveaux.** Sa médiane est de 34.3 à 34.5 ms dans le
+  premier ordre et de 30.7 à 31.2 ms dans l'ordre inverse, avec la même plage d'environ 30 à 35 ms
+  dans les deux. Vu, pas examiné (M19).
+
+### Deux arènes pour le processus d'analyse sous Linux
+
+La 0.1.46 a mesuré ce que coûte en temps le fait de borner les arènes de glibc dans le processus
+d'analyse, et a trouvé que deux arènes ne coûtent rien (« Les arènes du processus d'analyse » sous
+la 0.1.46). La deuxième partie de cette règle était restée ouverte : la mémoire après 100,000
+préparations avec deux arènes contre aucune. Mesuré le 2026-12-30 de 11:02 à 12:39 avec la 0.1.46
+telle qu'installée par l'installeur en une ligne (2,839,256 octets), la phase `long` de
+`measure.py` : quatre clients sur quatre pages, chaque préparation une modification d'une page de
+196 lignes, 100,000 préparations par exécution, la mémoire lue après chaque tranche de 4,000.
+`MALLOC_ARENA_MAX` était fixée pour le serveur et donc héritée par ses quatre processus d'analyse.
+Quatre exécutions dans l'ordre aucune, 2, 2, aucune (`research/2026-12-30-0.1.47/arenas/memory/`).
+Mémoire anonyme en MiB :
+
+| Exécution | un processus d'analyse, le plus haut | serveur et quatre processus d'analyse, le plus haut | serveur et quatre processus d'analyse, à la fin |
+| --- | ---: | ---: | ---: |
+| sans borne, première | 124.0 | 469.2 | 355.7 |
+| `MALLOC_ARENA_MAX=2`, première | 56.7 | 247.9 | 200.8 |
+| `MALLOC_ARENA_MAX=2`, deuxième | 56.9 | 243.2 | 239.2 |
+| sans borne, deuxième | 110.0 | 431.6 | 430.5 |
+
+Avec deux arènes, le serveur et ses quatre processus d'analyse ont tenu au plus 243.2 et 247.9 MiB,
+sans borne 431.6 et 469.2 MiB : 43 à 48 pour cent de moins, et aucune exécution avec deux arènes n'a
+atteint une exécution sans. Un processus d'analyse a tenu au plus 56.9 MiB contre 110.0 et
+124.0 MiB.
+
+Les temps de ces quatre exécutions ne comptent pas et ne sont pas donnés : le travail d'un autre
+utilisateur faisait la charge de la machine, 17 à 28 aux fins des exécutions. La pression du disque
+sur 300 s était de 5 à 22 pour cent. Une première exécution sans borne a été arrêtée et ne fait pas
+partie des quatre, parce qu'un dossier avec son cache était supprimé à côté d'elle.
+
+Selon la règle, deux est le plus petit nombre d'arènes sans prix en temps, et il retire 43 à 48
+pour cent de la mémoire. Ainsi, à partir de la 0.1.47, le serveur démarre son processus d'analyse
+sous Linux avec `MALLOC_ARENA_MAX=2` quand la variable n'est pas fixée dans son propre
+environnement. Une valeur que l'opérateur fixe, même vide, parvient inchangée au processus
+d'analyse. La mémoire a été mesurée avec la variable fixée à la main pour la 0.1.46, pas avec le
+programme de la 0.1.47 ; ce que coûte la première requête après une modification avec le candidat
+lui-même se trouve dans les tours de cette version. Rien n'est fixé sur macOS : rien n'y a été
+mesuré avec cette variable.
+
 ## 0.1.46
 
 La 0.1.46 relève la limite de fichiers ouverts du serveur à son démarrage, supprime ce qu'un serveur

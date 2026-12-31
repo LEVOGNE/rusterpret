@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 25.98s
+cgu1-threads (CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1): cargo install 26.003940191 s, 2871520 bytes
+    Finished `release` profile [optimized] target(s) in 25.88s
+cgu1-long (CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1): cargo install 25.906119968 s, 2871600 bytes
+    Finished `release` profile [optimized] target(s) in 25.16s
+cgu1-short (CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1): cargo install 25.184584074 s, 2871488 bytes
+    Finished `release` profile [optimized] target(s) in 28.28s
+lto-threads (CARGO_PROFILE_RELEASE_LTO=fat): cargo install 28.308938414 s, 2859776 bytes
+    Finished `release` profile [optimized] target(s) in 28.04s
+lto-long (CARGO_PROFILE_RELEASE_LTO=fat): cargo install 28.061791995 s, 2859856 bytes
+    Finished `release` profile [optimized] target(s) in 28.75s
+lto-short (CARGO_PROFILE_RELEASE_LTO=fat): cargo install 28.793112565 s, 2859760 bytes

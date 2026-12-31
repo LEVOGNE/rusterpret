@@ -1,0 +1,61 @@
+
+thread '<unnamed>' (66224855) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:31:9:
+attempt to divide with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (66224856) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:32:9:
+attempt to divide with overflow
+
+thread '<unnamed>' (66224857) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:33:9:
+attempt to divide with overflow
+
+thread '<unnamed>' (66224858) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:34:9:
+attempt to divide with overflow
+
+thread '<unnamed>' (66224859) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:35:9:
+attempt to divide with overflow
+
+thread '<unnamed>' (66224860) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:36:9:
+attempt to divide by zero
+
+thread '<unnamed>' (66224861) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:37:9:
+attempt to divide by zero
+
+thread '<unnamed>' (66224862) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:38:9:
+attempt to divide by zero
+
+thread '<unnamed>' (66224863) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:39:9:
+attempt to divide by zero
+
+thread '<unnamed>' (66224864) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:40:9:
+attempt to divide by zero
+
+thread '<unnamed>' (66224865) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:41:9:
+attempt to calculate the remainder with overflow
+
+thread '<unnamed>' (66224866) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:42:9:
+attempt to calculate the remainder with overflow
+
+thread '<unnamed>' (66224867) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:43:9:
+attempt to calculate the remainder with overflow
+
+thread '<unnamed>' (66224868) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:44:9:
+attempt to calculate the remainder with overflow
+
+thread '<unnamed>' (66224869) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:45:9:
+attempt to calculate the remainder with overflow
+
+thread '<unnamed>' (66224870) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:46:9:
+attempt to calculate the remainder with a divisor of zero
+
+thread '<unnamed>' (66224871) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:47:9:
+attempt to calculate the remainder with a divisor of zero
+
+thread '<unnamed>' (66224872) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:48:9:
+attempt to calculate the remainder with a divisor of zero
+
+thread '<unnamed>' (66224873) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:49:9:
+attempt to calculate the remainder with a divisor of zero
+
+thread '<unnamed>' (66224874) panicked at tests/suite/numbers-arithmetic/issue-8460.rs:50:9:
+attempt to calculate the remainder with a divisor of zero
