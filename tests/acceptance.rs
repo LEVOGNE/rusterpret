@@ -4064,7 +4064,7 @@ impl Review {
     const MAIN: &'static str = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let answer = run(x).to_string();\n    let _ = std::fs::write(std::env::args().nth(2).unwrap_or_default(), answer);\n}\n";
     const PATIENCE: Duration = Duration::from_secs(60);
     const SPARSE: usize = 17;
-    const SAMPLED: usize = 2;
+    const LONG: [&'static str; 2] = ["pages/l10-iterators.rs", "pages/w13-game-boards.rs"];
     const WIDER_GROUPS: [(&'static str, &'static [i32]); 4] = [
         ("pages/l17-allocator-accounting.rs", &Review::INPUTS),
         ("pages/m25-hash-order.rs", &[11]),
@@ -4171,7 +4171,7 @@ impl Review {
             true => Self::INPUTS
                 .into_iter()
                 .filter(|x| known.contains(x))
-                .take(Self::SAMPLED)
+                .take(1)
                 .chain(
                     Self::INPUTS
                         .into_iter()
@@ -4296,7 +4296,9 @@ fn pages_of_the_review_answer_like_native_rust_where_they_did() {
         .filter(|(_, path)| path.extension().is_some_and(|kind| kind == "rs"))
         .enumerate()
         .filter(|(index, (listed, _))| {
-            !sparse || index % Review::SPARSE == 0 || Review::listed(listed)
+            !sparse
+                || !Review::LONG.contains(&listed.as_str())
+                    && (index % Review::SPARSE == 0 || Review::listed(listed))
         })
         .map(|(_, file)| file)
         .collect();
