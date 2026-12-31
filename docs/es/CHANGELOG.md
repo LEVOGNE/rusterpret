@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.47 (aún no publicada)
+## 0.1.47 (2026-12-31)
 
 La 0.1.47 permite que una página inicie hilos en Linux. Se turnan en el único intérprete de la petición, así que una página con hilos responde lo mismo en cada ejecución. Nada de esto está publicado. En un Mac se ejecutó el bloque de las celdas sobre `fa37151d`, y nada se ejecutó en Linux sobre aarch64.
 

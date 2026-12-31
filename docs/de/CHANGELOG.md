@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.47 (noch nicht veröffentlicht)
+## 0.1.47 (2026-12-31)
 
 0.1.47 lässt eine Seite unter Linux Threads starten. Sie wechseln sich in dem einen Interpreter der Anfrage ab, sodass eine Seite mit Threads bei jedem Lauf gleich antwortet. Nichts davon ist veröffentlicht. Auf einem Mac lief der Block der Zellen auf `fa37151d`, und nichts lief unter Linux auf aarch64.
 

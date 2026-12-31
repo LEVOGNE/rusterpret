@@ -137,7 +137,7 @@ yavaşıydı. `cargo install` onunla 28.1 ila 28.8 s, onsuz 25.2 ila 26.0 s sür
 denetimi diski 60 s boyunca yüzde 28 ila 33 ile meşgul ederken çalıştı (`lto-2-reversed.txt`).
 Release profili değişmedi: 0.1.40'tan beri olduğu gibi tek bir birim.
 
-## 0.1.47 (henüz yayımlanmadı)
+## 0.1.47
 
 0.1.47, bir sayfanın thread'lerini Linux'ta çalıştırır ve analiz sürecini bellek ayırıcısının iki
 arenasıyla başlatır. İkisi de thread'siz bir isteğin yolunda değildir; ikincisi her hazırlığın

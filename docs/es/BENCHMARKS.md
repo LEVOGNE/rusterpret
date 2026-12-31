@@ -149,7 +149,7 @@ orden y se ejecutó mientras la comprobación del sistema ocupaba el disco, con 
 durante 60 s (`lto-2-reversed.txt`). El perfil del release no ha cambiado: una sola unidad, como
 desde la 0.1.40.
 
-## 0.1.47 (aún no publicada)
+## 0.1.47
 
 La 0.1.47 ejecuta los hilos de una página en Linux e inicia el proceso de análisis con dos arenas
 del asignador. Ninguna de las dos cosas está en el camino de una petición sin hilos; la segunda está

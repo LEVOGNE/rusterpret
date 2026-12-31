@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.47 (pas encore publiée)
+## 0.1.47 (2026-12-31)
 
 La 0.1.47 permet à une page de démarrer des threads sous Linux. Ils se relaient dans l'unique interpréteur de la requête, si bien qu'une page avec des threads répond de la même façon à chaque exécution. Rien de cela n'est publié. Sur un Mac, le bloc des cellules a tourné sur `fa37151d`, et rien n'a tourné sous Linux sur aarch64.
 

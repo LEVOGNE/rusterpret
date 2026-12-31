@@ -146,7 +146,7 @@ umgekehrter Reihenfolge zeigte dieselbe Reihenfolge und lief, während die Prüf
 Platte beanspruchte, mit 28 bis 33 Prozent über 60 s (`lto-2-reversed.txt`). Das Profil des Release
 ist unverändert: eine Einheit, wie seit 0.1.40.
 
-## 0.1.47 (noch nicht veröffentlicht)
+## 0.1.47
 
 0.1.47 führt die Threads einer Seite unter Linux aus und startet den Analyseprozess mit zwei Arenen
 des Allokators. Keines von beiden liegt auf dem Pfad einer Anfrage ohne Threads; das Zweite liegt

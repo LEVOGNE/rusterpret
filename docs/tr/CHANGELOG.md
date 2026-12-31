@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.47 (henüz yayımlanmadı)
+## 0.1.47 (2026-12-31)
 
 0.1.47, bir sayfanın Linux'ta thread başlatmasına izin verir. Thread'ler isteğin tek yorumlayıcısında sırayla çalışır; böylece thread'li bir sayfa her çalıştırmada aynı yanıtı verir. Bunların hiçbiri yayımlanmadı. Bir Mac'te hücrelerin bloğu `fa37151d` üzerinde çalıştı; aarch64 üzerinde Linux'ta hiçbir şey çalıştırılmadı.
 

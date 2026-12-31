@@ -135,7 +135,7 @@ showed the same order and ran while the check of the system held the disk, with 
 over 60 s (`lto-2-reversed.txt`). The profile of the release is unchanged: one unit, as since
 0.1.40.
 
-## 0.1.47 (not published yet)
+## 0.1.47
 
 0.1.47 runs the threads of a page on Linux and starts the analysis process with two arenas of the
 allocator. Neither is on the path of a request without threads; the second is on the path of every

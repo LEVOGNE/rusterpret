@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.47 (not published yet)
+## 0.1.47 (2026-12-31)
 
 0.1.47 lets a page start threads on Linux. They take turns in the one interpreter of the request, so a page with threads answers the same on every run. Nothing of this is published. On a Mac the block of the cells ran on `fa37151d`, and nothing was run on Linux on aarch64.
 
