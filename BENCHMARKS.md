@@ -135,6 +135,330 @@ showed the same order and ran while the check of the system held the disk, with 
 over 60 s (`lto-2-reversed.txt`). The profile of the release is unchanged: one unit, as since
 0.1.40.
 
+## 0.1.48
+
+0.1.48 lets a page wait for a time on Linux (`thread::sleep`, `park_timeout`,
+`Condvar::wait_timeout`, `recv_timeout`), answers `available_parallelism`, and writes the line of
+`cache prune` before it removes a folder. None of it is on the path of a request that does not wait.
+Measured on 2026-12-31 with the program installed from the packaged crate, 2,894,088 bytes (sha256
+`e5591899024984dd`, the same bytes from the checkout and from `cargo install --path`), against
+0.1.47 as installed from crates.io, 2,872,176 bytes (sha256 `4c8659e5772fe3b7`).
+
+**The machine was not quiet, as for 0.1.47, and no number of this section can be compared with a
+number of a section before 0.1.47.** Another user of the machine ran a steady load of about 16 on 32
+logical processors through the whole day; the load was 17.6 to 25.7 during the rounds and the
+pressure of the disk 4.4 to 16.4 percent over 300 s, higher than on the day before. A comparison
+counts by the control in the measurement itself, as in the section of 0.1.47: the same bytes run as
+two files, and the two lie at most 2 percent apart with ranges that overlap. And by the rule this
+version is the first to follow (`CONTRIBUTING.md`, "Profiles"): one control is one draw, so a
+difference a document names is measured in two runs with folders made anew.
+
+### The installed programs in turn in 0.1.48
+
+| | |
+| --- | --- |
+| Date | 2026-12-31, 14:52 to 15:00 and 15:00 to 15:08 |
+| Hardware | the Linux test machine, see "How to measure" |
+| Programs | 0.1.40 and 0.1.47 as installed from crates.io; a copy of the file of 0.1.47; 0.1.48 installed from its packaged crate outside the checkout; a copy of its file; each copied to a path of the same length |
+| Load | `fib(27)`, 30 requests; 5 requests that the step limit ends; 300 requests of `/vorgaenge?status=offen` (`vorgaenge.rs` with `records.rs`); each program started anew in every round |
+| Runs | two runs with folders made anew, each one round that does not count and 15 rounds in an order drawn anew in every round (seeds 20261231 and 20270101, written down before); the median of the medians of the rounds, for fib(27) with the lowest and the highest round |
+| The machine | foreign steady load: 17.9 to 22.1 in the first run, 17.9 to 22.6 in the second; pressure of the disk 10.3 to 16.4 and 9.0 to 10.7 percent over 300 s (`research/2026-12-30-0.1.48/measurement/`) |
+
+Milliseconds, less is better:
+
+| Program | fib(27), first run | second run | step limit, first run | second run | `vorgaenge.rs`, first run | second run |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 as installed | 32.972 (32.700 to 36.607) | 32.858 (32.684 to 48.942) | 510.640 | 508.179 | 0.477 | 0.475 |
+| 0.1.47 as installed | 33.967 (33.445 to 42.267) | 33.960 (33.302 to 47.552) | 522.509 | 522.178 | 0.477 | 0.477 |
+| 0.1.47, a copy of the same file | 33.799 (33.467 to 47.634) | 33.829 (33.399 to 50.761) | 520.960 | 521.617 | 0.478 | 0.482 |
+| 0.1.48 from its packaged crate | 32.957 (32.650 to 44.840) | 32.871 (32.622 to 48.757) | 509.118 | 513.030 | 0.475 | 0.475 |
+| 0.1.48, a copy of the same file | 32.977 (32.616 to 46.204) | 32.927 (32.591 to 34.420) | 510.972 | 509.588 | 0.477 | 0.475 |
+
+- **The control holds in both runs.** The two files of 0.1.47 lie 0.5 and 0.4 percent apart for
+  fib(27) and 0.3 and 0.1 percent for the step limit; the two files of 0.1.48 lie 0.06 and 0.17
+  percent apart for fib(27) and 0.4 and 0.7 percent for the step limit. All ranges overlap.
+- **fib(27):** 0.1.48 lies 3.0 and 3.2 percent below 0.1.47 as installed, in both runs, and within
+  0.05 percent of the fixed version 0.1.40 (0.05 below and 0.04 above). That is below the threshold
+  of 4 percent, and it is not called a gain: nothing in 0.1.48 changes this path, and the section
+  "What the length of a text in the program is worth" shows builds of one source that lie 1.6
+  percent apart.
+- **The request stopped by the step limit:** 2.6 and 1.7 percent below 0.1.47, 0.3 percent below
+  and 1.0 percent above 0.1.40.
+- **0.1.47 as installed from crates.io lies 3.0 and 3.4 percent above 0.1.40 for fib(27) here.** The
+  section of 0.1.47 measured the program from its packaged crate, 2,872,096 bytes, and found it 0.2
+  and 1.2 percent above 0.1.40; the program crates.io delivers has 2,872,176 bytes, and this is its
+  first measurement in rounds. Still below 4 percent, and named because it is larger than what the
+  section of 0.1.47 says.
+- **`vorgaenge.rs`:** 0.475 to 0.482 ms with every program, with the same 9957 steps.
+- Single rounds lie high in both runs, up to 50.761 ms for fib(27) and 801.156 ms at the step
+  limit. The medians of the rounds are not moved by them.
+
+### The request after an edit in turn in 0.1.48
+
+| | |
+| --- | --- |
+| Date | 2026-12-31, 15:09 to 15:32 and 15:33 to 16:11 |
+| Programs | 0.1.47 as installed from crates.io, a copy of its file, 0.1.48 from its packaged crate, a copy of its file; each on a path of the same length |
+| Load | as in the section of 0.1.47: 100 requests after an edit of `doubled.rs` (7 lines), of `scope.rs` (59 lines) and of `abstractions.rs` (196 lines); 100 after an edit of `records.rs` beside `vorgaenge.rs`; 20 after an edit of the page of the project of `research/2026-12-04-first-crate/`; a server started anew for each of the three in every round; one folder of the page for all programs, the cache folders with names of the same length |
+| Runs | two runs with folders made anew, each one round that does not count and 30 rounds in an order drawn anew in every round (seeds 20261231 and 20270101); the median of the medians of the rounds with the lowest and the highest round |
+| The machine | foreign steady load 17.6 to 25.7 in the first run and 18.1 to 22.3 in the second; pressure of the disk 4.4 to 9.0 and 5.3 to 10.1 percent over 300 s (`research/2026-12-30-0.1.48/measurement/`) |
+
+Milliseconds, less is better; first run:
+
+| Request after an edit of | 0.1.47 | 0.1.47, copy | 0.1.48 | 0.1.48, copy |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lines | 6.238 (5.525 to 8.105) | 6.837 (5.706 to 8.378) | 6.626 (5.347 to 8.509) | 6.467 (5.703 to 7.918) |
+| 59 lines | 7.718 (6.685 to 10.099) | 8.105 (7.147 to 10.802) | 7.893 (6.907 to 10.800) | 7.912 (6.937 to 10.122) |
+| 196 lines | 34.393 (28.585 to 44.378) | 36.573 (30.346 to 48.359) | 35.478 (29.028 to 46.297) | 35.898 (29.569 to 45.470) |
+| a module, page and module of 101 lines | 23.852 (19.516 to 29.084) | 24.750 (21.150 to 30.453) | 24.598 (20.929 to 60.544) | 24.973 (20.631 to 30.468) |
+| the page of a project with a crate | 7.140 (6.271 to 9.705) | 7.271 (6.553 to 9.547) | 7.221 (6.302 to 9.170) | 7.206 (6.407 to 9.501) |
+
+Second run:
+
+| Request after an edit of | 0.1.47 | 0.1.47, copy | 0.1.48 | 0.1.48, copy |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lines | 5.999 (5.549 to 6.422) | 6.016 (5.726 to 6.616) | 5.975 (5.647 to 7.086) | 6.014 (5.773 to 7.619) |
+| 59 lines | 7.325 (6.922 to 8.263) | 7.460 (7.117 to 8.863) | 7.489 (6.962 to 9.351) | 7.413 (7.013 to 9.528) |
+| 196 lines | 30.109 (28.351 to 38.982) | 32.194 (29.164 to 41.898) | 32.446 (28.884 to 43.643) | 32.048 (28.927 to 34.122) |
+| a module, page and module of 101 lines | 20.234 (19.420 to 28.833) | 21.309 (19.621 to 27.953) | 20.996 (19.801 to 28.452) | 21.658 (19.744 to 22.615) |
+| the page of a project with a crate | 6.701 (6.395 to 8.771) | 6.860 (6.445 to 7.529) | 6.860 (6.345 to 7.888) | 6.852 (6.619 to 7.476) |
+
+Distances of the medians in percent, first run and second run:
+
+| Request after an edit of | 0.1.47, its copy against it | 0.1.48, its copy against it | 0.1.48 against 0.1.47 | 0.1.48 against the copy of 0.1.47 |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lines | +9.60 and +0.28 | -2.40 and +0.65 | +6.22 and -0.40 | -3.09 and -0.68 |
+| 59 lines | +5.01 and +1.84 | +0.24 and -1.01 | +2.27 and +2.24 | -2.62 and +0.39 |
+| 196 lines | +6.34 and +6.92 | +1.18 and -1.23 | +3.15 and +7.76 | -2.99 and +0.78 |
+| a module, page and module of 101 lines | +3.76 and +5.31 | +1.52 and +3.15 | +3.13 and +3.77 | -0.61 and -1.47 |
+| the page of a project with a crate | +1.83 and +2.37 | -0.21 and -0.12 | +1.13 and +2.37 | -0.69 and +0.00 |
+
+- **The control does not hold, in either run.** The two files of 0.1.47 lie up to 9.60 percent apart
+  in the first run and up to 6.92 percent in the second, and for 196 lines in both. By the rule both
+  runs are search runs.
+- **No difference between 0.1.47 and 0.1.48 is shown.** 0.1.48 lies between 0.40 percent below and
+  7.76 percent above 0.1.47, and between 3.09 percent below and 0.78 percent above the copy of
+  0.1.47: inside the distance of 0.1.47 to itself. Neither a gain nor a loss is claimed.
+- **What these two runs do not rule out:** a difference up to the size of the control, about 10
+  percent for the small pages and about 7 percent for 196 lines.
+- **One arm lies low through a whole run, twice the same one.** 0.1.47 as installed lies below its
+  own copy for every page in both runs. That is what M19 in `CONTRIBUTING.md` describes: an arm can
+  carry several percent through a run that is neither its bytes nor its paths.
+
+### The request after an edit, programs and folders crossed, in 0.1.48
+
+Because the two runs above did not hold, one more attempt was laid down before it ran, with its
+reading and what would count: an arm is a program and its folders, so the two were crossed. Four
+programs and four seats, a seat being a cache folder and the folders of the pages; eight Latin
+squares, so that in 32 rounds every program ran 8 times in every seat; the order of the rounds, the
+order inside a round and the squares drawn with the seed 20270102, written down before; one square
+that does not count, in which every program prepared its library in every seat; a server started
+anew for each page as before. To count as evidence: both pairs of the same bytes at most 2 percent
+apart with ranges that overlap, for 7 lines, 196 lines and the module. 2026-12-31, 22:00 to 22:22,
+foreign steady load 16.1 to 17.8, nearly no pressure of the disk (at most 0.1 percent over 60 s),
+which the two runs above did not have (`research/2026-12-30-0.1.48/measurement/crossed.txt`).
+
+The median of 32 rounds with the lowest and the highest, milliseconds, less is better:
+
+| Request after an edit of | 0.1.47 | 0.1.47, copy | 0.1.48 | 0.1.48, copy |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lines | 5.793 (5.329 to 8.281) | 5.758 (5.427 to 7.336) | 5.814 (5.521 to 7.923) | 5.840 (5.568 to 7.867) |
+| 59 lines | 7.114 (6.704 to 9.817) | 7.099 (6.770 to 8.770) | 7.156 (6.765 to 9.520) | 7.193 (6.810 to 9.634) |
+| 196 lines | 30.271 (28.689 to 43.315) | 30.319 (28.663 to 40.974) | 30.319 (28.832 to 43.849) | 30.474 (28.943 to 44.068) |
+| a module, page and module of 101 lines | 21.097 (19.508 to 28.513) | 21.012 (19.696 to 28.693) | 21.144 (19.797 to 29.862) | 21.123 (19.738 to 29.335) |
+| the page of a project with a crate | 6.543 (6.192 to 8.091) | 6.518 (6.323 to 8.618) | 6.542 (6.353 to 8.000) | 6.546 (6.374 to 8.683) |
+
+Distances of the medians in percent:
+
+| Request after an edit of | 0.1.47, its copy against it | 0.1.48, its copy against it | 0.1.48 against 0.1.47 | 0.1.48, copy, against 0.1.47, copy |
+| --- | ---: | ---: | ---: | ---: |
+| 7 lines | -0.60 | +0.45 | +0.36 | +1.42 |
+| 59 lines | -0.21 | +0.52 | +0.59 | +1.32 |
+| 196 lines | +0.16 | +0.51 | +0.16 | +0.51 |
+| a module, page and module of 101 lines | -0.40 | -0.10 | +0.22 | +0.53 |
+| the page of a project with a crate | -0.38 | +0.06 | -0.02 | +0.43 |
+
+The median of the 32 rounds each seat saw, over all four programs:
+
+| Request after an edit of | seat 0 | seat 1 | seat 2 | seat 3 | highest against lowest, percent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7 lines | 5.800 | 5.810 | 5.800 | 5.784 | 0.45 |
+| 59 lines | 7.127 | 7.143 | 7.106 | 7.119 | 0.52 |
+| 196 lines | 30.500 | 30.214 | 30.128 | 30.438 | 1.23 |
+| a module, page and module of 101 lines | 21.196 | 21.033 | 21.017 | 21.175 | 0.85 |
+| the page of a project with a crate | 6.544 | 6.555 | 6.528 | 6.520 | 0.54 |
+
+- **The control holds for all five.** Both pairs of the same bytes lie at most 0.60 percent apart,
+  and every range overlaps.
+- **0.1.48 against 0.1.47:** between 0.02 percent below and 1.42 percent above, over all four
+  pairings of a file of one version with a file of the other. For the request after an edit no
+  difference is shown; the highest pairing stays below the 2 percent laid down as the condition.
+- **No seat lies apart:** the four seats differ by at most 1.23 percent (196 lines). In this run
+  the effect of M19 did not appear, neither with a program nor with a folder; it ran without
+  pressure on the disk, so it does not say what carried the 6 to 10 percent of an arm in the two
+  runs above.
+
+### The full measurement of 0.1.48
+
+Every phase of `measure.py` ran twice, each time in a checkout made anew for it with a cache folder
+of its own, on `eb81b35c`: a control from 17:05 to 17:39 and the measurement from 17:43 to 19:16,
+then a control from 19:33 to 20:10 and the measurement from 20:10 to 22:00 on 2026-12-31. The
+programs are 0.1.47 as installed from crates.io and 0.1.48 from its packaged crate, on paths of the
+same length; the control is 0.1.47 against a copy of its file. Started through
+`research/2026-12-30-0.1.47/measurement/measure047.py` with `--load 24`, as for 0.1.47. The log
+names what other processes used in every run: 13.2 to 15.1 processors in the 30 runs of the first
+measurement and 13.2 to 16.2 in those of the second, 14.5 to 15.2 and 14.1 to 15.3 in the 12 runs of
+each control.
+
+A first control at 16:14 ended after 11 minutes without one table: a guard added to the helpers of
+the tests in this version had broken the two tests the measurement starts (see "Mistakes" in the
+changelog). They were repaired in `eb81b35c`, in three lines of two tests; `src` is that of
+`a3d7b138`, and the measured program is the one of the packaged crate.
+
+With three runs the control holds for 10 of the 25 rows in the first measurement and for 13 in the
+second with the libraries dropped from the page cache before each run, and for 13 and 11 with the
+libraries written again. A row whose control does not hold is a search run, whatever it shows. The
+median of the medians of three runs in turn with the lowest and the highest, milliseconds, less is
+better, libraries dropped; the first measurement:
+
+| Measurement | Samples | 0.1.47, median of three runs | 0.1.48, median of three runs | 0.1.48 against 0.1.47, percent | the same program twice, percent | counts as |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| process start until the port is open | 20 | 7.368 (7.139 to 8.829) | 8.605 (7.253 to 8.649) | +16.8 | +0.4 | evidence |
+| first request of a fresh process | 20 | 34.675 (33.704 to 35.495) | 35.410 (34.716 to 35.776) | +2.1 | +0.8 | evidence |
+| request on a reused version, 7 lines | 5,000 | 0.165 (0.160 to 0.171) | 0.168 (0.167 to 0.175) | +1.8 | +7.0 | search run |
+| request after an edit, 7 lines | 300 | 6.351 (6.157 to 6.357) | 6.417 (6.295 to 6.743) | +1.0 | -1.6 | evidence |
+| request after an edit, 59 lines | 300 | 7.988 (7.492 to 8.171) | 8.213 (8.042 to 8.642) | +2.8 | -0.7 | evidence |
+| request after an edit, type error | 300 | 10.283 (10.085 to 10.805) | 10.293 (10.257 to 11.130) | +0.1 | -0.7 | evidence |
+| request fib(27) interpreted | 30 | 34.406 (34.311 to 35.773) | 33.149 (32.995 to 33.297) | -3.7, ranges apart | +3.4, ranges apart | search run |
+| fib(27) native Rust, in process | 300 | 0.652 (0.605 to 0.665) | 0.609 (0.606 to 0.658) | -6.6 | -7.5 | search run |
+| request stopped by the step limit | 10 | 533.482 (518.783 to 548.783) | 536.811 (511.464 to 561.557) | +0.6 | +1.1, ranges apart | search run |
+| request after an edit, 196 lines | 300 | 37.054 (31.819 to 37.065) | 39.376 (36.508 to 39.474) | +6.3 | +0.7 | evidence |
+| request after an edit of a module, 101 lines | 300 | 25.570 (22.428 to 25.644) | 26.299 (25.401 to 26.413) | +2.9 | -6.8 | search run |
+| form that stores a case (`sync_all`) | 300 | 155.896 (144.906 to 166.846) | 167.013 (155.849 to 167.110) | +7.1 | +27.1 | search run |
+| form for a case that is stored already | 300 | 0.423 (0.419 to 0.459) | 0.418 (0.409 to 0.439) | -1.2 | +10.0 | search run |
+| list read from the store | 300 | 0.402 (0.399 to 0.435) | 0.414 (0.382 to 0.418) | +3.0 | +2.8 | search run |
+| `doubled.rs` | 2,000 | 0.169 (0.169 to 0.174) | 0.163 (0.153 to 0.186) | -3.6 | -10.6 | search run |
+| `numbers.rs` | 2,000 | 0.464 (0.457 to 0.476) | 0.445 (0.440 to 0.466) | -4.1 | -3.0 | search run |
+| `shapes.rs` | 2,000 | 0.376 (0.372 to 0.411) | 0.362 (0.361 to 0.370) | -3.7, ranges apart | -0.5 | evidence |
+| `collections.rs` | 2,000 | 1.071 (1.071 to 1.077) | 1.046 (1.042 to 1.067) | -2.3, ranges apart | -1.7 | evidence |
+| `abstractions.rs` | 2,000 | 0.390 (0.380 to 0.394) | 0.368 (0.364 to 0.406) | -5.6 | -2.2 | search run |
+| `system.rs` | 2,000 | 0.502 (0.490 to 0.511) | 0.475 (0.468 to 0.516) | -5.4 | -2.5 | search run |
+| `waiting.rs` | 2,000 | 0.222 (0.219 to 0.229) | 0.215 (0.211 to 0.252) | -3.2 | +4.9 | search run |
+| `details.rs` | 2,000 | 0.835 (0.830 to 0.838) | 0.823 (0.811 to 0.841) | -1.4 | +2.6 | search run |
+| `math.rs` | 2,000 | 3.287 (3.254 to 3.301) | 3.241 (3.170 to 3.287) | -1.4 | -1.0 | evidence |
+| `integers.rs` | 2,000 | 8.883 (8.705 to 9.552) | 8.786 (8.764 to 8.854) | -1.1 | -1.4, ranges apart | search run |
+| `vorgaenge.rs` with `records.rs` | 2,000 | 0.343 (0.342 to 0.345) | 0.347 (0.336 to 0.347) | +1.2 | +0.9 | evidence |
+
+The second measurement:
+
+| Measurement | Samples | 0.1.47, median of three runs | 0.1.48, median of three runs | 0.1.48 against 0.1.47, percent | the same program twice, percent | counts as |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| process start until the port is open | 20 | 7.127 (7.121 to 7.248) | 7.338 (7.208 to 8.972) | +3.0 | +2.4 | search run |
+| first request of a fresh process | 20 | 34.273 (34.234 to 34.425) | 35.177 (34.582 to 37.028) | +2.6, ranges apart | +1.4 | evidence |
+| request on a reused version, 7 lines | 5,000 | 0.153 (0.146 to 0.159) | 0.168 (0.165 to 0.170) | +9.8, ranges apart | -10.2 | search run |
+| request after an edit, 7 lines | 300 | 42.363 (6.181 to 44.652) | 7.192 (6.446 to 7.917) | -83.0 | +0.4 | evidence |
+| request after an edit, 59 lines | 300 | 23.040 (7.973 to 45.960) | 9.010 (8.154 to 9.982) | -60.9 | +0.2 | evidence |
+| request after an edit, type error | 300 | 39.769 (9.969 to 47.383) | 12.697 (10.988 to 13.064) | -68.1 | +0.1 | evidence |
+| request fib(27) interpreted | 30 | 33.568 (33.343 to 34.997) | 32.934 (32.744 to 46.048) | -1.9 | +5.0 | search run |
+| fib(27) native Rust, in process | 300 | 0.653 (0.614 to 0.660) | 0.662 (0.606 to 0.719) | +1.4 | +7.5 | search run |
+| request stopped by the step limit | 10 | 539.596 (522.599 to 540.614) | 536.848 (515.232 to 621.084) | -0.5 | +3.1 | search run |
+| request after an edit, 196 lines | 300 | 38.371 (37.531 to 40.760) | 37.490 (36.032 to 37.645) | -2.3 | -0.6 | evidence |
+| request after an edit of a module, 101 lines | 300 | 31.064 (25.739 to 33.798) | 27.075 (26.003 to 47.545) | -12.8 | +0.1 | evidence |
+| form that stores a case (`sync_all`) | 300 | 178.389 (157.413 to 255.492) | 225.941 (155.729 to 245.551) | +26.7 | +15.2, ranges apart | search run |
+| form for a case that is stored already | 300 | 0.415 (0.408 to 0.423) | 0.420 (0.408 to 0.462) | +1.2 | -1.7 | evidence |
+| list read from the store | 300 | 0.390 (0.384 to 0.394) | 0.384 (0.378 to 0.462) | -1.5 | -7.3 | search run |
+| `doubled.rs` | 2,000 | 0.152 (0.150 to 0.165) | 0.152 (0.147 to 0.155) | +0.0 | -5.4 | search run |
+| `numbers.rs` | 2,000 | 0.452 (0.447 to 0.466) | 0.450 (0.442 to 0.455) | -0.4 | +1.8 | evidence |
+| `shapes.rs` | 2,000 | 0.363 (0.362 to 0.383) | 0.366 (0.356 to 0.368) | +0.8 | +1.9, ranges apart | search run |
+| `collections.rs` | 2,000 | 1.066 (1.060 to 1.082) | 1.033 (1.020 to 1.047) | -3.1, ranges apart | +2.5 | search run |
+| `abstractions.rs` | 2,000 | 0.379 (0.372 to 0.393) | 0.371 (0.363 to 0.376) | -2.1 | +1.9 | evidence |
+| `system.rs` | 2,000 | 0.494 (0.491 to 0.508) | 0.473 (0.466 to 0.491) | -4.3 | +3.1 | search run |
+| `waiting.rs` | 2,000 | 0.222 (0.212 to 0.230) | 0.212 (0.207 to 0.222) | -4.5 | +6.5, ranges apart | search run |
+| `details.rs` | 2,000 | 0.820 (0.819 to 0.862) | 0.807 (0.794 to 0.850) | -1.6 | +1.4 | evidence |
+| `math.rs` | 2,000 | 3.327 (3.273 to 3.377) | 3.225 (3.187 to 3.284) | -3.1 | -1.2 | evidence |
+| `integers.rs` | 2,000 | 8.883 (8.871 to 8.988) | 8.768 (8.719 to 8.836) | -1.3, ranges apart | +0.0 | evidence |
+| `vorgaenge.rs` with `records.rs` | 2,000 | 0.345 (0.345 to 0.375) | 0.339 (0.326 to 0.341) | -1.7, ranges apart | +0.0 | evidence |
+
+- **The first request of a fresh process is slower by 2.1 to 2.6 percent.** 35.410 beside 34.675 ms
+  and 35.177 beside 34.273 ms with the libraries dropped, the second with ranges apart, and 34.594
+  beside 33.708 ms with the libraries written in the second measurement; the control lay 0.8, 1.4
+  and 0.9 percent apart. In the fourth table (first measurement, libraries written) it is 34.351
+  beside 34.279 ms, 0.2 percent, where the control does not hold. Below the threshold of 4 percent,
+  and three times in the same direction. No cause was looked for (M20 in `CONTRIBUTING.md`).
+- **fib(27) lies below 0.1.47 in all four tables,** 1.9 to 3.7 percent, as in the rounds above; the
+  control of this form holds for it in two of the four (1.6 and 0.1 percent) and not in the other
+  two (3.4 and 5.0 percent between the same bytes).
+- **The process start until the port is open has two levels,** about 7.1 to 7.4 ms and about 8.2 to
+  8.8 ms, with both programs and in the control (10.9 percent between the same bytes in the first
+  measurement with the libraries written). The rows read +16.8 and +3.0 percent with the libraries
+  dropped and -9.7 and +12.7 percent with them written: no direction. The phase `pause` below does
+  not show a difference either.
+- **The request after an edit of 7 lines in the second measurement is a stall of the disk, not a
+  gain.** With 0.1.47 two of the three runs gave 42.363 and 44.652 ms where the third gave 6.181 ms,
+  and the type error 39.769 and 47.383 beside 9.969 ms; with 0.1.48, run minutes later, 6.446 to
+  7.917 ms. The rows read -83.0, -60.9 and -68.1 percent and say nothing about the versions.
+- **The request after an edit of 196 lines** reads +6.3 and -2.3 percent with the libraries dropped
+  and -16.5 and -5.3 percent with them written: the two levels of M19, in both directions.
+- **`integers.rs`,** which 0.1.47 had found 2.7 percent slower than 0.1.46, lies 1.1 and 1.3 percent
+  below 0.1.47 here, the second with ranges apart.
+- **With the libraries written again before each run** the tables are `table-a-written.txt` and
+  `table-b-written.txt` beside the raw output.
+
+The phases that measure one program have no second arm and so no control. Both measurements
+together, under the load named above:
+
+- **`endurance`, six runs:** a preparation of 196 lines takes 31.4 to 36.5 ms in median with one
+  client and 37.1 to 43.4 ms with four clients on four pages, and 96.9 to 105.6 ms while every
+  processor is busy. After 5,001 preparations of one client the analysis process holds 47.4
+  to 67.1 MiB of anonymous memory, where 0.1.47 held 47.5 to 65.9 MiB.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs in both measurements, the analysis process 105.8
+  and 105.1 MiB with 0.1.48 and 106.8 and 105.5 MiB with 0.1.47.
+- **The long run, four clients on four pages:** 100,000 preparations with 0.1.48 and 20,000 with
+  0.1.47. After 100,000 the server and its four analysis processes hold 235.0 and 248.8 MiB of
+  anonymous memory, with the highest value 241.9 MiB at 88,000 and 251.7 MiB at 96,000
+  preparations; 0.1.47 held 239.8 MiB at the end and 244.9 MiB at most on 2026-12-30. After 20,000
+  it is 221.4 and 224.0 MiB with 0.1.48 beside 245.3 and 206.4 MiB with 0.1.47.
+- **The interface, six runs:** the first request after a change of the page of 8 lines takes 5.659
+  to 7.087 ms in median over the four ways, of the page of 196 lines 29.025 to 34.697 ms.
+- **The playground, six runs of 15 sessions:** a save until the preview shows it takes 18.36 to
+  19.23 ms in median; both processes of a session hold 133.4 to 133.6 MiB after its first preview,
+  as with 0.1.47. Measured with the release build of the checkout of `eb81b35c`, whose `src` is that
+  of the candidate, as the phase does.
+- **A project with a crate, six runs:** the first start prepares the dependencies in 413 to 663 ms,
+  later starts take 135.88 to 159.51 ms; the request after a change of the page takes 7.02 to 7.08
+  ms in median, after a change of `Cargo.toml` 133.91 to 135.63 ms. With one package of other
+  overflow checks the first preparation takes 713 to 1,268 ms, later starts 247.90 to 250.66 ms and
+  the request after a change of `Cargo.toml` 246.09 to 248.42 ms.
+
+### The start of 0.1.48
+
+The phase `pause`, 15 starts per pause before the first request, medians in milliseconds, less is
+better, without a control of its own; in the two controls the two files of 0.1.47 gave 34.6 and 34.7
+ms and 33.3 and 34.2 ms without a pause and 22.9 to 24.8 ms with one:
+
+| Pause before the first request, s | 0.1.47, first measurement | 0.1.48, first measurement | 0.1.47, second measurement | 0.1.48, second measurement |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.0 | 33.7 | 33.6 | 43.9 | 43.9 |
+| 0.2 | 22.7 | 23.9 | 29.2 | 27.3 |
+| 0.5 | 23.2 | 23.3 | 28.4 | 28.1 |
+| 1.0 | 23.7 | 23.3 | 28.6 | 28.5 |
+
+The second measurement lies on a higher level for both programs. No difference between the versions
+is shown.
+
+### One removal by `cache prune`, counted
+
+One run, and it is given with all its limits: `cache prune --all` of the debug build on a cache
+folder with four folders of 0.1.47, under `strace -c`, which slows every call of the system, with
+the folders warm in the memory of the system, under a foreign load of 16 and a pressure of the disk
+of 4.5 percent over 60 s before and 7.1 percent after. It removed 488,461 entries of 1,160 MB in
+253.7 s: 148.6 s went into adding up the folders and 105.1 s into removing them, about 4,600 entries
+per second (`research/2026-12-30-0.1.48/c27/counted-removal.txt`). The line `removing <folder>` that
+0.1.48 prints before a folder is added up is there because of the first number: without it the
+command said nothing for 148.6 s. Not measured: a removal of folders the disk has not read lately,
+with its entries counted; one such removal took at least 3,824 s once (C27 in `CONTRIBUTING.md`).
+
 ## 0.1.47
 
 0.1.47 runs the threads of a page on Linux and starts the analysis process with two arenas of the

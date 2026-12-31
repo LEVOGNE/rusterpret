@@ -1,0 +1,38 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-31 20:10:36	benchmark-older-1 attempt 1	24.00	300	0	18.88	yes
+2026-12-31 20:14:01	benchmark-1 attempt 1	24.00	300	0	19.23	yes
+2026-12-31 20:16:38	benchmark-older-2 attempt 1	24.00	300	0	17.07	yes
+2026-12-31 20:19:40	benchmark-2 attempt 1	24.00	300	0	18.59	yes
+2026-12-31 20:23:40	benchmark-older-3 attempt 1	24.00	300	0	19.86	yes
+2026-12-31 20:28:01	benchmark-3 attempt 1	24.00	300	0	17.75	yes
+2026-12-31 20:31:16	written-1 attempt 1	24.00	300	0	20.05	yes
+2026-12-31 20:34:43	written-2 attempt 1	24.00	300	0	18.10	yes
+2026-12-31 20:38:02	written-3 attempt 1	24.00	300	0	18.84	yes
+2026-12-31 20:42:22	older-written-1 attempt 1	24.00	300	0	17.62	yes
+2026-12-31 20:45:32	older-written-2 attempt 1	24.00	300	0	18.53	yes
+2026-12-31 20:48:29	older-written-3 attempt 1	24.00	300	0	18.20	yes
+2026-12-31 20:51:18	reread-1 attempt 1	24.00	300	0	17.80	yes
+2026-12-31 20:53:30	reread-2 attempt 1	24.00	300	0	18.76	yes
+2026-12-31 20:55:47	reread-3 attempt 1	24.00	300	0	19.28	yes
+2026-12-31 20:57:53	first start older run 1	24.00	300	0	17.86	yes
+2026-12-31 20:58:13	first start newer run 1	24.00	300	0	20.26	yes
+2026-12-31 20:58:33	first start older run 2	24.00	300	0	22.02	yes
+2026-12-31 20:58:52	first start newer run 2	24.00	300	0	22.33	yes
+2026-12-31 20:59:11	first start older run 3	24.00	300	0	21.79	yes
+2026-12-31 20:59:32	first start newer run 3	24.00	300	0	21.84	yes
+2026-12-31 20:59:51	clean release build	24.00	300	0	21.35	yes
+2026-12-31 21:06:34	endurance-1 attempt 1	24.00	300	0	16.63	yes
+2026-12-31 21:15:16	endurance-2 attempt 1	24.00	300	0	21.35	yes
+2026-12-31 21:24:07	endurance-3 attempt 1	24.00	300	0	21.42	yes
+2026-12-31 21:56:35	interface-1	24.00	300	0	20.65	yes
+2026-12-31 21:57:30	interface-2	24.00	300	0	18.46	yes
+2026-12-31 21:58:06	interface-3	24.00	300	0	17.65	yes
+2026-12-31 21:58:42	playground-1	24.00	300	0	17.19	yes
+2026-12-31 21:58:57	playground-2	24.00	300	0	17.15	yes
+2026-12-31 21:59:10	playground-3	24.00	300	0	16.90	yes
+2026-12-31 21:59:23	crates-1	24.00	300	0	16.78	yes
+2026-12-31 21:59:29	crates-2	24.00	300	0	16.72	yes
+2026-12-31 21:59:35	crates-3	24.00	300	0	16.74	yes
+2026-12-31 21:59:42	instances-1	24.00	300	0	16.68	yes
+2026-12-31 21:59:51	instances-2	24.00	300	0	16.65	yes
+2026-12-31 22:00:00	instances-3	24.00	300	0	16.55	yes
