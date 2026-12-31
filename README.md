@@ -1886,7 +1886,9 @@ release build is one unit, the rows of the build, the installation, the package 
 ran again on `c674ffa8`, the first start in 14.9 s. For 0.1.46 the rows of the build, the
 installation, the package, the first start, `hello.rs`, `examples/calculator.rs`, the page with
 `run(x: i32)`, `examples/site`, `examples/vorgaenge` and the first form of `examples/ablage` ran
-again on `eef2dcd1`, the first start in 14.6 s. Up to 0.1.33 this sentence named each new version,
+again on `eef2dcd1`, the first start in 14.6 s. For 0.1.47 the same rows ran again on `c394852e`,
+the first start in 16.9 s on a machine under the load of another user, and with them a page that
+starts a thread and joins it, which answers `42`. Up to 0.1.33 this sentence named each new version,
 while the changelog records the last run of these commands for 0.1.22. That machine keeps the port
 8787 free for other work, so every `serve` and every `mcp` with a port ran there with another port,
 and every `curl` asked that port:
