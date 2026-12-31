@@ -40120,23 +40120,23 @@ fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_r
             let manifest = project.site.join("Cargo.toml");
             let named = fs::read_to_string(&manifest).expect("the manifest");
             fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
+            let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .flat_map(|entry| {
+                    fs::read_dir(entry.path().join("crates"))
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                })
+                .map(|place| place.path().join("calls"))
+                .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
+                .collect();
+            assert!(!calls.is_empty(), "{case}: the calls of this server");
             let reply = thread::scope(|scope| {
                 let asked = scope.spawn(|| live.get("/?x=9"));
                 let checking = Race::checking(kept, &asked);
-                let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .flat_map(|entry| {
-                        fs::read_dir(entry.path().join("crates"))
-                            .into_iter()
-                            .flatten()
-                            .flatten()
-                    })
-                    .map(|place| place.path().join("calls"))
-                    .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
-                    .collect();
-                assert!(!calls.is_empty(), "{case}: the calls of this server");
                 for calls in &calls {
                     for serial in 1..=12 {
                         let note = calls.join(format!("{own}-{serial}")).join("special");

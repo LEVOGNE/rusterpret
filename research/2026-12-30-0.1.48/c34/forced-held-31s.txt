@@ -1,0 +1,34 @@
+   Compiling rusterpret v0.1.48 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.42s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+
+running 1 test
+test a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read ... FAILED
+
+failures:
+
+---- a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read stdout ----
+
+thread 'a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read' (3372332) panicked at tests/acceptance.rs:40165:21:
+assertion `left == right` failed: interface false, pipe false
+rusterpret: the dependencies of this project were not prepared within the limit of 30 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.
+  left: (503, "compiler")
+ right: (500, "diagnostic")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:42495:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-3372331-note-raced-false-false/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-3372331-note-raced-false-false/site in 290 ms (diagnostic)
+rusterpret 0.1.48 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-3372331-note-raced-false-false/site
+http://127.0.0.1:42495/
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-3372331-note-raced-false-false/site with cargo ...
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 31.83s
+
+error: test failed, to rerun pass `--test acceptance`
