@@ -1815,7 +1815,12 @@ On the test machine, with 32 processors, the standard library was prepared with 
 with 2176, where the compiler could not start its threads; a crate was checked with 512 MiB and
 not with 448. Below 2304 the start says in a line that the preparation of the standard library may
 fail, unless it is prepared already, and the server starts all the same. The number was measured on
-that one machine and depends on the number of processors. A preparation the limit stopped leaves
+that one machine and depends on the number of processors. This changes an update from 0.1.45, where
+the option did not bound cargo: a server started with a value below 2304 and an empty cache folder
+prepared the standard library there and answered 200, and 0.1.46 answers 503 until the library has
+been prepared once with a higher limit or without one. Run with 1024 after the publication, the
+compiler ended with "memory allocation of 22020112 bytes failed", and the same cache folder answered
+200 after a start with 4096. A preparation the limit stopped leaves
 nothing a later start takes for prepared: the next start with a higher limit or without one
 prepares the standard library and answers. Build scripts and procedural macros are refused before
 cargo runs, so the limit does not meet them; it would as soon as they ran.

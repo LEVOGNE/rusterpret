@@ -150,7 +150,7 @@ l'ordre inverse a montré le même ordre et a tourné pendant que la vérificati
 le disque, à 28 à 33 pour cent sur 60 s (`lto-2-reversed.txt`). Le profil de la release est
 inchangé : une seule unité, comme depuis la 0.1.40.
 
-## 0.1.47 (pas encore publiée)
+## 0.1.47
 
 La 0.1.47 exécute les threads d'une page sous Linux et démarre le processus d'analyse avec deux
 arènes de l'allocateur. Ni l'un ni l'autre ne se trouve sur le chemin d'une requête sans threads ;

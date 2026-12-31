@@ -1924,7 +1924,13 @@ processeurs, la bibliothèque standard a été préparée avec 2304 MiB et pas a
 compilateur ne pouvait pas démarrer ses threads ; un crate a été vérifié avec 512 MiB et pas
 avec 448. En dessous de 2304, le démarrage dit dans une ligne que la préparation de la bibliothèque
 standard peut échouer, à moins qu'elle ne soit déjà préparée, et le serveur démarre quand même. Le
-nombre a été mesuré sur cette seule machine et dépend du nombre de processeurs. Une préparation que
+nombre a été mesuré sur cette seule machine et dépend du nombre de processeurs. Cela change une
+mise à jour depuis la 0.1.45, où l'option ne bornait pas cargo : un serveur démarré avec une valeur
+en dessous de 2304 et un dossier de cache vide y préparait la bibliothèque standard et répondait
+200, et la 0.1.46 répond 503 jusqu'à ce que la bibliothèque ait été préparée une fois avec une
+limite plus haute ou sans limite. Exécuté avec 1024 après la publication, le compilateur s'est
+terminé par « memory allocation of 22020112 bytes failed », et le même dossier de cache a répondu
+200 après un démarrage avec 4096. Une préparation que
 la limite a arrêtée ne laisse rien qu'un démarrage ultérieur prenne pour préparé : le démarrage
 suivant avec une limite plus haute ou sans limite prépare la bibliothèque standard et répond. Les
 scripts de build et les macros procédurales sont refusés avant que cargo s'exécute, si bien que la
