@@ -12,7 +12,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (noch nicht veröffentlicht)
 
-0.1.48 lässt eine Seite unter Linux auf eine Zeit warten, und `available_parallelism` antwortet. Unter macOS wird ein Warten mit einer Zeit beim Namen abgelehnt, statt sofort beantwortet zu werden. `cache prune` zählt die Ordner, die es behält, nicht mehr zusammen. Nichts davon ist veröffentlicht. Es baut auf den Threads von 0.1.47 auf. Nichts davon lief auf einem Mac oder unter Linux auf aarch64, und `full` ist nicht gelaufen.
+0.1.48 lässt eine Seite unter Linux auf eine Zeit warten, und `available_parallelism` antwortet. Unter macOS wird ein Warten mit einer Zeit beim Namen abgelehnt, statt sofort beantwortet zu werden. `cache prune` zählt die Ordner, die es behält, nicht mehr zusammen. Nichts davon ist veröffentlicht. Es baut auf den Threads von 0.1.47 auf. Die Abnahmetests liefen auf einem Mac auf `56ff4b5f`, vor den Änderungen am Warten unter macOS und an `cache prune`; unter Linux auf aarch64 lief nichts, und `full` ist nicht gelaufen.
 
 ### Warten auf eine Zeit unter Linux
 
@@ -56,7 +56,9 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Überprüfung von 0.1.48
 
-Noch nicht geschrieben: `full`, die Befehle der README und die Prüfung auf einem Mac sind für diese Version nicht gelaufen. `quick` lief grün auf den Stufen, als Suchläufe auf einer Maschine unter fremder Last, was kein Beleg für ein Release ist.
+Nicht vollständig: `full` und die Befehle der README sind für diese Version nicht gelaufen. `quick` lief grün auf den Stufen, als Suchläufe auf einer Maschine unter fremder Last, was kein Beleg für ein Release ist.
+
+**Auf einem Mac, auf `56ff4b5f`** (der Agent „Rusterpret Debugger“, macOS 27.3 auf arm64, `cargo test --locked` im Debug-Profil, 2026-12-31): 547 Tests bestanden und keiner schlug fehl, 4 der Unit-Tests und 543 Abnahmetests, von denen 380 vollständig liefen, 22 teilweise und 141 an einer Bedingung der Plattform zurückkehrten; 37 sind ignoriert, und 15 wurden durch Filter ausgelassen. Direkt gefragt: der Start eines Threads 501, `available_parallelism` 501, ein Schlaf von 30 ms 501 und ein Schlaf ohne Zeit 200 `true 1`. Sechs Tests der Wartezeiten schrieben ihre Zeile `platform-linux` und prüften dort nichts: der Server neben einer schlafenden Seite, Threads, die schlafen, das Warten mit einer Zeitgrenze, das Crate mit einem Warten, die Wartezeiten hinter der Schnittstelle und in einer lokalen Bibliothek und die schlafenden Aufrufe einer Sitzung des Playgrounds. Dieser Lauf zeigt also, dass sich unter macOS nichts geändert hat; was die sechs über Zeiten und ihre Reihenfolge zusichern, lief nur unter Linux. Eigene Seiten des Agenten, jede neben dem nativen Programm, fanden dort `park_timeout` und `recv_timeout` mit 200 beantwortet, was der Abschnitt zu macOS weiter oben beschreibt und ändert; `Condvar::wait_timeout` war 501, und `Instant::now` und `SystemTime::now` antworteten wie nativ. Der Kandidat nach diesen Änderungen, `4ce6cf09`, ist noch nicht auf einem Mac gelaufen (`research/2026-12-30-0.1.48/mac-56ff4b5f/`).
 
 ### Fehler in 0.1.48 und was sie gelehrt haben
 

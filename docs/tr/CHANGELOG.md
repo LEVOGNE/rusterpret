@@ -12,7 +12,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ## 0.1.48 (henüz yayımlanmadı)
 
-0.1.48, bir sayfanın Linux'ta bir süre beklemesine izin verir ve `available_parallelism` yanıt verir. macOS'te süreli bir bekleme, hemen yanıtlanmak yerine adıyla reddedilir. `cache prune` artık bıraktığı klasörleri toplamaz. Bunların hiçbiri yayımlanmadı. 0.1.47'nin thread'leri üzerine kuruludur. Hiçbiri bir Mac'te ya da aarch64 üzerinde Linux'ta çalıştırılmadı ve `full` çalışmadı.
+0.1.48, bir sayfanın Linux'ta bir süre beklemesine izin verir ve `available_parallelism` yanıt verir. macOS'te süreli bir bekleme, hemen yanıtlanmak yerine adıyla reddedilir. `cache prune` artık bıraktığı klasörleri toplamaz. Bunların hiçbiri yayımlanmadı. 0.1.47'nin thread'leri üzerine kuruludur. Kabul testleri bir Mac'te `56ff4b5f` üzerinde, macOS'teki beklemeye ve `cache prune`'a yapılan değişikliklerden önce çalıştı; aarch64 üzerinde Linux'ta hiçbir şey çalıştırılmadı ve `full` çalışmadı.
 
 ### Linux'ta bir süre beklemek
 
@@ -56,7 +56,9 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ### 0.1.48'in doğrulanması
 
-Henüz yazılmadı: bu sürüm için `full`, README'nin komutları ve bir Mac'teki denetim çalışmadı. `quick`, aşamalar üzerinde başka yük altındaki bir makinede arama çalıştırmaları olarak yeşil çalıştı; bu bir sürümün kanıtı değildir.
+Tamamlanmadı: bu sürüm için `full` ve README'nin komutları çalışmadı. `quick`, aşamalar üzerinde başka yük altındaki bir makinede arama çalıştırmaları olarak yeşil çalıştı; bu bir sürümün kanıtı değildir.
+
+**Bir Mac'te, `56ff4b5f` üzerinde** ("Rusterpret Debugger" ajanı, arm64 üzerinde macOS 27.3, debug profilinde `cargo test --locked`, 2026-12-31): 547 test geçti ve hiçbiri başarısız olmadı, birim testlerinden 4'ü ve 543 kabul testi; bunların 380'i bütünüyle, 22'si kısmen çalıştı ve 141'i platformun bir koşulunda geri döndü; 37'si yok sayıldı ve 15'i filtrelerle dışarıda bırakıldı. Doğrudan sorulduğunda: bir thread'in başlatılması 501, `available_parallelism` 501, 30 ms'lik bir uyku 501 ve sıfır süreli bir uyku 200 `true 1`. Beklemelerin altı testi `platform-linux` satırını yazdı ve orada hiçbir şey denetlemedi: uyuyan bir sayfanın yanında sunucu, uyuyan thread'ler, zaman sınırlı bekleme, beklemesi olan crate, arayüzün arkasındaki ve yerel bir kütüphanedeki beklemeler ve playground'un bir oturumunun uyuyan çağrıları. Yani bu çalıştırma macOS'te hiçbir şeyin değişmediğini gösterir; altısının süreler ve onların sırası hakkında güvence verdiği şey yalnızca Linux'ta çalıştırıldı. Ajanın kendi sayfaları, her biri native programın yanında, orada `park_timeout` ve `recv_timeout`'un 200 ile yanıtlandığını buldu; bunu yukarıdaki macOS bölümü anlatır ve değiştirir; `Condvar::wait_timeout` 501'di, `Instant::now` ve `SystemTime::now` ise native olarak olduğu gibi yanıt verdi. Bu değişikliklerden sonraki aday, `4ce6cf09`, henüz bir Mac'te çalışmadı (`research/2026-12-30-0.1.48/mac-56ff4b5f/`).
 
 ### 0.1.48'deki hatalar ve öğrettikleri
 
