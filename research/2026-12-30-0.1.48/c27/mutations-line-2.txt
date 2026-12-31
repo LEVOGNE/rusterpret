@@ -1,0 +1,18 @@
+M9 the folder of another version is added up before its line
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+test the_line_that_names_a_folder_is_written_before_the_folder_is_removed ... FAILED
+test the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions ... ok
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.22s
+
+M10 a left folder is added up before its line
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+test the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions ... ok
+test the_line_that_names_a_folder_is_written_before_the_folder_is_removed ... FAILED
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.35s
+
+M11 the line names the size again
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+test the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions ... FAILED
+test the_line_that_names_a_folder_is_written_before_the_folder_is_removed ... FAILED
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.15s
+

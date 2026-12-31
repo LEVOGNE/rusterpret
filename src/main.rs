@@ -16491,6 +16491,9 @@ impl Pantry {
                 }
                 false => "",
             };
+            if !dry {
+                println!("removing {}", shelf.shown());
+            }
             let shelf = shelf.whole();
             let bytes = shelf.bytes.unwrap_or(0);
             if dry {
@@ -16504,7 +16507,6 @@ impl Pantry {
                 std::process::id(),
                 shelf.name
             ));
-            println!("removing {}", shelf.shown());
             let removed =
                 fs::rename(&shelf.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
             match removed {
@@ -16540,6 +16542,9 @@ impl Pantry {
                 println!("kept {}: {}; {reason}", remnant.shown(), Self::REMNANT);
                 continue;
             }
+            if !dry {
+                println!("removing {}", remnant.shown());
+            }
             let remnant = remnant.whole();
             let bytes = remnant.bytes.unwrap_or(0);
             if dry {
@@ -16556,7 +16561,6 @@ impl Pantry {
             let aside = self
                 .cache
                 .join(format!("{start}{}-{rest}", std::process::id()));
-            println!("removing {}", remnant.shown());
             let removed =
                 fs::rename(&remnant.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
             match removed {
