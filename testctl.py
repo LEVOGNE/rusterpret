@@ -121,7 +121,7 @@ class Changed(Foreign):
     ITEM = re.compile(r"^(?:#\[[^\n]*\]\n)*(?:struct|enum|impl|const|static|fn|trait) ([A-Za-z0-9_]+)", re.M)
 
     def __init__(self, name, profiles):
-        Area.__init__(self, name, [], profiles, timeout=300)
+        Area.__init__(self, name, [], profiles, timeout=600)
 
     @classmethod
     def bodies(cls, text):
