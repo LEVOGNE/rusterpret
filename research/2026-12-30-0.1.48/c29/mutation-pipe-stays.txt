@@ -1,0 +1,166 @@
+   Compiling rusterpret v0.1.47 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.38s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f1c3749bc638093e/out/acceptance-f1c3749bc638093e)
+
+running 1 test
+test without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo has been running for over 60 seconds
+test without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo ... FAILED
+
+failures:
+
+---- without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo stdout ----
+
+thread 'without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo' (1059598) panicked at tests/acceptance.rs:4038:5:
+assertion `left == right` failed: after the pipe is no longer taken in, the same server answers, asked 20 times
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3169 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+rusterpret 0.1.47 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site
+http://127.0.0.1:34669/
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3095 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3099 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3100 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3099 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3099 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3268 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3095 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3095 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3430 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+  left: (503, "rusterpret: a call of cargo ran longer than the limit of 3 s and was ended. The next request prepares the dependencies again. The limit is set with --cargo-limit <seconds>.\n")
+ right: (200, "9")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:34669:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3169 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+rusterpret 0.1.47 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site
+http://127.0.0.1:34669/
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3095 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3099 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3100 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3099 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3099 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3098 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3268 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3095 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3095 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3430 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1059597-special-crate-plain/site in 3096 ms (ended, because a call of cargo ran longer than the limit of 3 s that --cargo-limit sets; the next request prepares them again)
+GET /?x=9 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 69.20s
+
+error: test failed, to rerun pass `--test acceptance`
+
+real	1m15,614s
+user	0m9,780s
+sys	0m2,959s

@@ -1,0 +1,33 @@
+   Compiling rusterpret v0.1.47 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.82s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f1c3749bc638093e/out/acceptance-f1c3749bc638093e)
+
+running 1 test
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags ... FAILED
+
+failures:
+
+---- a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags stdout ----
+
+thread 'a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags' (1054635) panicked at tests/acceptance.rs:17381:21:
+what must wait at the gate ended after 240.831717ms and cargo never waited there before it checks
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:39601:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1054634-swap-build-dir-plain/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1054634-swap-build-dir-plain/site in 230 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.47 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-1054634-swap-build-dir-plain/site
+http://127.0.0.1:39601/
+its standard error:
+
+
+
+failures:
+    a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.79s
+
+error: test failed, to rerun pass `--test acceptance`
+
+real	0m22,655s
+user	0m4,022s
+sys	0m1,721s

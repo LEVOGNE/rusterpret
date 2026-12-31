@@ -1,0 +1,23 @@
+   Compiling rusterpret v0.1.47 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.61s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f1c3749bc638093e/out/acceptance-f1c3749bc638093e)
+
+running 2 tests
+test c30_first ... ok
+test c30_second ... FAILED
+
+failures:
+
+---- c30_second stdout ----
+
+thread 'c30_second' (2498337) panicked at tests/acceptance.rs:775:9:
+the folder c30-twin of a test was laid out before in this run; two tests may not share a name, also when they do not meet
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    c30_second
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 597 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test acceptance`
