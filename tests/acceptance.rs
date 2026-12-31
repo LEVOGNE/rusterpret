@@ -13437,9 +13437,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let (code, pruned) = asked(&["cache", "prune"]);
     assert_eq!(code, Some(0), "{pruned}");
     assert!(
-        pruned.contains(
-            "removing 0.9.96-2-nightly-free (2 MB)\nremoved 0.9.96-2-nightly-free (2 MB)\n"
-        ),
+        pruned.contains("removing 0.9.96-2-nightly-free\nremoved 0.9.96-2-nightly-free (2 MB)\n"),
         "a line names the folder before it is removed: {pruned}"
     );
     assert_eq!(
@@ -13766,13 +13764,15 @@ fn the_line_that_names_a_folder_is_written_before_the_folder_is_removed() {
             folder.join("library/lib.rlib").is_file(),
             "{name}: the prune waits to write its first line, and the folder is removed already"
         );
+        Live::put(&folder.join("library/later.rlib"), &vec![0; 3_000_000]);
         let output = prune
             .wait_with_output()
             .expect("the prune, read to its end");
         let said = String::from_utf8_lossy(&output.stdout);
         assert_eq!(
             said.trim_start_matches('\0'),
-            format!("removing {name} (2 MB)\nremoved {name} (2 MB){after}\nfreed 2 MB\n")
+            format!("removing {name}\nremoved {name} (5 MB){after}\nfreed 5 MB\n"),
+            "{name}: the line comes before the folder is added up, so what is laid into it meanwhile counts"
         );
         assert!(!folder.exists(), "{said}");
     }
@@ -13809,7 +13809,8 @@ fn a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwrit
     );
     let line = |start: &str| said.lines().position(|line| line.starts_with(start));
     assert!(
-        line("removing .rusterpret-removing-1-x (1 MB)").is_some()
+        said.lines()
+            .any(|line| line == "removing .rusterpret-removing-1-x")
             && line("removing .rusterpret-removing-1-x")
                 < line("not removed .rusterpret-removing-1-x"),
         "the line that names the folder comes before the removal, also when it fails: {said}"
