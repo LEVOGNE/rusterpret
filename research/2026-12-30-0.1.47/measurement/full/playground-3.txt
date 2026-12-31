@@ -1,0 +1,27 @@
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-48-generic, x86_64
+measured: target/release/rusterpret of the checkout at commit 4cd32035dd8a91a20a942e0be8dea59b57099160, with uncommitted changes
+a playground for 15 sessions without a border between them: every session is a process of the user of the playground, its folder is on the disk
+15 sessions are started one after another and stay; one of them is then asked 2000 times and saved 200 times, each save a new label of the button; then every session is reset
+every request opens a new connection and is timed until the last byte of the answer; every answer is checked for the label it has to show and for whether it was prepared by this request
+median: the sorted sample at index n // 2; p95: the sorted sample at index round(0.95 x (n - 1))
+
+times
+| measurement | page | lines | samples | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the start of a session | / | 124 | 15 | 9.279 | 10.256 | 10.518 |
+| the first preview of a session | / | 124 | 15 | 62.622 | 66.316 | 68.179 |
+| an unchanged preview | / | 124 | 2000 | 0.470 | 0.537 | 1.162 |
+| a save until the preview shows it | / | 124 | 200 | 18.812 | 22.255 | 28.925 |
+| a reset: the session ends and a new one starts | / | 124 | 15 | 11.724 | 12.709 | 12.880 |
+| the first preview after a reset | / | 124 | 15 | 61.892 | 67.095 | 70.419 |
+| the same page from serve: an unchanged GET | / | 124 | 2000 | 0.396 | 0.537 | 0.784 |
+| the same page from serve: a save on the disk and the GET | / | 124 | 200 | 19.942 | 22.174 | 102.725 |
+
+resident memory
+| measurement | page | lines | samples | median MiB | p95 MiB | highest MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the server of a session after its first preview | / | 124 | 15 | 33.445 | 33.492 | 33.492 |
+| the analysis process of a session after its first preview | / | 124 | 15 | 100.035 | 100.258 | 100.285 |
+| both processes of a session after its first preview | / | 124 | 15 | 133.445 | 133.750 | 133.777 |
+| both processes of a session after 200 saves | / | 124 | 1 | 138.492 | 138.492 | 138.492 |
+| the playground itself with 15 sessions | / | 124 | 1 | 29.680 | 29.680 | 29.680 |
