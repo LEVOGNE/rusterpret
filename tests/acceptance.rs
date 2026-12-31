@@ -3012,6 +3012,16 @@ impl Suite {
     ];
     const ONCE_DIFFERENT: [&'static str; 2] = ["int-abs-overflow.rs", "issue-8460.rs"];
 
+    fn different(name: &str) -> Option<&'static str> {
+        Self::DIFFERENT
+            .iter()
+            .find(|(case, _)| *case == name)
+            .map(|(_, kind)| *kind)
+            .or_else(|| {
+                (!Foreign::linux() && Self::ONCE_DIFFERENT.contains(&name)).then_some("unsupported")
+            })
+    }
+
     fn files() -> Vec<PathBuf> {
         let mut files: Vec<PathBuf> = fs::read_dir(Self::FOLDER)
             .expect("the cases of the compiler's test suite")
@@ -4506,8 +4516,8 @@ fn compiler_suite_for_arithmetic_answers_like_native_rust() {
         }
         let native = Suite::native(source, &work);
         let interpreted = Suite::interpreted(&live, source);
-        match Suite::DIFFERENT.iter().find(|(case, _)| *case == name) {
-            Some((_, kind)) => assert_eq!(interpreted.0, *kind, "{name}: {}", interpreted.1),
+        match Suite::different(&name) {
+            Some(kind) => assert_eq!(interpreted.0, kind, "{name}: {}", interpreted.1),
             None => assert_eq!(interpreted, native, "{name}"),
         }
     }
@@ -4672,6 +4682,14 @@ impl Foreign {
         std::env::var("RUSTERPRET_TARGET")
             .ok()
             .is_some_and(|target| !target.is_empty() && target != env!("RUSTERPRET_HOST"))
+    }
+
+    fn linux() -> bool {
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .unwrap_or_else(|| String::from(env!("RUSTERPRET_HOST")))
+            .contains("-linux-")
     }
 
     fn apple() -> bool {
