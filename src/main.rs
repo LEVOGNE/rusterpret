@@ -16203,11 +16203,11 @@ struct Shelf {
     name: String,
     folder: PathBuf,
     version: (u64, u64, u64),
-    bytes: u64,
+    bytes: Option<u64>,
 }
 
 impl Shelf {
-    fn read(entry: &fs::DirEntry, whole: bool) -> Option<Shelf> {
+    fn read(entry: &fs::DirEntry, whole: Option<bool>) -> Option<Shelf> {
         let name = entry.file_name().into_string().ok()?;
         let mut parts = name.splitn(3, '-');
         let numbers: Vec<u64> = parts
@@ -16234,10 +16234,10 @@ impl Shelf {
             fs::symlink_metadata(folder.join(marker)).is_ok_and(|found| found.is_file())
         });
         (kind.is_dir() && marked).then(|| Shelf {
-            bytes: match whole {
+            bytes: whole.map(|whole| match whole {
                 true => Self::weighed(&folder),
                 false => Self::weighed(&folder.join(Pantry::LIBRARY)),
-            },
+            }),
             name,
             folder,
             version: (numbers[0], numbers[1], numbers[2]),
@@ -16261,8 +16261,18 @@ impl Shelf {
         bytes
     }
 
+    fn whole(self) -> Shelf {
+        Shelf {
+            bytes: Some(Self::weighed(&self.folder)),
+            ..self
+        }
+    }
+
     fn shown(&self) -> String {
-        format!("{} ({} MB)", self.name, self.bytes.div_ceil(1_000_000))
+        match self.bytes {
+            Some(bytes) => format!("{} ({} MB)", self.name, bytes.div_ceil(1_000_000)),
+            None => self.name.clone(),
+        }
     }
 
     fn own(&self) -> bool {
@@ -16325,7 +16335,7 @@ impl Pantry {
     const REMNANT: &'static str = "left by a prune that was interrupted";
     const WORKING: &'static str = "rusterpret-pruning";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
-    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
+    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing. Before a folder is removed a line `removing` names it, because that can take long; a prune that is interrupted leaves the folder under a hidden name, and the next prune removes it.";
 
     fn run(rest: &[&str]) -> ExitCode {
         let (prune, all, dry) = match rest {
@@ -16356,7 +16366,7 @@ impl Pantry {
         }
     }
 
-    fn shelves(&self, whole: bool) -> Vec<Shelf> {
+    fn shelves(&self, whole: Option<bool>) -> Vec<Shelf> {
         let mut shelves: Vec<Shelf> = fs::read_dir(&self.cache)
             .into_iter()
             .flatten()
@@ -16367,7 +16377,7 @@ impl Pantry {
         shelves
     }
 
-    fn remnants(&self) -> Vec<Shelf> {
+    fn remnants(&self, whole: bool) -> Vec<Shelf> {
         let start = format!(".{}-", Self::ASIDE);
         let mut found: Vec<Shelf> = fs::read_dir(&self.cache)
             .into_iter()
@@ -16381,7 +16391,7 @@ impl Pantry {
                 let folder = entry.path();
                 let real = fs::symlink_metadata(&folder).is_ok_and(|found| found.is_dir());
                 (numbered && !rest.is_empty() && real).then(|| Shelf {
-                    bytes: Shelf::weighed(&folder),
+                    bytes: whole.then(|| Shelf::weighed(&folder)),
                     name,
                     folder,
                     version: (0, 0, 0),
@@ -16410,14 +16420,14 @@ impl Pantry {
 
     fn listed(&self) -> ExitCode {
         println!("cache folder {}", self.cache.display());
-        let shelves = self.shelves(true);
+        let shelves = self.shelves(Some(true));
         if shelves.is_empty() {
             println!("no prepared library");
         }
         for shelf in &shelves {
             println!("{}: {}", shelf.shown(), Self::state(shelf));
         }
-        for remnant in self.remnants() {
+        for remnant in self.remnants(true) {
             println!("{}: {}", remnant.shown(), Self::REMNANT);
         }
         ExitCode::SUCCESS
@@ -16452,7 +16462,7 @@ impl Pantry {
                 .ok()
                 .filter(|file| file.try_lock().is_ok()),
         };
-        for shelf in self.shelves(true) {
+        for shelf in self.shelves(None) {
             if shelf.own() {
                 println!("kept {}: this version", shelf.shown());
                 continue;
@@ -16481,9 +16491,11 @@ impl Pantry {
                 }
                 false => "",
             };
+            let shelf = shelf.whole();
+            let bytes = shelf.bytes.unwrap_or(0);
             if dry {
                 println!("would remove {}{early}", shelf.shown());
-                freed += shelf.bytes;
+                freed += bytes;
                 continue;
             }
             let aside = self.cache.join(format!(
@@ -16492,12 +16504,13 @@ impl Pantry {
                 std::process::id(),
                 shelf.name
             ));
+            println!("removing {}", shelf.shown());
             let removed =
                 fs::rename(&shelf.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
             match removed {
                 Ok(()) => {
                     println!("removed {}{early}", shelf.shown());
-                    freed += shelf.bytes;
+                    freed += bytes;
                 }
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     println!("gone {}: another process removed it", shelf.name);
@@ -16509,7 +16522,7 @@ impl Pantry {
             }
             drop(held);
         }
-        for remnant in self.remnants() {
+        for remnant in self.remnants(false) {
             let start = format!(".{}-", Self::ASIDE);
             let number = remnant
                 .name
@@ -16527,9 +16540,11 @@ impl Pantry {
                 println!("kept {}: {}; {reason}", remnant.shown(), Self::REMNANT);
                 continue;
             }
+            let remnant = remnant.whole();
+            let bytes = remnant.bytes.unwrap_or(0);
             if dry {
                 println!("would remove {}: {}", remnant.shown(), Self::REMNANT);
-                freed += remnant.bytes;
+                freed += bytes;
                 continue;
             }
             let start = format!(".{}-", Self::ASIDE);
@@ -16541,12 +16556,13 @@ impl Pantry {
             let aside = self
                 .cache
                 .join(format!("{start}{}-{rest}", std::process::id()));
+            println!("removing {}", remnant.shown());
             let removed =
                 fs::rename(&remnant.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
             match removed {
                 Ok(()) => {
                     println!("removed {}: {}", remnant.shown(), Self::REMNANT);
-                    freed += remnant.bytes;
+                    freed += bytes;
                 }
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     println!("gone {}: another process removed it", remnant.name);
@@ -16590,11 +16606,11 @@ impl Pantry {
             cache: cache.to_path_buf(),
         };
         let others: Vec<Shelf> = pantry
-            .shelves(false)
+            .shelves(Some(false))
             .into_iter()
             .filter(|shelf| !shelf.own())
             .collect();
-        let bytes: u64 = others.iter().map(|shelf| shelf.bytes).sum();
+        let bytes: u64 = others.iter().filter_map(|shelf| shelf.bytes).sum();
         (!others.is_empty()).then(|| {
             format!(
                 "rusterpret: the cache folder holds {} prepared {} of other versions, {} MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses",

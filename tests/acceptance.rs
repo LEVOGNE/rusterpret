@@ -13400,11 +13400,26 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let (code, pruned) = asked(&["cache", "prune"]);
     assert_eq!(code, Some(0), "{pruned}");
     assert!(
-        pruned.contains("removed 0.9.96-2-nightly-free (2 MB)\n"),
-        "{pruned}"
+        pruned.contains(
+            "removing 0.9.96-2-nightly-free (2 MB)\nremoved 0.9.96-2-nightly-free (2 MB)\n"
+        ),
+        "a line names the folder before it is removed: {pruned}"
+    );
+    assert_eq!(
+        (
+            dry.lines()
+                .filter(|line| line.starts_with("removing "))
+                .count(),
+            pruned
+                .lines()
+                .filter(|line| line.starts_with("removing "))
+                .count()
+        ),
+        (0, 1),
+        "{dry}\n{pruned}"
     );
     assert!(
-        pruned.contains("kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35"),
+        pruned.contains("kept 0.1.33-2-nightly-early: a server of a version before 0.1.35"),
         "{pruned}"
     );
     let (code, all) = asked(&["cache", "prune", "--all"]);
@@ -13414,19 +13429,26 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{all}"
     );
     assert!(
-        all.contains("kept 0.9.97-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+        all.contains("kept 0.9.97-2-nightly-used: another process holds its file in-use: a server of that version, or another prune"),
         "{all}"
     );
     assert!(
         all.contains(
-            "kept 0.9.98-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+            "kept 0.9.98-2-nightly-preparing: another process holds its lock: a start of that version that prepares it, or another prune"
         ),
         "{all}"
     );
-    assert!(
-        all.contains(&format!("kept {own} (2 MB): this version")),
-        "{all}"
-    );
+    assert!(all.contains(&format!("kept {own}: this version")), "{all}");
+    for said in [&dry, &pruned, &all] {
+        let kept: Vec<&str> = said
+            .lines()
+            .filter(|line| line.starts_with("kept "))
+            .collect();
+        assert!(
+            !kept.is_empty() && kept.iter().all(|line| !line.contains(" MB)")),
+            "a folder that is kept is named without its size, which nothing reads for it: {said}"
+        );
+    }
     assert_eq!(
         left(),
         [
@@ -13598,7 +13620,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{pruned}"
     );
     assert!(
-        pruned.contains("kept .rusterpret-removing-4243-0.1.82-2-nightly-held (1 MB): left by a prune that was interrupted; another process holds its file in-use")
+        pruned.contains("kept .rusterpret-removing-4243-0.1.82-2-nightly-held: left by a prune that was interrupted; another process holds its file in-use")
             && living.is_dir(),
         "{pruned}"
     );
@@ -13653,6 +13675,73 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
 }
 
 #[test]
+fn the_line_that_names_a_folder_is_written_before_the_folder_is_removed() {
+    if !cfg!(target_os = "linux") {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the write a prune waits in is read from /proc",
+        );
+        return;
+    }
+    let base = Live::directory("cache-prune-line");
+    for (name, after) in [
+        ("0.9.95-2-nightly-named", ""),
+        (
+            ".rusterpret-removing-4242-0.9.94-2-nightly-left",
+            ": left by a prune that was interrupted",
+        ),
+    ] {
+        let cache = base.join(name).join("cache");
+        let folder = cache.join(name);
+        Live::put(&folder.join("library/lib.rlib"), &vec![0; 2_000_000]);
+        for marker in ["ready", "lock", "in-use"] {
+            Live::put(&folder.join(marker), b"");
+        }
+        let prune = Command::new("sh")
+            .args([
+                "-c",
+                "dd if=/dev/zero of=/proc/self/fd/1 bs=1 oflag=nonblock 2>/dev/null; exec \"$0\" cache prune",
+            ])
+            .arg(Live::BINARY)
+            .env("RUSTERPRET_CACHE", &cache)
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("a prune whose output nobody reads yet");
+        let waits = || {
+            let program = fs::read_link(format!("/proc/{}/exe", prune.id())).ok();
+            let call =
+                fs::read_to_string(format!("/proc/{}/syscall", prune.id())).unwrap_or_default();
+            let mut parts = call.split_whitespace();
+            let write = matches!(parts.next(), Some("1" | "64"));
+            program.is_some_and(|program| program.ends_with("rusterpret"))
+                && write
+                && parts.next() == Some("0x1")
+        };
+        let began = Instant::now();
+        while !waits() {
+            assert!(
+                began.elapsed() < Gate::PATIENCE,
+                "{name}: the prune never waited in a write to its full output"
+            );
+            thread::sleep(Gate::BEAT);
+        }
+        assert!(
+            folder.join("library/lib.rlib").is_file(),
+            "{name}: the prune waits to write its first line, and the folder is removed already"
+        );
+        let output = prune
+            .wait_with_output()
+            .expect("the prune, read to its end");
+        let said = String::from_utf8_lossy(&output.stdout);
+        assert_eq!(
+            said.trim_start_matches('\0'),
+            format!("removing {name} (2 MB)\nremoved {name} (2 MB){after}\nfreed 2 MB\n")
+        );
+        assert!(!folder.exists(), "{said}");
+    }
+}
+
+#[test]
 fn a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays() {
     let base = Live::directory("cache-own-remnant");
     let cache = base.join("cache");
@@ -13680,6 +13769,13 @@ fn a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwrit
         said.contains("not removed .rusterpret-removing-1-x")
             && said.contains("Directory not empty"),
         "{said}"
+    );
+    let line = |start: &str| said.lines().position(|line| line.starts_with(start));
+    assert!(
+        line("removing .rusterpret-removing-1-x (1 MB)").is_some()
+            && line("removing .rusterpret-removing-1-x")
+                < line("not removed .rusterpret-removing-1-x"),
+        "the line that names the folder comes before the removal, also when it fails: {said}"
     );
     assert_eq!(left, [".rusterpret-removing-1-x"], "{said}");
     assert_eq!(

@@ -12,7 +12,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ## 0.1.48 (henüz yayımlanmadı)
 
-0.1.48, bir sayfanın Linux'ta bir süre beklemesine izin verir ve `available_parallelism` yanıt verir. Bunların hiçbiri yayımlanmadı. 0.1.47'nin thread'leri üzerine kuruludur. Hiçbiri bir Mac'te ya da aarch64 üzerinde Linux'ta çalıştırılmadı ve `full` çalışmadı.
+0.1.48, bir sayfanın Linux'ta bir süre beklemesine izin verir ve `available_parallelism` yanıt verir. `cache prune` artık bıraktığı klasörleri toplamaz. Bunların hiçbiri yayımlanmadı. 0.1.47'nin thread'leri üzerine kuruludur. Hiçbiri bir Mac'te ya da aarch64 üzerinde Linux'ta çalıştırılmadı ve `full` çalışmadı.
 
 ### Linux'ta bir süre beklemek
 
@@ -42,6 +42,13 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - **Neden gerçek bir bekleme değil de 501.** Makine bu sürümde bir süreyi yalnızca Linux'ta bekler. Native programın 3 s beklediği yerde 0 ms sonra 200 yanıtını veren bir sayfa, "native olarak olduğu gibi" ve "desteklenmiyor"un yanında üçüncü bir durumdur ve `sleep` ile aynı sayfa zaten 501'di.
 - **Test ve mutasyonlar.** `a_wait_with_a_time_answers_as_natively_where_the_page_can_wait_and_is_refused_by_name_on_macos`, `tests/programs/lingers.rs` dosyasını dokuz durumda çalıştırır: Linux'ta native programa karşı, macOS kütüphanesiyle ise beklemesi gerekmeyen beş durumun native olarak olduğu gibi, bekleyen dördün de adıyla 501 olarak yanıt vermesini bekler. Dört mutasyon kırmızıdır: eski yanıt, bir süre için hiç zaman harcanmaması, sıfır süreli bir beklemenin de reddedilmesi ve sıfır süre için bütün sürenin harcanması (`research/2026-12-30-0.1.48/darwin-wait/mutations.txt`).
 - **Henüz bir Mac'te çalıştırılmadı.** Test, Linux'ta macOS kütüphanesiyle (`RUSTERPRET_TARGET=aarch64-apple-darwin`) çalıştı. macOS'te `Condvar::wait_timeout` önceden de 501'di (`pthread_cond_timedwait_relative_np`) ve ona dokunulmadı.
+### `cache prune` yalnızca kaldırdığını toplar
+
+- **Çıktı değişti.** `rusterpret cache prune` her klasörü, bıraktığı bir klasörü de, boyutuyla adlandırıyordu: `kept <folder> (106 MB): this version`. Artık bıraktığı bir klasörü boyutu olmadan adlandırır, `kept <folder>: this version`, ve yalnızca kaldırdığı ya da kaldıracağı bir klasörü toplar. `rusterpret cache` önceden olduğu gibi hepsini toplar ve son satır `freed … MB` aynıdır. Boyutu `kept` ile başlayan bir satırdan okuyan bir betik artık orada hiçbir boyut bulmaz.
+- **Neden.** Boyutu yazmak için `cache prune`, hiçbir şey kaldırmadığı yerde de her klasörün her dosyasını sisteme soruyordu. `testctl.py quick` komutunun ilk adımı 2026-12-31'de bu yüzden 1,832.6 s sürdü ve 0 MB yer açtı: testlerin önbelleği, programın sürümüne ait dört klasörde, 709 MB içinde 256,759 girdi tutuyordu; onları son zamanlarda okumamış bir diskte, diskteki baskı yüzde 8 ile 10 arasındayken. On iki dakika sonra aynı adım 2.0 s sürdü.
+- **Değişiklikten sonra ölçüldü**, kısa süre önce okunmuş o önbellek üzerinde: `cache prune --all --dry-run` üç çalıştırmada 0.010 s sürdü, toplamda 8 `statx` ve 4 `getdents64` çağrısıyla; adım ise orada 2.0 s sürmüştü. Önbelleği son zamanlarda okumamış bir diskte değiştirilen adım ölçülmedi; orada sorduğu bu birkaç çağrıdır.
+- **Değişmeyen.** Başka bir sürümün klasörünü kaldırmak hâlâ onun tamamını okur: bir kez toplamak, bir kez kaldırmak için. Bunun böyle bir diskte ne kadar sürdüğü `CONTRIBUTING.md` içindeki C27'dir ve bununla çözülmez.
+- **Mutasyonlar.** Dört tane, her biri kırmızı: her klasörü yeniden toplayan bir prune, yarıda kesilen bir prune'un geride bıraktığı her klasörü yeniden toplayan bir prune, boyutu olmadan kaldırılan bir klasör ve boyutu olmadan kaldırılan, geride kalmış bir klasör (`research/2026-12-30-0.1.48/c27/mutations.txt`).
 
 ### 0.1.48'in doğrulanması
 

@@ -12,7 +12,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.48 (not published yet)
 
-0.1.48 lets a page wait for a time on Linux, and `available_parallelism` answers. Nothing of this is published. It builds on the threads of 0.1.47. Nothing of it was run on a Mac or on Linux on aarch64, and `full` has not run.
+0.1.48 lets a page wait for a time on Linux, and `available_parallelism` answers. `cache prune` no longer adds up the folders it keeps. Nothing of this is published. It builds on the threads of 0.1.47. Nothing of it was run on a Mac or on Linux on aarch64, and `full` has not run.
 
 ### Waiting for a time on Linux
 
@@ -42,6 +42,14 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - **Why 501 and not a real wait.** The machine waits for a time on Linux only in this version. A page that answers 200 after 0 ms where the native program waits 3 s is the third state beside "as natively" and "not supported", and the same page with `sleep` was 501 already.
 - **Test and mutations.** `a_wait_with_a_time_answers_as_natively_where_the_page_can_wait_and_is_refused_by_name_on_macos` runs `tests/programs/lingers.rs` in nine cases: on Linux against the native program, and with the library of macOS it expects the five cases that need not wait as natively and the four that wait as 501 with the name. Four mutations are red: the old answer, no time taken for a time, a wait of no time refused too, and every time taken for no time (`research/2026-12-30-0.1.48/darwin-wait/mutations.txt`).
 - **Not run on a Mac yet.** The test ran on Linux with the library of macOS (`RUSTERPRET_TARGET=aarch64-apple-darwin`). `Condvar::wait_timeout` on macOS was 501 before (`pthread_cond_timedwait_relative_np`) and is not touched.
+### `cache prune` adds up only what it removes
+
+- **The output changed.** `rusterpret cache prune` named every folder with its size, also one it keeps: `kept <folder> (106 MB): this version`. It now names a folder that is kept without a size, `kept <folder>: this version`, and adds up only a folder it removes or would remove. `rusterpret cache` adds up all as before, and the last line `freed … MB` is the same. A script that read the size from a line that begins with `kept` finds none there now.
+- **Why.** To print the size, `cache prune` asked the system for every file of every folder, also where it removed nothing. The first step of `testctl.py quick` took 1,832.6 s this way on 2026-12-31 and freed 0 MB: the cache of the tests held 256,759 entries in 709 MB, in four folders of the version of the program, on a disk that had not read them lately, with a pressure on the disk of 8 to 10 percent. Twelve minutes later the same step took 2.0 s.
+- **Measured after the change** on that cache, read shortly before: `cache prune --all --dry-run` took 0.010 s in three runs, with 8 calls of `statx` and 4 of `getdents64` in all; before the change the step had taken 2.0 s on it. On a disk that has not read the cache lately the changed step was not measured; what it asks there are these few calls.
+- **A line before a folder is removed.** `cache prune` now prints `removing <folder> (106 MB)` before it removes a folder and `removed …` after it, as before. Until now it said nothing while it removed, and the line came when the folder was gone. A prune that is interrupted after that line leaves the folder under its hidden name, and the next prune removes it, as before; the help of `rusterpret cache` says so now. `--dry-run` prints no such line. The test `the_line_that_names_a_folder_is_written_before_the_folder_is_removed` lets a prune wait in the write of its first line, with an output that is full, and finds the folder still there.
+- **Not changed.** Removing the folder of another version still reads all of it, once to add it up and once to remove it, and nothing is removed in the background. How long that takes on such a disk is C27 in `CONTRIBUTING.md`.
+- **Mutations.** Eight, each red: a prune that adds up every folder again, one that adds up every folder left by an interrupted prune again, a removed folder without its size, a removed folder left by an interrupted prune without its size, no line before a folder is removed, none before a left folder, and the line after the removal instead of before it for each of the two (`research/2026-12-30-0.1.48/c27/mutations.txt`, `mutations-line.txt`).
 
 ### Verification of 0.1.48
 

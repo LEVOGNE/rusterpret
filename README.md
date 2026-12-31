@@ -1871,12 +1871,14 @@ take, without what else such a folder holds, which `cache` adds up.
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-It counts sizes in millions of bytes, so a library shows as 106 MB there. It touches only folders of
+It counts sizes in millions of bytes, so a library shows as 106 MB there. Since 0.1.48 a folder that
+is kept is named without its size: `cache prune` adds up only what it removes or would remove, and
+`cache` adds up all. `cache prune` touches only folders of
 the cache folder whose name and files are those Rusterpret makes,
 follows no link, and leaves the library of the version that runs it. Since 0.1.35 every server and
 every analysis process holds a shared lock on the file `in-use` of the library it uses, and a start
@@ -1887,6 +1889,9 @@ that version that still runs then takes no change of a page until it is restarte
 shows what would be removed and removes nothing. A folder it removes is first renamed to a hidden
 name and then removed, so a second `prune` at the same time finds it gone; such a hidden folder
 that a `prune` left when it ended hard is listed by `cache` and removed by the next `prune`. Since
+0.1.48 a line `removing` names a folder before it is removed, because removing can take long on a
+disk that has not read the folder lately; a `prune` that is interrupted there leaves such a hidden
+folder. Since
 0.1.37 a `prune` holds a lock of its own while it works, and a hidden folder another `prune` is
 removing at that moment is left to it; 0.1.35 and 0.1.36 could take it and count it twice. `RUSTERPRET_CACHE` names
 the folder it works in: a folder there whose name and files follow the scheme is taken for one of

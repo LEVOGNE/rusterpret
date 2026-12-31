@@ -1923,12 +1923,14 @@ başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-Boyutları milyon bayt olarak sayar; bu yüzden bir kütüphane orada 106 MB olarak görünür. Yalnızca
+Boyutları milyon bayt olarak sayar; bu yüzden bir kütüphane orada 106 MB olarak görünür. 0.1.48'den
+beri bırakılan bir klasör boyutu olmadan adlandırılır: `cache prune` yalnızca kaldırdığını ya da
+kaldıracağını toplar, `cache` ise hepsini toplar. `cache prune` yalnızca
 önbellek klasöründe adı ve dosyaları Rusterpret'in oluşturduğu gibi olan klasörlere dokunur, hiçbir
 bağlantıyı izlemez ve kendisini çalıştıran sürümün kütüphanesini bırakır. 0.1.35'ten beri her sunucu
 ve her analiz süreci kullandığı kütüphanenin `in-use` dosyası üzerinde paylaşımlı bir kilit tutar;

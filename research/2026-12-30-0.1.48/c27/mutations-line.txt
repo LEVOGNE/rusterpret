@@ -1,0 +1,4 @@
+M5 no line before a folder is removed: test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.04s
+M6 no line before a left folder is removed: test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.19s
+M8 the line of a folder comes after the removal: the prune waits to write its first line, and the folder is removed already test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.19s 
+M7 the line of a left folder comes after the removal: .rusterpret-removing-4242-0.9.94-2-nightly-left: the prune waits to write its first line, and the folder is removed already test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 597 filtered out; finished in 0.25s 

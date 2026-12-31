@@ -1947,12 +1947,14 @@ carpetas de otras versiones que ningún servidor usa y ningún arranque prepara:
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-Cuenta los tamaños en millones de bytes, así que una biblioteca aparece allí con 106 MB. Solo toca
+Cuenta los tamaños en millones de bytes, así que una biblioteca aparece allí con 106 MB. Desde la
+0.1.48 una carpeta que se conserva se nombra sin su tamaño: `cache prune` suma solo lo que elimina o
+eliminaría, y `cache` lo suma todo. `cache prune` solo toca
 carpetas de la carpeta de caché cuyo nombre y archivos son los que crea Rusterpret, no sigue ningún
 enlace y deja la biblioteca de la versión que lo ejecuta. Desde la 0.1.35 cada servidor y cada
 proceso de análisis mantiene un bloqueo compartido sobre el archivo `in-use` de la biblioteca que
