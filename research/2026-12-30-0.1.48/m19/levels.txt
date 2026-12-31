@@ -1,0 +1,36 @@
+== run2
+150 servers; a level is below or from 32.5 ms; percent of the median of a round, less is better
+twin against base in the 22 rounds where both are on one level: median +3.76 percent, above base in 20
+prog against base in the 23 rounds where both are on one level: median +3.46 percent, above base in 23
+site against base in the 27 rounds where both are on one level: median +3.63 percent, above base in 25
+cach against base in the 23 rounds where both are on one level: median +3.86 percent, above base in 22
+base: 8 of 30 servers on the upper level, median of the fastest request of each server 28.486 ms
+twin: 16 of 30 servers on the upper level, median of the fastest request of each server 29.940 ms
+prog: 15 of 30 servers on the upper level, median of the fastest request of each server 29.520 ms
+site: 11 of 30 servers on the upper level, median of the fastest request of each server 29.438 ms
+cach: 15 of 30 servers on the upper level, median of the fastest request of each server 29.925 ms
+servers whose first 30 and last 30 requests lie more than 2 ms apart: 10
+== run4
+150 servers; a level is below or from 32.5 ms; percent of the median of a round, less is better
+twin against base in the 26 rounds where both are on one level: median -0.43 percent, above base in 7
+prog against base in the 28 rounds where both are on one level: median +0.18 percent, above base in 18
+site against base in the 26 rounds where both are on one level: median -0.25 percent, above base in 9
+cach against base in the 25 rounds where both are on one level: median +0.44 percent, above base in 19
+base: 11 of 30 servers on the upper level, median of the fastest request of each server 28.922 ms
+twin: 7 of 30 servers on the upper level, median of the fastest request of each server 28.835 ms
+prog: 9 of 30 servers on the upper level, median of the fastest request of each server 28.809 ms
+site: 7 of 30 servers on the upper level, median of the fastest request of each server 28.729 ms
+cach: 6 of 30 servers on the upper level, median of the fastest request of each server 28.843 ms
+servers whose first 30 and last 30 requests lie more than 2 ms apart: 5
+== run1
+150 servers; a level is below or from 99.0 ms; percent of the median of a round, less is better
+twin against base in the 30 rounds where both are on one level: median +1.41 percent, above base in 18
+prog against base in the 30 rounds where both are on one level: median -0.12 percent, above base in 15
+site against base in the 30 rounds where both are on one level: median +5.76 percent, above base in 24
+cach against base in the 30 rounds where both are on one level: median +4.80 percent, above base in 23
+base: 0 of 30 servers on the upper level, median of the fastest request of each server 5.524 ms
+twin: 0 of 30 servers on the upper level, median of the fastest request of each server 5.543 ms
+prog: 0 of 30 servers on the upper level, median of the fastest request of each server 5.569 ms
+site: 0 of 30 servers on the upper level, median of the fastest request of each server 5.752 ms
+cach: 0 of 30 servers on the upper level, median of the fastest request of each server 5.739 ms
+servers whose first 30 and last 30 requests lie more than 2 ms apart: 0

@@ -1,0 +1,38 @@
+11:21:28 load 17.38, 30 rounds in a drawn order, 100 requests after an edit each, ms, some avg10=5.32 avg60=5.65 avg300=5.12 total=159992008917
+11:23:00 one round that does not count is through
+11:23:06 round, order twin base site cach prog, medians 6.14 5.76 5.62 5.73 5.67, load 18.99, some avg10=3.71 avg60=4.10 avg300=4.71 total=159996188972
+11:23:12 round, order twin base cach prog site, medians 5.68 5.66 5.68 5.64 5.67, load 18.67, some avg10=5.14 avg60=4.34 avg300=4.75 total=159996648812
+11:23:18 round, order twin site base prog cach, medians 5.63 5.66 5.69 5.63 5.68, load 18.46, some avg10=5.37 avg60=4.47 avg300=4.77 total=159996967354
+11:23:23 round, order site prog twin cach base, medians 5.63 5.64 5.65 5.68 5.64, load 18.18, some avg10=5.25 avg60=4.50 avg300=4.77 total=159997213105
+11:23:28 round, order prog base site twin cach, medians 5.64 5.63 5.62 5.57 5.64, load 18.00, some avg10=4.35 avg60=4.39 avg300=4.74 total=159997414669
+11:23:34 round, order prog site base twin cach, medians 5.57 5.60 5.56 5.54 5.69, load 17.76, some avg10=4.86 avg60=4.48 avg300=4.76 total=159997761927
+11:23:39 round, order site base prog cach twin, medians 5.63 5.60 6.00 5.87 5.69, load 17.54, some avg10=4.84 avg60=4.51 avg300=4.76 total=159998070670
+11:23:44 round, order prog cach base twin site, medians 5.74 5.88 5.58 5.66 5.93, load 17.50, some avg10=5.36 avg60=4.65 avg300=4.79 total=159998383666
+11:23:49 round, order site twin base cach prog, medians 5.96 5.77 5.65 5.98 5.86, load 17.38, some avg10=5.24 avg60=4.68 avg300=4.79 total=159998593330
+11:23:55 round, order site prog base cach twin, medians 5.94 5.84 5.63 5.94 5.77, load 17.09, some avg10=4.40 avg60=4.55 avg300=4.76 total=159998868583
+11:24:00 round, order site base twin cach prog, medians 5.94 5.61 6.08 6.56 6.36, load 17.08, some avg10=4.31 avg60=4.53 avg300=4.75 total=159999109997
+11:24:05 round, order site prog twin base cach, medians 6.52 6.11 5.93 6.12 6.55, load 17.07, some avg10=3.85 avg60=4.43 avg300=4.72 total=159999261838
+11:24:11 round, order twin site prog cach base, medians 5.99 6.51 6.01 6.06 6.12, load 17.07, some avg10=3.61 avg60=4.32 avg300=4.70 total=159999573395
+11:24:17 round, order cach prog base site twin, medians 6.52 6.04 6.12 6.31 6.24, load 16.98, some avg10=4.63 avg60=4.48 avg300=4.72 total=159999954290
+11:24:22 round, order twin prog cach site base, medians 6.20 6.29 6.49 6.28 5.78, load 16.98, some avg10=5.61 avg60=4.72 avg300=4.77 total=160000330609
+11:24:29 round, order cach twin base prog site, medians 6.51 6.21 6.12 6.05 6.22, load 17.06, some avg10=6.81 avg60=5.03 avg300=4.84 total=160000856510
+11:24:35 round, order base site cach prog twin, medians 6.07 6.60 6.53 6.18 6.24, load 16.97, some avg10=5.57 avg60=4.93 avg300=4.82 total=160001094668
+11:24:40 round, order site cach base prog twin, medians 6.51 6.26 6.05 6.36 5.90, load 16.90, some avg10=4.59 avg60=4.78 avg300=4.79 total=160001306146
+11:24:45 round, order base site prog twin cach, medians 5.60 6.04 5.97 5.86 6.03, load 16.82, some avg10=4.21 avg60=4.70 avg300=4.77 total=160001478598
+11:24:50 round, order site prog cach twin base, medians 6.15 5.90 6.19 5.79 5.57, load 16.84, some avg10=4.05 avg60=4.60 avg300=4.75 total=160001705716
+11:24:55 round, order base twin cach site prog, medians 5.56 5.81 6.11 6.06 5.96, load 16.85, some avg10=3.89 avg60=4.53 avg300=4.73 total=160001907783
+11:25:01 round, order prog base cach twin site, medians 5.88 6.04 6.02 5.79 6.44, load 16.70, some avg10=4.47 avg60=4.58 avg300=4.73 total=160002223620
+11:25:06 round, order site cach base twin prog, medians 6.09 6.45 6.07 5.76 5.98, load 16.73, some avg10=4.59 avg60=4.59 avg300=4.73 total=160002519007
+11:25:11 round, order twin base prog cach site, medians 5.80 5.71 5.90 5.98 6.03, load 16.91, some avg10=4.50 avg60=4.59 avg300=4.73 total=160002773309
+11:25:17 round, order prog site base cach twin, medians 5.88 6.02 6.04 6.13 5.94, load 16.76, some avg10=4.66 avg60=4.62 avg300=4.74 total=160003056897
+11:25:22 round, order site base cach prog twin, medians 6.47 6.06 6.45 5.87 5.79, load 16.70, some avg10=4.48 avg60=4.59 avg300=4.73 total=160003297886
+11:25:27 round, order cach site twin prog base, medians 6.03 6.01 5.87 5.89 6.05, load 16.80, some avg10=4.35 avg60=4.55 avg300=4.72 total=160003553569
+11:25:32 round, order site cach prog base twin, medians 6.49 6.16 5.99 6.02 6.22, load 16.74, some avg10=4.29 avg60=4.53 avg300=4.71 total=160003776531
+11:25:37 round, order cach base prog twin site, medians 6.03 6.05 5.85 5.87 6.52, load 16.76, some avg10=3.86 avg60=4.43 avg300=4.68 total=160003986390
+11:25:43 round, order prog site base twin cach, medians 5.85 6.50 6.04 6.20 5.98, load 16.62, some avg10=4.73 avg60=4.55 avg300=4.70 total=160004326760
+base	5.556 to 6.124 ms, median of the medians of the rounds 5.771 ms (less is better)
+twin	5.537 to 6.239 ms, median of the medians of the rounds 5.832 ms (less is better)
+prog	5.565 to 6.361 ms, median of the medians of the rounds 5.896 ms (less is better)
+site	5.602 to 6.597 ms, median of the medians of the rounds 6.050 ms (less is better)
+cach	5.643 to 6.563 ms, median of the medians of the rounds 6.031 ms (less is better)
+11:25:43 load 16.62 at the end

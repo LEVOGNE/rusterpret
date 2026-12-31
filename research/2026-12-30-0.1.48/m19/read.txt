@@ -1,0 +1,83 @@
+== run1
+30 rounds, 150 servers, 100 requests each; ms, less is better
+twin against base in the same round, percent: median +1.41, -5.13 to +8.37, above base in 18 of 30 rounds
+site against base in the same round, percent: median +5.76, -2.45 to +10.44, above base in 24 of 30 rounds
+cach against base in the same round, percent: median +4.80, -1.05 to +16.94, above base in 23 of 30 rounds
+prog against base in the same round, percent: median -0.12, -3.44 to +13.34, above base in 15 of 30 rounds
+position 0 against the mean of its round, percent: median -0.21
+position 1 against the mean of its round, percent: median +0.00
+position 2 against the mean of its round, percent: median -0.32
+position 3 against the mean of its round, percent: median -0.79
+position 4 against the mean of its round, percent: median -0.04
+rounds 1 to 10: median of the medians 5.665, 5.537 to 6.139
+rounds 11 to 20: median of the medians 6.123, 5.569 to 6.597
+rounds 21 to 30: median of the medians 6.022, 5.558 to 6.516
+core at 2.1 GHz at the end of the server: 1 servers, median 5.710
+core at 2.2 GHz at the end of the server: 22 servers, median 5.941
+core at 3.3 GHz at the end of the server: 5 servers, median 5.864
+core at 3.4 GHz at the end of the server: 1 servers, median 5.640
+core at 3.5 GHz at the end of the server: 1 servers, median 5.785
+core at 3.6 GHz at the end of the server: 3 servers, median 5.973
+core at 3.7 GHz at the end of the server: 3 servers, median 5.859
+core at 3.9 GHz at the end of the server: 2 servers, median 6.001
+core at 4.0 GHz at the end of the server: 2 servers, median 6.168
+core at 4.1 GHz at the end of the server: 13 servers, median 5.678
+core at 4.2 GHz at the end of the server: 97 servers, median 5.994
+first 20 requests against the last 20 of a server, ratio: median 1.005
+== run2
+30 rounds, 150 servers, 100 requests each; ms, less is better
+site against base in the same round, percent: median +3.64, -3.98 to +6.59, above base in 28 of 30 rounds
+prog against base in the same round, percent: median +3.54, +0.05 to +22.94, above base in 30 of 30 rounds
+twin against base in the same round, percent: median +4.07, -4.08 to +26.80, above base in 28 of 30 rounds
+cach against base in the same round, percent: median +4.13, -3.58 to +32.83, above base in 29 of 30 rounds
+position 0 against the mean of its round, percent: median +0.53
+position 1 against the mean of its round, percent: median +0.03
+position 2 against the mean of its round, percent: median +0.18
+position 3 against the mean of its round, percent: median +0.39
+position 4 against the mean of its round, percent: median +0.77
+rounds 1 to 10: median of the medians 30.436, 28.848 to 35.367
+rounds 11 to 20: median of the medians 32.570, 29.144 to 35.424
+rounds 21 to 30: median of the medians 30.905, 28.980 to 39.675
+core at 2.1 GHz at the end of the server: 1 servers, median 30.358
+core at 2.2 GHz at the end of the server: 45 servers, median 31.017
+core at 2.8 GHz at the end of the server: 1 servers, median 33.820
+core at 3.4 GHz at the end of the server: 4 servers, median 32.050
+core at 3.5 GHz at the end of the server: 4 servers, median 30.355
+core at 3.6 GHz at the end of the server: 2 servers, median 31.962
+core at 3.7 GHz at the end of the server: 1 servers, median 30.392
+core at 3.8 GHz at the end of the server: 1 servers, median 34.051
+core at 3.9 GHz at the end of the server: 1 servers, median 30.095
+core at 4.0 GHz at the end of the server: 1 servers, median 29.326
+core at 4.1 GHz at the end of the server: 9 servers, median 30.288
+core at 4.2 GHz at the end of the server: 80 servers, median 32.537
+first 20 requests against the last 20 of a server, ratio: median 1.001
+== run4
+30 rounds, 150 servers, 100 requests each; ms, less is better
+prog against base in the same round, percent: median +0.13, -15.02 to +5.56, above base in 18 of 30 rounds
+twin against base in the same round, percent: median -0.47, -15.35 to +4.93, above base in 7 of 30 rounds
+cach against base in the same round, percent: median +0.24, -15.15 to +1.56, above base in 19 of 30 rounds
+site against base in the same round, percent: median -0.35, -15.50 to +4.86, above base in 9 of 30 rounds
+position 0 against the mean of its round, percent: median -0.08
+position 1 against the mean of its round, percent: median -0.02
+position 2 against the mean of its round, percent: median +0.21
+position 3 against the mean of its round, percent: median -0.09
+position 4 against the mean of its round, percent: median +0.17
+rounds 1 to 10: median of the medians 29.737, 28.899 to 33.575
+rounds 11 to 20: median of the medians 32.962, 29.261 to 34.837
+rounds 21 to 30: median of the medians 29.610, 29.320 to 30.077
+core at 1.9 GHz at the end of the server: 1 servers, median 29.172
+core at 2.1 GHz at the end of the server: 6 servers, median 29.782
+core at 2.2 GHz at the end of the server: 25 servers, median 32.790
+core at 2.4 GHz at the end of the server: 1 servers, median 33.075
+core at 2.8 GHz at the end of the server: 2 servers, median 31.319
+core at 3.3 GHz at the end of the server: 8 servers, median 29.686
+core at 3.4 GHz at the end of the server: 4 servers, median 29.660
+core at 3.5 GHz at the end of the server: 7 servers, median 29.726
+core at 3.6 GHz at the end of the server: 3 servers, median 29.740
+core at 3.7 GHz at the end of the server: 2 servers, median 29.691
+core at 3.8 GHz at the end of the server: 1 servers, median 29.743
+core at 3.9 GHz at the end of the server: 1 servers, median 29.102
+core at 4.0 GHz at the end of the server: 3 servers, median 33.093
+core at 4.1 GHz at the end of the server: 22 servers, median 29.565
+core at 4.2 GHz at the end of the server: 64 servers, median 29.741
+first 20 requests against the last 20 of a server, ratio: median 1.001
