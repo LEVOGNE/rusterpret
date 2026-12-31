@@ -1,0 +1,28 @@
+cache prune --all of the debug build of 0.1.48 on the cache folder of the tests (four folders of 0.1.47), under strace -f -c -e trace=unlinkat,statx,newfstatat,getdents64; every line of the output with the time it was read
+== before
+1798715198.737790273
+ 12:06:38 up 6 days,  6:35,  1 user,  load average: 15,76, 16,20, 16,35
+some avg10=4.11 avg60=4.48 avg300=4.35 total=160117133797
+== lines
+1798715264.182645788 removing 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (336 MB)
+1798715310.498667590 removed 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (336 MB)
+1798715340.708030370 removing 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin (223 MB)
+1798715362.966648911 removed 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin (223 MB)
+1798715386.101156718 removing 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin-placed (266 MB)
+1798715398.467380762 removed 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin-placed (266 MB)
+1798715428.366545260 removing 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed (336 MB)
+1798715452.421914067 removed 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed (336 MB)
+1798715452.425842075 freed 1160 MB
+== after
+1798715452.429519751
+ 12:10:52 up 6 days,  6:39,  1 user,  load average: 16,52, 16,41, 16,41
+some avg10=6.97 avg60=7.12 avg300=6.09 total=160137076957
+== calls
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 56,86   14,289049          29    488461           unlinkat
+ 29,97    7,529851           7    993322           getdents64
+ 13,17    3,309807          13    239388           statx
+  0,00    0,000030           3        10         9 newfstatat
+------ ----------- ----------- --------- --------- ----------------
+100,00   25,128737          14   1721181         9 total
