@@ -19408,12 +19408,15 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
         ("crate-patched-plain", &[][..]),
         ("crate-patched-interface", &["--api"][..]),
     ] {
-        for table in [
+        for (index, table) in [
             "[patch.crates-io]\n",
             "[ \"p\\u0061tch\" . crates-io ]\n",
             "[replace]\n\"strsim:0.11.1\" = { path = \"/nonexistent/strsim\" }\n\n[package.metadata.kept]\n",
-        ] {
-            let (project, live, reply) = open(name, options, table);
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (project, live, reply) = open(&format!("{name}-{index}"), options, table);
             assert_eq!(
                 (reply.status, reply.header("x-rusterpret-error")),
                 (501, "unsupported"),
@@ -39457,8 +39460,11 @@ fn a_crate_refused_for_its_feature_is_judged_by_itself_and_an_error_of_another_c
                 1
             };
             for round in 0..rounds {
-                let (status, kind, body) =
-                    Units::answered(&format!("units-{case}-{interface}"), &heads, interface);
+                let (status, kind, body) = Units::answered(
+                    &format!("units-{case}-{interface}-{round}"),
+                    &heads,
+                    interface,
+                );
                 let told = format!("{case}, interface {interface}, round {round}\n{body}");
                 assert_eq!(status, expected, "{told}");
                 match expected {
@@ -41774,7 +41780,7 @@ fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_besid
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    let project = Placed::project("placed-plain");
+    let project = Placed::project("placed-places-plain");
     let target = project.directory.join("native").display().to_string();
     let veiled = project.serve(&["--api"], &Placed::settings());
     assert_eq!(Placed::asked(&veiled, 1).0, Placed::SOURCE);
