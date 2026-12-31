@@ -2076,10 +2076,12 @@ ersten Starts, von `hello.rs`, `examples/calculator.rs`, der Seite mit `run(x: i
 `examples/site`, `examples/vorgaenge` und des ersten Formulars von `examples/ablage` erneut auf
 `eef2dcd1`, der erste Start in 14.6 s. Für 0.1.47 liefen dieselben Zeilen erneut auf `c394852e`, der
 erste Start in 16.9 s auf einer Maschine unter der Last eines anderen Nutzers, und mit ihnen eine
-Seite, die einen Thread startet und auf ihn wartet und `42` antwortet. Bis 0.1.33 nannte dieser Satz
-jede neue Version, während der Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese
-Maschine hält den Port 8787 für andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit
-einem Port dort mit einem anderen Port, und jedes `curl` fragte diesen Port ab:
+Seite, die einen Thread startet und auf ihn wartet und `42` antwortet. Für 0.1.48 liefen dieselben
+Zeilen erneut auf `22dcf2f1`, der erste Start in 17.3 s unter derselben Last, und mit ihnen eine
+Seite, die 50 ms schläft und nach 78 ms antwortete. Bis 0.1.33 nannte dieser Satz jede neue Version,
+während der Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese Maschine hält den
+Port 8787 für andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort
+mit einem anderen Port, und jedes `curl` fragte diesen Port ab:
 
 | Befehl | Ergebnis |
 | --- | --- |
