@@ -1,0 +1,44 @@
+== candidate 0.1.47 (sha256 8e15968845bb440e)
+int-abs-overflow.rs: native exit 0, stdout '', panics on stderr 5; interpreted 200  '0'
+issue-8460.rs: native exit 0, stdout '', panics on stderr 20; interpreted 200  '0'
+d02 x=-7: native '-7'; interpreted 200  '-7'; same
+d02 x=0: native '0'; interpreted 200  '0'; same
+d02 x=1: native '1'; interpreted 200  '1'; same
+d02 x=2: native '2'; interpreted 501 unsupported 'rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux_l4re_shared::sched_getaffinity`,'; DIFFERENT
+d02 x=3: native '3'; interpreted 200  '3'; same
+d02 x=4: native '4'; interpreted 200  '4'; same
+d02 x=5: native '5'; interpreted 200  '5'; same
+d02 x=6: native '13'; interpreted 200  '13'; same
+d02 x=7: native '6'; interpreted 200  '6'; same
+d02 x=8: native '8'; interpreted 200  '8'; same
+d02 x=9: native '9'; interpreted 200  '9'; same
+d02 x=10: native '197'; interpreted 200  '197'; same
+d02 x=11: native '11'; interpreted 200  '11'; same
+d02 x=12: native '11'; interpreted 200  '11'; same
+d02 x=13: native '11'; interpreted 200  '11'; same
+d02 x=14: native '101'; interpreted 200  '18'; DIFFERENT
+d02 x=15: native '24'; interpreted 200  '24'; same
+d02 x=16: native '16'; interpreted 501 unsupported 'rusterpret: runtime error in `run`: the program reached reading the standard input, which is not supported yet'; DIFFERENT
+d02 x=39: native '39'; interpreted 200  '39'; same
+== installed 0.1.46
+int-abs-overflow.rs: native exit 0, stdout '', panics on stderr 5; interpreted 501 unsupported 'rusterpret: runtime error in `main`: the program reached the start of a thread, which is not supported yet'
+issue-8460.rs: native exit 0, stdout '', panics on stderr 20; interpreted 501 unsupported 'rusterpret: runtime error in `main`: the program reached the start of a thread, which is not supported yet'
+d02 x=-7: native '-7'; interpreted 200  '-7'; same
+d02 x=0: native '0'; interpreted 200  '0'; same
+d02 x=1: native '1'; interpreted 200  '1'; same
+d02 x=2: native '2'; interpreted 501 unsupported 'rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux_l4re_shared::sched_getaffinity`,'; DIFFERENT
+d02 x=3: native '3'; interpreted 200  '3'; same
+d02 x=4: native '4'; interpreted 200  '4'; same
+d02 x=5: native '5'; interpreted 200  '5'; same
+d02 x=6: native '13'; interpreted 200  '13'; same
+d02 x=7: native '6'; interpreted 200  '6'; same
+d02 x=8: native '8'; interpreted 501 unsupported 'rusterpret: runtime error in `run`: the program reached the system call 202, which is not supported yet'; DIFFERENT
+d02 x=9: native '9'; interpreted 501 unsupported 'rusterpret: runtime error in `run`: the program reached the system call 202, which is not supported yet'; DIFFERENT
+d02 x=10: native '197'; interpreted 200  '197'; same
+d02 x=11: native '11'; interpreted 200  '11'; same
+d02 x=12: native '11'; interpreted 200  '11'; same
+d02 x=13: native '11'; interpreted 200  '11'; same
+d02 x=14: native '101'; interpreted 200  '18'; DIFFERENT
+d02 x=15: native '24'; interpreted 200  '24'; same
+d02 x=16: native '16'; interpreted 501 unsupported 'rusterpret: runtime error in `run`: the program reached reading the standard input, which is not supported yet'; DIFFERENT
+d02 x=39: native '39'; interpreted 200  '39'; same

@@ -3006,12 +3006,11 @@ impl Suite {
         "warnings",
     ];
     const WRAPPER: &'static str = "\npub fn run() -> i32 {\n    let _ = main();\n    0\n}\n";
-    const DIFFERENT: [(&'static str, &'static str); 4] = [
+    const DIFFERENT: [(&'static str, &'static str); 2] = [
         ("f16-f128-lit.rs", "unsupported"),
         ("float_math.rs", "unsupported"),
-        ("int-abs-overflow.rs", "unsupported"),
-        ("issue-8460.rs", "unsupported"),
     ];
+    const ONCE_DIFFERENT: [&'static str; 2] = ["int-abs-overflow.rs", "issue-8460.rs"];
 
     fn files() -> Vec<PathBuf> {
         let mut files: Vec<PathBuf> = fs::read_dir(Self::FOLDER)
@@ -4046,7 +4045,7 @@ impl Review {
     ];
     const DETECTED: [(&'static str, &'static [i32]); 1] = [("pages/d08-library-for-miri.rs", &[0])];
     const DIFFERENT: [(&'static str, usize); 27] = [
-        ("pages/d02-environment.rs", 4),
+        ("pages/d02-environment.rs", 2),
         ("pages/d04-async-closure.rs", 19),
         ("pages/d05-runtime-services.rs", 8),
         ("pages/d06-environment-more.rs", 11),
@@ -4498,8 +4497,13 @@ fn compiler_suite_for_arithmetic_answers_like_native_rust() {
         fs::copy(source, live.site(&name)).expect("case in the site");
     }
     let step = if Random::rounds() >= 20_000 { 1 } else { 7 };
-    for source in files.iter().step_by(step) {
+    for (index, source) in files.iter().enumerate() {
         let name = source.file_name().expect("name").to_string_lossy();
+        let listed = Suite::DIFFERENT.iter().any(|(case, _)| *case == name)
+            || Suite::ONCE_DIFFERENT.contains(&name.as_ref());
+        if index % step != 0 && !listed {
+            continue;
+        }
         let native = Suite::native(source, &work);
         let interpreted = Suite::interpreted(&live, source);
         match Suite::DIFFERENT.iter().find(|(case, _)| *case == name) {

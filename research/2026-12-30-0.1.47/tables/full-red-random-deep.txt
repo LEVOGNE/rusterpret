@@ -1,0 +1,15 @@
+failures:
+
+---- compiler_suite_for_arithmetic_answers_like_native_rust stdout ----
+
+thread 'compiler_suite_for_arithmetic_answers_like_native_rust' (1446597) panicked at tests/acceptance.rs:4506:32:
+assertion `left == right` failed: int-abs-overflow.rs: 
+  left: "ok"
+ right: "unsupported"
+--
+
+
+---- pages_of_the_review_answer_like_native_rust_where_they_did stdout ----
+
+thread 'pages_of_the_review_answer_like_native_rust_where_they_did' (1446613) panicked at tests/acceptance.rs:4311:5:
+pages/d02-environment.rs: 2 inputs differ ([2, 16]), expected 4 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
