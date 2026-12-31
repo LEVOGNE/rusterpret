@@ -1,0 +1,15 @@
+Schritt 3-vorbereitung
+Vorher
+target/tmp/cache: nicht vorhanden
+cargo test --locked --test acceptance -- records_page_is_filtered_edited_broken_and_repaired
+
+running 1 test
+test records_page_is_filtered_edited_broken_and_repaired ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 8.86s
+
+Exit-Code 0
+Nachher
+target/tmp/cache: vorhanden
+0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin
+./0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin/ready

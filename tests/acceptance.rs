@@ -15992,9 +15992,9 @@ impl Benchmark {
 
         let mut startup = Vec::new();
         let mut first = Vec::new();
-        for _ in 0..20 {
+        for round in 0..20 {
             let started = Instant::now();
-            let live = Live::start("bench-cold", Live::DOUBLED);
+            let live = Live::start(&format!("bench-cold-{round:02}"), Live::DOUBLED);
             startup.push(started.elapsed());
             let started = Instant::now();
             assert_eq!(live.run(7).body, "14");
@@ -16237,7 +16237,7 @@ impl Endurance {
     }
 
     fn trend(clients: usize, blocks: usize, rounds: usize) {
-        let live = Self::site("endurance-trend");
+        let live = Self::site(&format!("endurance-trend-{clients}"));
         Tree::of(&live).print(0, clients);
         Self::edits(&live, clients, 0, 1);
         Tree::of(&live).print(clients, clients);
@@ -16252,7 +16252,7 @@ impl Endurance {
         println!("| measurement | samples | min ms | median ms | p95 ms | max ms |");
         println!("| --- | ---: | ---: | ---: | ---: | ---: |");
         let cold = (0..20)
-            .map(|_| Self::edit(&Self::site("endurance-cold"), 0, 0))
+            .map(|round| Self::edit(&Self::site(&format!("endurance-cold-{round:02}")), 0, 0))
             .collect();
         Samples(cold).print(&format!(
             "first preparation of a fresh analysis process, {lines}-line program"

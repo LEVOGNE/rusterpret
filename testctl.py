@@ -623,6 +623,12 @@ class TestControl:
         Fuzzing("fuzz-message", "message", DEEP),
         Fuzzing("fuzz-inputs", "inputs", DEEP),
         Area("cold-start", ["cargo", "test", "--test", "acceptance", "cold_start", "--", "--ignored", "--test-threads", "1", "--nocapture"], DEEP, timeout=2400),
+        Area(
+            "measure-tests",
+            ["cargo", "test", "--release", "--test", "acceptance", "--", "--ignored", "--exact", "benchmark", "endurance", "--test-threads", "1"],
+            ("full",),
+            timeout=2400,
+        ),
         Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], DEEP),
     )
     DEFERRED = (
