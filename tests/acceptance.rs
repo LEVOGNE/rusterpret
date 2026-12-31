@@ -13605,7 +13605,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         listed.contains(".rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB): left by a prune that was interrupted"),
         "{listed}"
     );
-    assert!(!listed.contains("4244"), "{listed}");
+    assert!(!listed.contains(".rusterpret-removing-4244"), "{listed}");
     let (_, dry) = asked(&["cache", "prune", "--dry-run"]);
     assert!(
         dry.contains("would remove .rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB)")

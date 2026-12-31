@@ -16291,9 +16291,16 @@ impl Shelf {
             .read(true)
             .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock);
         if made {
-            options.write(true).create(true).truncate(false);
+            options.write(true);
         }
-        let file = match options.open(self.folder.join(name)) {
+        let path = self.folder.join(name);
+        let opened = match options.open(&path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound && made => {
+                options.create(true).truncate(false).open(&path)
+            }
+            opened => opened,
+        };
+        let file = match opened {
             Ok(file) => file,
             Err(error) if error.kind() == io::ErrorKind::NotFound && !made => return Ok(None),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
