@@ -1,0 +1,3 @@
+{"label": "cores-correct-query", "stage": "before", "own": [{"pid": 21685, "ppid": 21684, "pgid": 21685, "stat": "Ss", "command": "<prüfordner>/fresh/install/bin/rusterpret serve . --port 21900"}, {"pid": 21686, "ppid": 21685, "pgid": 21685, "stat": "S", "command": "<prüfordner>/fresh/install/bin/rusterpret --worker <prüfordner>/fresh/cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin/library"}], "workers": [21686]}
+{"label": "cores-correct-query", "stage": "poll", "since_signal_s": 0.034326, "parent_alive": false, "workers": []}
+{"label": "cores-correct-query", "stage": "summary", "server_exit": -15, "worker_seen": true, "parent_ended_s": 0.034326, "worker_gone_by_s": 0.034326}

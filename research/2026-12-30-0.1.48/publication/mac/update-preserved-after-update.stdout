@@ -1,0 +1,5 @@
+rusterpret 0.1.47 serving <prüfordner>/update/site
+http://127.0.0.1:21900/
+rusterpret: the cache folder holds 1 prepared library of other versions, 99 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+prepared index.rs version 1 in 28 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=21 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

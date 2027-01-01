@@ -1,0 +1,11 @@
+2027-01-01 13:04:59
+18.06 19.27 21.98 19/1132 3510477
+d6bd0118 Rusterpret 0.1.48
+v0.1.48
+until the address is printed: .042106160 s
+A-101 A-103 
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 586 passed; 1 failed; 12 ignored; 0 measured; 0 filtered out; finished in 612.14s
+cargo test: 654.796019400 s
+exit 101
+34.72 45.32 36.66 22/1298 3819634

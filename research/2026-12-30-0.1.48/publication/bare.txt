@@ -1,0 +1,15 @@
+2027-01-01 13:02:02
+19.37 20.66 22.93 16/1112 3487092
+installer exit 0: 92.494936006 s
+Rust is installed now. Great!
+info: default toolchain set to nightly-2026-11-14-x86_64-unknown-linux-gnu
+Finished `release` profile [optimized] target(s) in 39.14s
+Installed package `rusterpret v0.1.48` (executable `rusterpret`)
+Rusterpret 0.1.48 is installed. Try it:
+1,5G
+a new bash finds: <work>/home/.cargo/bin/rusterpret
+2898536 bytes
+until the address is printed: 18.428658789 s
+rusterpret 0.1.48 serving hello.rs
+answer: 42
+after the edit: 48

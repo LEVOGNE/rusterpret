@@ -1,0 +1,18 @@
+2027-01-01 13:17:51
+26.37 40.28 35.65 13/1306 3829951
+the site of the test, served by the installed 0.1.48 with --analysis-limit 1 and a new cache folder of its own preparation of crates
+request 1: 503 in 1.055027 s rusterpret: the dependencies of this project were not prepared within the limit of 1 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.
+request 2: 200 in 0.957344 s set to [7]
+request 3: 200 in 0.000668 s set to [7]
+the log of the server:
+rusterpret: preparing the dependencies of <work>/pub048/forced-site with cargo ...
+rusterpret: the dependencies are still being prepared after 1 s, and the requests wait for them
+rusterpret 0.1.48 serving <work>/pub048/forced-site
+http://127.0.0.1:29726/
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: wrote <work>/pub048/forced-site/Cargo.lock anew, as cargo run does, because it was missing
+prepared the dependencies of <work>/pub048/forced-site in 5542 ms (ready, no dependencies)
+prepared index.rs version 1 in 642 ms (ready, 975 library functions kept, 46 translated, 1021 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1022 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET / -> 200 OK X-Rusterpret-Steps=1022 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+25.53 39.64 35.49 16/1281 3830986

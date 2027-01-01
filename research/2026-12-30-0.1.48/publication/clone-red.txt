@@ -1,0 +1,23 @@
+the red test of the first run of cargo test in the clone, from its output (the whole output is not kept here):
+test a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads has been running for over 60 seconds
+test a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads ... FAILED
+---- a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads stdout ----
+
+thread 'a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads' (3559433) panicked at tests/acceptance.rs:44849:5:
+assertion `left == right` failed: the page reads the value of its project as with cargo run
+  left: (503, "rusterpret: the dependencies of this project were not prepared within the limit of 30 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.")
+ right: (200, "set to [7]")
+the log of the server at 127.0.0.1:41929:
+rusterpret: preparing the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3516160-arenas-of-the-project/site with cargo ...
+rusterpret: the dependencies are still being prepared after 30 s, and the requests wait for them
+rusterpret 0.1.48 serving <work>/pub048/clone/target/tmp/rusterpret-3516160-arenas-of-the-project/site
+http://127.0.0.1:41929/
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 586 passed; 1 failed; 12 ignored; 0 measured; 0 filtered out; finished in 612.14s
+tests named as running for over 60 seconds in that run: 65

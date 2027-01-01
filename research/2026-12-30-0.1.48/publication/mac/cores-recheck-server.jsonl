@@ -1,0 +1,3 @@
+{"label": "cores-correct-query", "stage": "before", "argv": ["<prüfordner>/fresh/install/bin/rusterpret", "serve", ".", "--port", "21900"], "cache": ["cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin"]}
+{"label": "cores-correct-query", "stage": "address", "pid": 21685, "elapsed_s": 0.028269}
+{"label": "cores-correct-query", "stage": "after", "cache": ["cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin"], "ready": ["cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin/ready"]}

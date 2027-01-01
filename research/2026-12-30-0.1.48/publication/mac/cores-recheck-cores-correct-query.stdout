@@ -1,0 +1,4 @@
+rusterpret 0.1.48 serving <prüfordner>/fresh/site
+http://127.0.0.1:21900/
+prepared cores.rs version 1 in 27 ms (ready, 1079 library functions kept, 5 translated, 1084 sent)
+GET /cores?_x=0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

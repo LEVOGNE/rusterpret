@@ -1,0 +1,36 @@
+start 2027-01-01 12:33:37, commit 9ff86cc6, tree 0 changed files
+start condition read in this command: load over 5 minutes 14.22 (below 30), pressure of the disk over 60 s 4.41 percent (below 5); loadavg 10.27 14.22 16.33 13/1148 2978511
+profile quick, state ea8bc9b57ea8, commit 9ff86cc69a6d6d69979554e8976f84df346640c9
+budget 596 s, load at the start 10.27, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 2.74 percent
+executed   cache-prune     freed 0 MB, 0.0 s, outside the budget, .teststatus/logs/cache-prune-20270101T113338Z.log
+executed   format          passed, 1.1 s, .teststatus/logs/format-20270101T113338Z.log
+executed   lint            passed, 0.5 s, .teststatus/logs/lint-20270101T113339Z.log
+executed   fuzz-format     passed, 2.1 s, .teststatus/logs/fuzz-format-20270101T113339Z.log
+executed   fuzz-lint       passed, 4.2 s, .teststatus/logs/fuzz-lint-20270101T113342Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20270101T113346Z.log
+executed   guest-lint      passed, 0.8 s, .teststatus/logs/guest-lint-20270101T113346Z.log
+executed   acceptance      passed, 415.9 s, .teststatus/logs/acceptance-20270101T113347Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T113347Z.skips
+executed   playground-page passed, 9.5 s, .teststatus/logs/playground-page-20270101T114044Z.log, Node v24.20.0
+executed   mcp-client      passed, 12.0 s, .teststatus/logs/mcp-client-20270101T114054Z.log, TypeScript SDK 1.32.2
+executed   leftovers       515 folders of tests of ended processes removed, 0 of living processes left, 2.7 s, outside the budget
+partial    foreign-new     passed, 386 tests new or changed since v0.1.47 run under aarch64-apple-darwin, 257.8 s, .teststatus/logs/foreign-new-20270101T114107Z.log; an early warning, never a proof for foreign-target, which full runs
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0, end 2027-01-01 12:45:29, loadavg 29.90 39.08 32.02 11/1075 3414851
+some avg10=4.45 avg60=15.60 avg300=24.95 total=169182336792

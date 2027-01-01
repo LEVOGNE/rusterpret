@@ -1,0 +1,6 @@
+{"label": "sleep-300ms", "exit": 0, "stdout": "slept true\n", "stderr": "", "elapsed_s": 0.479169}
+{"label": "receive-300ms", "exit": 0, "stdout": "Err(Timeout)\n", "stderr": "", "elapsed_s": 0.444703}
+{"label": "park-300ms", "exit": 0, "stdout": "returned\n", "stderr": "", "elapsed_s": 0.461027}
+{"label": "spawn-join", "exit": 0, "stdout": "42\n", "stderr": "", "elapsed_s": 0.13889}
+{"label": "available-parallelism", "exit": 0, "stdout": "18\n", "stderr": "", "elapsed_s": 0.147138}
+{"label": "sleep-11s", "exit": 0, "stdout": "slept true\n", "stderr": "", "elapsed_s": 11.011211}

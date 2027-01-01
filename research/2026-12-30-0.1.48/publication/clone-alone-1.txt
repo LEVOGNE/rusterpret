@@ -1,0 +1,11 @@
+2027-01-01 13:16:42
+34.13 44.66 36.58 26/1333 3821674
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+
+running 1 test
+test a_number_of_arenas_the_project_sets_under_env_of_cargo_is_what_its_page_reads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 2.10s
+
+elapsed 3.33 s
+33.64 44.38 36.53 29/1339 3822257

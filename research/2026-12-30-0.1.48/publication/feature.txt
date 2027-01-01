@@ -1,0 +1,23 @@
+2027-01-01 13:03:57
+16.65 19.32 22.18 11/1066 3496486
+== two threads that sleep 600 ms at once, a sleep of 11 s, available_parallelism, recv_timeout of 300 ms
+native sleep: 3 true true exit 0 after .613373598 s 
+rusterpret 0.1.47 sleep, request 1: 501 in 0.144244 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run::{closure#0}`: the program reached a call to the foreign function `libc::unix::linux_like::linux::clock_nanosleep`, which is not supported yet
+rusterpret 0.1.47 sleep, request 2: 501 in 0.004475 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run::{closure#0}`: the program reached a call to the foreign function `libc::unix::linux_like::linux::clock_nanosleep`, which is not supported yet
+rusterpret 0.1.48 sleep, request 1: 200 in 0.719610 s 3 true true
+rusterpret 0.1.48 sleep, request 2: 200 in 0.606340 s 3 true true
+native long: slept exit 0 after 11.012263573 s 
+rusterpret 0.1.47 long, request 1: 501 in 0.025778 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux::clock_nanosleep`, which is not supported yet
+rusterpret 0.1.47 long, request 2: 501 in 0.000588 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux::clock_nanosleep`, which is not supported yet
+rusterpret 0.1.48 long, request 1: 500 in 0.030278 s X-Rusterpret-Error: runtime X-Rusterpret-Error-Kind: wait rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait
+rusterpret 0.1.48 long, request 2: 500 in 0.000517 s X-Rusterpret-Error: runtime X-Rusterpret-Error-Kind: wait rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait
+native cores: ok true exit 0 after .010566488 s 
+rusterpret 0.1.47 cores, request 1: 501 in 0.028595 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux_l4re_shared::sched_getaffinity`, which is not supported yet
+rusterpret 0.1.47 cores, request 2: 501 in 0.000452 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::linux_l4re_shared::sched_getaffinity`, which is not supported yet
+rusterpret 0.1.48 cores, request 1: 200 in 0.032121 s ok true
+rusterpret 0.1.48 cores, request 2: 200 in 0.000525 s ok true
+native timed: Err(Timeout) true exit 0 after .312026337 s 
+rusterpret 0.1.47 timed, request 1: 501 in 0.050138 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached a wait for another thread with a limit of time, which is not supported yet
+rusterpret 0.1.47 timed, request 2: 501 in 0.000649 s X-Rusterpret-Error: unsupported X-Rusterpret-Error-Kind: unsupported rusterpret: runtime error in `run`: the program reached a wait for another thread with a limit of time, which is not supported yet
+rusterpret 0.1.48 timed, request 1: 200 in 0.351056 s Err(Timeout) true
+rusterpret 0.1.48 timed, request 2: 200 in 0.300821 s Err(Timeout) true

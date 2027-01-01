@@ -1,0 +1,71 @@
+the two red tests of the second run of cargo test in the clone, from its output (the whole output is not kept here):
+---- a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone stdout ----
+
+thread 'a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone' (3865820) panicked at tests/acceptance.rs:37225:13:
+assertion `left == right` failed: fold-shunned-pipe-out-interface: after the link went
+rusterpret: preparing the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site with cargo ...
+prepared the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site in 2728 ms (unsupported)
+rusterpret 0.1.48 serving <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site
+http://127.0.0.1:44631/
+api http://127.0.0.1:44631/.rusterpret/api and mcp http://127.0.0.1:44631/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site with cargo ...
+rusterpret: wrote <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site/Cargo.lock anew, as cargo run does, because it was missing
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+  left: (503, "rusterpret: the dependencies of this project were not prepared within the limit of 30 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.")
+ right: (200, "1")
+the log of the server at 127.0.0.1:44631:
+rusterpret: preparing the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site with cargo ...
+prepared the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site in 2728 ms (unsupported)
+rusterpret 0.1.48 serving <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site
+http://127.0.0.1:44631/
+api http://127.0.0.1:44631/.rusterpret/api and mcp http://127.0.0.1:44631/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site with cargo ...
+rusterpret: wrote <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site/Cargo.lock anew, as cargo run does, because it was missing
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+prepared the dependencies of <work>/pub048/clone/target/tmp/rusterpret-3831279-fold-shunned-pipe-out-interface/site in 32384 ms (ready, no dependencies)
+its standard error:
+
+
+---- a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later stdout ----
+
+thread 'a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later' (3912190) panicked at tests/acceptance.rs:40059:9:
+interface false: rusterpret: the standard library is still being prepared, and this request waited for it for the limit of 30 s. Its preparation goes on, ask again. The limit is set with --analysis-limit <seconds>
+
+the log of the server at 127.0.0.1:43959:
+rusterpret: an analysis process, cargo and each compiler cargo starts get at most 1024 MiB of address space (`--analysis-memory`)
+rusterpret: the limit of 1024 MiB also bounds cargo and the compilers it starts; the standard library was prepared with 2304 MiB on a machine with 32 processors and not with 2176, so below that its preparation may fail
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: cargo ended with exit status: 101
+   Compiling compiler_builtins v0.1.160 (/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+   Compiling libc v0.2.191
+   Compiling object v0.39.1
+   Compiling std v0.0.0 (/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
+   Compiling test v0.0.0 (/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/test)
+memory allocation of 22020112 bytes failed
+stack backtrace:
+error: could not compile `core` (lib)
+
+Caused by:
+  process didn't exit successfully: `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name core --edition=2024 /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -Z embed-metadata=no -C opt-level=3 -C embed-bitcode=no -C codegen-units=16 --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("debug_refcell", "optimize_for_size", "panic_immediate_abort"))' -C metadata=7e29aa82691d7f08 -C extra-filename=-6ca91211cecc985f --out-dir <work>/pub048/clone/target/tmp/rusterpret-3831279-memory-cargo-library/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/target/x86_64-unknown-linux-gnu/release/build/core/6ca91211cecc985f/out --target x86_64-unknown-linux-gnu -C linker=cc -C strip=debuginfo -Z force-unstable-if-unmarked -L dependency=<work>/pub048/clone/target/tmp/rusterpret-3831279-memory-cargo-library/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/target/release/build/core/6ca91211cecc985f/out --cap-lints allow -Zalways-encode-mir --cfg miri --force-warn=unused_crate_dependencies` (signal: 6, SIGABRT: process abort signal)
+
+It may have reached its limit of 1024 MiB of address space (`--analysis-memory`).
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.48 serving <work>/pub048/clone/target/tmp/rusterpret-3831279-memory-cargo-library/site
+http://127.0.0.1:43959/
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+GET /?x=1 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 585 passed; 2 failed; 12 ignored; 0 measured; 0 filtered out; finished in 795.59s
+tests named as running for over 60 seconds in that run: 111

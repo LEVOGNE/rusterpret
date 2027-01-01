@@ -1,0 +1,9 @@
+{"label": "before-update", "stage": "before", "argv": ["<prüfordner>/update/install/bin/rusterpret", "serve", ".", "--port", "21900"], "cache": []}
+{"label": "before-update", "stage": "address", "pid": 21737, "elapsed_s": 12.291327}
+{"label": "before-update", "stage": "after", "cache": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin"], "ready": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin/ready"]}
+{"label": "after-update", "stage": "before", "argv": ["<prüfordner>/update/install/bin/rusterpret", "serve", ".", "--port", "21900"], "cache": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin"]}
+{"label": "after-update", "stage": "address", "pid": 27539, "elapsed_s": 11.410131}
+{"label": "after-update", "stage": "after", "cache": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin", "cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin"], "ready": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin/ready", "cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin/ready"]}
+{"label": "preserved-after-update", "stage": "before", "argv": ["<prüfordner>/update/preserved/rusterpret", "serve", ".", "--port", "21900"], "cache": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin", "cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin"]}
+{"label": "preserved-after-update", "stage": "address", "pid": 30416, "elapsed_s": 0.027188}
+{"label": "preserved-after-update", "stage": "after", "cache": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin", "cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin"], "ready": ["cache/0.1.47-2-nightly-2026-11-14-aarch64-apple-darwin/ready", "cache/0.1.48-2-nightly-2026-11-14-aarch64-apple-darwin/ready"]}

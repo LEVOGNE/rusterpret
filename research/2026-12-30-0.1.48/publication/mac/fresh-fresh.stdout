@@ -1,0 +1,22 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.48 serving <prüfordner>/fresh/site
+http://127.0.0.1:21900/
+prepared index.rs version 1 in 270 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /?x=21 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared index.rs version 2 in 4 ms (ready, 1080 library functions kept, 0 translated, 0 sent)
+GET /?x=21 -> 200 OK X-Rusterpret-Steps=484 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+prepared index.rs version 3 in 18 ms (diagnostic)
+GET /?x=21 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+prepared index.rs version 4 in 4 ms (ready, 1080 library functions kept, 0 translated, 0 sent)
+GET /?x=21 -> 200 OK X-Rusterpret-Steps=484 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh
+prepared sleeping.rs version 1 in 15 ms (ready, 1079 library functions kept, 33 translated, 33 sent)
+GET /sleeping?x=300 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared receiving.rs version 1 in 23 ms (ready, 1079 library functions kept, 230 translated, 230 sent)
+GET /receiving?x=300 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared parking.rs version 1 in 8 ms (ready, 1079 library functions kept, 8 translated, 8 sent)
+GET /parking?x=300 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared spawning.rs version 1 in 13 ms (ready, 1079 library functions kept, 37 translated, 37 sent)
+GET /spawning?x=21 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared cores.rs version 1 in 11 ms (ready, 1079 library functions kept, 5 translated, 5 sent)
+GET /cores?x=0 -> 400 Bad Request X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /sleeping?x=11000 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

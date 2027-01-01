@@ -1,0 +1,17 @@
+ 5131358 <prüfordner>/fresh/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/rusterpret-0.1.48.crate
+29f3429b8c473cd09aef59afc4ca173a6769ab2241d5d158a2879efdae04c7a1  <prüfordner>/fresh/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/rusterpret-0.1.48.crate
+     367
+{
+  "git": {
+    "sha1": "d6bd011832d36a6291438524ae3ea756e2ca3aaf"
+  },
+  "path_in_vcs": ""
+}tag
+src 84f40f003c8ffa8137b0faf4c6f3ccb75e329d55 84f40f003c8ffa8137b0faf4c6f3ccb75e329d55
+tests 250982de0f1487041a318da4c7a79d61ce616169 250982de0f1487041a318da4c7a79d61ce616169
+build.rs d0a2fe73c6e9f5dfcf6351ae6ccd12c0da0d8b81 d0a2fe73c6e9f5dfcf6351ae6ccd12c0da0d8b81
+Cargo.toml b662d0d18bfe72712549b552b80456a0fdda0c33 b662d0d18bfe72712549b552b80456a0fdda0c33
+Cargo.lock 87a02b3fe7cbb6d7966bd7aa73f620eae9d25907 87a02b3fe7cbb6d7966bd7aa73f620eae9d25907
+rust-toolchain.toml 9b14e55696e20e8ec4a670ee5dc353992a5e1aaa 9b14e55696e20e8ec4a670ee5dc353992a5e1aaa
+rusterpret 0.1.48
+ 2524208 <prüfordner>/fresh/install/bin/rusterpret
