@@ -162,14 +162,16 @@ qui n'attend pas. Mesurée le 2026-12-31 avec le programme installé depuis la c
 
 **La machine n'était pas calme, comme pour la 0.1.47, et aucun nombre de cette section ne peut être
 comparé à un nombre d'une section antérieure à la 0.1.47.** Un autre utilisateur de la machine a
-fait tourner une charge constante d'environ 16 sur 32 processeurs logiques pendant toute la journée
-; la charge était de 17.6 à 25.7 pendant les tours et la pression du disque de 4.4 à 16.4 pour cent
-sur 300 s, plus haute que la veille. Une comparaison compte d'après le contrôle dans la mesure
-elle-même, comme dans la section de la 0.1.47 : les mêmes octets tournent sous forme de deux
-fichiers, et les deux se trouvent à au plus 2 pour cent l'un de l'autre avec des plages qui se
-chevauchent. Et d'après la règle que cette version est la première à suivre (`CONTRIBUTING.md`, «
-Profiles ») : un contrôle est un tirage, donc une différence que nomme un document est mesurée dans
-deux exécutions avec des dossiers créés de nouveau.
+fait tourner une charge constante d'environ 16 sur 32 processeurs logiques pendant toute la
+journée ; la charge était de 17.6 à 25.7 pendant les tours à tour de rôle de l'après-midi et la
+pression du disque de 4.4 à 16.4 pour cent sur 300 s, plus haute que la veille ; l'exécution croisée
+du soir avait une charge de 16.1 à 17.8 et presque aucune pression du disque, et la mesure complète
+entre les deux est décrite avec ses propres nombres. Une comparaison compte d'après le contrôle dans
+la mesure elle-même, comme dans la section de la 0.1.47 : les mêmes octets tournent sous forme de
+deux fichiers, et les deux se trouvent à au plus 2 pour cent l'un de l'autre avec des plages qui se
+chevauchent. Et d'après la règle que cette version est la première à suivre (`CONTRIBUTING.md`,
+« Profiles ») : un contrôle est un tirage, donc une différence que nomme un document est mesurée
+dans deux exécutions avec des dossiers créés de nouveau.
 
 ### Les programmes installés à tour de rôle dans la 0.1.48
 
@@ -350,7 +352,7 @@ rôle avec la plus basse et la plus haute, en millisecondes, moins est mieux, bi
 
 | Mesure | Échantillons | 0.1.47, médiane de trois exécutions | 0.1.48, médiane de trois exécutions | 0.1.48 contre 0.1.47, pour cent | le même programme deux fois, pour cent | compte comme |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| du démarrage du processus à l'ouverture du port | 20 | 7.368 (7.139 à 8.829) | 8.605 (7.253 à 8.649) | +16.8 | +0.4 | preuve |
+| du démarrage du processus à l'ouverture du port | 20 | 7.368 (7.139 à 8.829) | 8.605 (7.253 à 8.649) | +16.8 | +0.4 | preuve¹ |
 | première requête d'un processus neuf | 20 | 34.675 (33.704 à 35.495) | 35.410 (34.716 à 35.776) | +2.1 | +0.8 | preuve |
 | requête sur une version réutilisée, 7 lignes | 5,000 | 0.165 (0.160 à 0.171) | 0.168 (0.167 à 0.175) | +1.8 | +7.0 | exécution de recherche |
 | requête après une modification, 7 lignes | 300 | 6.351 (6.157 à 6.357) | 6.417 (6.295 à 6.743) | +1.0 | -1.6 | preuve |
@@ -359,7 +361,7 @@ rôle avec la plus basse et la plus haute, en millisecondes, moins est mieux, bi
 | requête fib(27) interprétée | 30 | 34.406 (34.311 à 35.773) | 33.149 (32.995 à 33.297) | -3.7, plages séparées | +3.4, plages séparées | exécution de recherche |
 | fib(27) en Rust natif, dans le processus | 300 | 0.652 (0.605 à 0.665) | 0.609 (0.606 à 0.658) | -6.6 | -7.5 | exécution de recherche |
 | requête arrêtée par la limite de pas | 10 | 533.482 (518.783 à 548.783) | 536.811 (511.464 à 561.557) | +0.6 | +1.1, plages séparées | exécution de recherche |
-| requête après une modification, 196 lignes | 300 | 37.054 (31.819 à 37.065) | 39.376 (36.508 à 39.474) | +6.3 | +0.7 | preuve |
+| requête après une modification, 196 lignes | 300 | 37.054 (31.819 à 37.065) | 39.376 (36.508 à 39.474) | +6.3 | +0.7 | preuve² |
 | requête après une modification d'un module, 101 lignes | 300 | 25.570 (22.428 à 25.644) | 26.299 (25.401 à 26.413) | +2.9 | -6.8 | exécution de recherche |
 | formulaire qui stocke une affaire (`sync_all`) | 300 | 155.896 (144.906 à 166.846) | 167.013 (155.849 à 167.110) | +7.1 | +27.1 | exécution de recherche |
 | formulaire pour une affaire déjà stockée | 300 | 0.423 (0.419 à 0.459) | 0.418 (0.409 à 0.439) | -1.2 | +10.0 | exécution de recherche |
@@ -376,6 +378,13 @@ rôle avec la plus basse et la plus haute, en millisecondes, moins est mieux, bi
 | `integers.rs` | 2,000 | 8.883 (8.705 à 9.552) | 8.786 (8.764 à 8.854) | -1.1 | -1.4, plages séparées | exécution de recherche |
 | `vorgaenge.rs` avec `records.rs` | 2,000 | 0.343 (0.342 à 0.345) | 0.347 (0.336 à 0.347) | +1.2 | +0.9 | preuve |
 
+¹ Le contrôle tient, mais l'écart ne vient pas de la version : le démarrage a deux niveaux avec les
+deux programmes et dans le contrôle de l'autre tableau, et la ligne indique -9.7 pour cent avec les
+bibliothèques écrites. Ce que sont ces niveaux n'est pas connu.
+
+² Le contrôle tient, mais l'écart ne vient pas de la version : avec les bibliothèques écrites, la
+même ligne indique -16.5 pour cent. Ce sont les deux niveaux de M19, dont la cause n'est pas connue.
+
 La deuxième mesure :
 
 | Mesure | Échantillons | 0.1.47, médiane de trois exécutions | 0.1.48, médiane de trois exécutions | 0.1.48 contre 0.1.47, pour cent | le même programme deux fois, pour cent | compte comme |
@@ -383,9 +392,9 @@ La deuxième mesure :
 | du démarrage du processus à l'ouverture du port | 20 | 7.127 (7.121 à 7.248) | 7.338 (7.208 à 8.972) | +3.0 | +2.4 | exécution de recherche |
 | première requête d'un processus neuf | 20 | 34.273 (34.234 à 34.425) | 35.177 (34.582 à 37.028) | +2.6, plages séparées | +1.4 | preuve |
 | requête sur une version réutilisée, 7 lignes | 5,000 | 0.153 (0.146 à 0.159) | 0.168 (0.165 à 0.170) | +9.8, plages séparées | -10.2 | exécution de recherche |
-| requête après une modification, 7 lignes | 300 | 42.363 (6.181 à 44.652) | 7.192 (6.446 à 7.917) | -83.0 | +0.4 | preuve |
-| requête après une modification, 59 lignes | 300 | 23.040 (7.973 à 45.960) | 9.010 (8.154 à 9.982) | -60.9 | +0.2 | preuve |
-| requête après une modification, erreur de type | 300 | 39.769 (9.969 à 47.383) | 12.697 (10.988 à 13.064) | -68.1 | +0.1 | preuve |
+| requête après une modification, 7 lignes | 300 | 42.363 (6.181 à 44.652) | 7.192 (6.446 à 7.917) | -83.0 | +0.4 | preuve³ |
+| requête après une modification, 59 lignes | 300 | 23.040 (7.973 à 45.960) | 9.010 (8.154 à 9.982) | -60.9 | +0.2 | preuve³ |
+| requête après une modification, erreur de type | 300 | 39.769 (9.969 à 47.383) | 12.697 (10.988 à 13.064) | -68.1 | +0.1 | preuve³ |
 | requête fib(27) interprétée | 30 | 33.568 (33.343 à 34.997) | 32.934 (32.744 à 46.048) | -1.9 | +5.0 | exécution de recherche |
 | fib(27) en Rust natif, dans le processus | 300 | 0.653 (0.614 à 0.660) | 0.662 (0.606 à 0.719) | +1.4 | +7.5 | exécution de recherche |
 | requête arrêtée par la limite de pas | 10 | 539.596 (522.599 à 540.614) | 536.848 (515.232 à 621.084) | -0.5 | +3.1 | exécution de recherche |
@@ -405,6 +414,11 @@ La deuxième mesure :
 | `math.rs` | 2,000 | 3.327 (3.273 à 3.377) | 3.225 (3.187 à 3.284) | -3.1 | -1.2 | preuve |
 | `integers.rs` | 2,000 | 8.883 (8.871 à 8.988) | 8.768 (8.719 à 8.836) | -1.3, plages séparées | +0.0 | preuve |
 | `vorgaenge.rs` avec `records.rs` | 2,000 | 0.345 (0.345 à 0.375) | 0.339 (0.326 à 0.341) | -1.7, plages séparées | +0.0 | preuve |
+
+³ Le contrôle tient, mais l'écart ne vient pas de la version : dans deux des trois exécutions de la
+0.1.47, les requêtes après une modification ont attendu le disque (42.363 et 44.652 ms à côté de
+6.181 ms pour 7 lignes), et les exécutions de la 0.1.48, quelques minutes plus tard, non. Pourquoi
+le disque a calé à ce moment n'est pas connu.
 
 - **La première requête d'un processus neuf est plus lente de 2.1 à 2.6 pour cent.** 35.410 à côté
   de 34.675 ms et 35.177 à côté de 34.273 ms avec les bibliothèques retirées, la deuxième avec des

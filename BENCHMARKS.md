@@ -358,7 +358,6 @@ with the libraries written. What the levels are is not known.
 ² The control holds, but the distance does not come from the version: with the libraries written
 the same row reads -16.5 percent. These are the two levels of M19, whose cause is not known.
 
-
 The second measurement:
 
 | Measurement | Samples | 0.1.47, median of three runs | 0.1.48, median of three runs | 0.1.48 against 0.1.47, percent | the same program twice, percent | counts as |

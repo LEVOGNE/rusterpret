@@ -159,12 +159,14 @@ die nicht wartet. Gemessen am 2026-12-31 mit dem aus dem paketierten Crate insta
 **Die Maschine war nicht ruhig, wie für 0.1.47, und keine Zahl dieses Abschnitts lässt sich mit
 einer Zahl eines Abschnitts vor 0.1.47 vergleichen.** Ein anderer Nutzer der Maschine ließ den
 ganzen Tag eine stetige Last von etwa 16 auf 32 logischen Prozessoren laufen; die Last lag während
-der Runden bei 17.6 bis 25.7 und der Druck der Platte bei 4.4 bis 16.4 Prozent über 300 s, höher als
-am Tag davor. Ob ein Vergleich zählt, entscheidet wie im Abschnitt von 0.1.47 die Kontrolle in der
-Messung selbst: Dieselben Bytes laufen als zwei Dateien, und die beiden liegen höchstens 2 Prozent
-auseinander, mit Spannen, die überlappen. Und nach der Regel, der diese Version als erste folgt
-(`CONTRIBUTING.md`, „Profiles“): Eine Kontrolle ist eine Ziehung, deshalb wird ein Unterschied, den
-ein Dokument nennt, in zwei Läufen mit neu angelegten Ordnern gemessen.
+der Runden im Wechsel am Nachmittag bei 17.6 bis 25.7 und der Druck der Platte bei 4.4 bis 16.4
+Prozent über 300 s, höher als am Tag davor; der gekreuzte Lauf am Abend hatte eine Last von 16.1 bis
+17.8 und fast keinen Druck der Platte, und die vollständige Messung dazwischen ist mit ihren eigenen
+Zahlen beschrieben. Ob ein Vergleich zählt, entscheidet wie im Abschnitt von 0.1.47 die Kontrolle in
+der Messung selbst: Dieselben Bytes laufen als zwei Dateien, und die beiden liegen höchstens 2
+Prozent auseinander, mit Spannen, die überlappen. Und nach der Regel, der diese Version als erste
+folgt (`CONTRIBUTING.md`, „Profiles“): Eine Kontrolle ist eine Ziehung, deshalb wird ein
+Unterschied, den ein Dokument nennt, in zwei Läufen mit neu angelegten Ordnern gemessen.
 
 ### Die installierten Programme im Wechsel in 0.1.48
 
@@ -341,7 +343,7 @@ und dem höchsten, Millisekunden, weniger ist besser, Bibliotheken entfernt; die
 
 | Messung | Messwerte | 0.1.47, Median von drei Läufen | 0.1.48, Median von drei Läufen | 0.1.48 gegen 0.1.47, Prozent | dasselbe Programm zweimal, Prozent | zählt als |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Prozessstart, bis der Port offen ist | 20 | 7.368 (7.139 bis 8.829) | 8.605 (7.253 bis 8.649) | +16.8 | +0.4 | Beleg |
+| Prozessstart, bis der Port offen ist | 20 | 7.368 (7.139 bis 8.829) | 8.605 (7.253 bis 8.649) | +16.8 | +0.4 | Beleg¹ |
 | Erste Anfrage eines frischen Prozesses | 20 | 34.675 (33.704 bis 35.495) | 35.410 (34.716 bis 35.776) | +2.1 | +0.8 | Beleg |
 | Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.165 (0.160 bis 0.171) | 0.168 (0.167 bis 0.175) | +1.8 | +7.0 | Suchlauf |
 | Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.351 (6.157 bis 6.357) | 6.417 (6.295 bis 6.743) | +1.0 | -1.6 | Beleg |
@@ -350,7 +352,7 @@ und dem höchsten, Millisekunden, weniger ist besser, Bibliotheken entfernt; die
 | Anfrage fib(27), interpretiert | 30 | 34.406 (34.311 bis 35.773) | 33.149 (32.995 bis 33.297) | -3.7, Spannen getrennt | +3.4, Spannen getrennt | Suchlauf |
 | fib(27) natives Rust, im Prozess | 300 | 0.652 (0.605 bis 0.665) | 0.609 (0.606 bis 0.658) | -6.6 | -7.5 | Suchlauf |
 | Anfrage, vom Schrittlimit gestoppt | 10 | 533.482 (518.783 bis 548.783) | 536.811 (511.464 bis 561.557) | +0.6 | +1.1, Spannen getrennt | Suchlauf |
-| Anfrage nach einer Änderung, 196 Zeilen | 300 | 37.054 (31.819 bis 37.065) | 39.376 (36.508 bis 39.474) | +6.3 | +0.7 | Beleg |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 37.054 (31.819 bis 37.065) | 39.376 (36.508 bis 39.474) | +6.3 | +0.7 | Beleg² |
 | Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 25.570 (22.428 bis 25.644) | 26.299 (25.401 bis 26.413) | +2.9 | -6.8 | Suchlauf |
 | Formular, das einen Vorgang speichert (`sync_all`) | 300 | 155.896 (144.906 bis 166.846) | 167.013 (155.849 bis 167.110) | +7.1 | +27.1 | Suchlauf |
 | Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.423 (0.419 bis 0.459) | 0.418 (0.409 bis 0.439) | -1.2 | +10.0 | Suchlauf |
@@ -367,6 +369,14 @@ und dem höchsten, Millisekunden, weniger ist besser, Bibliotheken entfernt; die
 | `integers.rs` | 2,000 | 8.883 (8.705 bis 9.552) | 8.786 (8.764 bis 8.854) | -1.1 | -1.4, Spannen getrennt | Suchlauf |
 | `vorgaenge.rs` mit `records.rs` | 2,000 | 0.343 (0.342 bis 0.345) | 0.347 (0.336 bis 0.347) | +1.2 | +0.9 | Beleg |
 
+¹ Die Kontrolle hält, aber der Abstand kommt nicht von der Version: Der Start hat zwei Stufen, mit
+beiden Programmen und in der Kontrolle der anderen Tabelle, und die Zeile lautet -9.7 Prozent mit
+den Bibliotheken geschrieben. Was die Stufen sind, ist nicht bekannt.
+
+² Die Kontrolle hält, aber der Abstand kommt nicht von der Version: Mit den Bibliotheken geschrieben
+lautet dieselbe Zeile -16.5 Prozent. Das sind die zwei Stufen von M19, deren Ursache nicht bekannt
+ist.
+
 Die zweite Messung:
 
 | Messung | Messwerte | 0.1.47, Median von drei Läufen | 0.1.48, Median von drei Läufen | 0.1.48 gegen 0.1.47, Prozent | dasselbe Programm zweimal, Prozent | zählt als |
@@ -374,9 +384,9 @@ Die zweite Messung:
 | Prozessstart, bis der Port offen ist | 20 | 7.127 (7.121 bis 7.248) | 7.338 (7.208 bis 8.972) | +3.0 | +2.4 | Suchlauf |
 | Erste Anfrage eines frischen Prozesses | 20 | 34.273 (34.234 bis 34.425) | 35.177 (34.582 bis 37.028) | +2.6, Spannen getrennt | +1.4 | Beleg |
 | Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.153 (0.146 bis 0.159) | 0.168 (0.165 bis 0.170) | +9.8, Spannen getrennt | -10.2 | Suchlauf |
-| Anfrage nach einer Änderung, 7 Zeilen | 300 | 42.363 (6.181 bis 44.652) | 7.192 (6.446 bis 7.917) | -83.0 | +0.4 | Beleg |
-| Anfrage nach einer Änderung, 59 Zeilen | 300 | 23.040 (7.973 bis 45.960) | 9.010 (8.154 bis 9.982) | -60.9 | +0.2 | Beleg |
-| Anfrage nach einer Änderung, Typfehler | 300 | 39.769 (9.969 bis 47.383) | 12.697 (10.988 bis 13.064) | -68.1 | +0.1 | Beleg |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 42.363 (6.181 bis 44.652) | 7.192 (6.446 bis 7.917) | -83.0 | +0.4 | BelegBeleg³ |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 23.040 (7.973 bis 45.960) | 9.010 (8.154 bis 9.982) | -60.9 | +0.2 | BelegBeleg³ |
+| Anfrage nach einer Änderung, Typfehler | 300 | 39.769 (9.969 bis 47.383) | 12.697 (10.988 bis 13.064) | -68.1 | +0.1 | BelegBeleg³ |
 | Anfrage fib(27), interpretiert | 30 | 33.568 (33.343 bis 34.997) | 32.934 (32.744 bis 46.048) | -1.9 | +5.0 | Suchlauf |
 | fib(27) natives Rust, im Prozess | 300 | 0.653 (0.614 bis 0.660) | 0.662 (0.606 bis 0.719) | +1.4 | +7.5 | Suchlauf |
 | Anfrage, vom Schrittlimit gestoppt | 10 | 539.596 (522.599 bis 540.614) | 536.848 (515.232 bis 621.084) | -0.5 | +3.1 | Suchlauf |
@@ -396,6 +406,11 @@ Die zweite Messung:
 | `math.rs` | 2,000 | 3.327 (3.273 bis 3.377) | 3.225 (3.187 bis 3.284) | -3.1 | -1.2 | Beleg |
 | `integers.rs` | 2,000 | 8.883 (8.871 bis 8.988) | 8.768 (8.719 bis 8.836) | -1.3, Spannen getrennt | +0.0 | Beleg |
 | `vorgaenge.rs` mit `records.rs` | 2,000 | 0.345 (0.345 bis 0.375) | 0.339 (0.326 bis 0.341) | -1.7, Spannen getrennt | +0.0 | Beleg |
+
+³ Die Kontrolle hält, aber der Abstand kommt nicht von der Version: In zwei der drei Läufe von
+0.1.47 warteten die Anfragen nach einer Änderung auf die Platte (42.363 und 44.652 ms neben 6.181 ms
+für 7 Zeilen), und die Läufe von 0.1.48 Minuten später nicht. Warum die Platte damals stockte, ist
+nicht bekannt.
 
 -  **Die erste Anfrage eines frischen Prozesses ist um 2.1 bis 2.6 Prozent langsamer.** 35.410 neben
   34.675 ms und 35.177 neben 34.273 ms mit den Bibliotheken entfernt, die zweite mit getrennten

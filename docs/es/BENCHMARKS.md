@@ -161,8 +161,10 @@ frente a la 0.1.47 tal como se instala desde crates.io, 2,872,176 bytes (sha256 
 **La máquina no estaba en reposo, como para la 0.1.47, y ningún número de esta sección se puede
 comparar con un número de una sección anterior a la 0.1.47.** Otro usuario de la máquina ejecutó
 durante todo el día una carga constante de unos 16 en 32 procesadores lógicos; la carga fue de 17.6
-a 25.7 durante las rondas y la presión del disco del 4.4 al 16.4 por ciento durante 300 s, más alta
-que el día anterior. Una comparación cuenta por el control en la propia medición, como en la sección
+a 25.7 durante las rondas por turnos de la tarde y la presión del disco del 4.4 al 16.4 por ciento
+durante 300 s, más alta que el día anterior; la ejecución cruzada de la noche tuvo una carga de 16.1
+a 17.8 y casi ninguna presión del disco, y la medición completa entre ambas se describe con sus
+propios números. Una comparación cuenta por el control en la propia medición, como en la sección
 de la 0.1.47: los mismos bytes se ejecutan como dos archivos, y los dos distan como máximo un 2 por
 ciento con intervalos que se solapan. Y por la regla que esta versión es la primera en seguir
 (`CONTRIBUTING.md`, «Profiles»): un control es un sorteo, así que una diferencia que nombra un
@@ -345,7 +347,7 @@ más baja y la más alta, milisegundos, menos es mejor, bibliotecas sacadas; la 
 
 | Medición | Muestras | 0.1.47, mediana de tres ejecuciones | 0.1.48, mediana de tres ejecuciones | 0.1.48 frente a 0.1.47, por ciento | el mismo programa dos veces, por ciento | cuenta como |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| arranque del proceso hasta que el puerto está abierto | 20 | 7.368 (7.139 a 8.829) | 8.605 (7.253 a 8.649) | +16.8 | +0.4 | evidencia |
+| arranque del proceso hasta que el puerto está abierto | 20 | 7.368 (7.139 a 8.829) | 8.605 (7.253 a 8.649) | +16.8 | +0.4 | evidencia¹ |
 | primera petición de un proceso nuevo | 20 | 34.675 (33.704 a 35.495) | 35.410 (34.716 a 35.776) | +2.1 | +0.8 | evidencia |
 | petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.165 (0.160 a 0.171) | 0.168 (0.167 a 0.175) | +1.8 | +7.0 | ejecución de búsqueda |
 | petición después de una edición, 7 líneas | 300 | 6.351 (6.157 a 6.357) | 6.417 (6.295 a 6.743) | +1.0 | -1.6 | evidencia |
@@ -354,7 +356,7 @@ más baja y la más alta, milisegundos, menos es mejor, bibliotecas sacadas; la 
 | petición fib(27) interpretada | 30 | 34.406 (34.311 a 35.773) | 33.149 (32.995 a 33.297) | -3.7, intervalos separados | +3.4, intervalos separados | ejecución de búsqueda |
 | fib(27) Rust nativo, en el proceso | 300 | 0.652 (0.605 a 0.665) | 0.609 (0.606 a 0.658) | -6.6 | -7.5 | ejecución de búsqueda |
 | petición detenida por el límite de pasos | 10 | 533.482 (518.783 a 548.783) | 536.811 (511.464 a 561.557) | +0.6 | +1.1, intervalos separados | ejecución de búsqueda |
-| petición después de una edición, 196 líneas | 300 | 37.054 (31.819 a 37.065) | 39.376 (36.508 a 39.474) | +6.3 | +0.7 | evidencia |
+| petición después de una edición, 196 líneas | 300 | 37.054 (31.819 a 37.065) | 39.376 (36.508 a 39.474) | +6.3 | +0.7 | evidencia² |
 | petición después de una edición de un módulo, 101 líneas | 300 | 25.570 (22.428 a 25.644) | 26.299 (25.401 a 26.413) | +2.9 | -6.8 | ejecución de búsqueda |
 | formulario que guarda un expediente (`sync_all`) | 300 | 155.896 (144.906 a 166.846) | 167.013 (155.849 a 167.110) | +7.1 | +27.1 | ejecución de búsqueda |
 | formulario para un expediente que ya está guardado | 300 | 0.423 (0.419 a 0.459) | 0.418 (0.409 a 0.439) | -1.2 | +10.0 | ejecución de búsqueda |
@@ -371,6 +373,13 @@ más baja y la más alta, milisegundos, menos es mejor, bibliotecas sacadas; la 
 | `integers.rs` | 2,000 | 8.883 (8.705 a 9.552) | 8.786 (8.764 a 8.854) | -1.1 | -1.4, intervalos separados | ejecución de búsqueda |
 | `vorgaenge.rs` con `records.rs` | 2,000 | 0.343 (0.342 a 0.345) | 0.347 (0.336 a 0.347) | +1.2 | +0.9 | evidencia |
 
+¹ El control se cumple, pero la distancia no viene de la versión: el arranque tiene dos niveles
+con ambos programas y en el control de la otra tabla, y la fila da -9.7 por ciento con las
+bibliotecas escritas. Qué son los niveles no se sabe.
+
+² El control se cumple, pero la distancia no viene de la versión: con las bibliotecas escritas la
+misma fila da -16.5 por ciento. Son los dos niveles de M19, cuya causa no se sabe.
+
 La segunda medición:
 
 | Medición | Muestras | 0.1.47, mediana de tres ejecuciones | 0.1.48, mediana de tres ejecuciones | 0.1.48 frente a 0.1.47, por ciento | el mismo programa dos veces, por ciento | cuenta como |
@@ -378,9 +387,9 @@ La segunda medición:
 | arranque del proceso hasta que el puerto está abierto | 20 | 7.127 (7.121 a 7.248) | 7.338 (7.208 a 8.972) | +3.0 | +2.4 | ejecución de búsqueda |
 | primera petición de un proceso nuevo | 20 | 34.273 (34.234 a 34.425) | 35.177 (34.582 a 37.028) | +2.6, intervalos separados | +1.4 | evidencia |
 | petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.153 (0.146 a 0.159) | 0.168 (0.165 a 0.170) | +9.8, intervalos separados | -10.2 | ejecución de búsqueda |
-| petición después de una edición, 7 líneas | 300 | 42.363 (6.181 a 44.652) | 7.192 (6.446 a 7.917) | -83.0 | +0.4 | evidencia |
-| petición después de una edición, 59 líneas | 300 | 23.040 (7.973 a 45.960) | 9.010 (8.154 a 9.982) | -60.9 | +0.2 | evidencia |
-| petición después de una edición, error de tipos | 300 | 39.769 (9.969 a 47.383) | 12.697 (10.988 a 13.064) | -68.1 | +0.1 | evidencia |
+| petición después de una edición, 7 líneas | 300 | 42.363 (6.181 a 44.652) | 7.192 (6.446 a 7.917) | -83.0 | +0.4 | evidencia³ |
+| petición después de una edición, 59 líneas | 300 | 23.040 (7.973 a 45.960) | 9.010 (8.154 a 9.982) | -60.9 | +0.2 | evidencia³ |
+| petición después de una edición, error de tipos | 300 | 39.769 (9.969 a 47.383) | 12.697 (10.988 a 13.064) | -68.1 | +0.1 | evidencia³ |
 | petición fib(27) interpretada | 30 | 33.568 (33.343 a 34.997) | 32.934 (32.744 a 46.048) | -1.9 | +5.0 | ejecución de búsqueda |
 | fib(27) Rust nativo, en el proceso | 300 | 0.653 (0.614 a 0.660) | 0.662 (0.606 a 0.719) | +1.4 | +7.5 | ejecución de búsqueda |
 | petición detenida por el límite de pasos | 10 | 539.596 (522.599 a 540.614) | 536.848 (515.232 a 621.084) | -0.5 | +3.1 | ejecución de búsqueda |
@@ -400,6 +409,11 @@ La segunda medición:
 | `math.rs` | 2,000 | 3.327 (3.273 a 3.377) | 3.225 (3.187 a 3.284) | -3.1 | -1.2 | evidencia |
 | `integers.rs` | 2,000 | 8.883 (8.871 a 8.988) | 8.768 (8.719 a 8.836) | -1.3, intervalos separados | +0.0 | evidencia |
 | `vorgaenge.rs` con `records.rs` | 2,000 | 0.345 (0.345 a 0.375) | 0.339 (0.326 a 0.341) | -1.7, intervalos separados | +0.0 | evidencia |
+
+³ El control se cumple, pero la distancia no viene de la versión: en dos de las tres ejecuciones de
+la 0.1.47 las peticiones tras una edición esperaron al disco (42.363 y 44.652 ms junto a 6.181 ms
+para 7 líneas), y las ejecuciones de la 0.1.48 minutos después no. Por qué se atascó entonces el
+disco no se sabe.
 
 - **La primera petición de un proceso nuevo es más lenta en un 2.1 a 2.6 por ciento.** 35.410 junto
   a 34.675 ms y 35.177 junto a 34.273 ms con las bibliotecas sacadas, la segunda con intervalos

@@ -148,10 +148,12 @@ kurulduğu haliyle 0.1.47'ye karşı, 2,872,176 bayt (sha256 `4c8659e5772fe3b7`)
 
 **Makine, 0.1.47 için olduğu gibi sakin değildi, ve bu bölümün hiçbir sayısı 0.1.47'den önceki bir
 bölümün bir sayısıyla karşılaştırılamaz.** Makinenin başka bir kullanıcısı bütün gün boyunca 32
-mantıksal işlemci üzerinde yaklaşık 16'lık sürekli bir yük çalıştırdı; turlar sırasında yük 17.6 ila
-25.7, diskin baskısı 300 s boyunca yüzde 4.4 ila 16.4 idi, bir önceki günden daha yüksek. Bir
-karşılaştırma, 0.1.47'nin bölümünde olduğu gibi ölçümün kendisindeki kontrolle sayılır: aynı baytlar
-iki dosya olarak çalışır, ve ikisi en fazla yüzde 2 uzak durur ve aralıkları örtüşür. Ve bu sürümün
+mantıksal işlemci üzerinde yaklaşık 16'lık sürekli bir yük çalıştırdı; öğleden sonranın sırayla
+turları sırasında yük 17.6 ila 25.7, diskin baskısı 300 s boyunca yüzde 4.4 ila 16.4 idi, bir önceki
+günden daha yüksek; akşamın çaprazlanmış çalıştırmasında yük 16.1 ila 17.8 idi ve diskin neredeyse
+hiç baskısı yoktu, ve ikisinin arasındaki tam ölçüm kendi sayılarıyla anlatılır. Bir karşılaştırma,
+0.1.47'nin bölümünde olduğu gibi ölçümün kendisindeki kontrolle sayılır: aynı baytlar iki dosya
+olarak çalışır, ve ikisi en fazla yüzde 2 uzak durur ve aralıkları örtüşür. Ve bu sürümün
 izlediği ilk kural olan kurala göre (`CONTRIBUTING.md`, "Profiles"): tek bir kontrol tek bir
 çekiliştir, bu yüzden bir belgenin adlandırdığı bir fark, klasörleri yeniden oluşturulmuş iki
 çalıştırmada ölçülür.
@@ -327,7 +329,7 @@ kütüphaneler çıkarılarak; ilk ölçüm:
 
 | Ölçüm | Örnek sayısı | 0.1.47, üç çalıştırmanın medyanı | 0.1.48, üç çalıştırmanın medyanı | 0.1.48, 0.1.47'ye karşı, yüzde | aynı program iki kez, yüzde | sayılır |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| süreç başlangıcından portun açılmasına kadar | 20 | 7.368 (7.139 ila 8.829) | 8.605 (7.253 ila 8.649) | +16.8 | +0.4 | kanıt |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.368 (7.139 ila 8.829) | 8.605 (7.253 ila 8.649) | +16.8 | +0.4 | kanıt¹ |
 | yeni bir sürecin ilk isteği | 20 | 34.675 (33.704 ila 35.495) | 35.410 (34.716 ila 35.776) | +2.1 | +0.8 | kanıt |
 | yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.165 (0.160 ila 0.171) | 0.168 (0.167 ila 0.175) | +1.8 | +7.0 | arama çalıştırması |
 | düzenlemeden sonraki istek, 7 satır | 300 | 6.351 (6.157 ila 6.357) | 6.417 (6.295 ila 6.743) | +1.0 | -1.6 | kanıt |
@@ -336,7 +338,7 @@ kütüphaneler çıkarılarak; ilk ölçüm:
 | fib(27) isteği, yorumlanmış | 30 | 34.406 (34.311 ila 35.773) | 33.149 (32.995 ila 33.297) | -3.7, aralıklar ayrı | +3.4, aralıklar ayrı | arama çalıştırması |
 | fib(27) native Rust, süreç içinde | 300 | 0.652 (0.605 ila 0.665) | 0.609 (0.606 ila 0.658) | -6.6 | -7.5 | arama çalıştırması |
 | adım sınırının durdurduğu istek | 10 | 533.482 (518.783 ila 548.783) | 536.811 (511.464 ila 561.557) | +0.6 | +1.1, aralıklar ayrı | arama çalıştırması |
-| düzenlemeden sonraki istek, 196 satır | 300 | 37.054 (31.819 ila 37.065) | 39.376 (36.508 ila 39.474) | +6.3 | +0.7 | kanıt |
+| düzenlemeden sonraki istek, 196 satır | 300 | 37.054 (31.819 ila 37.065) | 39.376 (36.508 ila 39.474) | +6.3 | +0.7 | kanıt² |
 | bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 25.570 (22.428 ila 25.644) | 26.299 (25.401 ila 26.413) | +2.9 | -6.8 | arama çalıştırması |
 | bir kaydı saklayan form (`sync_all`) | 300 | 155.896 (144.906 ila 166.846) | 167.013 (155.849 ila 167.110) | +7.1 | +27.1 | arama çalıştırması |
 | zaten saklanmış bir kayıt için form | 300 | 0.423 (0.419 ila 0.459) | 0.418 (0.409 ila 0.439) | -1.2 | +10.0 | arama çalıştırması |
@@ -353,6 +355,13 @@ kütüphaneler çıkarılarak; ilk ölçüm:
 | `integers.rs` | 2,000 | 8.883 (8.705 ila 9.552) | 8.786 (8.764 ila 8.854) | -1.1 | -1.4, aralıklar ayrı | arama çalıştırması |
 | `vorgaenge.rs`, `records.rs` ile birlikte | 2,000 | 0.343 (0.342 ila 0.345) | 0.347 (0.336 ila 0.347) | +1.2 | +0.9 | kanıt |
 
+¹ Kontrol tutar, ama uzaklık sürümden gelmez: başlangıcın iki programla da ve öteki tablonun
+kontrolünde iki düzeyi vardır, ve satır kütüphaneler yazılarak yüzde -9.7 okur. Düzeylerin ne
+olduğu bilinmiyor.
+
+² Kontrol tutar, ama uzaklık sürümden gelmez: kütüphaneler yazılarak aynı satır yüzde -16.5 okur.
+Bunlar, nedeni bilinmeyen M19'un iki düzeyidir.
+
 İkinci ölçüm:
 
 | Ölçüm | Örnek sayısı | 0.1.47, üç çalıştırmanın medyanı | 0.1.48, üç çalıştırmanın medyanı | 0.1.48, 0.1.47'ye karşı, yüzde | aynı program iki kez, yüzde | sayılır |
@@ -360,9 +369,9 @@ kütüphaneler çıkarılarak; ilk ölçüm:
 | süreç başlangıcından portun açılmasına kadar | 20 | 7.127 (7.121 ila 7.248) | 7.338 (7.208 ila 8.972) | +3.0 | +2.4 | arama çalıştırması |
 | yeni bir sürecin ilk isteği | 20 | 34.273 (34.234 ila 34.425) | 35.177 (34.582 ila 37.028) | +2.6, aralıklar ayrı | +1.4 | kanıt |
 | yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.153 (0.146 ila 0.159) | 0.168 (0.165 ila 0.170) | +9.8, aralıklar ayrı | -10.2 | arama çalıştırması |
-| düzenlemeden sonraki istek, 7 satır | 300 | 42.363 (6.181 ila 44.652) | 7.192 (6.446 ila 7.917) | -83.0 | +0.4 | kanıt |
-| düzenlemeden sonraki istek, 59 satır | 300 | 23.040 (7.973 ila 45.960) | 9.010 (8.154 ila 9.982) | -60.9 | +0.2 | kanıt |
-| düzenlemeden sonraki istek, tip hatası | 300 | 39.769 (9.969 ila 47.383) | 12.697 (10.988 ila 13.064) | -68.1 | +0.1 | kanıt |
+| düzenlemeden sonraki istek, 7 satır | 300 | 42.363 (6.181 ila 44.652) | 7.192 (6.446 ila 7.917) | -83.0 | +0.4 | kanıt³ |
+| düzenlemeden sonraki istek, 59 satır | 300 | 23.040 (7.973 ila 45.960) | 9.010 (8.154 ila 9.982) | -60.9 | +0.2 | kanıt³ |
+| düzenlemeden sonraki istek, tip hatası | 300 | 39.769 (9.969 ila 47.383) | 12.697 (10.988 ila 13.064) | -68.1 | +0.1 | kanıt³ |
 | fib(27) isteği, yorumlanmış | 30 | 33.568 (33.343 ila 34.997) | 32.934 (32.744 ila 46.048) | -1.9 | +5.0 | arama çalıştırması |
 | fib(27) native Rust, süreç içinde | 300 | 0.653 (0.614 ila 0.660) | 0.662 (0.606 ila 0.719) | +1.4 | +7.5 | arama çalıştırması |
 | adım sınırının durdurduğu istek | 10 | 539.596 (522.599 ila 540.614) | 536.848 (515.232 ila 621.084) | -0.5 | +3.1 | arama çalıştırması |
@@ -382,6 +391,10 @@ kütüphaneler çıkarılarak; ilk ölçüm:
 | `math.rs` | 2,000 | 3.327 (3.273 ila 3.377) | 3.225 (3.187 ila 3.284) | -3.1 | -1.2 | kanıt |
 | `integers.rs` | 2,000 | 8.883 (8.871 ila 8.988) | 8.768 (8.719 ila 8.836) | -1.3, aralıklar ayrı | +0.0 | kanıt |
 | `vorgaenge.rs`, `records.rs` ile birlikte | 2,000 | 0.345 (0.345 ila 0.375) | 0.339 (0.326 ila 0.341) | -1.7, aralıklar ayrı | +0.0 | kanıt |
+
+³ Kontrol tutar, ama uzaklık sürümden gelmez: 0.1.47'nin üç çalıştırmasının ikisinde düzenlemeden
+sonraki istekler diski bekledi (7 satır için 6.181 ms'nin yanında 42.363 ve 44.652 ms), ve
+0.1.48'in dakikalar sonraki çalıştırmaları beklemedi. Diskin o sırada neden takıldığı bilinmiyor.
 
 -  **Yeni bir sürecin ilk isteği yüzde 2.1 ila 2.6 daha yavaştır.** Kütüphaneler çıkarılarak 34.675
   ms'nin yanında 35.410 ve 34.273 ms'nin yanında 35.177 ms, ikincisi aralıklar ayrı, ve ikinci
