@@ -1129,7 +1129,7 @@ Altı yanıt başlığı bunu görünür kılar:
 | cargo'nun kendisinin okuyamadığı bir cargo dosyası: bir yapılandırmanın ya da `Cargo.lock`'un yerinde bir klasör, bir sözdizimi hatası, okuma hakkı olmayan bir dosya | 500 | yol ve cargo'nun gerekçesi, `cargo run` nasıl başarısız oluyorsa öyle |
 | Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `paths`, bir yapılandırmanın `include` ile aldığı ve boru olan ya da 16 MiB'den büyük bir dosya, bu türden 64'ten fazla dosya, arayüzün arkasında, sunulan klasördeki bir yapılandırmanın dahil ettiği ve sunulan klasörün dışında kalan bir dosya ile orada dahil edilen ve bir bağlantı üzerinden ulaşılan ya da ikinci bir adı olan bir dosya, bir yapılandırmanın satır sonu içeren bir değeri, `resolver.lockfile-path` ve `build.build-dir`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
 | Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bkz. [Bilinen sınırlar](#0149-sürümünün-bilinen-sınırları). Sonraki istek onu yeniden hazırlar |
-| Önbellek klasöründe bir projenin klasöründeki bir şey bir bağlantı ya da Rusterpret'in oraya koyduğundan başka türde (0.1.49'dan beri) | 503 | yol ve onu kaldırman gerektiği. Hiçbir şey yazılmaz, bkz. [Bilinen sınırlar](#0149-sürümünün-bilinen-sınırları) |
+| Önbellek klasöründe bir projenin klasöründeki bir şey bir bağlantı ya da Rusterpret'in oraya koyduğundan başka türde, ya da bir çalıştırmanın klasörüne ait yerde bir bağlantı ya da bir dosya duruyor (0.1.49'dan beri) | 503 | yol ve onu kaldırman gerektiği. Hiçbir şey yazılmaz, bkz. [Bilinen sınırlar](#0149-sürümünün-bilinen-sınırları) |
 | Bir cargo çağrısı `--cargo-limit` değerinden uzun sürdü | 503 | sınır. Sonraki istek yeniden hazırlar |
 | Başka bir süreç standart kütüphanenin hazırlığını `--cargo-limit` değerinden uzun tuttu (0.1.32'den beri) | 503 | sınır. Sonraki istek yeniden dener ve öteki sürecin hazırladığı kütüphaneyi alır |
 | Standart kütüphane, onsuz bir başlatmadan sonra hâlâ hazırlanıyor ve istek `--analysis-limit` kadar bekledi (0.1.32'den beri) | 503 | sınır. Hazırlık sürer ve istekler onu paylaşır |
@@ -2116,14 +2116,20 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - **0.1.49'dan itibaren: önbellek klasöründe bir projenin klasöründeki bir bağlantı reddedilir, ve
   üç şey açık kalır.** Bir hazırlık ilk erişiminden önce, var oldukları yerde, önbellek klasöründeki
   `crates/<project>`'in ve onun içindeki `calls`, `manifests`, `shared` ve
-  `no-target-specifications`'ın klasör, `message-of-cargo.txt`'nin de dosya olduğunu denetler. Başka
-  her şey isteği 503 ve yolla sona erdirir, ve hiçbir şey yazılmaz. 0.1.48'e kadar Rusterpret böyle
-  bir bağlantıyı izliyordu: kendi dosyalarını onun arkasına yazıyor ve oradan kaldırıyordu. Böyle
-  bir bağlantıyı yalnızca senin önbellek klasörüne yazabilen biri koyabilir. Açık kalanlar: denetim
-  ile kullanım arasındaki pencere, yani denetimden sonra, cargo çalışırken konan bir bağlantı fark
-  edilmez; cargo'nun derleme klasöründe daha derinde oluşturduğu klasörler denetlenmez; ve
-  `crates/<project>`'in üstündeki bir bağlantıya izin verilmeye devam eder, çünkü bir bağlantı
-  üzerinden ulaşılan bir önbellek klasörü sıradan bir durumdur.
+  `no-target-specifications`'ın klasör, `message-of-cargo.txt`'nin de dosya olduğunu, ve doğrudan
+  `crates/<project>` içindeki ya da doğrudan onun `shared` klasöründeki hiçbir girdinin bağlantı
+  olmadığını denetler. Her çalıştırmanın klasörü, `calls/<number>-<run>` ve `manifests` içindeki
+  kopyalar, yeniden oluşturulur ve asla adının altında duran şey üzerinden oluşturulmaz: orada
+  bırakılmış bir klasör önce kaldırılır, bir bağlantı ya da bir dosya ise isteği sona erdirir.
+  Bunlardan herhangi biri isteği 503 ve yolla sona erdirir, ve hiçbir şey yazılmaz. 0.1.48'e kadar
+  Rusterpret böyle bir bağlantıyı izliyordu: kendi dosyalarını onun arkasına yazıyor ve oradan
+  kaldırıyordu, ve bir çalıştırmanın adı altındaki bir bağlantı üzerinden cargo yapılandırmasının,
+  bir token içerebilen anlık görüntüsünü yazıyordu. Böyle bir bağlantıyı yalnızca senin önbellek
+  klasörüne yazabilen biri koyabilir. Açık kalanlar: denetim ile kullanım arasındaki pencere, yani
+  denetimden sonra, cargo çalışırken konan bir bağlantı fark edilmez; cargo'nun derleme klasöründe
+  daha derinde oluşturduğu klasörler denetlenmez; ve `crates/<project>`'in üstündeki bir bağlantıya
+  izin verilmeye devam eder, çünkü bir bağlantı üzerinden ulaşılan bir önbellek klasörü sıradan bir
+  durumdur.
 - **0.1.48'den itibaren: bir süre bekleyen istekleri yalnızca sistem sınırlar.** Sunucunun aynı
   anda bekleyebilecek istekler için bir sayısı yoktur: her biri 5 saniye uyuyan 300 istek onu 301
   thread'e ve 80 MiB'a getirdi; bunun 74 MiB'ı sonrasında kaldı (başka yük altında Linux'ta tek bir
@@ -2416,7 +2422,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   98.8 MB'ını bir kez okuyan geliştirme derlemesiyle 0.627 s yerine 0.014 s (başka yük altında
   Linux'ta tek bir çalıştırma; bir büyüklük mertebesi, sürümün bir ölçümü değil). Kalan: sunucusu
   tohumunu alırken ölen bir süreç ancak ondan sonra sona erer, ve hiçbir şey sistemin programı
-  yüklemek için ihtiyaç duyduğu süreyi kısaltmaz. @LOOPS@ @MAC37@
+  yüklemek için ihtiyaç duyduğu süreyi kısaltmaz. Yalnızca hesap yapan 700 döngü altında, az önce
+  öldürülmüş bir sunucunun süreci geliştirme derlemesiyle 7 çalıştırmanın birinde ondan 36.41 s
+  sonra, öteki 6 çalıştırmada 0.56 ila 1.70 s içinde gitmişti. macOS'ta çalıştırılmadı.
 
 ## Lisans
 

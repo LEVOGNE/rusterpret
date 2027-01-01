@@ -1163,7 +1163,7 @@ Sechs Antwort-Header machen das sichtbar:
 | Eine Datei von cargo, die cargo selbst nicht lesen kann: ein Ordner an der Stelle einer Konfiguration oder von `Cargo.lock`, ein Syntaxfehler, eine Datei ohne Leserecht | 500 | der Pfad und cargos Grund, so wie `cargo run` scheitert |
 | Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `paths` in einer Konfiguration, eine Datei, die eine Konfiguration mit `include` einbindet und die eine Pipe oder größer als 16 MiB ist, mehr als 64 solcher Dateien, hinter der Schnittstelle eine eingebundene Datei außerhalb des ausgelieferten Ordners aus einer Konfiguration darin und eine eingebundene Datei darin, die über einen Link erreicht wird oder einen zweiten Namen hat, ein Wert einer Konfiguration, der einen Zeilenumbruch enthält, `resolver.lockfile-path` und `build.build-dir`, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
 | Eine Konfiguration von cargo über dem Cache-Ordner verhindert die Vorbereitung der Standardbibliothek | 501 | die Datei oder der Schlüssel und der Ausweg, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0149). Die nächste Anfrage bereitet sie erneut vor |
-| Etwas im Ordner eines Projekts im Cache-Ordner ist ein Link oder von anderer Art als das, was Rusterpret dort anlegt (seit 0.1.49) | 503 | der Pfad und dass du es entfernst. Nichts wird geschrieben, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0149) |
+| Etwas im Ordner eines Projekts im Cache-Ordner ist ein Link oder von anderer Art als das, was Rusterpret dort anlegt, oder ein Link oder eine Datei steht, wo der Ordner eines Laufs hingehört (seit 0.1.49) | 503 | der Pfad und dass du es entfernst. Nichts wird geschrieben, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0149) |
 | Ein Aufruf von cargo lief länger als `--cargo-limit` | 503 | die Frist. Die nächste Anfrage bereitet erneut vor |
 | Ein anderer Prozess hält die Vorbereitung der Standardbibliothek länger als `--cargo-limit` (seit 0.1.32) | 503 | die Frist. Die nächste Anfrage versucht es erneut und nimmt die Bibliothek, die der andere Prozess vorbereitet hat |
 | Die Standardbibliothek wird nach einem Start ohne sie noch vorbereitet, und die Anfrage hat `--analysis-limit` gewartet (seit 0.1.32) | 503 | die Frist. Die Vorbereitung läuft weiter, und die Anfragen teilen sie |
@@ -2189,14 +2189,19 @@ Compilers sind englisch.
 - **Ab 0.1.49: Ein Link im Ordner eines Projekts im Cache-Ordner wird abgelehnt, und drei Dinge
   bleiben offen.** Vor ihrem ersten Zugriff prüft eine Vorbereitung, dass `crates/<project>` im
   Cache-Ordner und `calls`, `manifests`, `shared` und `no-target-specifications` darin Ordner sind
-  und `message-of-cargo.txt` eine Datei, wo sie existieren. Alles andere beendet die Anfrage mit 503
-  und dem Pfad, und nichts wird geschrieben. Bis 0.1.48 folgte Rusterpret einem solchen Link: Es
-  schrieb und entfernte seine eigenen Dateien dahinter. Nur wer in deinen Cache-Ordner schreiben
-  kann, kann einen legen. Was offen bleibt: das Fenster zwischen der Prüfung und der Verwendung,
-  sodass ein Link, der nach der Prüfung gelegt wird, während cargo läuft, nicht bemerkt wird; Ordner,
-  die cargo tiefer im Build-Ordner anlegt, werden nicht geprüft; und ein Link oberhalb von
-  `crates/<project>` bleibt erlaubt, weil ein Cache-Ordner, der über einen Link erreicht wird, ein
-  gewöhnlicher Fall ist.
+  und `message-of-cargo.txt` eine Datei, wo sie existieren, und dass kein Eintrag direkt in
+  `crates/<project>` oder direkt in dessen `shared` ein Link ist. Der Ordner jedes Laufs,
+  `calls/<number>-<run>` und die Kopien in `manifests`, wird neu angelegt und nie durch das, was
+  unter seinem Namen steht: Ein dort zurückgelassener Ordner wird zuerst entfernt, und ein Link oder
+  eine Datei beendet die Anfrage. Alles davon beendet die Anfrage mit 503 und dem Pfad, und nichts
+  wird geschrieben. Bis 0.1.48 folgte Rusterpret einem solchen Link: Es schrieb und entfernte seine
+  eigenen Dateien dahinter, und durch einen Link unter dem Namen eines Laufs schrieb es den
+  Schnappschuss der Konfiguration von cargo, der ein Token enthalten kann. Nur wer in deinen
+  Cache-Ordner schreiben kann, kann einen legen. Was offen bleibt: das Fenster zwischen der Prüfung
+  und der Verwendung, sodass ein Link, der nach der Prüfung gelegt wird, während cargo läuft, nicht
+  bemerkt wird; Ordner, die cargo tiefer im Build-Ordner anlegt, werden nicht geprüft; und ein Link
+  oberhalb von `crates/<project>` bleibt erlaubt, weil ein Cache-Ordner, der über einen Link
+  erreicht wird, ein gewöhnlicher Fall ist.
 - **Ab 0.1.48: Anfragen, die auf eine Zeit warten, begrenzt nur das System.** Der Server hat keine
   Zahl von Anfragen, die zugleich warten dürfen: 300 Anfragen, die je 5 Sekunden schliefen, brachten
   ihn auf 301 Threads und 80 MiB, von denen 74 MiB danach blieben (ein Lauf unter Linux unter
@@ -2507,11 +2512,13 @@ Compilers sind englisch.
   er das Ende seiner Pipe liest. Ab 0.1.49 übergibt der Server jedem von ihnen seine Prozessnummer,
   und einer, der startet, wenn sein Server schon fort ist, endet, bevor er seinen Grundstock nimmt:
   0.015 s nach seinem Start im Median von 11 Starts mit dem Release-Build, wo 0.1.48 0.021 s
-  brauchte, und 0.014 s statt 0.627 s mit dem Entwicklungsbuild, der seine 98.8 MB einmal bei
-  seinem Start liest (ein Lauf unter Linux unter fremder Last; eine Größenordnung, keine Messung
-  der Version). Was bleibt: Ein Prozess, dessen Server stirbt, während er seinen Grundstock nimmt,
-  endet erst danach, und nichts verkürzt die Zeit, die das System braucht, um das Programm zu
-  laden. @LOOPS@ @MAC37@
+  brauchte, und 0.014 s statt 0.627 s mit dem Entwicklungsbuild, der seine 98.8 MB einmal bei seinem
+  Start liest (ein Lauf unter Linux unter fremder Last; eine Größenordnung, keine Messung der
+  Version). Was bleibt: Ein Prozess, dessen Server stirbt, während er seinen Grundstock nimmt, endet
+  erst danach, und nichts verkürzt die Zeit, die das System braucht, um das Programm zu laden. Unter
+  700 Schleifen, die nur rechnen, war der Prozess eines Servers, der gerade getötet worden war, in
+  einem von 7 Läufen mit dem Entwicklungsbuild 36.41 s danach fort und in den anderen 6 innerhalb
+  von 0.56 bis 1.70 s. Nicht unter macOS ausgeführt.
 
 ## Lizenz
 

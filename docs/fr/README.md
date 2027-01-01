@@ -1158,7 +1158,7 @@ Six en-têtes de réponse rendent cela visible :
 | Un fichier de cargo que cargo lui-même ne peut pas lire : un dossier à la place d'une configuration ou de `Cargo.lock`, une erreur de syntaxe, un fichier sans droit de lecture | 500 | le chemin et la raison de cargo, comme `cargo run` échoue |
 | Un fichier de cargo que Rusterpret ne prend pas à dessein : un tube nommé ou un autre fichier spécial, un fichier de plus de 16 MiB, `paths` dans une configuration, un fichier qu'une configuration intègre avec `include` et qui est un tube ou dépasse 16 MiB, plus de 64 tels fichiers, derrière l'interface un fichier intégré hors du dossier servi depuis une configuration qui s'y trouve et un fichier intégré qui s'y trouve et qui est atteint par un lien ou a un second nom, une valeur d'une configuration qui contient un saut de ligne, `resolver.lockfile-path` et `build.build-dir`, une source de répertoire contenant ce qui n'est pas un fichier | 501 | le fichier ou le réglage et la raison |
 | Une configuration de cargo au-dessus du dossier de cache empêche de préparer la bibliothèque standard | 501 | le fichier ou la clé et l'issue, voir [Limites connues](#limites-connues-de-la-0149). La requête suivante la prépare de nouveau |
-| Quelque chose dans le dossier d'un projet dans le dossier de cache est un lien ou d'un autre genre que ce que Rusterpret y pose (depuis la 0.1.49) | 503 | le chemin, et que vous le supprimiez. Rien n'est écrit, voir [Limites connues](#limites-connues-de-la-0149) |
+| Quelque chose dans le dossier d'un projet dans le dossier de cache est un lien ou d'un autre genre que ce que Rusterpret y pose, ou un lien ou un fichier se trouve là où doit être le dossier d'une exécution (depuis la 0.1.49) | 503 | le chemin, et que vous le supprimiez. Rien n'est écrit, voir [Limites connues](#limites-connues-de-la-0149) |
 | Un appel de cargo a duré plus longtemps que `--cargo-limit` | 503 | la limite. La requête suivante prépare de nouveau |
 | Un autre processus a tenu la préparation de la bibliothèque standard plus longtemps que `--cargo-limit` (depuis la 0.1.32) | 503 | la limite. La requête suivante réessaie et prend la bibliothèque que l'autre processus a préparée |
 | La bibliothèque standard est encore en préparation après un démarrage sans elle, et la requête a attendu `--analysis-limit` (depuis la 0.1.32) | 503 | la limite. La préparation continue, et les requêtes la partagent |
@@ -2185,14 +2185,18 @@ compilateur sont en anglais.
   trois choses restent ouvertes.** Avant son premier accès, une préparation vérifie que
   `crates/<project>` dans le dossier de cache et `calls`, `manifests`, `shared` et
   `no-target-specifications` qu'il contient sont des dossiers, et `message-of-cargo.txt` un fichier,
-  là où ils existent. Toute autre chose termine la requête avec 503 et le chemin, et rien n'est
-  écrit. Jusqu'à la 0.1.48, Rusterpret suivait un tel lien : il écrivait et supprimait ses propres
-  fichiers derrière lui. Seul qui peut écrire dans votre dossier de cache peut en poser un. Ce qui
-  reste ouvert : la fenêtre entre la vérification et l'usage, si bien qu'un lien posé après la
-  vérification, pendant que cargo tourne, n'est pas remarqué ; les dossiers que cargo crée plus
-  profondément dans le dossier de build ne sont pas vérifiés ; et un lien au-dessus de
-  `crates/<project>` reste permis, parce qu'un dossier de cache atteint par un lien est un cas
-  ordinaire.
+  là où ils existent, et qu'aucune entrée directement dans `crates/<project>` ou directement dans
+  son `shared` n'est un lien. Le dossier de chaque exécution, `calls/<number>-<run>` et les copies
+  dans `manifests`, est créé à neuf et jamais à travers ce qui se trouve sous son nom : un dossier
+  laissé là est d'abord supprimé, et un lien ou un fichier termine la requête. Tout cela termine la
+  requête avec 503 et le chemin, et rien n'est écrit. Jusqu'à la 0.1.48, Rusterpret suivait un tel
+  lien : il écrivait et supprimait ses propres fichiers derrière lui, et par un lien sous le nom
+  d'une exécution il écrivait l'instantané de la configuration de cargo, qui peut contenir un jeton.
+  Seul qui peut écrire dans votre dossier de cache peut en poser un. Ce qui reste ouvert : la
+  fenêtre entre la vérification et l'usage, si bien qu'un lien posé après la vérification, pendant
+  que cargo tourne, n'est pas remarqué ; les dossiers que cargo crée plus profondément dans le
+  dossier de build ne sont pas vérifiés ; et un lien au-dessus de `crates/<project>` reste permis,
+  parce qu'un dossier de cache atteint par un lien est un cas ordinaire.
 - **Depuis la 0.1.48 : les requêtes qui attendent un temps ne sont bornées que par le système.** Le
   serveur n'a pas de nombre de requêtes qui peuvent attendre à la fois : 300 requêtes qui ont dormi
   chacune 5 secondes l'ont porté à 301 threads et 80 MiB, dont 74 MiB sont restés ensuite (une
@@ -2501,7 +2505,10 @@ compilateur sont en anglais.
   développement, qui lit ses 98.8 MB une fois à son démarrage (une exécution sous Linux sous une
   autre charge ; un ordre de grandeur, pas une mesure de la version). Ce qui reste : un processus
   dont le serveur meurt pendant qu'il prend sa graine ne se termine qu'après, et rien ne raccourcit
-  le temps dont le système a besoin pour charger le programme. @LOOPS@ @MAC37@
+  le temps dont le système a besoin pour charger le programme. Sous 700 boucles qui ne font que
+  calculer, le processus d'un serveur qui venait d'être tué a disparu 36.41 s après lui dans une
+  exécution sur 7 avec le build de développement, et en 0.56 à 1.70 s dans les 6 autres. Pas exécuté
+  sous macOS.
 
 ## Licence
 

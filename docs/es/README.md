@@ -1138,7 +1138,7 @@ Seis cabeceras de respuesta lo hacen visible:
 | Un archivo de cargo que el propio cargo no puede leer: una carpeta en el lugar de una configuración o de `Cargo.lock`, un error de sintaxis, un archivo sin permiso de lectura | 500 | la ruta y el motivo de cargo, como falla `cargo run` |
 | Un archivo de cargo que Rusterpret no admite a propósito: una tubería con nombre u otro archivo especial, un archivo mayor de 16 MiB, `paths` en una configuración, un archivo que una configuración incorpora con `include` que es una tubería o mayor de 16 MiB, más de 64 archivos así, detrás de la interfaz un archivo incorporado fuera de la carpeta servida desde una configuración de ella y un archivo incorporado en ella que se alcanza por un enlace o tiene un segundo nombre, un valor de una configuración que contiene un salto de línea, `resolver.lockfile-path` y `build.build-dir`, una fuente de directorio con algo que no es un archivo | 501 | el archivo o el ajuste y el motivo |
 | Una configuración de cargo por encima de la carpeta de caché impide preparar la biblioteca estándar | 501 | el archivo o la clave y la salida, véanse [Límites conocidos](#límites-conocidos-de-la-0149). La siguiente petición la prepara de nuevo |
-| Algo en la carpeta de un proyecto en la carpeta de caché es un enlace o de otro tipo que lo que Rusterpret pone allí (desde la 0.1.49) | 503 | la ruta, y que lo elimines. No se escribe nada, véanse [Límites conocidos](#límites-conocidos-de-la-0149) |
+| Algo en la carpeta de un proyecto en la carpeta de caché es un enlace o de otro tipo que lo que Rusterpret pone allí, o un enlace o un archivo está donde va la carpeta de una ejecución (desde la 0.1.49) | 503 | la ruta, y que lo elimines. No se escribe nada, véanse [Límites conocidos](#límites-conocidos-de-la-0149) |
 | Una llamada de cargo duró más que `--cargo-limit` | 503 | el límite. La siguiente petición prepara de nuevo |
 | Otro proceso ha retenido la preparación de la biblioteca estándar más tiempo que `--cargo-limit` (desde la 0.1.32) | 503 | el límite. La siguiente petición lo intenta de nuevo y toma la biblioteca que preparó el otro proceso |
 | La biblioteca estándar todavía se está preparando tras un arranque sin ella, y la petición esperó `--analysis-limit` (desde la 0.1.32) | 503 | el límite. La preparación sigue, y las peticiones la comparten |
@@ -2144,13 +2144,18 @@ están en inglés.
   quedan abiertas tres cosas.** Antes de su primer acceso una preparación comprueba que
   `crates/<project>` en la carpeta de caché y `calls`, `manifests`, `shared` y
   `no-target-specifications` en ella son carpetas, y `message-of-cargo.txt` un archivo, donde
-  existen. Cualquier otra cosa termina la petición con 503 y la ruta, y no se escribe nada. Hasta la
-  0.1.48 Rusterpret seguía un enlace así: escribía y eliminaba sus propios archivos detrás de él.
-  Solo quien puede escribir en tu carpeta de caché puede poner uno. Lo que queda abierto: la ventana
+  existen, y que ninguna entrada directamente en `crates/<project>` o directamente en su `shared` es
+  un enlace. La carpeta de cada ejecución, `calls/<number>-<run>` y las copias en `manifests`, se
+  crea de nuevo y nunca a través de lo que hay bajo su nombre: una carpeta dejada allí se elimina
+  primero, y un enlace o un archivo termina la petición. Cualquier cosa de estas termina la petición
+  con 503 y la ruta, y no se escribe nada. Hasta la 0.1.48 Rusterpret seguía un enlace así: escribía
+  y eliminaba sus propios archivos detrás de él, y a través de un enlace bajo el nombre de una
+  ejecución escribía la instantánea de la configuración de cargo, que puede contener un token. Solo
+  quien puede escribir en tu carpeta de caché puede poner uno. Lo que queda abierto: la ventana
   entre la comprobación y el uso, así que un enlace puesto después de la comprobación, mientras
   cargo se ejecuta, no se nota; las carpetas que cargo crea más adentro en la carpeta de compilación
-  no se comprueban; y un enlace por encima de `crates/<project>` sigue permitido, porque una
-  carpeta de caché alcanzada a través de un enlace es un caso corriente.
+  no se comprueban; y un enlace por encima de `crates/<project>` sigue permitido, porque una carpeta
+  de caché alcanzada a través de un enlace es un caso corriente.
 - **Desde la 0.1.48: las peticiones que esperan un tiempo solo están limitadas por el sistema.** El
   servidor no tiene un número de peticiones que puedan esperar a la vez: 300 peticiones que
   durmieron 5 segundos cada una lo llevaron a 301 hilos y 80 MiB, de los que 74 MiB se quedaron
@@ -2446,14 +2451,16 @@ están en inglés.
   Cada uno de sus procesos de análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera
   preparación y de 98 a 140 MiB después.
 - El servidor no envía ninguna señal a sus procesos de análisis cuando termina. Cada uno de ellos
-  termina cuando lee el final de su tubería. Desde la 0.1.49 el servidor pasa su número de proceso
-  a cada uno de ellos, y uno que arranca cuando su servidor ya no está termina antes de tomar su
-  semilla: 0.015 s tras su inicio en la mediana de 11 arranques con la compilación release, donde
-  la 0.1.48 tardaba 0.021 s, y 0.014 s en lugar de 0.627 s con la compilación de desarrollo, que
-  lee sus 98.8 MB una vez a su inicio (una ejecución en Linux bajo otra carga; un orden de
-  magnitud, no una medición de la versión). Lo que queda: un proceso cuyo servidor muere mientras
-  toma su semilla solo termina después de eso, y nada acorta el tiempo que necesita el sistema
-  para cargar el programa. @LOOPS@ @MAC37@
+  termina cuando lee el final de su tubería. Desde la 0.1.49 el servidor pasa su número de proceso a
+  cada uno de ellos, y uno que arranca cuando su servidor ya no está termina antes de tomar su
+  semilla: 0.015 s tras su inicio en la mediana de 11 arranques con la compilación release, donde la
+  0.1.48 tardaba 0.021 s, y 0.014 s en lugar de 0.627 s con la compilación de desarrollo, que lee
+  sus 98.8 MB una vez a su inicio (una ejecución en Linux bajo otra carga; un orden de magnitud, no
+  una medición de la versión). Lo que queda: un proceso cuyo servidor muere mientras toma su semilla
+  solo termina después de eso, y nada acorta el tiempo que necesita el sistema para cargar el
+  programa. Bajo 700 bucles que solo calculan, el proceso de un servidor al que se acababa de matar
+  desapareció 36.41 s después de él en una de 7 ejecuciones con la compilación de desarrollo y en
+  0.56 a 1.70 s en las otras 6. No se ejecutó en macOS.
 
 ## Licencia
 
