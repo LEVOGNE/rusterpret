@@ -1,0 +1,33 @@
+   Compiling rusterpret-fuzz v0.0.0 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/.teststatus/deep/fuzz)
+    Finished `release` profile [optimized] target(s) in 17.09s
+     Running `../target/fuzz/x86_64-unknown-linux-gnu/release/message /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/.teststatus/fuzz/message/corpus seeds/message -artifact_prefix=/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/.teststatus/fuzz/message/artifacts/ -max_total_time=180 -max_len=512 -print_final_stats=1`
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2455544190
+INFO: Loaded 1 modules   (47613 inline 8-bit counters): 47613 [0x57feb19fa358, 0x57feb1a05d55), 
+INFO: Loaded 1 PC tables (47613 PCs): 47613 [0x57feb1a05d58,0x57feb1abfd28), 
+INFO:     4198 files found in /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/.teststatus/fuzz/message/corpus
+INFO:       44 files found in seeds/message
+INFO: seed corpus: files: 4242 min: 1b max: 512b total: 677564b rss: 56Mb
+#2	pulse  ft: 208 exec/s: 0 rss: 56Mb
+#4	pulse  cov: 210 ft: 219 corp: 2/2b exec/s: 1 rss: 56Mb
+#8	pulse  cov: 225 ft: 250 corp: 6/6b exec/s: 2 rss: 56Mb
+#16	pulse  cov: 253 ft: 264 corp: 11/11b exec/s: 5 rss: 56Mb
+#32	pulse  cov: 285 ft: 314 corp: 23/33b exec/s: 8 rss: 56Mb
+#64	pulse  cov: 319 ft: 370 corp: 51/106b exec/s: 10 rss: 56Mb
+#128	pulse  cov: 386 ft: 488 corp: 103/315b exec/s: 16 rss: 56Mb
+#256	pulse  cov: 460 ft: 768 corp: 175/822b exec/s: 18 rss: 56Mb
+#512	pulse  cov: 535 ft: 1150 corp: 262/1897b exec/s: 19 rss: 56Mb
+#1024	pulse  cov: 762 ft: 1900 corp: 418/6676b exec/s: 20 rss: 57Mb
+#2048	pulse  cov: 2835 ft: 6287 corp: 793/42Kb exec/s: 20 rss: 58Mb
+#4096	pulse  cov: 3128 ft: 8098 corp: 1466/188Kb exec/s: 19 rss: 58Mb
+#4243	INITED cov: 3135 ft: 8275 corp: 1505/205Kb exec/s: 18 rss: 58Mb
+#4243	DONE   cov: 3135 ft: 8275 corp: 1505/205Kb lim: 507 exec/s: 18 rss: 58Mb
+Done 4243 runs in 225 second(s)
+stat::number_of_executed_units: 4243
+stat::average_exec_per_sec:     18
+stat::new_units_added:          0
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              58

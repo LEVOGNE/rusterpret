@@ -1,0 +1,5 @@
+each of the 4,439 files of the corpus run alone by the target, 12:08 on 2027-01-01:
+real	0m1,701s
+files 4439 sum of the times 901 ms, the longest 8 ms
+
+the corpus loaded again, short runs between 12:08 and 12:11 (copy of the corpus or the corpus itself, temporary folder below .teststatus or elsewhere): INITED after about 1 s at 4,440 to 4,907 inputs a second, 89,301 to 104,149 inputs in 13 to 16 s
