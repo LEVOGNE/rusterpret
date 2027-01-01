@@ -10,3 +10,11 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 600 filtered out
 test the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run ... FAILED
 thread 'the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run' (3046637) panicked at tests/acceptance.rs:41305:5:
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 600 filtered out; finished in 0.10s
+== mutation busy
+test the_step_clear_of_the_test_control_removes_what_lies_aside_and_follows_no_link ... FAILED
+test the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run ... ok
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 601 filtered out; finished in 0.11s
+== mutation due
+test the_step_clear_of_the_test_control_removes_what_lies_aside_and_follows_no_link ... FAILED
+test the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run ... ok
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 601 filtered out; finished in 0.13s

@@ -361,21 +361,35 @@ and calls its own `rusterpret cache prune --all` on that folder alone; the line 
 report names what it removed. A prune that fails or cannot be built is a warning in that line and
 never a red run. A run with `--only` leaves the cache as it is.
 
-**The folders of ended tests are removed after a green run** (coordinator, 2026-12-30). A test
-makes `target/tmp/rusterpret-<pid>-<name>`, and only a folder that a running server of the tests
-owns is removed when that server ends; 36 places make a folder of their own (native programs to
-compare with, twins, schemas), which nobody removed: 33,283 folders from four days lay in one tree,
-about 250 from every run, and removing them took about a second each on the disk under pressure.
-After the last area and outside the budget, `testctl.py` removes in its own `target/tmp` every
-folder of that name whose process no longer lives; a number that another process took over leaves
-its folder there. A link is removed and never followed, in the place of a folder and inside one. A folder without rights
-inside such a folder (a test of a barred folder that was ended) is made writable first, again
-without following a link: the folder a link points to keeps its rights.
-After a run that is not green everything stays as evidence until the next green run. The line
-`leftovers` of the report counts what was removed and what was left; the step ends after 300 s and
-counts what it did not reach. A run with `--only` removes nothing
-(`the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_follows_no_link`, nine
-wrong variants red in `research/2026-12-30-0.1.48/leftovers/mutations.txt`).
+**What ended tests left is moved aside at the start of a run, and an own step removes it**
+(coordinator, 2026-12-30 and 2027-01-01). A test makes `target/tmp/rusterpret-<pid>-<name>`, and
+only a folder that a running server of the tests owns is removed when that server ends; 36 places
+make a folder of their own (native programs to compare with, twins, schemas), which nobody removed:
+33,283 folders from four days lay in one tree, about 250 from every run, and removing them took
+about a second each on the disk under pressure. From 0.1.48 to the first day of 2027 `testctl.py`
+removed them after a green run, for at most 300 s; one such end left 834 folders after 301.8 s
+of removing. Since then nothing is removed in a run. At its start, under the
+lock and outside the budget, a run without `--only` renames into `target/tmp/aside/<start>` every
+folder of that name whose process no longer lives and, in every cache folder of the tests, the
+folder `crates`; the prepared library stays. A link in the place of a folder is moved as a link.
+The crates stay when a folder of a living process is there or when a process runs a program from
+`target/` of this tree (read in `/proc`; where there is no `/proc`, only the first holds), so a
+run of `cargo test` by hand is not to be started beside the start of the test control on such a
+platform. The line `aside` of the report counts what was moved, names the batch and says how many
+batches lie aside, with a size estimated at the 1.8 GB one whole run left on 2027-01-01. The
+state keeps whether the last run of a tree was green, and it says no from the start of a run on,
+so a run that was cut off does not count as green; the batch with the folders of a run that was
+not green is the one the removal keeps, until a later one takes its place. `uv run --no-project
+testctl.py clear` removes the other batches, in the working tree and in the isolated copy, under
+the lock and with no limit of time: it presses the disk and does not run beside a measurement or a
+run that counts as proof. Inside a batch a link is removed and never followed, and a folder
+without rights is made writable first, again without following a link: the folder a link points to
+keeps its rights. Above three batches a run says that the step is due, a run with `--scheduled`
+calls it after its end, and no run starts with less than 20 GB free on the disk
+(`the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run`,
+`the_step_clear_of_the_test_control_removes_what_lies_aside_and_follows_no_link`, five wrong
+variants red in `research/2027-01-01-0.1.49/c36/aside-mutations.txt`; the nine of the removal
+after a green run are in `research/2026-12-30-0.1.48/leftovers/mutations.txt`).
 
 **A random comparison guards the overflow checks per instance** (coordinator, 2026-12-24). The area
 `random-instances` of `nightly` and `full` runs the ignored test

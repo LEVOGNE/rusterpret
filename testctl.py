@@ -375,13 +375,19 @@ class Cache:
         return Outcome("executed", "cache-prune", f"{last}, {taken:.1f} s, outside the budget, {shown}")
 
 
-class Leftovers:
-    LIMIT = 300
+class Aside:
+    HELD = "aside"
+    CACHE = "cache"
+    CRATES = "crates"
     NAMED = re.compile(r"^rusterpret-(\d+)-")
     PROCESSES = Path("/proc")
+    WHOLE = 1.8
+    DUE = 3
+    FREE = 20
 
     def __init__(self, base):
         self.folder = base / "target" / "tmp"
+        self.held = self.folder / self.HELD
 
     def alive(self, number):
         if self.PROCESSES.is_dir():
@@ -393,6 +399,21 @@ class Leftovers:
         except OSError:
             return True
         return True
+
+    def busy(self):
+        if not self.PROCESSES.is_dir():
+            return 0
+        built = str(self.folder.parent) + os.sep
+        found = 0
+        with os.scandir(self.PROCESSES) as entries:
+            for entry in entries:
+                if not entry.name.isdigit() or int(entry.name) == os.getpid():
+                    continue
+                try:
+                    found += os.readlink(os.path.join(entry.path, "exe")).startswith(built)
+                except OSError:
+                    continue
+        return found
 
     def found(self):
         with os.scandir(self.folder) as entries:
@@ -409,55 +430,25 @@ class Leftovers:
         for path in inner:
             self.opened(path)
 
-    def remove(self, path, linked):
-        if linked:
-            os.unlink(path)
-            return
+    def remove(self, path):
         try:
             shutil.rmtree(path)
         except OSError:
             self.opened(path)
             shutil.rmtree(path)
 
-    def cleared(self, green):
-        if not self.folder.is_dir():
-            return Outcome("skipped", "leftovers", "the folder of the tests is not there yet")
-        if not green:
-            left = sum(1 for _ in self.found())
-            return Outcome("skipped", "leftovers", f"the run is not green: {left} folders of tests left as they are, until the next green run")
-        began = time.monotonic()
-        removed = kept = failed = late = 0
-        for path, number, linked in self.found():
-            if time.monotonic() - began > self.LIMIT:
-                late += 1
-            elif self.alive(number):
-                kept += 1
-            else:
-                try:
-                    self.remove(path, linked)
-                    removed += 1
-                except OSError:
-                    failed += 1
-        taken = time.monotonic() - began
-        rest = f", {failed} not removable" if failed else ""
-        rest += f", {late} left because removing took longer than {self.LIMIT} s" if late else ""
-        return Outcome("executed", "leftovers", f"{removed} folders of tests of ended processes removed, {kept} of living processes left{rest}, {taken:.1f} s, outside the budget")
-
-
-class Aside(Leftovers):
-    HELD = "aside"
-    CACHE = "cache"
-    CRATES = "crates"
-
-    def __init__(self, base):
-        super().__init__(base)
-        self.held = self.folder / self.HELD
-
     def batches(self):
         if not self.held.is_dir():
             return []
         with os.scandir(self.held) as entries:
             return sorted(entry.name for entry in entries if entry.is_dir(follow_symlinks=False))
+
+    def weight(self):
+        lying = len(self.batches())
+        return f"{lying} batches lie aside, about {lying * self.WHOLE:.0f} GB if each holds a whole run ({self.WHOLE} GB measured for one)"
+
+    def due(self):
+        return len(self.batches()) > self.DUE
 
     def crates(self):
         cache = self.folder / self.CACHE
@@ -482,7 +473,8 @@ class Aside(Leftovers):
                 kept += 1
             else:
                 ended.append((Path(path), Path(path).name))
-        for path, name in ended + ([] if kept else list(self.crates())):
+        busy = self.busy()
+        for path, name in ended + ([] if kept or busy else list(self.crates())):
             try:
                 batch.mkdir(parents=True, exist_ok=True)
                 os.rename(path, batch / name)
@@ -493,9 +485,11 @@ class Aside(Leftovers):
         spent = time.monotonic() - began
         fate = "removed by `testctl.py clear`" if green else "kept by `testctl.py clear`, because the run before was not green"
         rest = f", {failed} not movable" if failed else ""
-        rest += f", {kept} of living processes left, so the crates of the cache stay too" if kept else ""
+        rest += f", {kept} of living processes left" if kept else ""
+        rest += f", {busy} processes run a program of this tree" if busy else ""
+        rest += ", so the crates of the cache stay too" if kept or busy else ""
         where = f" to target/tmp/{self.HELD}/{stamp}, {fate}" if taken or caches else ""
-        return Outcome("executed", "aside", f"{taken} folders of tests of ended processes and the crates of {caches} cache folders moved{where}{rest}, {spent:.1f} s, outside the budget, {len(self.batches())} batches lie aside"), bool(taken or caches)
+        return Outcome("executed", "aside", f"{taken} folders of tests of ended processes and the crates of {caches} cache folders moved{where}{rest}, {spent:.1f} s, outside the budget, {self.weight()}"), bool(taken or caches)
 
     def cleared(self, kept):
         began = time.monotonic()
@@ -504,7 +498,7 @@ class Aside(Leftovers):
             if name == kept:
                 continue
             try:
-                self.remove(self.held / name, False)
+                self.remove(self.held / name)
                 removed += 1
             except OSError:
                 failed += 1
@@ -760,6 +754,9 @@ class TestControl:
         if arguments.profile == "full" and Pressure.heavy(pressure):
             print(f"nothing started: the disk is under pressure ({Pressure.shown(pressure)} of the last 10 s in {Pressure.FILE}, above {Pressure.LIMIT:.0f}), and tests of time fail under it whatever the code; full waits for a quiet disk")
             return 2
+        if arguments.profile != cls.CLEAR and cls.room() < Aside.FREE:
+            print(f"nothing started: {cls.room():.1f} GB are free on the disk of {cls.ROOT}, below {Aside.FREE}; `testctl.py clear` removes what earlier runs left aside")
+            return 2
         cls.STORE.mkdir(exist_ok=True)
         if not cls.acquire():
             print("another test run holds .teststatus/lock, nothing started")
@@ -822,12 +819,20 @@ class TestControl:
         return digest.hexdigest()
 
     @classmethod
-    def clear(cls):
+    def swept(cls):
         recorded = cls.load().get(Aside.HELD, {})
+        return [Aside(base).cleared(recorded.get(str(base), {}).get("kept")) for base in (cls.ROOT, cls.STORE / "deep")]
+
+    @classmethod
+    def clear(cls):
         print("the removal presses the disk: not beside a measurement or a run that counts as proof")
-        for base in (cls.ROOT, cls.STORE / "deep"):
-            print(Aside(base).cleared(recorded.get(str(base), {}).get("kept")).line())
+        for outcome in cls.swept():
+            print(outcome.line())
         return 0
+
+    @classmethod
+    def room(cls):
+        return shutil.disk_usage(cls.ROOT).free / 2**30
 
     @classmethod
     def load(cls):
@@ -1023,14 +1028,17 @@ class TestControl:
         green = not any(outcome.group == "incomplete" for outcome in self.outcomes)
         before["green"] = green
         self.save()
-        if not self.only:
-            self.outcomes.append(Leftovers(self.base).cleared(green))
+        if self.scheduled:
+            self.outcomes.extend(self.swept())
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
         loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
         pressed = f", above {Pressure.LIMIT:.0f}: a red test of time under this pressure says nothing about the code" if Pressure.heavy(self.pressure_at_start) else ""
         print(f"budget {self.granted:.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
         print(f"pressure of the disk at the start {Pressure.shown(self.pressure_at_start)}{pressed}")
+        aside = Aside(self.base)
+        if aside.due():
+            print(f"`testctl.py clear` is due: {aside.weight()}")
         calm = self.calm()
         if self.profile == "quick" and calm and 2 * calm > self.LONGEST:
             self.outcomes.append(Outcome("incomplete", self.MEASURED, f"the suite is too long for quick: it took {calm} s on the quiet machine, and quick gives it at most {self.LONGEST} s"))

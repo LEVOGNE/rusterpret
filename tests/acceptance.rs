@@ -41464,7 +41464,7 @@ fn the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the
 }
 
 #[test]
-fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_follows_no_link() {
+fn the_step_clear_of_the_test_control_removes_what_lies_aside_and_follows_no_link() {
     let root = env!("CARGO_MANIFEST_DIR");
     let folder = Live::directory("control-leftovers");
     let (base, outside) = (folder.join("base"), folder.join("outside"));
@@ -41502,11 +41502,25 @@ fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_fol
     for other in &others {
         Live::put(&other.join("file.txt"), b"e");
     }
-    let again = tmp.join(format!("rusterpret-{dead}-again"));
+    let busy = folder.join("busy");
+    Live::put(
+        &busy.join("target/tmp/cache/version/crates/one/file.txt"),
+        b"g",
+    );
+    let (running, idle) = (folder.join("running/4242"), folder.join("idle/4242"));
+    for (process, program) in [
+        (&running, busy.join("target/debug/rusterpret")),
+        (&idle, outside.join("rusterpret")),
+    ] {
+        fs::create_dir_all(process).expect("a folder of a process");
+        std::os::unix::fs::symlink(program, process.join("exe")).expect("the program of it");
+    }
     let script = format!(
-        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Leftovers\nbase = Path({:?})\nprint(Leftovers(base / 'nowhere').cleared(True).line())\nprint(Leftovers(base).cleared(False).line())\nprint(sorted(path.name for path in (base / 'target' / 'tmp').iterdir()))\nprint(Leftovers(base).cleared(True).line())\nPath({:?}).mkdir()\nLeftovers.LIMIT = -1\nprint(Leftovers(base).cleared(True).line())\n",
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Aside\nbase = Path({:?})\nprint(Aside(base / 'nowhere').cleared(None).line())\nprint(Aside(base).moved('s1', True)[0].line())\nprint(sorted(path.name for path in (base / 'target' / 'tmp').iterdir()))\nprint(Aside(base).cleared(None).line())\nbusy = Path({:?})\nfor processes in [{:?}, {:?}]:\n    Aside.PROCESSES = Path(processes)\n    print(Aside(busy).busy(), Aside(busy).moved('s2', True)[0].line())\nfor name in ['a', 'b', 'c']:\n    (busy / 'target' / 'tmp' / 'aside' / name).mkdir()\n    print(Aside(busy).due(), Aside(busy).weight())\n",
         base.display().to_string(),
-        again.display().to_string()
+        busy.display().to_string(),
+        running.parent().expect("the folder").display().to_string(),
+        idle.parent().expect("the folder").display().to_string(),
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
@@ -41516,42 +41530,62 @@ fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_fol
     let lines: Vec<&str> = told.lines().collect();
     assert_eq!(
         lines.len(),
-        5,
+        9,
         "{told}\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    assert_eq!(
+        lines[6..],
+        [
+            "False 2 batches lie aside, about 4 GB if each holds a whole run (1.8 GB measured for one)",
+            "False 3 batches lie aside, about 5 GB if each holds a whole run (1.8 GB measured for one)",
+            "True 4 batches lie aside, about 7 GB if each holds a whole run (1.8 GB measured for one)"
+        ],
+        "the step clear is due above three batches"
+    );
     assert!(
-        lines[0].starts_with("skipped    leftovers") && lines[0].contains("not there yet"),
+        lines[0].starts_with("executed   aside") && lines[0].contains("0 batches removed"),
         "{told}"
     );
     assert!(
-        lines[1].starts_with("skipped    leftovers")
-            && lines[1].contains("the run is not green: 3 folders of tests left as they are"),
+        lines[1].contains("2 folders of tests of ended processes and the crates of 0 cache folders moved to target/tmp/aside/s1")
+            && lines[1].contains(", 1 of living processes left, so the crates of the cache stay too"),
         "{told}"
     );
     assert!(
-        lines[2].contains("-gone") && lines[2].contains("-linked"),
-        "after a run that is not green everything is still there: {told}"
+        lines[2].contains("'aside'")
+            && !lines[2].contains("-gone")
+            && !lines[2].contains("-linked"),
+        "the folder of the ended process and the link in the place of one lie aside: {told}"
     );
     assert!(
-        lines[3].starts_with("executed   leftovers")
-            && lines[3].contains(
-                "2 folders of tests of ended processes removed, 1 of living processes left, "
-            )
+        lines[3].contains("1 batches removed below")
+            && lines[3].contains(", 0 left, ")
             && !lines[3].contains("not removable"),
         "{told}"
     );
     assert!(
-        lines[4].contains("0 folders of tests of ended processes removed, 0 of living processes left, 2 left because removing took longer than -1 s"),
+        lines[4].starts_with("1 executed")
+            && lines[4].contains("the crates of 0 cache folders moved, 1 processes run a program of this tree, so the crates of the cache stay too"),
         "{told}"
     );
     assert!(
-        !gone.exists() && fs::symlink_metadata(&linked).is_err(),
+        lines[5].starts_with("0 executed")
+            && lines[5].contains("the crates of 1 cache folders moved to target/tmp/aside/s2"),
+        "{told}"
+    );
+    assert!(
+        busy.join("target/tmp/aside/s2/crates-version/one/file.txt")
+            .is_file(),
+        "the crates of the cache moved only when no program of the tree ran"
+    );
+    assert!(
+        !gone.exists() && fs::symlink_metadata(&linked).is_err() && !tmp.join("aside/s1").exists(),
         "the folder of the ended process and the link in the place of one are gone"
     );
     assert!(
-        alive.join("file.txt").is_file() && plain.is_file() && again.is_dir(),
-        "the folder of a living process, a file and a folder met after the limit stay"
+        alive.join("file.txt").is_file() && plain.is_file(),
+        "the folder of a living process and a file stay"
     );
     for other in &others {
         assert!(
