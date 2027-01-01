@@ -8039,7 +8039,9 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
         let stuck = live.analysers();
         assert_eq!(stuck.len(), 4, "{stuck:?}");
         let owed = Duration::from_secs(30).saturating_sub(started.elapsed()) / 2;
+        let asked = Instant::now();
         let late = live.get("/p4");
+        let answered = asked.elapsed();
         for reply in replies
             .into_iter()
             .map(|reply| reply.join().expect("request"))
@@ -8068,6 +8070,10 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
                 || waited.is_some_and(|waited| u128::from(waited) >= owed.as_millis()),
             "at least {owed:?} of waiting: {}",
             late.body
+        );
+        assert!(
+            answered < Duration::from_secs(45),
+            "the wait for a free process and the analysis share one limit: {answered:?}"
         );
         let waited = started.elapsed();
         assert!(
