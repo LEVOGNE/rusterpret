@@ -778,33 +778,44 @@ impl Live {
     }
 
     fn calls_of(server: u32, cache: &Path) -> Vec<PathBuf> {
+        match Path::new("/proc/self/fd").is_dir() {
+            true => Self::calls_open(server),
+            false => Self::calls_searched(server, cache),
+        }
+    }
+
+    fn calls_open(server: u32) -> Vec<PathBuf> {
         let lock = format!("{server}.lock");
-        let mut found: Vec<PathBuf> = if Path::new("/proc/self/fd").is_dir() {
-            fs::read_dir(format!("/proc/{server}/fd"))
-                .into_iter()
-                .flatten()
-                .flatten()
-                .filter_map(|open| fs::read_link(open.path()).ok())
-                .filter(|file| file.file_name().is_some_and(|name| name == lock.as_str()))
-                .filter_map(|file| file.parent().map(Path::to_path_buf))
-                .filter(|calls| calls.file_name().is_some_and(|name| name == "calls"))
-                .collect()
-        } else {
-            fs::read_dir(cache)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .filter(Race::current)
-                .flat_map(|version| {
-                    fs::read_dir(version.path().join("crates"))
-                        .into_iter()
-                        .flatten()
-                        .flatten()
-                })
-                .map(|place| place.path().join("calls"))
-                .filter(|calls| Race::held(&calls.join(&lock)))
-                .collect()
-        };
+        let mut found: Vec<PathBuf> = fs::read_dir(format!("/proc/{server}/fd"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|open| fs::read_link(open.path()).ok())
+            .filter(|file| file.file_name().is_some_and(|name| name == lock.as_str()))
+            .filter_map(|file| file.parent().map(Path::to_path_buf))
+            .filter(|calls| calls.file_name().is_some_and(|name| name == "calls"))
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    fn calls_searched(server: u32, cache: &Path) -> Vec<PathBuf> {
+        let lock = format!("{server}.lock");
+        let mut found: Vec<PathBuf> = fs::read_dir(cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(Race::current)
+            .flat_map(|version| {
+                fs::read_dir(version.path().join("crates"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+            })
+            .map(|place| place.path().join("calls"))
+            .filter(|calls| Race::held(&calls.join(&lock)))
+            .collect();
         found.sort();
         found.dedup();
         found
@@ -15491,6 +15502,41 @@ fn a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_th
 }
 
 #[test]
+fn the_search_for_the_folders_of_a_server_in_its_cache_finds_what_its_open_files_show() {
+    if !Path::new("/proc/self/fd").is_dir() {
+        println!(
+            "skipped: no /proc here, so the search in the cache is the only way and nothing is there to compare it with"
+        );
+        return;
+    }
+    let (cache, _) = Live::lent("calls-searched-cache", false);
+    let own = cache.display().to_string();
+    let mut given = vec![("RUSTERPRET_CACHE", own.as_str())];
+    given.extend(Project::TOKEN);
+    for (name, settings) in [
+        ("calls-searched-shared", &Project::TOKEN[..]),
+        ("calls-searched-own", &given[..]),
+    ] {
+        let project = Race::project(name);
+        let live = project.serve(&[], settings);
+        let reply = live.get("/");
+        assert_eq!(reply.status, 200, "{name}: {}", reply.body);
+        let open = Live::calls_open(live.child.id());
+        assert_eq!(open.len(), 1, "{name}: {open:?}");
+        let searched: Vec<PathBuf> = Live::calls_searched(live.child.id(), &live.cache)
+            .iter()
+            .map(|calls| fs::canonicalize(calls).expect("a folder that was found"))
+            .collect();
+        assert_eq!(searched, open, "{name}");
+        assert_eq!(
+            open[0].starts_with(fs::canonicalize(&cache).expect("the cache of this test")),
+            name == "calls-searched-own",
+            "{name}: {open:?}"
+        );
+    }
+}
+
+#[test]
 fn the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes() {
     let directory = Live::directory("runs-named");
     let site = directory.join("site");
@@ -18775,8 +18821,12 @@ impl Project {
 
     fn said(&self, live: &Live) -> String {
         let site = self.site.display().to_string();
-        let mut found: Vec<(SystemTime, String)> = live
-            .calls()
+        let places = live.calls();
+        assert!(
+            !places.is_empty(),
+            "no folder of the server was found, so nothing can be said about what cargo wrote"
+        );
+        let mut found: Vec<(SystemTime, String)> = places
             .iter()
             .filter_map(|calls| calls.parent())
             .map(|place| place.join("message-of-cargo.txt"))
