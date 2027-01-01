@@ -1,0 +1,105 @@
+2027-01-01 21:10:47 30.98 61.66 136.23 34/1930 47422
+mutation: the folder of a run is laid through whatever stands there
+test a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced ... FAILED
+thread 'a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced' (49677) panicked at tests/acceptance.rs:15434:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 26.31s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a folder left under the name of a run is kept and used
+test a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.27s
+mutation: only the six names are checked, not every entry
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+thread 'a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written' (58386) panicked at tests/acceptance.rs:15663:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 17.28s
+error: test failed, to rerun pass `--test acceptance`
+mutation: the entries of shared are not looked at
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+thread 'a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written' (66908) panicked at tests/acceptance.rs:15663:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 19.67s
+error: test failed, to rerun pass `--test acceptance`
+mutation: the check refuses links only
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+thread 'a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written' (77089) panicked at tests/acceptance.rs:15669:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 35.00s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a run without digits counts
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (89916) panicked at tests/acceptance.rs:15574:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.66s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a mark of any length
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (91356) panicked at tests/acceptance.rs:15574:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.77s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a mark of any letters
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (92971) panicked at tests/acceptance.rs:15574:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.59s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a mark with capitals
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (94247) panicked at tests/acceptance.rs:15574:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.46s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a file named as a run is removed as well
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.61s
+mutation: an empty number counts
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (97367) panicked at tests/acceptance.rs:15574:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.90s
+error: test failed, to rerun pass `--test acceptance`
+mutation: the runs behind a lock never taken stay
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (99641) panicked at tests/acceptance.rs:15569:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.56s
+error: test failed, to rerun pass `--test acceptance`
+mutation: the runs behind a lock never taken go although a lock of the number lies there
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (101708) panicked at tests/acceptance.rs:15574:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 2.48s
+error: test failed, to rerun pass `--test acceptance`
+mutation: a shell that hands its arguments on gets no limit
+test a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one ... FAILED
+thread 'a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one' (106623) panicked at tests/acceptance.rs:8162:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.00s
+error: test failed, to rerun pass `--test acceptance`
+mutation: any shell gets the limit
+test a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one ... FAILED
+thread 'a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one' (109680) panicked at tests/acceptance.rs:8189:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.00s
+error: test failed, to rerun pass `--test acceptance`
+mutation: the limit of foreign-new without its upper bound
+test the_limit_of_the_tests_new_under_the_foreign_target_follows_the_measured_time_between_300_and_600_s ... FAILED
+thread 'the_limit_of_the_tests_new_under_the_foreign_target_follows_the_measured_time_between_300_and_600_s' (113007) panicked at tests/acceptance.rs:41907:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.06s
+error: test failed, to rerun pass `--test acceptance`
+mutation: the limit of foreign-new without the factor
+test the_limit_of_the_tests_new_under_the_foreign_target_follows_the_measured_time_between_300_and_600_s ... FAILED
+thread 'the_limit_of_the_tests_new_under_the_foreign_target_follows_the_measured_time_between_300_and_600_s' (113054) panicked at tests/acceptance.rs:41907:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.06s
+error: test failed, to rerun pass `--test acceptance`
+unchanged again:
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 31.77s
+test a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 7.48s
+test a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.00s
+test the_limit_of_the_tests_new_under_the_foreign_target_follows_the_measured_time_between_300_and_600_s ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 0.05s
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 1.95s
+2027-01-01 21:15:34 32.33 46.19 109.97 25/1864 126295
+
+After the case of a folder also lays a file `refused` in it (the test was changed for this):
+mutation: a folder left under the name of a run is kept and used
+test a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced ... FAILED
+thread 'a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced' (144548) panicked at tests/acceptance.rs:15415:13:
+  left: (501, "rusterpret: the project asks for what this version does not prepare:\n\n  cargo would start the compiler with --left-by-nobody\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 6.91s
+
+The mutation `a file named as a run is removed as well` shows nothing: remove_dir_all
+does not remove a file, and it removes a link as a link, so the check of the kind changes
+no outcome.

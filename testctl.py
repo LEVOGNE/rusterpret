@@ -116,6 +116,10 @@ class Foreign(Area):
 
 class Changed(Foreign):
     early = True
+    FLOOR = 300
+    CEILING = 600
+    MARGIN = 2
+    STARTING = 0.7
     TESTS = Path("tests/acceptance.rs")
     HEAD = re.compile(r"^#\[test\]\n(?:#\[[^\n]*\]\n)*fn ([a-z0-9_]+)\(", re.M)
     ITEM = re.compile(r"^(?:#\[[^\n]*\]\n)*(?:struct|enum|impl|const|static|fn|trait) ([A-Za-z0-9_]+)", re.M)
@@ -166,6 +170,11 @@ class Changed(Foreign):
     def arguments(self, control):
         _, names = self.chosen(control.base)
         return ["cargo", "test", "--test", "acceptance", "--", "--exact", *names] if names else []
+
+    def limit(self, measured, count):
+        known = measured and measured.get("tests", 0) > 0 and measured.get("seconds", 0) > 0
+        each = measured["seconds"] / measured["tests"] if known else self.STARTING
+        return max(self.FLOOR, min(self.CEILING, round(each * count * self.MARGIN)))
 
 
 class Seeded(Area):
@@ -905,7 +914,8 @@ class TestControl:
         skips = log.with_suffix(".skips")
         environment["RUSTERPRET_TEST_SKIPS"] = str(skips)
         began = time.monotonic()
-        limit = area.timeout if early else max(1, min(area.timeout, self.remaining()))
+        measured = self.status.get("early", {}).get(area.name)
+        limit = area.limit(measured, len(command) - command.index("--exact") - 1) if early else max(1, min(area.timeout, self.remaining()))
         with log.open("w") as sink:
             group = Group(command, self.base / area.folder, environment, sink)
             code, emptied = group.finished(limit)
@@ -919,7 +929,10 @@ class TestControl:
         if early:
             ran, _ = self.counted(log.read_text(errors="replace"))
             tag, _ = area.chosen(self.base)
-            detail = f"{result}, {ran} tests new or changed since {tag} run under {configuration['target']}, {duration} s, {log.relative_to(self.ROOT)}; an early warning, never a proof for foreign-target, which full runs"
+            if passed and ran:
+                self.status.setdefault("early", {})[area.name] = {"seconds": duration, "tests": ran}
+                self.save()
+            detail = f"{result}, {ran} tests new or changed since {tag} run under {configuration['target']}, {duration} s of at most {limit:.0f}, {log.relative_to(self.ROOT)}; an early warning, never a proof for foreign-target, which full runs"
             self.outcomes.append(Outcome("partial" if passed else "incomplete", area.name, detail))
             return
         if part:
