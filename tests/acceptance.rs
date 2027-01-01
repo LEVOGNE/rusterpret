@@ -517,6 +517,7 @@ impl Live {
     const LATE: &'static str = "RUSTERPRET_TEST_LATE_LOG";
     const LIMIT: &'static str = "--analysis-limit";
     const PATIENT: &'static str = "600";
+    const HEARD: Duration = Duration::from_secs(60);
     const DEFAULTED: &'static str = "RUSTERPRET_TEST_DEFAULT_LIMIT";
     const APART: [&'static str; 4] = ["playground", "cache", "--version", "-V"];
     const BEHIND: Duration = Duration::from_secs(20);
@@ -1253,17 +1254,47 @@ impl Live {
     }
 
     fn exchange(address: &str, raw: &[u8]) -> Reply {
+        Self::heard(address, raw, Self::HEARD)
+    }
+
+    fn heard(address: &str, raw: &[u8], limit: Duration) -> Reply {
         let mut stream = TcpStream::connect(address).expect("connection to rusterpret");
-        stream
-            .set_read_timeout(Some(Duration::from_secs(60)))
-            .expect("read timeout");
+        stream.set_read_timeout(Some(limit)).expect("read timeout");
         let _ = stream.write_all(raw);
         if !raw.windows(4).any(|window| window == b"\r\n\r\n") {
             let _ = stream.shutdown(Shutdown::Write);
         }
         let mut bytes = Vec::new();
-        let _ = stream.read_to_end(&mut bytes);
+        if let Err(error) = stream.read_to_end(&mut bytes)
+            && matches!(
+                error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            )
+        {
+            let asked = String::from_utf8_lossy(&raw[..raw.len().min(200)]);
+            panic!(
+                "no answer after {} s to {}: {} bytes came. {}",
+                limit.as_secs(),
+                asked.lines().next().unwrap_or_default(),
+                bytes.len(),
+                Self::burdened()
+            );
+        }
         Reply::parse(&bytes)
+    }
+
+    fn burdened() -> String {
+        let read = |file: &str| {
+            fs::read_to_string(file)
+                .ok()
+                .and_then(|text| text.lines().next().map(str::to_owned))
+                .unwrap_or_else(|| String::from("not to be read on this platform"))
+        };
+        format!(
+            "The load of the machine at this moment: {}; the pressure of the disk: {}",
+            read("/proc/loadavg"),
+            read("/proc/pressure/io")
+        )
     }
 
     fn get(&self, target: &str) -> Reply {
@@ -8238,6 +8269,34 @@ fn an_analysis_process_whose_server_is_gone_when_it_starts_ends_before_it_reads_
 }
 
 #[test]
+fn a_request_of_the_tests_that_gets_no_answer_says_so_with_the_load_of_the_moment() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let address = listener.local_addr().expect("its address").to_string();
+    let silent = thread::spawn(move || {
+        let held = listener.accept().expect("the first request");
+        let (mut closed, _) = listener.accept().expect("the second request");
+        let _ = closed.read(&mut [0u8; 64]);
+        drop(closed);
+        held
+    });
+    let asked = b"GET /slow HTTP/1.1\r\nHost: x\r\n\r\n";
+    let Err(told) = Live::native(|| Live::heard(&address, asked, Duration::from_secs(1))) else {
+        panic!("a request without an answer is no empty answer");
+    };
+    assert!(
+        told.starts_with("no answer after 1 s to GET /slow HTTP/1.1: 0 bytes came. The load of the machine at this moment: ")
+            && told.contains("; the pressure of the disk: "),
+        "{told}"
+    );
+    let reply = Live::heard(&address, asked, Duration::from_secs(60));
+    assert_eq!(
+        reply.status, 0,
+        "a connection the other side closed is still an empty answer"
+    );
+    drop(silent.join().expect("the silent side"));
+}
+
+#[test]
 fn waiting_for_an_analysis_process_counts_against_the_limit() {
     let gate = Gate::open();
     let pages: Vec<(String, String)> = (0..5)
@@ -8993,7 +9052,8 @@ impl Pipe {
             .recv_timeout(Duration::from_secs(60))
             .unwrap_or_else(|_| {
                 panic!(
-                    "no answer to {line}\nthe standard error of the server:\n{}",
+                    "no answer after 60 s to {line}. {}\nthe standard error of the server:\n{}",
+                    Live::burdened(),
                     self.errors.shown()
                 )
             });
