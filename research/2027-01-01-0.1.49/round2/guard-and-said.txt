@@ -1,0 +1,16 @@
+   Compiling rusterpret v0.1.49 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.05s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/415a5951485c5f23/out/acceptance-415a5951485c5f23)
+
+running 2 tests
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... ok
+test the_search_for_the_folders_of_a_server_in_its_cache_finds_what_its_open_files_show ... ok
+
+successes:
+
+successes:
+    the_search_for_the_folders_of_a_server_in_its_cache_finds_what_its_open_files_show
+    while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 20.25s
+
