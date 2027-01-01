@@ -18773,6 +18773,7 @@ impl Crates {
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
+    const PATHS: &'static str = "-paths";
     const SHARED: &'static str = "shared";
     const DRY: &'static str = "build";
     const DROPPED: [&'static str; 3] = [
@@ -19745,6 +19746,11 @@ impl Crates {
             .join(format!("{}-{serial}", std::process::id()))
     }
 
+    fn scratch(&self, place: &Path, name: String) -> io::Result<Scratch> {
+        self.reserved(&place.join(Self::CALLS))?;
+        Ok(Scratch(place.join(Self::COPIES).join(name)))
+    }
+
     fn reserved(&self, folder: &Path) -> io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         let mut claimed = self.claimed.lock().unwrap_or_else(PoisonError::into_inner);
@@ -19753,15 +19759,25 @@ impl Crates {
         }
         fs::create_dir_all(folder)?;
         let own = std::process::id().to_string();
-        let copies = folder.parent().map(|place| place.join(Self::COPIES));
+        let copies = folder.with_file_name(Self::COPIES);
         let left = |number: &str| {
             let runs = format!("{number}-");
-            for kept in [Some(folder), copies.as_deref()].into_iter().flatten() {
+            let numbered = |serial: &str| serial.bytes().all(|digit| digit.is_ascii_digit());
+            for kept in [folder, copies.as_path()] {
+                if !fs::symlink_metadata(kept).is_ok_and(|found| found.is_dir()) {
+                    continue;
+                }
                 for run in fs::read_dir(kept).into_iter().flatten().flatten() {
                     let ended = run.file_name().to_str().is_some_and(|name| {
-                        name.strip_prefix(&runs).is_some_and(|serial| {
-                            serial.bytes().all(|digit| digit.is_ascii_digit())
-                        })
+                        name.strip_prefix(&runs).is_some_and(numbered)
+                            || name.split_once('-').is_some_and(|(mark, rest)| {
+                                mark.len() == 16
+                                    && mark.bytes().all(|digit| digit.is_ascii_hexdigit())
+                                    && rest
+                                        .strip_prefix(&runs)
+                                        .and_then(|rest| rest.strip_suffix(Self::PATHS))
+                                        .is_some_and(numbered)
+                            })
                     });
                     if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
                         let _ = fs::remove_dir_all(run.path());
@@ -21376,11 +21392,17 @@ impl Crates {
             (Trouble::Compiler, report)
         };
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let scratch = Scratch(place.join("manifests").join(format!(
-            "{:016x}-{}-{serial}-paths",
-            inputs.mark,
-            std::process::id()
-        )));
+        let scratch = self
+            .scratch(
+                place,
+                format!(
+                    "{:016x}-{}-{serial}{}",
+                    inputs.mark,
+                    std::process::id(),
+                    Self::PATHS
+                ),
+            )
+            .map_err(unwritten)?;
         scratch
             .lay(&[
                 (Path::new(Self::MANIFEST), inputs.manifest.as_slice()),
@@ -22435,9 +22457,16 @@ impl Crates {
             files.push((folder.join(Self::MANIFEST), bytes));
             files.push((folder.join(Self::STAND_IN), Vec::new()));
         }
-        let copy = self.copy(&place, serial);
-        let _ = fs::remove_dir_all(&copy);
-        let scratch = Scratch(copy);
+        let scratch = match self.scratch(&place, format!("{}-{serial}", std::process::id())) {
+            Ok(scratch) => scratch,
+            Err(error) => {
+                return failed(
+                    Trouble::Compiler,
+                    format!("rusterpret: the copy of {shown} for cargo cannot be written: {error}"),
+                );
+            }
+        };
+        let _ = fs::remove_dir_all(&scratch.0);
         let laying: Vec<(&Path, &[u8])> = files
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))

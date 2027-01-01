@@ -14891,7 +14891,7 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         .current_dir(&site)
         .args([
             "-c",
-            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" \"$place/../manifests/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\" && echo left > \"$place/../manifests/$$-$n/build.rs\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
+            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" \"$place/../manifests/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\" && echo left > \"$place/../manifests/$$-$n/build.rs\" && mkdir -p \"$place/../manifests/0123456789abcdef-$$-$n-paths\" && echo left > \"$place/../manifests/0123456789abcdef-$$-$n-paths/Cargo.toml\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
         ])
         .arg(binary)
         .args(&places);
@@ -14907,6 +14907,26 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         "{}",
         live.told()
     );
+    let own = live.child.id().to_string();
+    let rest = || -> Vec<PathBuf> {
+        places
+            .iter()
+            .flat_map(|calls| [calls.clone(), calls.with_file_name("manifests")])
+            .flat_map(|folder| fs::read_dir(folder).into_iter().flatten().flatten())
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name.split('-').any(|part| part == own))
+            })
+            .collect()
+    };
+    assert_eq!(
+        rest(),
+        Vec::<PathBuf>::new(),
+        "the first request removes what a server of this process number left"
+    );
     let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
     for round in ["first", "second"] {
         let grown = format!("{manifest}\n[features]\n{round} = []\n");
@@ -14920,6 +14940,88 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         );
     }
     assert_eq!(live.told().matches("prepared the dependencies").count(), 3);
+    assert_eq!(rest(), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed()
+{
+    let directory = Live::directory("copies-linked");
+    let site = directory.join("site");
+    let outside = directory.join("outside");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+        (
+            "left/Cargo.toml",
+            "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let mut first = Live::plain_of(Command::new(&binary));
+    first.current_dir(&site).args(["serve", ".", "--port", "0"]);
+    let mut earlier = Live::launch(first, directory, site.join("index.rs"));
+    let reply = earlier.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
+    let places = earlier.calls();
+    assert_eq!(places.len(), 1, "{places:?}");
+    let ended = earlier.child.id();
+    earlier.stop();
+    assert!(
+        places[0].join(format!("{ended}.lock")).is_file(),
+        "the lock of the ended server"
+    );
+    let mut second = Live::plain_of(Command::new("/bin/sh"));
+    second
+        .current_dir(&site)
+        .args([
+            "-c",
+            "binary=\"$0\"; copies=\"$1/../manifests\"; rm -rf \"$copies\" && for name in \"$$-40\" \"$3-40\" \"0123456789abcdef-$$-40-paths\" \"0123456789abcdef-$3-40-paths\"; do mkdir -p \"$2/$name\" && echo kept > \"$2/$name/Cargo.toml\"; done && ln -s \"$2\" \"$copies\"; echo $$ > \"$2/started\"; exec \"$binary\" serve . --port 0",
+        ])
+        .arg(binary)
+        .arg(&places[0])
+        .arg(&outside)
+        .arg(ended.to_string());
+    let live = Live::launch(
+        second,
+        Live::directory("copies-linked-second"),
+        site.join("index.rs"),
+    );
+    let reply = live.get("/");
+    let own = live.child.id();
+    assert_eq!(
+        fs::read_to_string(outside.join("started"))
+            .map(|told| told.trim().to_owned())
+            .ok(),
+        Some(own.to_string())
+    );
+    assert!(
+        fs::symlink_metadata(places[0].with_file_name("manifests"))
+            .is_ok_and(|found| found.is_symlink()),
+        "the link where the copies belong"
+    );
+    assert!(
+        !places[0].join(format!("{ended}.lock")).exists(),
+        "the runs of the ended server were looked at: {} {}",
+        reply.status,
+        live.told()
+    );
+    let kept: Vec<String> = [
+        format!("{own}-40"),
+        format!("{ended}-40"),
+        format!("0123456789abcdef-{own}-40-paths"),
+        format!("0123456789abcdef-{ended}-40-paths"),
+    ]
+    .into_iter()
+    .filter(|name| outside.join(name).join("Cargo.toml").is_file())
+    .collect();
+    assert_eq!(kept.len(), 4, "behind the link stayed only {kept:?}");
 }
 
 #[test]
