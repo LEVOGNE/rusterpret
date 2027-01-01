@@ -1,0 +1,25 @@
+C37, two ways, measured on 2027-01-01 (tower, 32 processors, foreign load 19 to 20,
+pressure of the disk 11 to 13 percent over 60 s). One run each, 12 starts per row.
+
+What was measured: the seconds from the start of an analysis process to its end, with
+its standard input at its end from the start. Less is better. The old program ends at
+its first read of the pipe, after it took its seed. The new program is way 2: the server
+hands its own number to the process, and the process ends at the check before its seed
+when that number is not its parent.
+
+late-1.txt, release build:
+  old program:                 run 1 1.054 s (no seed in the cache), runs 2 to 12 median 0.021 s, p95 0.039 s
+  new program, server alive:   run 1 0.146 s, runs 2 to 12 median 0.020 s, p95 0.058 s
+  new program, server gone:    runs 2 to 12 median 0.015 s, p95 0.017 s
+
+late-debug-1.txt, development build, which the tests use:
+  old program:                 runs 2 to 12 median 0.627 s, p95 0.746 s
+  new program, server alive:   runs 2 to 12 median 0.484 s, p95 0.539 s
+  new program, server gone:    runs 2 to 12 median 0.014 s, p95 0.015 s
+
+Way 1 (the process reads its pipe before it takes its seed) was not built. Derived from
+the rows above, not measured: it moves the taking of the seed into the first job of every
+process, which is the difference between the first read and the check, 0.006 s in the
+release build with a seed and about 1.04 s where none is in the cache. Way 2 moves nothing.
+
+Not shown: the red test of C37 under 700 loops with the new program.

@@ -8178,6 +8178,66 @@ fn a_server_started_without_a_limit_of_the_analysis_has_the_default_of_30_s() {
 }
 
 #[test]
+fn an_analysis_process_whose_server_is_gone_when_it_starts_ends_before_it_reads_a_job() {
+    if !Path::new("/proc/self/cmdline").is_file() {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the command of an analysis process is read in /proc",
+        );
+        return;
+    }
+    let live = Live::start("late-analyser", Live::DOUBLED);
+    assert_eq!(live.run(7).body, "14");
+    let server = live.child.id().to_string();
+    let command = live
+        .analysers()
+        .into_iter()
+        .filter_map(|process| fs::read(format!("/proc/{process}/cmdline")).ok())
+        .map(|line| {
+            line.split(|byte| *byte == 0)
+                .filter(|part| !part.is_empty())
+                .map(|part| String::from_utf8_lossy(part).into_owned())
+                .collect::<Vec<String>>()
+        })
+        .find(|parts| parts.iter().any(|part| part == "--worker"))
+        .expect("an analysis process of the server");
+    let at = command
+        .iter()
+        .position(|part| part == "--worker")
+        .expect("the flag");
+    assert_eq!(
+        command.get(at + 2),
+        Some(&server),
+        "the server hands its number to its analysis process: {command:?}"
+    );
+    let mut ended = Command::new("true").spawn().expect("a process that ends");
+    let gone = ended.id().to_string();
+    ended.wait().expect("the process ended");
+    let mut late = Command::new(&command[0]);
+    late.args(&command[1..at + 2])
+        .arg(&gone)
+        .args(&command[at + 3..])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut late = late.spawn().expect("an analysis process started late");
+    let began = Instant::now();
+    let status = loop {
+        if let Some(status) = late.try_wait().expect("the state of the process") {
+            break status;
+        }
+        if began.elapsed() > Duration::from_secs(120) {
+            let _ = late.kill();
+            let _ = late.wait();
+            panic!("the analysis process waits for a job of a server that is gone");
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
+    assert!(status.success(), "{status}");
+    assert!(late.stdin.is_some(), "its pipe was open to the end");
+}
+
+#[test]
 fn waiting_for_an_analysis_process_counts_against_the_limit() {
     let gate = Gate::open();
     let pages: Vec<(String, String)> = (0..5)

@@ -13107,8 +13107,12 @@ impl Lineage {
         &PARENT
     }
 
-    fn note() {
-        let _ = Self::parent().set(std::os::unix::process::parent_id());
+    fn note(server: &str) {
+        let _ = Self::parent().set(
+            server
+                .parse()
+                .unwrap_or_else(|_| std::os::unix::process::parent_id()),
+        );
     }
 
     fn orphaned() -> bool {
@@ -13158,8 +13162,8 @@ impl Frontend {
 
     const APART: &'static str = "apart";
 
-    fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
-        Lineage::note();
+    fn work(library: &str, server: &str, veiled: Option<(&str, &str)>) -> ExitCode {
+        Lineage::note(server);
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
         let seeded = |other: bool| match veiled {
@@ -15167,7 +15171,11 @@ impl Worker {
                 None => command.env_remove(hook),
             };
         }
-        command.env(Self::ICE, "0").arg(Self::FLAG).arg(library);
+        command
+            .env(Self::ICE, "0")
+            .arg(Self::FLAG)
+            .arg(library)
+            .arg(std::process::id().to_string());
         if bare {
             command.arg(within).arg(home);
         }
@@ -29347,9 +29355,11 @@ impl Cli {
             return Enclosed::work(&arguments[1..]);
         }
         match arguments.as_slice() {
-            [flag, library] if flag == Worker::FLAG => return Frontend::work(library, None),
-            [flag, library, within, home] if flag == Worker::FLAG => {
-                return Frontend::work(library, Some((within, home)));
+            [flag, library, server] if flag == Worker::FLAG => {
+                return Frontend::work(library, server, None);
+            }
+            [flag, library, server, within, home] if flag == Worker::FLAG => {
+                return Frontend::work(library, server, Some((within, home)));
             }
             _ => {}
         }
