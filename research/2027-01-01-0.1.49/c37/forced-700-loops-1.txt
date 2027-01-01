@@ -1,0 +1,69 @@
+loops 700, 20:49:06 tower clock, load 230.04 85.86 50.80, some avg10=14.09 avg60=20.75 avg300=33.87 total=175048045135
+== run 1 20:49:06 load 230.04
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 36.407253154s, at most 1 seen
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken has been running for over 60 seconds
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4039420) panicked at tests/acceptance.rs:23952:21:
+assertion `left == right` failed: inside file: the included file is taken as cargo run takes it
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4039413-include-inside-file/site in 8259 ms (ready, no dependencies)
+prepared index.rs version 1 in 30646 ms (compiler)
+  left: (503, "rusterpret: index.rs was not prepared within the limit of 30 s: 69 ms went to waiting for a free analysis process and 30576 ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with --analysis-limit <seconds>.")
+ right: (200, "1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:38509:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4039413-include-inside-file/site in 8259 ms (ready, no dependencies)
+prepared index.rs version 1 in 30646 ms (compiler)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 87.84s
+error: test failed, to rerun pass `--test acceptance`
+== run 2 20:50:36 load 620.05
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 1.115665599s, at most 0 seen
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4048448) panicked at tests/acceptance.rs:23952:21:
+assertion `left == right` failed: inside file: the included file is taken as cargo run takes it
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4048447-include-inside-file/site in 12066 ms (ready, no dependencies)
+prepared index.rs version 1 in 30321 ms (compiler)
+  left: (503, "rusterpret: index.rs was not prepared within the limit of 30 s: 128 ms went to waiting for a free analysis process and 30192 ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with --analysis-limit <seconds>.")
+ right: (200, "1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:43841:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4048447-include-inside-file/site in 12066 ms (ready, no dependencies)
+prepared index.rs version 1 in 30321 ms (compiler)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 54.43s
+error: test failed, to rerun pass `--test acceptance`
+== run 3 20:51:33 load 685.06
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 562.34101ms, at most 0 seen
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4054420) panicked at tests/acceptance.rs:23952:21:
+assertion `left == right` failed: inside file: the included file is taken as cargo run takes it
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4054407-include-inside-file/site in 10639 ms (ready, no dependencies)
+prepared index.rs version 1 in 30452 ms (compiler)
+  left: (503, "rusterpret: index.rs was not prepared within the limit of 30 s: 87 ms went to waiting for a free analysis process and 30365 ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with --analysis-limit <seconds>.")
+ right: (200, "1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:46787:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4054407-include-inside-file/site in 10639 ms (ready, no dependencies)
+prepared index.rs version 1 in 30452 ms (compiler)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 49.29s
+error: test failed, to rerun pass `--test acceptance`
+after: 20:52:23, load 709.95 399.81 182.30, exit 0

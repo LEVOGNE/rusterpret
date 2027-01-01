@@ -1,0 +1,78 @@
+loops 700, 20:53:45 tower clock, load 424.14 362.17 185.93, some avg10=10.56 avg60=10.68 avg300=19.00 total=175075292733
+== run 1 20:53:45 load 424.14
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 1.69524821s, at most 0 seen
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4072669) panicked at tests/acceptance.rs:23952:21:
+assertion `left == right` failed: inside file: the included file is taken as cargo run takes it
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4072643-include-inside-file/site in 8018 ms (ready, no dependencies)
+prepared index.rs version 1 in 30745 ms (compiler)
+  left: (503, "rusterpret: index.rs was not prepared within the limit of 30 s: 109 ms went to waiting for a free analysis process and 30636 ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with --analysis-limit <seconds>.")
+ right: (200, "1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:34235:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4072643-include-inside-file/site in 8018 ms (ready, no dependencies)
+prepared index.rs version 1 in 30745 ms (compiler)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 48.64s
+error: test failed, to rerun pass `--test acceptance`
+== run 2 20:54:36 load 602.77
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 1.395244452s, at most 0 seen
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4077904) panicked at tests/acceptance.rs:23960:13:
+inside file: cargo waited at the included file
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:45205:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4077902-include-inside-file/site in 9966 ms (ready, no dependencies)
+prepared index.rs version 1 in 19970 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 41.51s
+error: test failed, to rerun pass `--test acceptance`
+== run 3 20:55:20 load 675.39
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 1.050044132s, at most 0 seen
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4082652) panicked at tests/acceptance.rs:23960:13:
+inside file: cargo waited at the included file
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:46167:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4082651-include-inside-file/site in 11357 ms (ready, no dependencies)
+prepared index.rs version 1 in 24898 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 46.94s
+error: test failed, to rerun pass `--test acceptance`
+== run 4 20:56:08 load 708.61
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 1 test
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: 0 left after 1.443225555s, at most 0 seen
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (4087393) panicked at tests/acceptance.rs:23960:13:
+inside file: cargo waited at the included file
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:36433:
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-4087392-include-inside-file/site in 11057 ms (ready, no dependencies)
+prepared index.rs version 1 in 25835 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+its standard error:
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+failures:
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 605 filtered out; finished in 48.91s
+error: test failed, to rerun pass `--test acceptance`
+after: 20:57:00, load 725.25 542.41 290.58, exit 0

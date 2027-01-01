@@ -22,4 +22,25 @@ the rows above, not measured: it moves the taking of the seed into the first job
 process, which is the difference between the first read and the check, 0.006 s in the
 release build with a seed and about 1.04 s where none is in the cache. Way 2 moves nothing.
 
-Not shown: the red test of C37 under 700 loops with the new program.
+The red test of C37 under 700 loops that only compute, with the new program (development
+build, 2027-01-01 20:49 to 20:57 tower clock, load 230 to 725 on 32 processors; loops.sh,
+probe-gone.py is the line the test printed and was taken back afterwards):
+
+forced-700-loops-1.txt, three runs; forced-700-loops-2.txt, four runs. Seconds from the
+collected end of the server until no analysis process was left, less is better:
+  run 1: 36.41 s, one process seen
+  runs 2 to 7: 1.12, 0.56, 1.70, 1.40, 1.05, 1.44 s, no process seen
+The assertion "a process outlived the server" held in 7 of 7 runs (the test waits 60 s). The
+old program was red there after 10 s and the process gone after 21.1 s, one run.
+
+What this does not show: that the new program is faster in this case. The process of run 1
+was started by the living server and lived 36.41 s after it, longer than the 21.1 s of the
+old program in its one run, at a higher load. It is the time the process needs from its
+start to its check before the seed, which is the loading of the program; way 2 does not
+shorten it and only ends a process that starts after its server. The second set of runs had
+a line for the processor time of such a process and saw no process.
+
+All 7 runs were red for another reason, in the case "inside file", before and after the
+case of the pipe had passed: three times the 503 of the limit of 30 s that the test names
+itself, four times its own clock of 20 s ("cargo waited at the included file"). Both are
+clocks of the test under this load (C29), not the behaviour asked here.
