@@ -2480,6 +2480,12 @@ compilateur sont en anglais.
 - Le serveur garde environ 1.3 MiB de mémoire pour chaque page préparée (3 MiB jusqu'à la 0.1.26).
   Chacun de ses processus d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation
   et 98 à 140 MiB ensuite.
+- Le serveur n'envoie aucun signal à ses processus d'analyse quand il se termine. Chacun d'eux se
+  termine quand il lit la fin de son tube, et celui qui vient d'être démarré ne le fait qu'à sa
+  première lecture : au bout de 0.80 s sur une machine calme, dont 0.69 s de temps processeur, et au
+  bout de 21 s au plus sous une charge supérieure à 100 sur 32 processeurs. Mesuré avec le build de
+  développement, un programme de 98.8 MB que le processus lit une fois à son démarrage ; le
+  programme de release est plus petit et n'y a pas été mesuré.
 
 ## Licence
 

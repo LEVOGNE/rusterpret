@@ -2397,6 +2397,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Sunucu, hazırlanmış her sayfa için yaklaşık 1.3 MiB bellek tutar (0.1.26'ya kadar 3 MiB). En
   fazla dört tane olan analiz süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında
   98 ila 140 MiB yer kaplar.
+- Sunucu sona erdiğinde analiz süreçlerine hiçbir sinyal göndermez. Her biri borusunun sonunu
+  okuduğunda sona erer, ve hemen önce başlatılmış olan biri bunu ancak ilk okumasında yapar: sakin
+  bir makinede 0.80 s sonra, bunun 0.69 s'si işlemci zamanı, ve 32 işlemcide 100'ün üzerindeki bir
+  yükte 21 s'ye kadar sonra. Geliştirme derlemesiyle, yani sürecin başlangıcında bir kez okuduğu
+  98.8 MB'lık bir programla ölçüldü; sürüm programı daha küçüktür ve orada ölçülmedi.
 
 ## Lisans
 

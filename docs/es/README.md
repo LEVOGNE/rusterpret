@@ -2433,6 +2433,12 @@ están en inglés.
 - El servidor conserva unos 1.3 MiB de memoria por cada página preparada (3 MiB hasta la 0.1.26).
   Cada uno de sus procesos de análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera
   preparación y de 98 a 140 MiB después.
+- El servidor no envía ninguna señal a sus procesos de análisis cuando termina. Cada uno de ellos
+  termina cuando lee el final de su tubería, y uno que se inició justo antes lo hace solo en su
+  primera lectura: al cabo de 0.80 s en una máquina tranquila, 0.69 s de ellos tiempo de
+  procesador, y al cabo de hasta 21 s con una carga por encima de 100 en 32 procesadores. Medido
+  con la compilación de desarrollo, un programa de 98.8 MB que el proceso lee una vez a su inicio;
+  el programa del release es más pequeño y no se midió ahí.
 
 ## Licencia
 

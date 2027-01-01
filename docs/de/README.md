@@ -2491,6 +2491,12 @@ Compilers sind englisch.
 - Der Server hält etwa 1.3 MiB Speicher für jede vorbereitete Seite (3 MiB bis 0.1.26). Jeder seiner
   Analyseprozesse, von denen es höchstens vier gibt, belegt vor seiner ersten Vorbereitung 30 MiB
   und danach 98 bis 140 MiB.
+- Der Server sendet seinen Analyseprozessen kein Signal, wenn er endet. Jeder von ihnen endet, wenn
+  er das Ende seiner Pipe liest, und einer, der kurz davor gestartet wurde, tut das erst bei seinem
+  ersten Lesen: nach 0.80 s auf einer ruhigen Maschine, davon 0.69 s Prozessorzeit, und nach bis zu
+  21 s bei einer Last über 100 auf 32 Prozessoren. Gemessen mit dem Entwicklungsbuild, einem
+  Programm von 98.8 MB, das der Prozess einmal bei seinem Start liest; das Release-Programm ist
+  kleiner und wurde dort nicht gemessen.
 
 ## Lizenz
 
