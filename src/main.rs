@@ -19753,15 +19753,19 @@ impl Crates {
         }
         fs::create_dir_all(folder)?;
         let own = std::process::id().to_string();
+        let copies = folder.parent().map(|place| place.join(Self::COPIES));
         let left = |number: &str| {
             let runs = format!("{number}-");
-            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
-                let ended = run.file_name().to_str().is_some_and(|name| {
-                    name.strip_prefix(&runs)
-                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
-                });
-                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    let _ = fs::remove_dir_all(run.path());
+            for kept in [Some(folder), copies.as_deref()].into_iter().flatten() {
+                for run in fs::read_dir(kept).into_iter().flatten().flatten() {
+                    let ended = run.file_name().to_str().is_some_and(|name| {
+                        name.strip_prefix(&runs).is_some_and(|serial| {
+                            serial.bytes().all(|digit| digit.is_ascii_digit())
+                        })
+                    });
+                    if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                        let _ = fs::remove_dir_all(run.path());
+                    }
                 }
             }
         };

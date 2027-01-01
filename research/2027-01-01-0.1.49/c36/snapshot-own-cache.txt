@@ -1,0 +1,13 @@
+The test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left with
+a cache of its own, in which it looks for every entry named <process number>-... (2027-01-01, in
+the clone of the tag with 23,000 folders of crates in the shared cache).
+
+With the program of v0.1.48 it is red:
+  the next start removes the folder of the run of the killed server, and its snapshot
+  left: [".../rusterpret-2887700-snapshot-killed-cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/3c0f39b4b24e5c2e/manifests/2887729-2"]
+That folder held Cargo.toml, Cargo.lock, index.rs and src of the run that waited when the server
+was killed. The start of the next server removes calls/<number>-<serial> of an ended server
+(`Crates::reserved`, called for the folder calls alone) and did not look into manifests.
+
+With the change of this commit in `Crates::reserved` the test passed, together with 50 other tests
+of crates, runs, snapshots and workspaces: 51 passed in 158.23 s.
