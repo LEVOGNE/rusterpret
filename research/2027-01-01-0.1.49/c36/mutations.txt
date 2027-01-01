@@ -1,0 +1,38 @@
+2027-01-01 18:41:15
+mutation 1: the helper finds no folder
+test a_dependency_from_another_registry_reaches_no_network ... FAILED
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... FAILED
+test a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read ... FAILED
+test a_note_of_a_special_file_laid_before_the_call_decides_nothing ... FAILED
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... FAILED
+test a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache ... FAILED
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... FAILED
+test a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused ... FAILED
+test a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused ... FAILED
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... FAILED
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... FAILED
+test the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends ... FAILED
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... FAILED
+test an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen ... FAILED
+test result: FAILED. 0 passed; 14 failed; 0 ignored; 0 measured; 585 filtered out; finished in 6.13s
+mutation 2: the helper names a folder of another project as well (target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/00021d917536eef8/calls)
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... ok
+test a_dependency_from_another_registry_reaches_no_network ... ok
+test the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends ... FAILED
+test an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen ... FAILED
+test a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused ... ok
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... ok
+test a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused ... ok
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... ok
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... FAILED
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... ok
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... ok
+test a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache ... ok
+test a_note_of_a_special_file_laid_before_the_call_decides_nothing ... ok
+test a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read ... ok
+test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 585 filtered out; finished in 11.72s
+error: test failed, to rerun pass `--test acceptance`
+unchanged again:
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 585 filtered out; finished in 12.19s
+the tests are those of efbf5b0d again
+2027-01-01 18:42:33

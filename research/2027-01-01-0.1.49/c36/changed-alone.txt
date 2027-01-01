@@ -1,0 +1,23 @@
+2027-01-01 16:33:02
+22.50 22.08 24.89 16/1203 1880696
+some avg10=12.57 avg60=15.10 avg300=17.90 total=172124884430
+   Compiling rusterpret v0.1.48 (<work>/pub048/clone3)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.81s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+running 14 tests
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... ok <1.283s>
+test a_dependency_from_another_registry_reaches_no_network ... ok <1.728s>
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... ok <3.114s>
+test a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused ... ok <3.731s>
+test the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends ... ok <4.649s>
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... ok <4.852s>
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... ok <5.270s>
+test a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused ... ok <5.394s>
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... ok <5.524s>
+test an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen ... ok <5.628s>
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... ok <5.647s>
+test a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache ... ok <7.247s>
+test a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read ... ok <7.358s>
+test a_note_of_a_special_file_laid_before_the_call_decides_nothing ... ok <7.384s>
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 585 filtered out; finished in 7.38s
+2027-01-01 16:33:19

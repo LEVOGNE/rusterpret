@@ -1,0 +1,8 @@
+2027-01-01 15:48:14
+10.73 23.91 24.34 9/1077 1402179
+some avg10=10.45 avg60=14.35 avg300=26.13 total=171583950171
+0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: 6520 folders renamed into the cache of the clone in 336.280073182 s, now 12617
+0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed: 4502 folders renamed into the cache of the clone in 213.253589441 s, now 9319
+2027-01-01 15:57:23
+16.30 16.35 19.95 16/1176 1476859
+some avg10=7.83 avg60=9.90 avg300=12.72 total=171636583115

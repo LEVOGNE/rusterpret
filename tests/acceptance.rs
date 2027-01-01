@@ -24524,33 +24524,28 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
     let config = format!(
         "[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n\n[http]\nproxy = \"http://user:{PASSWORD}@127.0.0.1:9\"\n"
     );
-    let kept = |places: &[PathBuf]| {
+    let kept = |cache: &Path| {
         let mut found = Vec::new();
-        for calls in places {
-            let mut files: Vec<PathBuf> = calls
-                .parent()
-                .map(|place| place.join("message-of-cargo.txt"))
-                .into_iter()
-                .collect();
-            for call in fs::read_dir(calls).into_iter().flatten().flatten() {
-                files.extend(
-                    fs::read_dir(call.path())
-                        .into_iter()
-                        .flatten()
-                        .flatten()
-                        .map(|entry| entry.path())
-                        .filter(|path| path.is_file()),
-                );
-            }
-            for file in files {
-                let text = fs::read(&file).unwrap_or_default();
-                let text = String::from_utf8_lossy(&text);
-                if text.contains(TOKEN) || text.contains(PASSWORD) {
-                    found.push(file);
+        let mut read = 0usize;
+        let mut open = vec![cache.to_path_buf()];
+        while let Some(folder) = open.pop() {
+            for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                let Ok(kind) = entry.file_type() else {
+                    continue;
+                };
+                if kind.is_dir() {
+                    open.push(entry.path());
+                } else if kind.is_file() {
+                    read += 1;
+                    let text = fs::read(entry.path()).unwrap_or_default();
+                    let text = String::from_utf8_lossy(&text);
+                    if text.contains(TOKEN) || text.contains(PASSWORD) {
+                        found.push(entry.path());
+                    }
                 }
             }
         }
-        found
+        (read, found)
     };
     for (case, dependencies) in [
         ("sound", "\n[dependencies]\na = { path = \"a\" }\n"),
@@ -24563,7 +24558,11 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
             let name = format!("snapshot-secret-{case}-{way}");
             let project = Tangle::project(&name, dependencies, None);
             Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
-            let mut live = project.serve(options, &Project::TOKEN);
+            let (cache, _) = Live::lent(&format!("{name}-cache"), false);
+            let own = cache.display().to_string();
+            let mut settings = vec![("RUSTERPRET_CACHE", own.as_str())];
+            settings.extend(Project::TOKEN);
+            let mut live = project.serve(options, &settings);
             let first = live.get("/");
             let second = live.get("/");
             if case == "sound" && way == "plain" {
@@ -24571,7 +24570,10 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
             }
             let told = live.told();
             let places = live.calls();
-            assert!(!places.is_empty(), "{name}: the place of the server");
+            assert!(
+                !places.is_empty() && places.iter().all(|calls| calls.starts_with(&cache)),
+                "{name}: the server works in the cache of this test: {places:?}"
+            );
             for text in [&first.body, &second.body, &told] {
                 assert!(
                     !text.contains(TOKEN) && !text.contains(PASSWORD),
@@ -24579,8 +24581,10 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
                 );
             }
             live.stop();
+            let (read, found) = kept(&cache);
+            assert!(read > 0, "{name}: the cache of this test holds files");
             assert_eq!(
-                kept(&places),
+                found,
                 Vec::<PathBuf>::new(),
                 "{name}: a file left in the cache folder holds a secret of the configuration"
             );
