@@ -2348,10 +2348,12 @@ English.
   start in the median of 11 starts with the release build, where 0.1.48 took 0.021 s, and 0.014 s
   in the place of 0.627 s with the development build, which reads its 98.8 MB once at its start
   (one run on Linux under other load; an order of magnitude, not a measurement of the version).
-  What stays: a process whose server dies while it takes its seed ends only after that, and
-  nothing shortens the time the system needs to load the program. Under 700 loops that only
-  compute, the process of a server that had just been killed was gone 36.41 s after it in one of 7
-  runs with the development build and within 0.56 to 1.70 s in the other 6. Not run on macOS.
+  What stays: a process whose server dies while it takes its seed ends only after that, and a
+  process that a living server started needs the time of its start before it sees that its server
+  is gone; nothing shortens the time the system needs to load the program. Under 700 loops that
+  only compute, at a load of 230 to 725, such a process was gone 36.41 s after its server in one of
+  7 runs with the development build, and none was left after 0.56 to 1.70 s in the other 6. Not
+  run on macOS.
 
 ## License
 

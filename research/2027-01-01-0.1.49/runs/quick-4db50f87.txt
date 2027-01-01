@@ -1,0 +1,43 @@
+start 2027-01-01 22:19:46, commit 4db50f87, tree 0 changed files; under the start condition
+read in this command: load over 5 minutes 21.26, pressure of the disk over 60 s 4.86 percent; loadavg 24.64 21.32 18.68 17/1501 864129
+crate folders before: 761 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/
+crate folders before: 527 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin/
+crate folders before: 438 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin-placed/
+crate folders before: 600 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/
+folders of tests before: 541
+profile quick, state f245112d8fae, commit 4db50f87f5e6c1d40c3ed4b5562e6a4d4dfbbaa5
+budget 596 s, load at the start 24.35, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 7.38 percent
+executed   aside           541 folders of tests of ended processes and the crates of 4 cache folders moved to target/tmp/aside/20270101T212009Z, kept by `testctl.py clear`, because the run before was not green, 32.1 s, outside the budget, 2 batches lie aside, about 4 GB if each holds a whole run (1.8 GB measured for one)
+executed   cache-prune     freed 412 MB, 4.4 s, outside the budget, .teststatus/logs/cache-prune-20270101T212041Z.log
+executed   format          passed, 1.8 s, .teststatus/logs/format-20270101T212141Z.log
+executed   lint            passed, 10.5 s, .teststatus/logs/lint-20270101T212143Z.log
+executed   fuzz-format     passed, 2.4 s, .teststatus/logs/fuzz-format-20270101T212154Z.log
+executed   fuzz-lint       passed, 9.8 s, .teststatus/logs/fuzz-lint-20270101T212156Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20270101T212206Z.log
+executed   guest-lint      passed, 3.3 s, .teststatus/logs/guest-lint-20270101T212206Z.log
+executed   acceptance      passed, 506.2 s, .teststatus/logs/acceptance-20270101T212210Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T212210Z.skips
+executed   playground-page passed, 9.6 s, .teststatus/logs/playground-page-20270101T213038Z.log, Node v24.20.0
+executed   mcp-client      passed, 13.2 s, .teststatus/logs/mcp-client-20270101T213048Z.log, TypeScript SDK 1.32.2
+partial    foreign-new     passed, 442 tests new or changed since v0.1.48 run under aarch64-apple-darwin, 297.7 s of at most 600, .teststatus/logs/foreign-new-20270101T213104Z.log; an early warning, never a proof for foreign-target, which full runs
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0, end 2027-01-01 22:36:21, loadavg 32.24 44.68 37.24 15/1363 1402584
+some avg10=28.92 avg60=31.49 avg300=35.36 total=176164409780
+batch aside: 20270101T193054Z
+batch aside: 20270101T212009Z

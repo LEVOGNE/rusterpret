@@ -1,0 +1,42 @@
+start 2027-01-01 20:30:23, commit 4bb6736f, tree 0 changed files; a search run, started at 2030 without the start condition
+read in this command: load over 5 minutes 18.65, pressure of the disk over 60 s 18.83 percent; loadavg 18.66 18.58 18.95 15/1802 3503588
+crate folders before: 769 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/
+crate folders before: 425 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin/
+crate folders before: 405 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin-placed/
+crate folders before: 602 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/
+folders of tests before: 13
+profile quick, state 5023d9aaf730, commit 4bb6736f675ed360bcc62f162a6404a7a4e2f570
+budget 596 s, load at the start 18.53, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 27.86 percent, above 25: a red test of time under this pressure says nothing about the code
+executed   aside           13 folders of tests of ended processes and the crates of 4 cache folders moved to target/tmp/aside/20270101T193054Z, removed by `testctl.py clear`, 0.6 s, outside the budget, 1 batches lie aside, about 2 GB if each holds a whole run (1.8 GB measured for one)
+executed   cache-prune     freed 0 MB, 0.6 s, outside the budget, .teststatus/logs/cache-prune-20270101T193055Z.log
+executed   format          passed, 2.6 s, .teststatus/logs/format-20270101T193123Z.log
+executed   lint            passed, 9.7 s, .teststatus/logs/lint-20270101T193126Z.log
+executed   fuzz-format     passed, 2.1 s, .teststatus/logs/fuzz-format-20270101T193136Z.log
+executed   fuzz-lint       passed, 10.5 s, .teststatus/logs/fuzz-lint-20270101T193138Z.log
+executed   guest-format    passed, 0.5 s, .teststatus/logs/guest-format-20270101T193149Z.log
+executed   guest-lint      passed, 5.1 s, .teststatus/logs/guest-lint-20270101T193150Z.log
+executed   playground-page passed, 11.4 s, .teststatus/logs/playground-page-20270101T194032Z.log, Node v24.20.0
+executed   mcp-client      passed, 19.8 s, .teststatus/logs/mcp-client-20270101T194045Z.log, TypeScript SDK 1.32.2
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      failed (exit 101), 512.9 s, .teststatus/logs/acceptance-20270101T193155Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T193155Z.skips
+incomplete foreign-new     aborted after 300 s, 0 tests new or changed since v0.1.48 run under aarch64-apple-darwin, 300.2 s, .teststatus/logs/foreign-new-20270101T194107Z.log; an early warning, never a proof for foreign-target, which full runs
+exit 1, end 2027-01-01 20:46:30, loadavg 44.67 45.80 36.36 19/1739 4017798
+some avg10=29.89 avg60=37.17 avg300=43.35 total=175016205652
+batch aside: 20270101T193054Z
