@@ -15227,22 +15227,42 @@ fn a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_se
         places[0].join(format!("{ended}.lock")).is_file(),
         "the lock of the ended server"
     );
+    let gate = Gate::open();
     let mut second = Live::plain_of(Command::new("/bin/sh"));
     second
         .current_dir(&site)
         .args([
             "-c",
-            "binary=\"$0\"; copies=\"$1/../manifests\"; rm -rf \"$copies\" && for name in \"$$-40\" \"$3-40\" \"0123456789abcdef-$$-40-paths\" \"0123456789abcdef-$3-40-paths\"; do mkdir -p \"$2/$name\" && echo kept > \"$2/$name/Cargo.toml\"; done && ln -s \"$2\" \"$copies\"; echo $$ > \"$2/started\"; exec \"$binary\" serve . --port 0",
+            "binary=\"$0\"; for name in \"$$-40\" \"$3-40\" \"0123456789abcdef-$$-40-paths\" \"0123456789abcdef-$3-40-paths\"; do mkdir -p \"$2/$name\" && echo kept > \"$2/$name/Cargo.toml\"; done; echo $$ > \"$2/started\"; exec \"$binary\" serve . --port 0",
         ])
         .arg(binary)
         .arg(&places[0])
         .arg(&outside)
-        .arg(ended.to_string());
-    let live = Live::launch(
-        second,
-        Live::directory("copies-linked-second"),
-        site.join("index.rs"),
-    );
+        .arg(ended.to_string())
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_GATE_SNAPSHOT", "1");
+    let copies = places[0].with_file_name("manifests");
+    let live = Race::sorted(&gate, "snapshot", |kept, _| {
+        thread::scope(|scope| {
+            let launched = scope.spawn(|| {
+                Live::launch(
+                    second,
+                    Live::directory("copies-linked-second"),
+                    site.join("index.rs"),
+                )
+            });
+            let held = Race::checking(kept, &launched);
+            assert!(
+                places[0].join(format!("{ended}.lock")).is_file(),
+                "the preparation waits before its first call of cargo"
+            );
+            fs::remove_dir_all(&copies).expect("the folder of the copies removed");
+            std::os::unix::fs::symlink(&outside, &copies)
+                .expect("a link where the copies belong, laid after the check of the folder");
+            held.release();
+            launched.join().expect("the server starts")
+        })
+    });
     let reply = live.get("/");
     let own = live.child.id();
     assert_eq!(
@@ -15272,6 +15292,112 @@ fn a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_se
     .filter(|name| outside.join(name).join("Cargo.toml").is_file())
     .collect();
     assert_eq!(kept.len(), 4, "behind the link stayed only {kept:?}");
+}
+
+#[test]
+fn a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written() {
+    let binary = Live::server().get_program().to_owned();
+    for (case, name) in [
+        "",
+        "calls",
+        "manifests",
+        "shared",
+        "no-target-specifications",
+        "message-of-cargo.txt",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let directory = Live::directory(&format!("project-linked-{case}"));
+        let (site, outside) = (directory.join("site"), directory.join("outside"));
+        for (path, content) in [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+            (
+                "left/Cargo.toml",
+                "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+        ] {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let serve = || {
+            let mut command = Live::plain_of(Command::new(&binary));
+            command
+                .current_dir(&site)
+                .args(["serve", ".", "--port", "0"]);
+            command
+        };
+        let mut earlier = Live::launch(serve(), directory.clone(), site.join("index.rs"));
+        let reply = earlier.get("/");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "7"), "{name}");
+        let places = earlier.calls();
+        assert_eq!(places.len(), 1, "{name}: {places:?}");
+        earlier.stop();
+        let place = places[0].parent().expect("the folder of the project");
+        let laid = match name {
+            "" => place.to_path_buf(),
+            name => place.join(name),
+        };
+        if fs::remove_dir_all(&laid).is_err() {
+            let _ = fs::remove_file(&laid);
+        }
+        let aim = match name.ends_with(".txt") {
+            true => outside.join("kept.txt"),
+            false => outside.clone(),
+        };
+        Live::put(&outside.join("kept.txt"), b"kept");
+        std::os::unix::fs::symlink(&aim, &laid).expect("a link in the folder of the project");
+        let live = Live::launch(
+            serve(),
+            Live::directory(&format!("project-linked-{case}-second")),
+            site.join("index.rs"),
+        );
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "rusterpret: {} in the cache folder is not what Rusterpret lays there",
+                laid.display()
+            )) && reply.body.contains("follows no link")
+                && reply.body.contains("Remove it."),
+            "{name}: {}",
+            reply.body
+        );
+        let behind: Vec<String> = fs::read_dir(&outside)
+            .expect("the folder outside")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(behind, ["kept.txt"], "{name}: nothing was written outside");
+        assert_eq!(
+            fs::read_to_string(outside.join("kept.txt")).ok().as_deref(),
+            Some("kept"),
+            "{name}"
+        );
+        fs::remove_file(&laid).expect("the link removed");
+        let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
+        fs::write(
+            site.join("Cargo.toml"),
+            format!("{manifest}\n[features]\nagain = []\n"),
+        )
+        .expect("a change of the manifest");
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "7"),
+            "{name}: {}",
+            live.told()
+        );
+    }
 }
 
 #[test]

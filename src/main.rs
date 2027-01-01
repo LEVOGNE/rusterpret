@@ -19754,6 +19754,21 @@ impl Crates {
             .join(format!("{}-{serial}", std::process::id()))
     }
 
+    fn linked(place: &Path) -> Option<PathBuf> {
+        let other = |path: &Path, folder: bool| {
+            fs::symlink_metadata(path).is_ok_and(|found| match folder {
+                true => !found.is_dir(),
+                false => !found.is_file(),
+            })
+        };
+        let folders = [Self::CALLS, Self::COPIES, Self::SHARED, Self::UNTARGETED];
+        std::iter::once((place.to_path_buf(), true))
+            .chain(folders.map(|name| (place.join(name), true)))
+            .chain([(place.join(Self::MESSAGE), false)])
+            .find(|(path, folder)| other(path, *folder))
+            .map(|(path, _)| path)
+    }
+
     fn scratch(&self, place: &Path, name: String) -> io::Result<Scratch> {
         self.reserved(&place.join(Self::CALLS))?;
         Ok(Scratch(place.join(Self::COPIES).join(name)))
@@ -22300,6 +22315,16 @@ impl Crates {
             );
         }
         let place = self.place(root);
+        if let Some(linked) = Self::linked(&place) {
+            return failed(
+                Trouble::Compiler,
+                format!(
+                    "rusterpret: {} in the cache folder is not what Rusterpret lays there: it is a link or of another kind, and Rusterpret follows no link in the folder of a project in its cache. Remove it. {}\n",
+                    linked.display(),
+                    Self::AGAIN
+                ),
+            );
+        }
         self.unwrap(false);
         let _calls = Scratch(self.calls(&place, serial));
         if let Err((trouble, report)) = self.frozen(root, &place, serial, &reach.files) {
