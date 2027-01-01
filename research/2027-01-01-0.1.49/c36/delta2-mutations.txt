@@ -1,0 +1,39 @@
+== mutation link 19:10:03
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... FAILED
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... ok
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... ok
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... ok
+thread 'a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed' (2972572) panicked at tests/acceptance.rs:15024:5:
+assertion `left == right` failed: behind the link stayed only []
+  left: 0
+ right: 4
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 4.64s
+== mutation every 19:10:11
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... FAILED
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... FAILED
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... FAILED
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... FAILED
+thread 'a_run_an_ended_server_of_the_same_process_number_left_is_not_read' (2974275) panicked at tests/acceptance.rs:14886:5:
+assertion `left == right` failed
+  left: (500, "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/105290a6404b3ed6/manifests/2974279-1/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n\nerror: manifest path `/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nig
+ right: (200, "7")
+thread 'a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one' (2974274) panicked at tests/acceptance.rs:25533:5:
+assertion `left == right` failed: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/12d68e0329e30d5b/manifests/2974614-1/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+  left: 500
+ right: 200
+thread 'a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed' (2974273) panicked at tests/acceptance.rs:14971:5:
+assertion `left == right` failed
+  left: (500, "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/7ed786f0e2e2a5f1/manifests/2974280-1/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n\nerror: manifest path `/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nig
+ right: (200, "7")
+thread 'a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left' (2974276) panicked at tests/acceptance.rs:17664:21:
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 596 filtered out; finished in 3.58s
+== mutation paths 19:10:19
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... FAILED
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... ok
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... ok
+thread 'a_run_an_ended_server_of_the_same_process_number_left_is_not_read' (2975256) panicked at tests/acceptance.rs:14925:5:
+assertion `left == right` failed: the first request removes what a server of this process number left
+  left: ["/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/9a61ebd510b4be34/manifests/0123456789abcdef-2975694-32-paths", "/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/9a61ebd510b4be34/manifests/0123456789abcdef-2975694-26-paths", "/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/9a61ebd510b4be34/mani
+ right: []
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 4.73s
