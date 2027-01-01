@@ -24449,15 +24449,22 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         &project.site.join(".cargo/config.toml"),
         format!("[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n").as_bytes(),
     );
+    let (cache, _) = Live::lent("snapshot-killed-cache", false);
+    let own = cache.display().to_string();
+    let mut later = vec![("RUSTERPRET_CACHE", own.as_str())];
+    later.extend(Project::TOKEN);
     let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
-    settings.extend(Project::TOKEN);
-    let left = |pid: u32, places: &[PathBuf]| {
+    settings.extend(later.iter().copied());
+    let left = |pid: u32| {
         let start = format!("{pid}-");
         let mut found = Vec::new();
-        for calls in places {
-            for call in fs::read_dir(calls).into_iter().flatten().flatten() {
-                if call.file_name().to_string_lossy().starts_with(&start) {
-                    found.push(call.path());
+        let mut open = vec![cache.clone()];
+        while let Some(folder) = open.pop() {
+            for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                if entry.file_name().to_string_lossy().starts_with(&start) {
+                    found.push(entry.path());
+                } else if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    open.push(entry.path());
                 }
             }
         }
@@ -24479,8 +24486,11 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         let held = Race::checking(kept, &asked);
         let pid = live.child.id();
         let places = live.calls();
-        assert!(!places.is_empty(), "the place of the server");
-        let snapshot = left(pid, &places)
+        assert!(
+            !places.is_empty() && places.iter().all(|calls| calls.starts_with(&cache)),
+            "the server works in the cache of this test: {places:?}"
+        );
+        let snapshot = left(pid)
             .into_iter()
             .map(|call| call.join("snapshot.toml"))
             .find(|file| file.is_file())
@@ -24498,15 +24508,15 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         drop(held);
         let _ = asked.join();
         assert!(
-            !left(pid, &places).is_empty(),
+            !left(pid).is_empty(),
             "the killed server left the folder of its run"
         );
-        let mut again = project.serve(&[], &Project::TOKEN);
+        let mut again = project.serve(&[], &later);
         let reply = again.get("/");
         assert_eq!(reply.status, 200, "{}", reply.body);
         again.stop();
         assert_eq!(
-            left(pid, &places),
+            left(pid),
             Vec::<PathBuf>::new(),
             "the next start removes the folder of the run of the killed server, and its snapshot"
         );
