@@ -515,6 +515,9 @@ impl Veiled {
 impl Live {
     const BINARY: &'static str = env!("CARGO_BIN_EXE_rusterpret");
     const LATE: &'static str = "RUSTERPRET_TEST_LATE_LOG";
+    const LIMIT: &'static str = "--analysis-limit";
+    const PATIENT: &'static str = "600";
+    const APART: [&'static str; 4] = ["playground", "cache", "--version", "-V"];
     const BEHIND: Duration = Duration::from_secs(20);
     const PROGRAM: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs");
     const EXAMPLE: &'static str = include_str!("../examples/calculator.rs");
@@ -1038,6 +1041,13 @@ impl Live {
             command.env("RUSTERPRET_CACHE", Self::CACHE);
         }
         command.env("RUSTERPRET_PROBE", "visible");
+        let first = command.get_args().next().map(|first| first.to_owned());
+        let patient = command.get_program() == Self::server().get_program()
+            && first.is_some_and(|first| Self::APART.iter().all(|apart| first != *apart))
+            && command.get_args().all(|given| given != Self::LIMIT);
+        if patient {
+            command.args([Self::LIMIT, Self::PATIENT]);
+        }
         let decided = command.get_envs().any(|(name, _)| name == Self::MARK)
             || std::env::args().any(|argument| argument == "--ignored");
         if !decided {
@@ -8046,6 +8056,54 @@ fn analysis_that_never_ends_is_stopped_at_the_limit() {
     let served = live.through(&gate, "/a", "a.rs");
     assert_eq!(Live::state(&served), (200, "1", "2", "fresh"));
     assert_eq!(Live::state(&live.get("/a")), (200, "1", "2", "reused"));
+}
+
+#[test]
+fn a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one() {
+    let given = |asked: &[&str], program: Option<&str>| -> Vec<String> {
+        let mut command = match program {
+            Some(program) => Command::new(program),
+            None => Live::server(),
+        };
+        command.args(asked);
+        Live::marked(&mut command);
+        command
+            .get_args()
+            .map(|given| given.to_string_lossy().into_owned())
+            .collect()
+    };
+    for asked in [
+        &["serve", "x.rs", "--port", "0"][..],
+        &["x.rs"],
+        &["mcp", "site"],
+        &["--port", "0", "--api", "site"],
+    ] {
+        let mut expected: Vec<String> = asked.iter().map(|given| String::from(*given)).collect();
+        expected.extend([String::from("--analysis-limit"), String::from("600")]);
+        assert_eq!(given(asked, None), expected);
+    }
+    for asked in [
+        &["serve", "x.rs", "--analysis-limit", "2"][..],
+        &["mcp", "--analysis-limit", "30", "site"],
+        &["serve", "x.rs", "--analysis-limit"],
+        &["playground", "--port", "0"],
+        &["cache", "prune", "--all"],
+        &["--version"],
+        &["-V"],
+        &[],
+    ] {
+        assert_eq!(
+            given(asked, None),
+            asked,
+            "the command stays as the test wrote it"
+        );
+    }
+    let shell = ["-c", "exec \"$0\" serve . --port 0"];
+    assert_eq!(
+        given(&shell, Some("/bin/sh")),
+        shell,
+        "another program stays as it is"
+    );
 }
 
 #[test]
