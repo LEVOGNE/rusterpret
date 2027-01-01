@@ -1,0 +1,3 @@
+Start 2027-01-01T07:23:48+01:00, Ende 2027-01-01T07:47:51+01:00, 72 Laststichproben
+1-min-Load Start 30.19, Min 8.70, Median 15.56, Max 33.82, Ende 22.79
+CPU idle aus 23 top-Stichproben: Min 0.00 %, Median 38.70 %, Max 61.90 %
