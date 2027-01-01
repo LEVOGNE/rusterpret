@@ -1,0 +1,7 @@
+session: 200 {"session":"5c6c6e270354ce27ee602c02edcef40d","preview":"http://127.0.0.1:29032/.rusterpret/preview/26a79cd6874dfb6a72f29f9317d54711/","file":"index.rs","idle_s
+page: <!doctype html> <html lang="de"> <meta charset="utf-8"> <tit
+write of a page: {"file":"index.rs","bytes":35,"created":false} -> (200, '42')
+write of a Cargo.toml: {"file":"Cargo.toml","bytes":56,"created":true} -> rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your
+processes below the playground: [(1528754, ['mcp', '874dfb6a72f29f9317d54711']), (1528755, ['--worker', 'linux-gnu-placed/library', '1528754'])]
+crates folders in the cache: [] | calls: 0
+after KILL of the playground: all gone after 0.02s, left []

@@ -1,0 +1,11 @@
+first ['200 5'] ['1726539.lock'] []
+manifests is a link: 503 rusterpret: T/r49/2/rel
+  link removed, GET after a further 0s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  link removed, GET after a further 1s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  link removed, GET after a further 3s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  link removed, GET after a further 6s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  after a change of index.rs only: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  after a change of Cargo.toml: 200 15
+planted links <pid>-<n> in calls and manifests: 503 rusterpret: W/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/edb5dea3ceee6526/calls/1726539-4 in th
+  written outside through them: [] | removed outside: []
+  links left: 80 of 80

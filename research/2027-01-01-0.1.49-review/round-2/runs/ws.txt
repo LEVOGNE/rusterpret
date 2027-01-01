@@ -1,0 +1,12 @@
+b-mem/src/lib: here (200, 'bee::inner::Local bee 1') | expected 'bee::inner::Local bee 1' | same
+b-mem/src/main: here (200, 'rusterpret_source::inner::Local rusterpret_source 1') | expected 'rusterpret_source::inner::Local rusterpret_source 1' | same
+b-mem/src/bin/tool: here (200, 'rusterpret_source::inner::Local rusterpret_source 1') | expected 'rusterpret_source::inner::Local rusterpret_source 1' | same
+wrong: 0
+links in the cache (plain): 0; 503 in log: 0
+  .rustc_info.json calls debug manifests no-target-specifications x86_64-unknown-linux-gnu  | shared: 
+b-mem/src/lib: here (200, 'bee::inner::Local bee 1') | expected 'bee::inner::Local bee 1' | same
+b-mem/src/main: here (200, 'rusterpret_source::inner::Local rusterpret_source 1') | expected 'rusterpret_source::inner::Local rusterpret_source 1' | same
+b-mem/src/bin/tool: here (200, 'rusterpret_source::inner::Local rusterpret_source 1') | expected 'rusterpret_source::inner::Local rusterpret_source 1' | same
+wrong: 0
+links in the cache (api): 0; 503 in log: 0
+  .rustc_info.json calls debug manifests no-target-specifications x86_64-unknown-linux-gnu  | shared: 

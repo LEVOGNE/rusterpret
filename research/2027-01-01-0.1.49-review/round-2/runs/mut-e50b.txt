@@ -1,0 +1,7 @@
+baseline: SURVIVED test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 604 filtered out; finished in 31.17s (load 22.91)
+fresh-create-all: SURVIVED test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 604 filtered out; finished in 30.06s (load 22.82)
+shim-follows: SURVIVED test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 604 filtered out; finished in 30.81s (load 24.09)
+text-follows: SURVIVED test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 604 filtered out; finished in 28.96s (load 24.01)
+capitals-in-the-mark: KILLED by the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes (load 24.53)
+cargo-lays-the-run-folder: SURVIVED test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 604 filtered out; finished in 29.41s (load 24.76)
+entry-of-any-kind-removed: SURVIVED test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 604 filtered out; finished in 35.19s (load 27.99)

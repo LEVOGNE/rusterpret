@@ -1,0 +1,61 @@
+A 1535763 ['200 5'] ['1535763.lock'] []
+B 1541694 ['200 5'] locks right after the start of B: ['.lock', '1535763.lock', '1541694.lock', '4321.lock', '777.lock', '888.lock']
+  calls/'54321-3': expected gone, seen gone 
+  calls/'54321-': expected edge, seen stays edge kept
+  calls/'54321-3x': expected stays, seen stays 
+  calls/'543216-1': expected stays, seen stays 
+  calls/'5432-1': expected stays, seen stays 
+  calls/'0123456789abcdef-54321-3-paths': expected gone, seen gone 
+  calls/'0123456789ABCDEF-54321-3-paths': expected edge, seen stays edge kept
+  calls/'0123456789abcde-54321-3-paths': expected stays, seen stays 
+  calls/'0123456789abcdef0-54321-3-paths': expected stays, seen stays 
+  calls/'0123456789abcdef-54321--paths': expected edge, seen stays edge kept
+  calls/'0123456789abcdef-54321-3-pathsx': expected stays, seen stays 
+  calls/'0123456789abcdef-54321-3': expected stays, seen stays 
+  calls/'0123456789abcdef-543216-3-paths': expected stays, seen stays 
+  calls/'1535763-77': expected stays, seen stays 
+  calls/'0123456789abcdef-1535763-77-paths': expected stays, seen stays 
+  calls/'777-1': expected stays, seen stays 
+  calls/'888-1': expected stays, seen stays 
+  calls/'999-1': expected stays, seen gone DEVIATION
+  calls/'-5': expected edge, seen stays edge kept
+  calls/'0123456789abcdef--5-paths': expected edge, seen stays edge kept
+  calls/'+54321-3': expected stays, seen stays 
+  calls/' 54321-3': expected stays, seen stays 
+  calls/'54321-٣': expected stays, seen stays 
+  calls/'54321-4': expected stays, seen stays 
+  calls/'54321-5': expected stays, seen stays 
+  calls/'54321-6': expected gone, seen gone 
+  manifests/'54321-3': expected gone, seen gone 
+  manifests/'54321-': expected edge, seen stays edge kept
+  manifests/'54321-3x': expected stays, seen stays 
+  manifests/'543216-1': expected stays, seen stays 
+  manifests/'5432-1': expected stays, seen stays 
+  manifests/'0123456789abcdef-54321-3-paths': expected gone, seen gone 
+  manifests/'0123456789ABCDEF-54321-3-paths': expected edge, seen stays edge kept
+  manifests/'0123456789abcde-54321-3-paths': expected stays, seen stays 
+  manifests/'0123456789abcdef0-54321-3-paths': expected stays, seen stays 
+  manifests/'0123456789abcdef-54321--paths': expected edge, seen stays edge kept
+  manifests/'0123456789abcdef-54321-3-pathsx': expected stays, seen stays 
+  manifests/'0123456789abcdef-54321-3': expected stays, seen stays 
+  manifests/'0123456789abcdef-543216-3-paths': expected stays, seen stays 
+  manifests/'1535763-77': expected stays, seen stays 
+  manifests/'0123456789abcdef-1535763-77-paths': expected stays, seen stays 
+  manifests/'777-1': expected stays, seen stays 
+  manifests/'888-1': expected stays, seen stays 
+  manifests/'999-1': expected stays, seen gone DEVIATION
+  manifests/'-5': expected edge, seen stays edge kept
+  manifests/'0123456789abcdef--5-paths': expected edge, seen stays edge kept
+  manifests/'+54321-3': expected stays, seen stays 
+  manifests/' 54321-3': expected stays, seen stays 
+  manifests/'54321-٣': expected stays, seen stays 
+  manifests/'54321-4': expected stays, seen stays 
+  manifests/'54321-5': expected stays, seen stays 
+  manifests/'54321-6': expected gone, seen gone 
+  calls/'4321-1': expected stays, seen stays 
+own number planted after the start: True True
+locks now: ['.lock', '1535763.lock', '1541694.lock', '4321.lock', '777.lock', '888.lock']
+outside: ['d', 'd/keep.txt', 'f.lock']
+A again ['200 5']
+after a change, A and B: ['200 6', '200 6']
+after both ended: [' 54321-3', '+54321-3', '-5', '.lock', '0123456789ABCDEF-54321-3-paths', '0123456789abcde-54321-3-paths', '0123456789abcdef--5-paths', '0123456789abcdef-1535763-77-paths', '0123456789abcdef-54321--paths', '0123456789abcdef-54321-3', '0123456789abcdef-54321-3-pathsx', '0123456789abcdef-543216-3-paths', '0123456789abcdef0-54321-3-paths', '1535763-77', '1535763.lock', '1541694-900', '1541694.lock', '4321-1', '4321.lock', '5432-1', '54321-', '54321-3x', '54321-4', '54321-5', '54321-٣', '543216-1', '777-1', '777.lock', '888-1', '888.lock']

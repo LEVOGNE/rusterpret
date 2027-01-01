@@ -1,0 +1,18 @@
+no lock file beside the manifest at the start (rebuilt, first place): {29022: ['200 5'], 29023: ['200 5']} lock written: True
+a path dependency added, lock stale (rebuilt, second place): expected 200 105, seen {29022: ['200 105'], 29023: ['200 105']} ; planted runs of the living: [True, True, True, True, True, True]
+the dependency taken out again, lock has one too many (third place): expected 200 6, seen {29022: ['200 6'], 29023: ['200 6']} ; planted runs of the living: [True, True, True, True, True, True]
+added again: expected 200 106, seen {29022: ['200 106'], 29023: ['200 106']} ; planted runs of the living: [True, True, True, True, True, True]
+lock file removed: expected 200 106, seen {29022: ['200 106'], 29023: ['200 106']} ; planted runs of the living: [True, True, True, True, True, True]
+lock file rewritten with a foreign line: expected 200 106, seen {29022: ['200 106'], 29023: ['200 106']} ; planted runs of the living: [True, True, True, True, True, True]
+a third server started: ['200 106'] planted runs of the living A and B: [True, True, True, True, True, True] | 999-1 beside a lone pending: False False | 998-1 beside pending and a lock that is a folder: True
+pending files left: []
+after a change in b, A and B: {29022: ['200 108'], 29023: ['200 108']}
+links anywhere in the cache: 0 []
+Traceback (most recent call last):
+  File "/srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/probes/r2a.py", line 48, in <module>
+    print("links anywhere in the cache:", len(links), links[:5]); print("entries of the project folder:", sorted(p.name for p in place.iterdir()), "shared:", sorted(p.name for p in (place / "shared").iterdir()))
+                                                                                                                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 837, in iterdir
+    with os.scandir(root_dir) as scandir_it:
+         ~~~~~~~~~~^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/2/r2a/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/357f25428830290b/shared'
