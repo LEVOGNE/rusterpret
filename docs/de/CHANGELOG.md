@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.48 (noch nicht veröffentlicht)
+## 0.1.48 (2027-01-01)
 
 0.1.48 lässt eine Seite unter Linux auf eine Zeit warten, und `available_parallelism` antwortet. Unter macOS wird ein Warten mit einer Zeit beim Namen abgelehnt, statt sofort beantwortet zu werden. `cache prune` zählt die Ordner, die es behält, nicht mehr zusammen. Nichts davon ist veröffentlicht. Es baut auf den Threads von 0.1.47 auf. Die Abnahmetests liefen auf einem Mac auf `56ff4b5f`, vor den Änderungen am Warten unter macOS und an `cache prune`, und erneut auf `4ce6cf09` danach, und was sich danach geändert hat, auf `a3d7b138`; unter Linux auf aarch64 lief nichts. Gegenüber 0.1.47 zeigt die Messung keinen Unterschied für die Anfrage nach einer Änderung, und die erste Anfrage eines frischen Prozesses 2.1 bis 2.6 Prozent langsamer.
 

@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.48 (henüz yayımlanmadı)
+## 0.1.48 (2027-01-01)
 
 0.1.48, bir sayfanın Linux'ta bir süre beklemesine izin verir ve `available_parallelism` yanıt verir. macOS'te süreli bir bekleme, hemen yanıtlanmak yerine adıyla reddedilir. `cache prune` artık bıraktığı klasörleri toplamaz. Bunların hiçbiri yayımlanmadı. 0.1.47'nin thread'leri üzerine kuruludur. Kabul testleri bir Mac'te `56ff4b5f` üzerinde, macOS'teki beklemeye ve `cache prune`'a yapılan değişikliklerden önce ve onlardan sonra yeniden `4ce6cf09` üzerinde, ve ondan sonra değişenler `a3d7b138` üzerinde çalıştı; aarch64 üzerinde Linux'ta hiçbir şey çalıştırılmadı. Ölçüm, 0.1.47'ye karşı düzenlemeden sonraki istek için hiçbir fark göstermez, yeni bir sürecin ilk isteğini ise yüzde 2.1 ila 2.6 daha yavaş gösterir.
 

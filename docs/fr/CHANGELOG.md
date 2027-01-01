@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.48 (pas encore publiée)
+## 0.1.48 (2027-01-01)
 
 La 0.1.48 permet à une page d'attendre un temps sous Linux, et `available_parallelism` répond. Sous macOS, une attente avec un temps est refusée par son nom au lieu de recevoir une réponse aussitôt. `cache prune` n'additionne plus les dossiers qu'il garde. Rien de cela n'est publié. Elle repose sur les threads de la 0.1.47. Les tests d'acceptation ont tourné sur un Mac sur `56ff4b5f`, avant les changements de l'attente sous macOS et de `cache prune`, et de nouveau sur `4ce6cf09` après eux, et ce qui a changé ensuite sur `a3d7b138` ; rien n'a tourné sous Linux sur aarch64. Face à la 0.1.47, la mesure ne montre aucune différence pour la requête après une modification, et la première requête d'un processus neuf 2.1 à 2.6 pour cent plus lente.
 
