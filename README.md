@@ -2327,6 +2327,11 @@ English.
 - The server keeps about 1.3 MiB of memory for every prepared page (3 MiB until 0.1.26). Each of its analysis processes,
   of which there are at most four, takes 30 MiB before its first preparation and 98 to 140 MiB
   afterwards.
+- The server sends no signal to its analysis processes when it ends. Each of them ends when it
+  reads the end of its pipe, and one that was started just before does so only at its first read:
+  after 0.80 s on a calm machine, 0.69 s of it processor time, and after up to 21 s at a load above
+  100 on 32 processors. Measured with the development build, a program of 98.8 MB that the process
+  reads once at its start; the release program is smaller and was not measured there.
 
 ## License
 
