@@ -13338,6 +13338,7 @@ fn the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo() {
 
 #[test]
 fn registry_entry_and_plugin_stay_in_step() {
+    Live::stocked();
     let version = env!("CARGO_PKG_VERSION");
     let package = env!("CARGO_PKG_NAME");
     let repository = env!("CARGO_PKG_REPOSITORY");
