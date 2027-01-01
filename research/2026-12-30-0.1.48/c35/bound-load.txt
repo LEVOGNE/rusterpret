@@ -1,0 +1,10 @@
+run 1 under 256 computing loops, 07:21:18, load 43.51 67.09 78.92
+PROBE answered 30.135183903s, sent 9.453938639s after the start
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 48.26s
+run 2 under 256 computing loops, 07:23:54, load 265.57 156.27 111.08
+PROBE answered 30.088406016s, sent 9.500943747s after the start
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 49.30s
+run 3 under 256 computing loops, 07:24:44, load 275.54 175.80 120.09
+PROBE answered 30.084741298s, sent 9.454913629s after the start
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 51.65s
+ended 07:25:37, load 278.95 192.11 128.56

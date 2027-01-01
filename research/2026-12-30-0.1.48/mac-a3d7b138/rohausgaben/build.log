@@ -1,0 +1,3 @@
+   Compiling rusterpret v0.1.48 (<PRUEFORDNER>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.97s
+  Executable tests/acceptance.rs (<PRUEFORDNER>/target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)

@@ -1,0 +1,70 @@
+a3d7b138abe77de29fdf7f7d6be9d2c6b1ee8441
+a3d7b138abe77de29fdf7f7d6be9d2c6b1ee8441
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+Darwin arm64
+[toolchain]
+channel = "nightly-2026-11-14"
+profile = "minimal"
+components = ["rustc-dev", "llvm-tools", "rust-src", "rustfmt", "clippy"]
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+Zielordner target im Checkout, Std-Cache target/tmp/cache, Ports 21900–21919
+1-kalt	101	two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended
+
+Schritt 1 erzeugte keinen Cache, daher war nichts zu verschieben.
+2-kalt	101	a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing
+3-vorbereitung	0	records_page_is_filtered_edited_broken_and_repaired
+4-warm	0	two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended
+5-warm	0	a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing
+
+Ergebnis
+C33 auf macOS bestätigt: Die ersten beiden Aufrufe fanden das Cacheverzeichnis nicht. Die Vorgängeseite legte die 0.1.48-Bibliothek mit ready-Markierung an. Die getrennten warmen Aufrufe bestanden. Der Workspace-Test brach bereits beim Lesen des fehlenden Ordners ab, daher erschien die nachgelagerte Meldung über die Bibliothek nicht. Genau fünf Testaufrufe, keine weiteren Wiederholungen. Checkout sauber, Ports frei.
+
+Port-Vorprüfung
+pid=34355 child=false fixed=127.0.0.1:21918 assigned=127.0.0.1:21900 private Unix socket OK, forbidden and occupied rejected
+pid=34390 child=true fixed=127.0.0.1:21919 assigned=127.0.0.1:21901 private Unix socket OK, forbidden and occupied rejected
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+release: 1.102.0-nightly
+commit-hash: ede6cefea9731cb595942338824c2f9a610b8189
+commit-date: 2026-11-11
+host: aarch64-apple-darwin
+libgit2: 1.9.6 (sys:0.21.0 vendored)
+libcurl: 8.14.1 (sys:0.4.90+curl-8.21.0 system ssl:LibreSSL/3.3.6 (SecureTransport))
+ssl: OpenSSL 3.6.3 9 Jun 2026
+os: Mac OS 27.3.0 [64-bit]
+
+Bindungen aus den Testaufrufen
+34612 loopback 127.0.0.1 requested=0 bound=21900
+34853 loopback 127.0.0.1 requested=0 bound=21900
+34886 loopback 127.0.0.1 requested=0 bound=21901
+34919 loopback 127.0.0.1 requested=0 bound=21900
+34987 loopback 127.0.0.1 requested=0 bound=21900
+
+Cargo-stderr der fünf Aufrufe in Reihenfolge
+Compiling rusterpret v0.1.48 (<PRUEFORDNER>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.76s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)
+error: test failed, to rerun pass `--test acceptance`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)
+error: test failed, to rerun pass `--test acceptance`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7ba62e607c0f1c2a/out/acceptance-7ba62e607c0f1c2a)

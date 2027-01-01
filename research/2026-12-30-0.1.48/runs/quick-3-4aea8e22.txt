@@ -1,0 +1,34 @@
+profile quick, state b950f45b24de, commit 4aea8e226ff412f49fe1ae4077bf6bc87264668d
+budget 596 s, load at the start 40.89, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 7.76 percent
+executed   acceptance      passed, 471.1 s, .teststatus/logs/acceptance-20270101T015351Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T015351Z.skips
+executed   playground-page passed, 9.4 s, .teststatus/logs/playground-page-20270101T020143Z.log, Node v24.20.0
+reused     format          passed on 2027-01-01T00:57:00+00:00, inputs unchanged, due again 2027-01-08T00:57:00+00:00
+reused     lint            passed on 2027-01-01T00:57:01+00:00, inputs unchanged, due again 2027-01-08T00:57:01+00:00
+reused     fuzz-format     passed on 2027-01-01T00:57:07+00:00, inputs unchanged, due again 2027-01-08T00:57:07+00:00
+reused     fuzz-lint       passed on 2027-01-01T00:57:09+00:00, inputs unchanged, due again 2027-01-08T00:57:09+00:00
+reused     guest-format    passed on 2027-01-01T00:57:28+00:00, inputs unchanged, due again 2027-01-08T00:57:28+00:00
+reused     guest-lint      passed on 2027-01-01T00:57:28+00:00, inputs unchanged, due again 2027-01-08T00:57:28+00:00
+skipped    cache-prune     the cache folder of the tests is not there yet
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    mcp-client      the reference client is not installed: RUSTERPRET_REFERENCE must name a folder in which `pnpm add @modelcontextprotocol/sdk` has run
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+skipped    leftovers       the run is not green: 1567 folders of tests left as they are, until the next green run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete foreign-new     aborted after 300 s, 0 tests new or changed since v0.1.47 run under aarch64-apple-darwin, 300.1 s, .teststatus/logs/foreign-new-20270101T020156Z.log; an early warning, never a proof for foreign-target, which full runs
+exit 1
+Fr 1. Jan 03:06:57 CET 2027

@@ -1,0 +1,29 @@
+11:42:21 load 15.08, 16 rounds in a drawn order; an arm is named by whose program, page folder and cache folder it uses
+11:43:21 round, bbb=30.92 bbt=31.28 btb=30.85 btt=31.26 tbb=30.78 tbt=31.15 ttb=30.97 ttt=31.10, load 15.73
+11:43:51 round, bbb=30.97 bbt=31.16 btb=31.18 btt=31.37 tbb=30.91 tbt=31.07 ttb=30.65 ttt=31.17, load 15.80
+11:44:20 round, bbb=30.85 bbt=30.96 btb=30.91 btt=31.09 tbb=31.00 tbt=31.09 ttb=30.80 ttt=31.09, load 15.93
+11:44:50 round, bbb=30.81 bbt=31.29 btb=31.22 btt=31.03 tbb=30.83 tbt=30.93 ttb=31.05 ttt=31.15, load 16.01
+11:45:19 round, bbb=30.90 bbt=31.22 btb=31.02 btt=31.34 tbb=30.82 tbt=31.21 ttb=30.77 ttt=31.07, load 16.01
+11:45:49 round, bbb=30.75 bbt=31.05 btb=30.83 btt=30.99 tbb=30.95 tbt=31.02 ttb=30.82 ttt=30.96, load 16.32
+11:46:18 round, bbb=31.06 bbt=31.33 btb=31.04 btt=30.97 tbb=30.81 tbt=31.02 ttb=30.83 ttt=31.19, load 16.51
+11:46:48 round, bbb=31.23 bbt=31.21 btb=31.10 btt=31.09 tbb=31.05 tbt=30.98 ttb=30.68 ttt=31.24, load 16.44
+11:47:18 round, bbb=30.98 bbt=31.31 btb=31.19 btt=31.24 tbb=30.99 tbt=31.16 ttb=31.30 ttt=31.12, load 16.68
+11:47:48 round, bbb=30.95 bbt=31.11 btb=30.95 btt=31.12 tbb=30.84 tbt=31.11 ttb=31.10 ttt=30.88, load 16.68
+11:48:21 round, bbb=36.12 bbt=31.21 btb=31.36 btt=36.37 tbb=36.23 tbt=36.09 ttb=34.99 ttt=36.07, load 16.91
+11:48:54 round, bbb=36.05 bbt=36.15 btb=36.03 btt=36.28 tbb=36.12 tbt=35.96 ttb=36.16 ttt=36.24, load 17.04
+11:49:25 round, bbb=36.18 bbt=35.99 btb=31.18 btt=31.39 tbb=31.27 tbt=31.50 ttb=35.81 ttt=31.50, load 16.90
+11:49:57 round, bbb=36.16 bbt=34.92 btb=31.72 btt=31.63 tbb=31.50 tbt=31.76 ttb=36.04 ttt=31.43, load 16.67
+11:50:29 round, bbb=34.72 bbt=34.66 btb=34.66 btt=34.85 tbb=34.66 tbt=34.71 ttb=34.67 ttt=34.52, load 16.60
+11:51:01 round, bbb=34.79 bbt=34.47 btb=34.40 btt=34.82 tbb=34.34 tbt=34.78 ttb=34.47 ttt=34.66, load 16.57
+bbb	30.747 to 36.177 ms, median of the medians of the rounds 31.017 ms (less is better)
+bbt	30.960 to 36.152 ms, median of the medians of the rounds 31.282 ms (less is better)
+btb	30.828 to 36.031 ms, median of the medians of the rounds 31.179 ms (less is better)
+btt	30.971 to 36.373 ms, median of the medians of the rounds 31.302 ms (less is better)
+tbb	30.782 to 36.234 ms, median of the medians of the rounds 30.992 ms (less is better)
+tbt	30.934 to 36.092 ms, median of the medians of the rounds 31.153 ms (less is better)
+ttb	30.654 to 36.155 ms, median of the medians of the rounds 31.075 ms (less is better)
+ttt	30.880 to 36.238 ms, median of the medians of the rounds 31.180 ms (less is better)
+program: the four arms of the first 31.195 ms, of the second 31.100 ms (mean of four medians)
+page folder: the four arms of the first 31.111 ms, of the second 31.184 ms (mean of four medians)
+cache folder: the four arms of the first 31.066 ms, of the second 31.229 ms (mean of four medians)
+11:51:01 load 16.57 at the end

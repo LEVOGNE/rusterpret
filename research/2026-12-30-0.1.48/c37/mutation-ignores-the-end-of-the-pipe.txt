@@ -1,0 +1,6 @@
+Fr 1. Jan 06:58:02 CET 2027
+26.82 45.24 78.97 31/1119 2759377
+unchanged: GREEN in 27 s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 13.24s
+ignores-the-end-of-the-pipe: RED in 65 s | assertion `left == right` failed: inside pipe: a process outlived the server / left: ["2763034: /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/ / test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 60.04s / error: test failed, to rerun pass `--test acceptance`
+unchanged again: GREEN in 14 s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 9.73s
+Fr 1. Jan 06:59:48 CET 2027

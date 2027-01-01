@@ -1,0 +1,11 @@
+mutation: a wake does not reach a thread that waits with a limit of time (it waits the limit out)
+19:26:30 load 22.72 36.06 38.99
+test a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late ... FAILED
+assertion `left == right` failed: case 1, x=60
+  left: (500, "rusterpret: runtime error in `run`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait")
+ right: (200, "true true")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 1.12s
+case 6 asked directly of the mutated program, x=2000 (native: Err(Disconnected) false):
+Err(Disconnected) true | 200 2.219783
+Err(Disconnected) true | 200 2.034572
+Err(Disconnected) true | 200 2.033778

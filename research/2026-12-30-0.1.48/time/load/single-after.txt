@@ -1,0 +1,8 @@
+== 1 19:01:39 load 17.71 25.60 32.68
+test a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late ... ok
+test threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 595 filtered out; finished in 46.04s
+== 2 19:02:36 load 18.19 24.39 31.85
+test a_wait_for_another_thread_with_a_limit_of_time_ends_as_natively_woken_or_late ... ok
+test threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 595 filtered out; finished in 49.04s

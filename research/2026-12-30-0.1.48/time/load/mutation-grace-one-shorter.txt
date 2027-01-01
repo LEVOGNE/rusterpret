@@ -1,0 +1,4 @@
+test threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all ... FAILED
+assertion `left == right` failed: case 19, x=11000
+  left: (500, "rusterpret: runtime error in `Dozing::graced`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 33.55s

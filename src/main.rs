@@ -301,7 +301,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","deadlock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Since 0.1.47 deadlock: every thread of the page waits and none can wake another, where the native program would hang. Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","wait","deadlock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit), and since 0.1.48 wait (the waits of the page for a time, as a sleep, would have passed 10 seconds in one request; the request ends before the wait that passes the limit). Since 0.1.47 deadlock: every thread of the page waits and none can wake another, where the native program would hang. Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}},"memory_limit_mib":{"type":"integer","description":"Since 0.1.46, when `--analysis-memory` is set and the body ends with the sentence that the limit may have been reached: the limit in MiB. It stands with every failure of cargo under that limit, whatever the cause was; nothing tells a compiler that met the limit from one that failed for another reason. Missing otherwise."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -493,6 +493,8 @@ enum Host {
     Symbol,
     Yield,
     Detach,
+    Processors,
+    Sleep,
 }
 
 impl Host {
@@ -547,8 +549,16 @@ impl Host {
     const SEARCH: u64 = 3;
     const DEADLOCK: u64 = 35;
     const WAITS: u32 = Self::WAIT | Self::PRIVATE;
+    const SPAN: u32 = 0;
+    const SPANS: u32 = Self::SPAN | Self::PRIVATE;
+    const LATE: u64 = 110;
     const WORD: u64 = 4;
-    const THREADS: [&'static str; 9] = [
+    const MASK: u64 = 8;
+    const MONOTONIC: u32 = 1;
+    const MOMENT: u32 = 1;
+    const SECOND: u64 = 1_000_000_000;
+    const FAR: Duration = Duration::from_secs(u32::MAX as u64);
+    const THREADS: [&'static str; 11] = [
         "pthread_attr_init",
         "pthread_attr_destroy",
         "pthread_attr_setstacksize",
@@ -558,8 +568,10 @@ impl Host {
         "pthread_self",
         "pthread_setname_np",
         "dlsym",
+        "sched_getaffinity",
+        "clock_nanosleep",
     ];
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 107] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 109] = [
         ("pthread_attr_init", &[8], 4, Host::Attribute),
         ("pthread_attr_destroy", &[8], 4, Host::Nothing),
         (
@@ -574,6 +586,8 @@ impl Host {
         ("pthread_self", &[], 8, Host::Myself),
         ("pthread_setname_np", &[8, 8], 4, Host::Nothing),
         ("dlsym", &[8, 8], 8, Host::Symbol),
+        ("sched_getaffinity", &[4, 8, 8], 4, Host::Processors),
+        ("clock_nanosleep", &[4, 4, 8, 8], 4, Host::Sleep),
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -682,6 +696,7 @@ impl Host {
     const AGAIN: u64 = 11;
     const BUSY: u64 = 16;
     const FOREVER: u64 = u64::MAX;
+    const NOW: u64 = 0;
     const REALTIME: u64 = 0;
     const UPTIME: Duration = Duration::from_secs(86_400);
     const RANGE: u64 = 34;
@@ -821,6 +836,8 @@ wire!(enum Host {
     93 => Symbol,
     94 => Yield,
     95 => Detach,
+    96 => Processors,
+    97 => Sleep,
 });
 
 #[derive(Clone, Copy)]
@@ -1385,6 +1402,9 @@ impl Limits {
         lock: Duration::from_secs(30),
     };
     const LOCK: &'static str = "--lock-limit";
+    const WAIT: Duration = Duration::from_secs(10);
+    const BEAT: Duration = Duration::from_millis(1);
+    const GRACE: u32 = 128;
     const SETTING: &'static str = "RUSTERPRET_MARK";
     const MARK: u8 = 0xA5;
 
@@ -1424,6 +1444,7 @@ enum Fault {
     Outside(String),
     Hidden(String),
     Waited(String),
+    Overslept,
     Parked,
     Deadlock,
 }
@@ -1472,6 +1493,11 @@ impl fmt::Display for Fault {
                 "the program reached the file {path:?}, which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
             ),
             Fault::Waited(text) => write!(out, "{text}"),
+            Fault::Overslept => write!(
+                out,
+                "the next wait of the program for a time would have passed {} of waiting in this request, the longest a request waits for a time: the request ended before that wait",
+                Limits::seconds(Limits::WAIT.as_secs())
+            ),
             Fault::Parked => write!(out, "a thread waits outside the scheduler"),
             Fault::Deadlock => write!(
                 out,
@@ -1664,6 +1690,7 @@ impl Failure {
             Fault::Outside(_) => "outside",
             Fault::Hidden(_) => "hidden",
             Fault::Waited(_) => "lock",
+            Fault::Overslept => "wait",
         }
     }
 
@@ -1898,12 +1925,19 @@ struct Frame {
     at: u32,
 }
 
+struct Sleeper {
+    moment: Instant,
+    strand: usize,
+    late: Option<(usize, u64)>,
+}
+
 #[derive(Default)]
 enum Pace {
     #[default]
     Ready,
     Word(u64),
     Join(usize),
+    Until(Instant),
     Ended,
 }
 
@@ -4130,6 +4164,8 @@ struct Machine<'p> {
     keys: Vec<u64>,
     locks: Vec<u64>,
     clock: Instant,
+    waited: Duration,
+    yielded: u32,
     errno: u64,
     files: Files,
     ceiling: usize,
@@ -4138,6 +4174,8 @@ struct Machine<'p> {
     current: usize,
     queue: VecDeque<usize>,
     waiting: Vec<(u64, usize)>,
+    sleeping: Vec<Sleeper>,
+    due: Option<Instant>,
     pace: Pace,
     spare: Vec<usize>,
     serials: u64,
@@ -4228,6 +4266,8 @@ impl<'p> Machine<'p> {
             keys: Vec::new(),
             locks: Vec::new(),
             clock: Instant::now(),
+            waited: Duration::ZERO,
+            yielded: 0,
             errno: 0,
             files,
             ceiling: start,
@@ -4236,6 +4276,8 @@ impl<'p> Machine<'p> {
             current: 0,
             queue: VecDeque::new(),
             waiting: Vec::new(),
+            sleeping: Vec::new(),
+            due: None,
             pace: Pace::Ready,
             spare: Vec::new(),
             serials: Strand::FIRST,
@@ -4323,6 +4365,7 @@ impl<'p> Machine<'p> {
                 | Fault::Outside(_)
                 | Fault::Hidden(_)
                 | Fault::Waited(_)
+                | Fault::Overslept
                 | Fault::Deadlock)
         ) {
             lost = machine.closing();
@@ -4711,6 +4754,24 @@ impl<'p> Machine<'p> {
         }
     }
 
+    fn rest(&mut self, span: Duration) -> Result<(), Fault> {
+        if self.strands.is_empty() {
+            return self.pause(span);
+        }
+        self.pace = Pace::Until(Instant::now() + span.min(Host::FAR));
+        Err(Fault::Parked)
+    }
+
+    fn pause(&mut self, span: Duration) -> Result<(), Fault> {
+        if self.waited + span > Limits::WAIT {
+            return Err(Fault::Overslept);
+        }
+        let began = Instant::now();
+        thread::sleep(span);
+        self.waited += began.elapsed();
+        Ok(())
+    }
+
     fn turn(&mut self) -> Result<(), Fault> {
         let pace = std::mem::take(&mut self.pace);
         if self.strands.is_empty() {
@@ -4720,15 +4781,78 @@ impl<'p> Machine<'p> {
             };
         }
         match pace {
-            Pace::Ready => self.queue.push_back(self.current),
+            Pace::Ready => {
+                self.linger()?;
+                self.queue.push_back(self.current);
+            }
             Pace::Word(address) => self.waiting.push((address, self.current)),
+            Pace::Until(moment) => self.doze(Sleeper {
+                moment,
+                strand: self.current,
+                late: None,
+            }),
             Pace::Join(_) | Pace::Ended => {}
         }
         self.strands[self.current].pace = pace;
         self.next()
     }
 
+    fn linger(&mut self) -> Result<(), Fault> {
+        match self.due {
+            Some(earliest) if self.queue.is_empty() => {
+                self.yielded = self.yielded.saturating_add(1);
+                match self.yielded > Limits::GRACE {
+                    true => self.pause(
+                        Limits::BEAT.min(earliest.saturating_duration_since(Instant::now())),
+                    ),
+                    false => Ok(()),
+                }
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn wake(&mut self) -> Result<(), Fault> {
+        while let Some(earliest) = self.due {
+            let mut now = Instant::now();
+            if self.queue.is_empty() {
+                self.pause(earliest.saturating_duration_since(now))?;
+                now = Instant::now().max(earliest);
+            } else if earliest > now {
+                return Ok(());
+            }
+            self.sleeping.sort_by_key(|sleeper| sleeper.moment);
+            let due = self
+                .sleeping
+                .partition_point(|sleeper| sleeper.moment <= now);
+            let woken: Vec<Sleeper> = self.sleeping.drain(..due).collect();
+            for Sleeper { strand, late, .. } in woken {
+                if let Some((target, place)) = late {
+                    self.waiting.retain(|(_, waiting)| *waiting != strand);
+                    self.write(Self::place(place), 4, Host::LATE)?;
+                    self.write(target, 8, u64::MAX)?;
+                }
+                self.strands[strand].pace = Pace::Ready;
+                self.queue.push_back(strand);
+            }
+            self.due = self.sleeping.iter().map(|sleeper| sleeper.moment).min();
+            if !self.queue.is_empty() {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    fn doze(&mut self, sleeper: Sleeper) {
+        self.due = Some(
+            self.due
+                .map_or(sleeper.moment, |due| due.min(sleeper.moment)),
+        );
+        self.sleeping.push(sleeper);
+    }
+
     fn next(&mut self) -> Result<(), Fault> {
+        self.wake()?;
         let next = self.queue.pop_front().ok_or(Fault::Deadlock)?;
         self.change(next)
     }
@@ -4740,6 +4864,7 @@ impl<'p> Machine<'p> {
         self.exchange(self.current);
         self.exchange(next);
         self.current = next;
+        self.yielded = 0;
         let program = self.program;
         for (order, cell) in program.locals.iter().enumerate() {
             let cell = *cell as usize;
@@ -4791,6 +4916,8 @@ impl<'p> Machine<'p> {
         self.strands.extend(kept);
         self.queue.clear();
         self.waiting.clear();
+        self.sleeping.clear();
+        self.due = None;
         self.spare.clear();
         self.pace = Pace::Ready;
         changed
@@ -4972,7 +5099,24 @@ impl<'p> Machine<'p> {
         }
         let invalid = Mishap::Code(Host::INVALID as i32);
         match (operation & !Host::PRIVATE, asked) {
-            (Host::WAIT, Some((0, bits))) => {
+            (Host::WAIT | Host::SPAN, Some((time, bits))) => {
+                let limit = match time {
+                    0 => None,
+                    time => {
+                        let (seconds, part) = (
+                            self.read(Self::place(time), 8, false)?,
+                            self.read(Self::place(time) + 8, 8, false)?,
+                        );
+                        if seconds > i64::MAX as u64 || part >= Host::SECOND {
+                            return self.answered(target, 8, Err(invalid), u64::MAX);
+                        }
+                        let asked = Duration::new(seconds, part as u32);
+                        Some(match operation & !Host::PRIVATE {
+                            Host::SPAN => asked,
+                            _ => asked.saturating_sub(Host::UPTIME + self.clock.elapsed()),
+                        })
+                    }
+                };
                 if bits == 0 || address % Host::WORD != 0 {
                     return self.answered(target, 8, Err(invalid), u64::MAX);
                 }
@@ -4981,13 +5125,27 @@ impl<'p> Machine<'p> {
                     let again = Mishap::Code(Host::AGAIN as i32);
                     return self.answered(target, 8, Err(again), u64::MAX);
                 }
+                match (limit, self.strands.is_empty()) {
+                    (Some(span), true) => {
+                        self.pause(span)?;
+                        let late = Mishap::Code(Host::LATE as i32);
+                        return self.answered(target, 8, Err(late), u64::MAX);
+                    }
+                    (Some(span), false) => {
+                        let place = self.error_place()?;
+                        let moment = Instant::now() + span.min(Host::FAR);
+                        self.doze(Sleeper {
+                            moment,
+                            strand: self.current,
+                            late: Some((target, place)),
+                        });
+                    }
+                    (None, _) => {}
+                }
                 self.write(target, 8, 0)?;
                 self.pace = Pace::Word(address);
                 Err(Fault::Parked)
             }
-            (Host::WAIT, _) => Err(Fault::Unsupported(String::from(
-                "a wait for another thread with a limit of time",
-            ))),
             (Host::WAKE, _) => {
                 if address % Host::WORD != 0 {
                     return self.answered(target, 8, Err(invalid), u64::MAX);
@@ -4997,6 +5155,7 @@ impl<'p> Machine<'p> {
                 let mut kept = Vec::new();
                 for (waited, index) in std::mem::take(&mut self.waiting) {
                     if waited == address && woken < wanted {
+                        self.sleeping.retain(|sleeper| sleeper.strand != index);
                         self.strands[index].pace = Pace::Ready;
                         self.queue.push_back(index);
                         woken += 1;
@@ -5005,6 +5164,7 @@ impl<'p> Machine<'p> {
                     }
                 }
                 self.waiting = kept;
+                self.due = self.sleeping.iter().map(|sleeper| sleeper.moment).min();
                 self.write(target, 8, woken as u64)
             }
             (other, _) => Err(Fault::Unsupported(format!(
@@ -5907,7 +6067,10 @@ impl<'p> Machine<'p> {
                     (0, Host::FOREVER) => Err(Fault::Unsupported(String::from(
                         "a wait until the thread is unparked, which never comes in a single thread",
                     ))),
-                    (0, _) => self.write(target, 8, 1),
+                    (0, Host::NOW) => self.write(target, 8, 1),
+                    (0, _) => Err(Fault::Unsupported(String::from(
+                        "a wait for a time on macOS (`dispatch_semaphore_wait` with a time)",
+                    ))),
                     _ => {
                         self.write(Self::place(semaphore), 8, count - 1)?;
                         self.write(target, 8, 0)
@@ -5922,7 +6085,14 @@ impl<'p> Machine<'p> {
             }
             Host::Moment => {
                 let delta = word(self, 1)? as i64;
-                self.write(target, 8, delta.max(1) as u64)
+                self.write(
+                    target,
+                    8,
+                    match delta > 0 {
+                        true => (delta as u64).saturating_add(1).min(Host::FOREVER - 1),
+                        false => Host::NOW,
+                    },
+                )
             }
             Host::Thread => {
                 self.write(
@@ -6449,6 +6619,7 @@ impl<'p> Machine<'p> {
                     let words = [word(self, 1)?, word(self, 2)?, word(self, 3)?];
                     let asked = match words[1] as u32 {
                         Host::WAITS => Some((word(self, 4)?, word(self, 6)? as u32)),
+                        Host::SPANS => Some((word(self, 4)?, u32::MAX)),
                         _ => None,
                     };
                     self.futex(target, words, asked)
@@ -6529,6 +6700,43 @@ impl<'p> Machine<'p> {
                         "a call to the foreign function `dlsym` for another symbol than `__pthread_get_minstack` among all loaded ones",
                     ))),
                 }
+            }
+            Host::Processors => {
+                let (process, length) = (word(self, 0)? as u32, word(self, 1)?);
+                if process != 0 && process != std::process::id() {
+                    return Err(Fault::Unsupported(String::from(
+                        "a call to the foreign function `sched_getaffinity` for another process than the calling one",
+                    )));
+                }
+                if length == 0 || length % Host::MASK != 0 {
+                    let invalid = Mishap::Code(Host::INVALID as i32);
+                    return self.answered(target, 4, Err(invalid), u64::MAX);
+                }
+                let mask = self.bytes_mut(Self::place(word(self, 2)?), length as usize)?;
+                mask.fill(0);
+                mask[0] = 1;
+                self.write(target, 4, 0)
+            }
+            Host::Sleep => {
+                let (clock, flags) = (word(self, 0)? as u32, word(self, 1)? as u32);
+                if clock != Host::MONOTONIC || flags > Host::MOMENT {
+                    return Err(Fault::Unsupported(format!(
+                        "a call to the foreign function `clock_nanosleep` with the clock {clock} and the flags {flags}, where only the monotonic clock with a duration or with a moment is known"
+                    )));
+                }
+                let asked = Self::place(word(self, 2)?);
+                let (seconds, part) =
+                    (self.read(asked, 8, false)?, self.read(asked + 8, 8, false)?);
+                if seconds > i64::MAX as u64 || part >= Host::SECOND {
+                    return self.write(target, 4, Host::INVALID);
+                }
+                let asked = Duration::new(seconds, part as u32);
+                let span = match flags == Host::MOMENT {
+                    true => asked.saturating_sub(Host::UPTIME + self.clock.elapsed()),
+                    false => asked,
+                };
+                self.write(target, 4, 0)?;
+                self.rest(span)
             }
             Host::Yield => {
                 self.bytes_mut(target, size as usize)?.fill(0);
@@ -15995,11 +16203,11 @@ struct Shelf {
     name: String,
     folder: PathBuf,
     version: (u64, u64, u64),
-    bytes: u64,
+    bytes: Option<u64>,
 }
 
 impl Shelf {
-    fn read(entry: &fs::DirEntry, whole: bool) -> Option<Shelf> {
+    fn read(entry: &fs::DirEntry, whole: Option<bool>) -> Option<Shelf> {
         let name = entry.file_name().into_string().ok()?;
         let mut parts = name.splitn(3, '-');
         let numbers: Vec<u64> = parts
@@ -16026,10 +16234,10 @@ impl Shelf {
             fs::symlink_metadata(folder.join(marker)).is_ok_and(|found| found.is_file())
         });
         (kind.is_dir() && marked).then(|| Shelf {
-            bytes: match whole {
+            bytes: whole.map(|whole| match whole {
                 true => Self::weighed(&folder),
                 false => Self::weighed(&folder.join(Pantry::LIBRARY)),
-            },
+            }),
             name,
             folder,
             version: (numbers[0], numbers[1], numbers[2]),
@@ -16053,8 +16261,18 @@ impl Shelf {
         bytes
     }
 
+    fn whole(self) -> Shelf {
+        Shelf {
+            bytes: Some(Self::weighed(&self.folder)),
+            ..self
+        }
+    }
+
     fn shown(&self) -> String {
-        format!("{} ({} MB)", self.name, self.bytes.div_ceil(1_000_000))
+        match self.bytes {
+            Some(bytes) => format!("{} ({} MB)", self.name, bytes.div_ceil(1_000_000)),
+            None => self.name.clone(),
+        }
     }
 
     fn own(&self) -> bool {
@@ -16117,7 +16335,7 @@ impl Pantry {
     const REMNANT: &'static str = "left by a prune that was interrupted";
     const WORKING: &'static str = "rusterpret-pruning";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
-    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
+    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing. Before a folder is removed a line `removing` names it, because that can take long; a prune that is interrupted leaves the folder under a hidden name, and the next prune removes it.";
 
     fn run(rest: &[&str]) -> ExitCode {
         let (prune, all, dry) = match rest {
@@ -16148,7 +16366,7 @@ impl Pantry {
         }
     }
 
-    fn shelves(&self, whole: bool) -> Vec<Shelf> {
+    fn shelves(&self, whole: Option<bool>) -> Vec<Shelf> {
         let mut shelves: Vec<Shelf> = fs::read_dir(&self.cache)
             .into_iter()
             .flatten()
@@ -16159,7 +16377,7 @@ impl Pantry {
         shelves
     }
 
-    fn remnants(&self) -> Vec<Shelf> {
+    fn remnants(&self, whole: bool) -> Vec<Shelf> {
         let start = format!(".{}-", Self::ASIDE);
         let mut found: Vec<Shelf> = fs::read_dir(&self.cache)
             .into_iter()
@@ -16173,7 +16391,7 @@ impl Pantry {
                 let folder = entry.path();
                 let real = fs::symlink_metadata(&folder).is_ok_and(|found| found.is_dir());
                 (numbered && !rest.is_empty() && real).then(|| Shelf {
-                    bytes: Shelf::weighed(&folder),
+                    bytes: whole.then(|| Shelf::weighed(&folder)),
                     name,
                     folder,
                     version: (0, 0, 0),
@@ -16202,14 +16420,14 @@ impl Pantry {
 
     fn listed(&self) -> ExitCode {
         println!("cache folder {}", self.cache.display());
-        let shelves = self.shelves(true);
+        let shelves = self.shelves(Some(true));
         if shelves.is_empty() {
             println!("no prepared library");
         }
         for shelf in &shelves {
             println!("{}: {}", shelf.shown(), Self::state(shelf));
         }
-        for remnant in self.remnants() {
+        for remnant in self.remnants(true) {
             println!("{}: {}", remnant.shown(), Self::REMNANT);
         }
         ExitCode::SUCCESS
@@ -16244,7 +16462,7 @@ impl Pantry {
                 .ok()
                 .filter(|file| file.try_lock().is_ok()),
         };
-        for shelf in self.shelves(true) {
+        for shelf in self.shelves(None) {
             if shelf.own() {
                 println!("kept {}: this version", shelf.shown());
                 continue;
@@ -16273,9 +16491,14 @@ impl Pantry {
                 }
                 false => "",
             };
+            if !dry {
+                println!("removing {}", shelf.shown());
+            }
+            let shelf = shelf.whole();
+            let bytes = shelf.bytes.unwrap_or(0);
             if dry {
                 println!("would remove {}{early}", shelf.shown());
-                freed += shelf.bytes;
+                freed += bytes;
                 continue;
             }
             let aside = self.cache.join(format!(
@@ -16289,7 +16512,7 @@ impl Pantry {
             match removed {
                 Ok(()) => {
                     println!("removed {}{early}", shelf.shown());
-                    freed += shelf.bytes;
+                    freed += bytes;
                 }
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     println!("gone {}: another process removed it", shelf.name);
@@ -16301,7 +16524,7 @@ impl Pantry {
             }
             drop(held);
         }
-        for remnant in self.remnants() {
+        for remnant in self.remnants(false) {
             let start = format!(".{}-", Self::ASIDE);
             let number = remnant
                 .name
@@ -16319,9 +16542,14 @@ impl Pantry {
                 println!("kept {}: {}; {reason}", remnant.shown(), Self::REMNANT);
                 continue;
             }
+            if !dry {
+                println!("removing {}", remnant.shown());
+            }
+            let remnant = remnant.whole();
+            let bytes = remnant.bytes.unwrap_or(0);
             if dry {
                 println!("would remove {}: {}", remnant.shown(), Self::REMNANT);
-                freed += remnant.bytes;
+                freed += bytes;
                 continue;
             }
             let start = format!(".{}-", Self::ASIDE);
@@ -16338,7 +16566,7 @@ impl Pantry {
             match removed {
                 Ok(()) => {
                     println!("removed {}: {}", remnant.shown(), Self::REMNANT);
-                    freed += remnant.bytes;
+                    freed += bytes;
                 }
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     println!("gone {}: another process removed it", remnant.name);
@@ -16382,11 +16610,11 @@ impl Pantry {
             cache: cache.to_path_buf(),
         };
         let others: Vec<Shelf> = pantry
-            .shelves(false)
+            .shelves(Some(false))
             .into_iter()
             .filter(|shelf| !shelf.own())
             .collect();
-        let bytes: u64 = others.iter().map(|shelf| shelf.bytes).sum();
+        let bytes: u64 = others.iter().filter_map(|shelf| shelf.bytes).sum();
         (!others.is_empty()).then(|| {
             format!(
                 "rusterpret: the cache folder holds {} prepared {} of other versions, {} MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses",
@@ -29287,6 +29515,8 @@ mod limits {
                         | Host::Detach
                         | Host::Myself
                         | Host::Symbol
+                        | Host::Processors
+                        | Host::Sleep
                 )
             })
             .map(|(name, ..)| *name)

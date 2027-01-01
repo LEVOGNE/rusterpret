@@ -1,0 +1,7 @@
+The four mutations that lived in the second round of the reviewer (review-0.1.48-time @ 2584c4ec), against the test of the sleeping threads with the cases 22 to 25 of dozing.rs.
+0 unchanged: GREEN | test result: ok. 1 passed; 0 failed; 0 ignored | 
+due-stale-after-a-wake: RED | test result: FAILED. 0 passed; 1 failed; 0 ignored | assertion `left == right` failed: case 22, x=8000 / left: (200, "false false") / right: (200, "false true")
+beat-of-a-second: RED | test result: FAILED. 0 passed; 1 failed; 0 ignored | assertion `left == right` failed: case 24, x=148 / left: (500, "rusterpret: runtime error in `Dozing::paced`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the  / right: (200, "148")
+due-kept-in-home: RED | test result: FAILED. 0 passed; 1 failed; 0 ignored | the end of the request did not wait for the time of a dropped thread: 8.029027437s
+beat-past-the-moment: GREEN | test result: ok. 1 passed; 0 failed; 0 ignored | 
+0 unchanged again: GREEN | test result: ok. 1 passed; 0 failed; 0 ignored | 

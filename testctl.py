@@ -375,6 +375,75 @@ class Cache:
         return Outcome("executed", "cache-prune", f"{last}, {taken:.1f} s, outside the budget, {shown}")
 
 
+class Leftovers:
+    LIMIT = 300
+    NAMED = re.compile(r"^rusterpret-(\d+)-")
+    PROCESSES = Path("/proc")
+
+    def __init__(self, base):
+        self.folder = base / "target" / "tmp"
+
+    def alive(self, number):
+        if self.PROCESSES.is_dir():
+            return (self.PROCESSES / str(number)).exists()
+        try:
+            os.kill(number, 0)
+        except ProcessLookupError:
+            return False
+        except OSError:
+            return True
+        return True
+
+    def found(self):
+        with os.scandir(self.folder) as entries:
+            for entry in entries:
+                named = self.NAMED.match(entry.name)
+                linked = entry.is_symlink()
+                if named and (linked or entry.is_dir(follow_symlinks=False)):
+                    yield entry.path, int(named.group(1)), linked
+
+    def opened(self, folder):
+        os.chmod(folder, 0o700)
+        with os.scandir(folder) as entries:
+            inner = [entry.path for entry in entries if entry.is_dir(follow_symlinks=False)]
+        for path in inner:
+            self.opened(path)
+
+    def remove(self, path, linked):
+        if linked:
+            os.unlink(path)
+            return
+        try:
+            shutil.rmtree(path)
+        except OSError:
+            self.opened(path)
+            shutil.rmtree(path)
+
+    def cleared(self, green):
+        if not self.folder.is_dir():
+            return Outcome("skipped", "leftovers", "the folder of the tests is not there yet")
+        if not green:
+            left = sum(1 for _ in self.found())
+            return Outcome("skipped", "leftovers", f"the run is not green: {left} folders of tests left as they are, until the next green run")
+        began = time.monotonic()
+        removed = kept = failed = late = 0
+        for path, number, linked in self.found():
+            if time.monotonic() - began > self.LIMIT:
+                late += 1
+            elif self.alive(number):
+                kept += 1
+            else:
+                try:
+                    self.remove(path, linked)
+                    removed += 1
+                except OSError:
+                    failed += 1
+        taken = time.monotonic() - began
+        rest = f", {failed} not removable" if failed else ""
+        rest += f", {late} left because removing took longer than {self.LIMIT} s" if late else ""
+        return Outcome("executed", "leftovers", f"{removed} folders of tests of ended processes removed, {kept} of living processes left{rest}, {taken:.1f} s, outside the budget")
+
+
 class Outcome:
     def __init__(self, group, area, detail):
         self.group = group
@@ -505,7 +574,7 @@ class TestControl:
         "CHANGELOG.md",
         "BENCHMARKS.md",
     )
-    BUDGETS = {"quick": 300, "nightly": 5400, "full": 5400}
+    BUDGETS = {"quick": 300, "nightly": 5400, "full": 6900}
     MEASURED = "acceptance"
     LONGEST = 900
     CALM = 4.0
@@ -554,6 +623,12 @@ class TestControl:
         Fuzzing("fuzz-message", "message", DEEP),
         Fuzzing("fuzz-inputs", "inputs", DEEP),
         Area("cold-start", ["cargo", "test", "--test", "acceptance", "cold_start", "--", "--ignored", "--test-threads", "1", "--nocapture"], DEEP, timeout=2400),
+        Area(
+            "measure-tests",
+            ["cargo", "test", "--release", "--test", "acceptance", "--", "--ignored", "--exact", "benchmark", "endurance", "--test-threads", "1"],
+            ("full",),
+            timeout=2400,
+        ),
         Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], DEEP),
     )
     DEFERRED = (
@@ -855,6 +930,9 @@ class TestControl:
             self.defer(deferred)
         self.schedule()
         self.save()
+        if not self.only:
+            green = not any(outcome.group == "incomplete" for outcome in self.outcomes)
+            self.outcomes.append(Leftovers(self.base).cleared(green))
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
         loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""

@@ -1,0 +1,12 @@
+mac047
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... ok
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... ok
+mac047-dev
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... ok
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... ok
+time048
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... ok
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... ok
+time048-prune
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... ok
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... ok

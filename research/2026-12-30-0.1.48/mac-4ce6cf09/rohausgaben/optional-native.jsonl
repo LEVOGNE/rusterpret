@@ -1,0 +1,2 @@
+{"probe": "send-timeout", "build_exit": 0, "exit": 0, "stdout": "Err(\"SendTimeoutError(..)\")", "stderr": "", "external_ms": 174.936}
+{"probe": "recv-deadline", "build_exit": 0, "exit": 0, "stdout": "Err(Timeout)", "stderr": "", "external_ms": 235.348}

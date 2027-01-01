@@ -1,0 +1,25 @@
+Schritt 1-kalt
+Vorher
+target/tmp/cache: nicht vorhanden
+cargo test --locked --test acceptance -- two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended
+
+running 1 test
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... FAILED
+
+failures:
+
+---- two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended stdout ----
+
+thread 'two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended' (72824667) panicked at tests/acceptance.rs:912:18:
+cache folder: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.00s
+
+Exit-Code 101
+Nachher
+target/tmp/cache: nicht vorhanden

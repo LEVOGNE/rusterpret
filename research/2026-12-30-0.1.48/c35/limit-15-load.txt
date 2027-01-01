@@ -1,0 +1,11 @@
+run 1 under 256 computing loops, 07:06:02, load 44.21 31.14 57.53
+thread 'waiting_for_an_analysis_process_counts_against_the_limit' (2803635) panicked at tests/acceptance.rs:8065:9:
+rusterpret: p4.rs was not prepared within the limit of 15 s: 822 ms went to waiting for a free analysis process and 14321 ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with --analysis-limit <seconds>.
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 29.72s
+run 2 under 256 computing loops, 07:06:41, load 162.83 63.29 67.23
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 28.27s
+run 3 under 256 computing loops, 07:07:10, load 212.42 84.87 74.29
+thread 'waiting_for_an_analysis_process_counts_against_the_limit' (2807135) panicked at tests/acceptance.rs:8065:9:
+rusterpret: p4.rs was not prepared within the limit of 15 s: 1631 ms went to waiting for a free analysis process and 13455 ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with --analysis-limit <seconds>.
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 28.65s
+ended 07:07:39, load 242.48 104.38 81.12

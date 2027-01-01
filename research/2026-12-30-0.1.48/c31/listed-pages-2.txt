@@ -1,0 +1,16 @@
+running 1 test
+C31 pages/d02-environment.rs built=162 all=976 different=[16]
+C31 found2/01-std-source-path-two-forms.rs built=84 all=580 different=[-7, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39]
+C31 found2/02-hash-table-layout.rs built=111 all=671 different=[-7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39]
+C31 found2/03-caught-panics-keep-memory.rs built=88 all=49041 different=[]
+test pages_of_the_review_answer_like_native_rust_where_they_did has been running for over 60 seconds
+C31 found2/04-caught-panics-exhaust-the-heap.rs built=97 all=63555 different=[-7, 1]
+C31 found2/05-arguments-and-variables-are-empty.rs built=83 all=457 different=[-7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39]
+C31 found2/06-backtrace-status.rs built=84 all=452 different=[0]
+C31 found2/07-type-id-text.rs built=83 all=450 different=[0]
+C31 found2/08-panic-allocation-count.rs built=86 all=619 different=[-7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39]
+C31 found2/09-hash-capacity.rs built=92 all=477 different=[-7, 1, 2, 3, 4, 5, 6, 7]
+pages/d02-environment.rs: 1 inputs differ ([16]), expected 2 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+test pages_of_the_review_answer_like_native_rust_where_they_did ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 118.47s
+real	2m5,490s

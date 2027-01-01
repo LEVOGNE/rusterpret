@@ -1,0 +1,15 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.47 serving <PRUEFORDNER>/fixtures
+http://127.0.0.1:21900/
+prepared health.rs version 1 in 238 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared park.rs version 1 in 18 ms (ready, 1079 library functions kept, 44 translated, 44 sent)
+GET /park?x=0 -> 200 OK X-Rusterpret-Steps=2149 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared receive.rs version 1 in 31 ms (ready, 1079 library functions kept, 244 translated, 244 sent)
+GET /receive?x=0 -> 200 OK X-Rusterpret-Steps=3669 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /park?x=3 -> 200 OK X-Rusterpret-Steps=2149 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /park?x=15 -> 200 OK X-Rusterpret-Steps=2149 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /receive?x=3 -> 200 OK X-Rusterpret-Steps=47495243 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /receive?x=15 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=steps X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

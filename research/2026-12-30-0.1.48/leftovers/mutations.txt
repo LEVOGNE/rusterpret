@@ -1,0 +1,13 @@
+0 unchanged: GREEN | 
+follows a link in the place of a folder: RED | skipped    leftovers       the folder of the tests is not there yet / skipped    leftovers       the run is not green: 3 folders of tests left as they are, until the next green run
+a link in the place of a folder is left: RED | skipped    leftovers       the folder of the tests is not there yet / skipped    leftovers       the run is not green: 3 folders of tests left as they are, until the next green run
+follows the links inside a folder: RED | assertion `left == right` failed: what a link in a folder of a test points to stays: only the link is removed / left: (None, None)
+removes the folder of a living process: RED | skipped    leftovers       the folder of the tests is not there yet / skipped    leftovers       the run is not green: 3 folders of tests left as they are, until the next green run
+every process counts as living: RED | skipped    leftovers       the folder of the tests is not there yet / skipped    leftovers       the run is not green: 3 folders of tests left as they are, until the next green run
+removes after a run that is not green: RED | skipped    leftovers       the folder of the tests is not there yet / executed   leftovers       2 folders of tests of ended processes removed, 1 of living processes left, 0.0 s, outside the budget
+removes a file with the name of a folder: RED | skipped    leftovers       the folder of the tests is not there yet / skipped    leftovers       the run is not green: 4 folders of tests left as they are, until the next green run
+no limit of time: RED | skipped    leftovers       the folder of the tests is not there yet / skipped    leftovers       the run is not green: 3 folders of tests left as they are, until the next green run
+any name that starts with rusterpret: RED | assertion `left == right` failed: skipped    leftovers       the folder of the tests is not there yet / left = sum(1 for _ in self.found())
+0 unchanged (with folders without rights): GREEN | 
+a folder without rights is not made writable: RED | executed   leftovers       1 folders of tests of ended processes removed, 1 of living processes left, 1 not removable, 0.0 s, outside the budget / executed   leftovers       0 folders of tests of ended processes removed, 0 of living processes left, 3 left because removing took longer than -1 s, 0.0 s, outside the bu
+making writable follows a link: RED | assertion `left == right` failed: a folder outside that a link points to keeps its rights

@@ -137,6 +137,346 @@ yavaşıydı. `cargo install` onunla 28.1 ila 28.8 s, onsuz 25.2 ila 26.0 s sür
 denetimi diski 60 s boyunca yüzde 28 ila 33 ile meşgul ederken çalıştı (`lto-2-reversed.txt`).
 Release profili değişmedi: 0.1.40'tan beri olduğu gibi tek bir birim.
 
+## 0.1.48
+
+0.1.48, bir sayfanın Linux'ta bir süre beklemesine izin verir (`thread::sleep`, `park_timeout`,
+`Condvar::wait_timeout`, `recv_timeout`), `available_parallelism` sorusunu yanıtlar ve `cache prune`
+satırını bir klasörü kaldırmadan önce yazar. Bunların hiçbiri beklemeyen bir isteğin yolunda
+değildir. 2026-12-31'de paketlenmiş crate'ten kurulan programla ölçüldü, 2,894,088 bayt (sha256
+`e5591899024984dd`, checkout'tan ve `cargo install --path` ile aynı baytlar), crates.io'dan
+kurulduğu haliyle 0.1.47'ye karşı, 2,872,176 bayt (sha256 `4c8659e5772fe3b7`).
+
+**Makine, 0.1.47 için olduğu gibi sakin değildi, ve bu bölümün hiçbir sayısı 0.1.47'den önceki bir
+bölümün bir sayısıyla karşılaştırılamaz.** Makinenin başka bir kullanıcısı bütün gün boyunca 32
+mantıksal işlemci üzerinde yaklaşık 16'lık sürekli bir yük çalıştırdı; öğleden sonranın sırayla
+turları sırasında yük 17.6 ila 25.7, diskin baskısı 300 s boyunca yüzde 4.4 ila 16.4 idi, bir önceki
+günden daha yüksek; akşamın çaprazlanmış çalıştırmasında yük 16.1 ila 17.8 idi ve diskin neredeyse
+hiç baskısı yoktu, ve ikisinin arasındaki tam ölçüm kendi sayılarıyla anlatılır. Bir karşılaştırma,
+0.1.47'nin bölümünde olduğu gibi ölçümün kendisindeki kontrolle sayılır: aynı baytlar iki dosya
+olarak çalışır, ve ikisi en fazla yüzde 2 uzak durur ve aralıkları örtüşür. Ve bu sürümün
+izlediği ilk kural olan kurala göre (`CONTRIBUTING.md`, "Profiles"): tek bir kontrol tek bir
+çekiliştir, bu yüzden bir belgenin adlandırdığı bir fark, klasörleri yeniden oluşturulmuş iki
+çalıştırmada ölçülür.
+
+### 0.1.48'de sırayla kurulu programlar
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-31, 14:52'den 15:00'e kadar ve 15:00'ten 15:08'e kadar |
+| Donanım | Linux test makinesi, bkz. "Nasıl ölçülür" |
+| Programlar | crates.io'dan kuruldukları haliyle 0.1.40 ve 0.1.47; 0.1.47'nin dosyasının bir kopyası; paketlenmiş crate'inden checkout'un dışına kurulan 0.1.48; onun dosyasının bir kopyası; her biri aynı uzunlukta bir yola kopyalandı |
+| Yük | `fib(27)`, 30 istek; adım sınırının sona erdirdiği 5 istek; `/vorgaenge?status=offen` için 300 istek (`vorgaenge.rs`, `records.rs` ile birlikte); her program her turda yeniden başlatıldı |
+| Çalıştırmalar | klasörleri yeniden oluşturulmuş iki çalıştırma, her biri sayılmayan bir tur ve sırası her turda yeniden çekilen 15 tur (tohumlar 20261231 ve 20270101, önceden yazıldı); turların medyanlarının medyanı, fib(27) için en düşük ve en yüksek turla |
+| Makine | sürekli yabancı yük: ilk çalıştırmada 17.9 ila 22.1, ikincide 17.9 ila 22.6; diskin baskısı 300 s boyunca yüzde 10.3 ila 16.4 ve 9.0 ila 10.7 (`research/2026-12-30-0.1.48/measurement/`) |
+
+Milisaniye, az olan daha iyidir:
+
+| Program | fib(27), ilk çalıştırma | ikinci çalıştırma | adım sınırı, ilk çalıştırma | ikinci çalıştırma | `vorgaenge.rs`, ilk çalıştırma | ikinci çalıştırma |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| kurulduğu haliyle 0.1.40 | 32.972 (32.700 ila 36.607) | 32.858 (32.684 ila 48.942) | 510.640 | 508.179 | 0.477 | 0.475 |
+| kurulduğu haliyle 0.1.47 | 33.967 (33.445 ila 42.267) | 33.960 (33.302 ila 47.552) | 522.509 | 522.178 | 0.477 | 0.477 |
+| 0.1.47, aynı dosyanın bir kopyası | 33.799 (33.467 ila 47.634) | 33.829 (33.399 ila 50.761) | 520.960 | 521.617 | 0.478 | 0.482 |
+| paketlenmiş crate'inden 0.1.48 | 32.957 (32.650 ila 44.840) | 32.871 (32.622 ila 48.757) | 509.118 | 513.030 | 0.475 | 0.475 |
+| 0.1.48, aynı dosyanın bir kopyası | 32.977 (32.616 ila 46.204) | 32.927 (32.591 ila 34.420) | 510.972 | 509.588 | 0.477 | 0.475 |
+
+-  **Kontrol iki çalıştırmada da tutar.** 0.1.47'nin iki dosyası fib(27) için yüzde 0.5 ve 0.4, adım
+  sınırı için yüzde 0.3 ve 0.1 uzak durur; 0.1.48'in iki dosyası fib(27) için yüzde 0.06 ve 0.17,
+  adım sınırı için yüzde 0.4 ve 0.7 uzak durur. Bütün aralıklar örtüşür.
+-  **fib(27):** 0.1.48, iki çalıştırmada da kurulduğu haliyle 0.1.47'nin yüzde 3.0 ve 3.2 altında ve
+  sabit sürüm 0.1.40'ın yüzde 0.05 içinde durur (0.05 altında ve 0.04 üzerinde). Bu, yüzde 4'lük
+  eşiğin altındadır ve buna kazanç denmez: 0.1.48'deki hiçbir şey bu yolu değiştirmez, ve
+  "Programdaki bir metnin uzunluğunun değeri" bölümü tek bir kaynağın yüzde 1.6 uzak duran
+  derlemelerini gösterir.
+-  **Adım sınırının durdurduğu istek:** 0.1.47'nin yüzde 2.6 ve 1.7 altında, 0.1.40'ın yüzde 0.3
+  altında ve yüzde 1.0 üzerinde.
+-  **crates.io'dan kurulduğu haliyle 0.1.47 burada fib(27) için 0.1.40'ın yüzde 3.0 ve 3.4 üzerinde
+  durur.** 0.1.47'nin bölümü programı paketlenmiş crate'inden ölçtü, 2,872,096 bayt, ve onu
+  0.1.40'ın yüzde 0.2 ve 1.2 üzerinde buldu; crates.io'nun teslim ettiği program 2,872,176 bayttır,
+  ve bu onun turlardaki ilk ölçümüdür. Yine yüzde 4'ün altında, ve 0.1.47'nin bölümünün
+  söylediğinden büyük olduğu için adı geçer.
+-  **`vorgaenge.rs`:** her programla aynı 9957 adımla 0.475 ila 0.482 ms.
+-  Tek tek turlar iki çalıştırmada da yüksek durur, fib(27) için 50.761 ms'ye ve adım sınırında
+  801.156 ms'ye kadar. Turların medyanları bunlardan kaymaz.
+
+### 0.1.48'de sırayla düzenlemeden sonraki istek
+
+| | |
+| --- | --- |
+| Tarih | 2026-12-31, 15:09'dan 15:32'ye kadar ve 15:33'ten 16:11'e kadar |
+| Programlar | crates.io'dan kurulduğu haliyle 0.1.47, dosyasının bir kopyası, paketlenmiş crate'inden 0.1.48, onun dosyasının bir kopyası; her biri aynı uzunlukta bir yolda |
+| Yük | 0.1.47'nin bölümünde olduğu gibi: `doubled.rs` (7 satır), `scope.rs` (59 satır) ve `abstractions.rs` (196 satır) dosyalarının bir düzenlemesinden sonra 100'er istek; `vorgaenge.rs` yanında `records.rs` dosyasının bir düzenlemesinden sonra 100; `research/2026-12-04-first-crate/` projesinin sayfasının bir düzenlemesinden sonra 20; her turda üçünün her biri için yeniden başlatılan bir sunucu; bütün programlar için sayfanın tek bir klasörü, önbellek klasörleri aynı uzunlukta adlarla |
+| Çalıştırmalar | klasörleri yeniden oluşturulmuş iki çalıştırma, her biri sayılmayan bir tur ve sırası her turda yeniden çekilen 30 tur (tohumlar 20261231 ve 20270101); turların medyanlarının medyanı, en düşük ve en yüksek turla |
+| Makine | sürekli yabancı yük ilk çalıştırmada 17.6 ila 25.7, ikincide 18.1 ila 22.3; diskin baskısı 300 s boyunca yüzde 4.4 ila 9.0 ve 5.3 ila 10.1 (`research/2026-12-30-0.1.48/measurement/`) |
+
+Milisaniye, az olan daha iyidir; ilk çalıştırma:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.47 | 0.1.47, kopya | 0.1.48 | 0.1.48, kopya |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | 6.238 (5.525 ila 8.105) | 6.837 (5.706 ila 8.378) | 6.626 (5.347 ila 8.509) | 6.467 (5.703 ila 7.918) |
+| 59 satır | 7.718 (6.685 ila 10.099) | 8.105 (7.147 ila 10.802) | 7.893 (6.907 ila 10.800) | 7.912 (6.937 ila 10.122) |
+| 196 satır | 34.393 (28.585 ila 44.378) | 36.573 (30.346 ila 48.359) | 35.478 (29.028 ila 46.297) | 35.898 (29.569 ila 45.470) |
+| bir modül, sayfa ve 101 satırlık modül | 23.852 (19.516 ila 29.084) | 24.750 (21.150 ila 30.453) | 24.598 (20.929 ila 60.544) | 24.973 (20.631 ila 30.468) |
+| bir crate'li bir projenin sayfası | 7.140 (6.271 ila 9.705) | 7.271 (6.553 ila 9.547) | 7.221 (6.302 ila 9.170) | 7.206 (6.407 ila 9.501) |
+
+İkinci çalıştırma:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.47 | 0.1.47, kopya | 0.1.48 | 0.1.48, kopya |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | 5.999 (5.549 ila 6.422) | 6.016 (5.726 ila 6.616) | 5.975 (5.647 ila 7.086) | 6.014 (5.773 ila 7.619) |
+| 59 satır | 7.325 (6.922 ila 8.263) | 7.460 (7.117 ila 8.863) | 7.489 (6.962 ila 9.351) | 7.413 (7.013 ila 9.528) |
+| 196 satır | 30.109 (28.351 ila 38.982) | 32.194 (29.164 ila 41.898) | 32.446 (28.884 ila 43.643) | 32.048 (28.927 ila 34.122) |
+| bir modül, sayfa ve 101 satırlık modül | 20.234 (19.420 ila 28.833) | 21.309 (19.621 ila 27.953) | 20.996 (19.801 ila 28.452) | 21.658 (19.744 ila 22.615) |
+| bir crate'li bir projenin sayfası | 6.701 (6.395 ila 8.771) | 6.860 (6.445 ila 7.529) | 6.860 (6.345 ila 7.888) | 6.852 (6.619 ila 7.476) |
+
+Medyanların uzaklıkları, yüzde olarak, ilk çalıştırma ve ikinci çalıştırma:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.47, kopyası ona karşı | 0.1.48, kopyası ona karşı | 0.1.48, 0.1.47'ye karşı | 0.1.48, 0.1.47'nin kopyasına karşı |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | +9.60 ve +0.28 | -2.40 ve +0.65 | +6.22 ve -0.40 | -3.09 ve -0.68 |
+| 59 satır | +5.01 ve +1.84 | +0.24 ve -1.01 | +2.27 ve +2.24 | -2.62 ve +0.39 |
+| 196 satır | +6.34 ve +6.92 | +1.18 ve -1.23 | +3.15 ve +7.76 | -2.99 ve +0.78 |
+| bir modül, sayfa ve 101 satırlık modül | +3.76 ve +5.31 | +1.52 ve +3.15 | +3.13 ve +3.77 | -0.61 ve -1.47 |
+| bir crate'li bir projenin sayfası | +1.83 ve +2.37 | -0.21 ve -0.12 | +1.13 ve +2.37 | -0.69 ve +0.00 |
+
+-  **Kontrol iki çalıştırmanın hiçbirinde tutmaz.** 0.1.47'nin iki dosyası ilk çalıştırmada yüzde
+  9.60'a, ikincisinde yüzde 6.92'ye kadar uzak durur, ikisinde de 196 satır için. Kurala göre iki
+  çalıştırma da arama çalıştırmasıdır.
+-  **0.1.47 ile 0.1.48 arasında hiçbir fark gösterilmez.** 0.1.48, 0.1.47'nin yüzde 0.40 altı ile
+  yüzde 7.76 üstü arasında ve 0.1.47'nin kopyasının yüzde 3.09 altı ile yüzde 0.78 üstü arasında
+  durur: 0.1.47'nin kendisine olan uzaklığının içinde. Ne bir kazanç ne bir kayıp ileri sürülür.
+-  **Bu iki çalıştırmanın dışlamadığı şey:** kontrolün büyüklüğüne kadar bir fark, küçük sayfalar
+  için yaklaşık yüzde 10, 196 satır için yaklaşık yüzde 7.
+-  **Bir kol bütün bir çalıştırma boyunca düşük durur, iki kez aynı kol.** Kurulduğu haliyle 0.1.47,
+  iki çalıştırmada da her sayfa için kendi kopyasının altında durur. `CONTRIBUTING.md` içindeki
+  M19'un anlattığı budur: bir kol bir çalıştırma boyunca, ne baytlarından ne yollarından gelen
+  birkaç yüzde taşıyabilir.
+
+### 0.1.48'de düzenlemeden sonraki istek, programlar ve klasörler çaprazlanmış
+
+Yukarıdaki iki çalıştırma tutmadığı için, çalışmadan önce bir deneme daha, okunuşu ve neyin
+sayılacağıyla birlikte belirlendi: bir kol bir program ve onun klasörleridir, bu yüzden ikisi
+çaprazlandı. Dört program ve dört yer, bir yer bir önbellek klasörü ve sayfaların klasörleridir;
+sekiz Latin karesi, böylece 32 turda her program her yerde 8 kez çalıştı; turların sırası, bir tur
+içindeki sıra ve kareler önceden yazılan 20270102 tohumuyla çekildi; sayılmayan bir kare, içinde her
+program kütüphanesini her yerde hazırladı; önceden olduğu gibi her sayfa için yeniden başlatılan bir
+sunucu. Kanıt sayılmak için: 7 satır, 196 satır ve modül için aynı baytlara sahip iki çift de en
+fazla yüzde 2 uzak ve aralıkları örtüşür. 2026-12-31, 22:00'den 22:22'ye kadar, sürekli yabancı yük
+16.1 ila 17.8, diskin neredeyse hiç baskısı yok (60 s boyunca en fazla yüzde 0.1); yukarıdaki iki
+çalıştırmada bu yoktu (`research/2026-12-30-0.1.48/measurement/crossed.txt`).
+
+32 turun medyanı, en düşük ve en yüksekle, milisaniye, az olan daha iyidir:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.47 | 0.1.47, kopya | 0.1.48 | 0.1.48, kopya |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | 5.793 (5.329 ila 8.281) | 5.758 (5.427 ila 7.336) | 5.814 (5.521 ila 7.923) | 5.840 (5.568 ila 7.867) |
+| 59 satır | 7.114 (6.704 ila 9.817) | 7.099 (6.770 ila 8.770) | 7.156 (6.765 ila 9.520) | 7.193 (6.810 ila 9.634) |
+| 196 satır | 30.271 (28.689 ila 43.315) | 30.319 (28.663 ila 40.974) | 30.319 (28.832 ila 43.849) | 30.474 (28.943 ila 44.068) |
+| bir modül, sayfa ve 101 satırlık modül | 21.097 (19.508 ila 28.513) | 21.012 (19.696 ila 28.693) | 21.144 (19.797 ila 29.862) | 21.123 (19.738 ila 29.335) |
+| bir crate'li bir projenin sayfası | 6.543 (6.192 ila 8.091) | 6.518 (6.323 ila 8.618) | 6.542 (6.353 ila 8.000) | 6.546 (6.374 ila 8.683) |
+
+Medyanların uzaklıkları, yüzde olarak:
+
+| Düzenlemeden sonraki istek, düzenlenen | 0.1.47, kopyası ona karşı | 0.1.48, kopyası ona karşı | 0.1.48, 0.1.47'ye karşı | 0.1.48, kopya, 0.1.47'nin kopyasına karşı |
+| --- | ---: | ---: | ---: | ---: |
+| 7 satır | -0.60 | +0.45 | +0.36 | +1.42 |
+| 59 satır | -0.21 | +0.52 | +0.59 | +1.32 |
+| 196 satır | +0.16 | +0.51 | +0.16 | +0.51 |
+| bir modül, sayfa ve 101 satırlık modül | -0.40 | -0.10 | +0.22 | +0.53 |
+| bir crate'li bir projenin sayfası | -0.38 | +0.06 | -0.02 | +0.43 |
+
+Her yerin gördüğü 32 turun medyanı, dört programın hepsi üzerinden:
+
+| Düzenlemeden sonraki istek, düzenlenen | yer 0 | yer 1 | yer 2 | yer 3 | en yüksek, en düşüğe karşı, yüzde |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7 satır | 5.800 | 5.810 | 5.800 | 5.784 | 0.45 |
+| 59 satır | 7.127 | 7.143 | 7.106 | 7.119 | 0.52 |
+| 196 satır | 30.500 | 30.214 | 30.128 | 30.438 | 1.23 |
+| bir modül, sayfa ve 101 satırlık modül | 21.196 | 21.033 | 21.017 | 21.175 | 0.85 |
+| bir crate'li bir projenin sayfası | 6.544 | 6.555 | 6.528 | 6.520 | 0.54 |
+
+-  **Kontrol beşinin hepsi için tutar.** Aynı baytlara sahip iki çift de en fazla yüzde 0.60 uzak
+  durur, ve her aralık örtüşür.
+-  **0.1.48, 0.1.47'ye karşı:** bir sürümün bir dosyasının ötekinin bir dosyasıyla dört eşleşmesinin
+  hepsi üzerinden yüzde 0.02 altı ile yüzde 1.42 üstü arasında. Düzenlemeden sonraki istek için
+  hiçbir fark gösterilmez; en yüksek eşleşme, koşul olarak belirlenen yüzde 2'nin altında kalır.
+-  **Hiçbir yer ayrı durmaz:** dört yer en fazla yüzde 1.23 farklıdır (196 satır). Bu çalıştırmada
+  M19'un etkisi ne bir programla ne bir klasörle ortaya çıktı; diskte baskı olmadan çalıştı, bu
+  yüzden yukarıdaki iki çalıştırmada bir kolun yüzde 6 ila 10'unu neyin taşıdığını söylemez.
+
+### 0.1.48'in tam ölçümü
+
+`measure.py` betiğinin her aşaması iki kez çalıştı, her seferinde kendisi için yeniden oluşturulmuş,
+kendine ait bir önbellek klasörü olan bir checkout'ta, `eb81b35c` üzerinde: 17:05'ten 17:39'a kadar
+bir kontrol ve 17:43'ten 19:16'ya kadar ölçüm, ardından 2026-12-31'de 19:33'ten 20:10'a kadar bir
+kontrol ve 20:10'dan 22:00'ye kadar ölçüm. Programlar crates.io'dan kurulduğu haliyle 0.1.47 ve
+paketlenmiş crate'inden 0.1.48'dir, aynı uzunlukta yollarda; kontrol, kendi dosyasının bir
+kopyasına karşı 0.1.47'dir. 0.1.47 için olduğu gibi
+`research/2026-12-30-0.1.47/measurement/measure047.py` üzerinden ve `--load 24` ile başlatıldı.
+Günlük, başka süreçlerin her çalıştırmada ne kullandığını adlandırır: ilk ölçümün 30 çalıştırmasında
+13.2 ila 15.1 işlemci, ikincininkilerde 13.2 ila 16.2, her kontrolün 12 çalıştırmasında 14.5 ila
+15.2 ve 14.1 ila 15.3.
+
+16:14'teki ilk kontrol 11 dakika sonra tek bir tablo olmadan bitti: bu sürümde testlerin
+yardımcılarına eklenen bir bekçi, ölçümün başlattığı iki testi bozmuştu (bkz. değişiklik günlüğünde
+"Hatalar"). `eb81b35c` içinde, iki testin üç satırında onarıldılar; `src`, `a3d7b138`
+durumununkidir, ve ölçülen program paketlenmiş crate'inkidir.
+
+Üç çalıştırmayla kontrol, her çalıştırmadan önce kütüphaneler sayfa önbelleğinden çıkarılarak ilk
+ölçümde 25 satırın 10'u, ikincisinde 13'ü için, ve kütüphaneler yeniden yazılarak 13 ve 11'i için
+tutar. Kontrolü tutmayan bir satır, ne gösterirse göstersin, bir arama çalıştırmasıdır. Sırayla üç
+çalıştırmanın medyanlarının medyanı, en düşük ve en yüksekle, milisaniye, az olan daha iyidir,
+kütüphaneler çıkarılarak; ilk ölçüm:
+
+| Ölçüm | Örnek sayısı | 0.1.47, üç çalıştırmanın medyanı | 0.1.48, üç çalıştırmanın medyanı | 0.1.48, 0.1.47'ye karşı, yüzde | aynı program iki kez, yüzde | sayılır |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.368 (7.139 ila 8.829) | 8.605 (7.253 ila 8.649) | +16.8 | +0.4 | kanıt¹ |
+| yeni bir sürecin ilk isteği | 20 | 34.675 (33.704 ila 35.495) | 35.410 (34.716 ila 35.776) | +2.1 | +0.8 | kanıt |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.165 (0.160 ila 0.171) | 0.168 (0.167 ila 0.175) | +1.8 | +7.0 | arama çalıştırması |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.351 (6.157 ila 6.357) | 6.417 (6.295 ila 6.743) | +1.0 | -1.6 | kanıt |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.988 (7.492 ila 8.171) | 8.213 (8.042 ila 8.642) | +2.8 | -0.7 | kanıt |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.283 (10.085 ila 10.805) | 10.293 (10.257 ila 11.130) | +0.1 | -0.7 | kanıt |
+| fib(27) isteği, yorumlanmış | 30 | 34.406 (34.311 ila 35.773) | 33.149 (32.995 ila 33.297) | -3.7, aralıklar ayrı | +3.4, aralıklar ayrı | arama çalıştırması |
+| fib(27) native Rust, süreç içinde | 300 | 0.652 (0.605 ila 0.665) | 0.609 (0.606 ila 0.658) | -6.6 | -7.5 | arama çalıştırması |
+| adım sınırının durdurduğu istek | 10 | 533.482 (518.783 ila 548.783) | 536.811 (511.464 ila 561.557) | +0.6 | +1.1, aralıklar ayrı | arama çalıştırması |
+| düzenlemeden sonraki istek, 196 satır | 300 | 37.054 (31.819 ila 37.065) | 39.376 (36.508 ila 39.474) | +6.3 | +0.7 | kanıt² |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 25.570 (22.428 ila 25.644) | 26.299 (25.401 ila 26.413) | +2.9 | -6.8 | arama çalıştırması |
+| bir kaydı saklayan form (`sync_all`) | 300 | 155.896 (144.906 ila 166.846) | 167.013 (155.849 ila 167.110) | +7.1 | +27.1 | arama çalıştırması |
+| zaten saklanmış bir kayıt için form | 300 | 0.423 (0.419 ila 0.459) | 0.418 (0.409 ila 0.439) | -1.2 | +10.0 | arama çalıştırması |
+| depodan okunan liste | 300 | 0.402 (0.399 ila 0.435) | 0.414 (0.382 ila 0.418) | +3.0 | +2.8 | arama çalıştırması |
+| `doubled.rs` | 2,000 | 0.169 (0.169 ila 0.174) | 0.163 (0.153 ila 0.186) | -3.6 | -10.6 | arama çalıştırması |
+| `numbers.rs` | 2,000 | 0.464 (0.457 ila 0.476) | 0.445 (0.440 ila 0.466) | -4.1 | -3.0 | arama çalıştırması |
+| `shapes.rs` | 2,000 | 0.376 (0.372 ila 0.411) | 0.362 (0.361 ila 0.370) | -3.7, aralıklar ayrı | -0.5 | kanıt |
+| `collections.rs` | 2,000 | 1.071 (1.071 ila 1.077) | 1.046 (1.042 ila 1.067) | -2.3, aralıklar ayrı | -1.7 | kanıt |
+| `abstractions.rs` | 2,000 | 0.390 (0.380 ila 0.394) | 0.368 (0.364 ila 0.406) | -5.6 | -2.2 | arama çalıştırması |
+| `system.rs` | 2,000 | 0.502 (0.490 ila 0.511) | 0.475 (0.468 ila 0.516) | -5.4 | -2.5 | arama çalıştırması |
+| `waiting.rs` | 2,000 | 0.222 (0.219 ila 0.229) | 0.215 (0.211 ila 0.252) | -3.2 | +4.9 | arama çalıştırması |
+| `details.rs` | 2,000 | 0.835 (0.830 ila 0.838) | 0.823 (0.811 ila 0.841) | -1.4 | +2.6 | arama çalıştırması |
+| `math.rs` | 2,000 | 3.287 (3.254 ila 3.301) | 3.241 (3.170 ila 3.287) | -1.4 | -1.0 | kanıt |
+| `integers.rs` | 2,000 | 8.883 (8.705 ila 9.552) | 8.786 (8.764 ila 8.854) | -1.1 | -1.4, aralıklar ayrı | arama çalıştırması |
+| `vorgaenge.rs`, `records.rs` ile birlikte | 2,000 | 0.343 (0.342 ila 0.345) | 0.347 (0.336 ila 0.347) | +1.2 | +0.9 | kanıt |
+
+¹ Kontrol tutar, ama uzaklık sürümden gelmez: başlangıcın iki programla da ve öteki tablonun
+kontrolünde iki düzeyi vardır, ve satır kütüphaneler yazılarak yüzde -9.7 okur. Düzeylerin ne
+olduğu bilinmiyor.
+
+² Kontrol tutar, ama uzaklık sürümden gelmez: kütüphaneler yazılarak aynı satır yüzde -16.5 okur.
+Bunlar, nedeni bilinmeyen M19'un iki düzeyidir.
+
+İkinci ölçüm:
+
+| Ölçüm | Örnek sayısı | 0.1.47, üç çalıştırmanın medyanı | 0.1.48, üç çalıştırmanın medyanı | 0.1.48, 0.1.47'ye karşı, yüzde | aynı program iki kez, yüzde | sayılır |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.127 (7.121 ila 7.248) | 7.338 (7.208 ila 8.972) | +3.0 | +2.4 | arama çalıştırması |
+| yeni bir sürecin ilk isteği | 20 | 34.273 (34.234 ila 34.425) | 35.177 (34.582 ila 37.028) | +2.6, aralıklar ayrı | +1.4 | kanıt |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.153 (0.146 ila 0.159) | 0.168 (0.165 ila 0.170) | +9.8, aralıklar ayrı | -10.2 | arama çalıştırması |
+| düzenlemeden sonraki istek, 7 satır | 300 | 42.363 (6.181 ila 44.652) | 7.192 (6.446 ila 7.917) | -83.0 | +0.4 | kanıt³ |
+| düzenlemeden sonraki istek, 59 satır | 300 | 23.040 (7.973 ila 45.960) | 9.010 (8.154 ila 9.982) | -60.9 | +0.2 | kanıt³ |
+| düzenlemeden sonraki istek, tip hatası | 300 | 39.769 (9.969 ila 47.383) | 12.697 (10.988 ila 13.064) | -68.1 | +0.1 | kanıt³ |
+| fib(27) isteği, yorumlanmış | 30 | 33.568 (33.343 ila 34.997) | 32.934 (32.744 ila 46.048) | -1.9 | +5.0 | arama çalıştırması |
+| fib(27) native Rust, süreç içinde | 300 | 0.653 (0.614 ila 0.660) | 0.662 (0.606 ila 0.719) | +1.4 | +7.5 | arama çalıştırması |
+| adım sınırının durdurduğu istek | 10 | 539.596 (522.599 ila 540.614) | 536.848 (515.232 ila 621.084) | -0.5 | +3.1 | arama çalıştırması |
+| düzenlemeden sonraki istek, 196 satır | 300 | 38.371 (37.531 ila 40.760) | 37.490 (36.032 ila 37.645) | -2.3 | -0.6 | kanıt |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 31.064 (25.739 ila 33.798) | 27.075 (26.003 ila 47.545) | -12.8 | +0.1 | kanıt |
+| bir kaydı saklayan form (`sync_all`) | 300 | 178.389 (157.413 ila 255.492) | 225.941 (155.729 ila 245.551) | +26.7 | +15.2, aralıklar ayrı | arama çalıştırması |
+| zaten saklanmış bir kayıt için form | 300 | 0.415 (0.408 ila 0.423) | 0.420 (0.408 ila 0.462) | +1.2 | -1.7 | kanıt |
+| depodan okunan liste | 300 | 0.390 (0.384 ila 0.394) | 0.384 (0.378 ila 0.462) | -1.5 | -7.3 | arama çalıştırması |
+| `doubled.rs` | 2,000 | 0.152 (0.150 ila 0.165) | 0.152 (0.147 ila 0.155) | +0.0 | -5.4 | arama çalıştırması |
+| `numbers.rs` | 2,000 | 0.452 (0.447 ila 0.466) | 0.450 (0.442 ila 0.455) | -0.4 | +1.8 | kanıt |
+| `shapes.rs` | 2,000 | 0.363 (0.362 ila 0.383) | 0.366 (0.356 ila 0.368) | +0.8 | +1.9, aralıklar ayrı | arama çalıştırması |
+| `collections.rs` | 2,000 | 1.066 (1.060 ila 1.082) | 1.033 (1.020 ila 1.047) | -3.1, aralıklar ayrı | +2.5 | arama çalıştırması |
+| `abstractions.rs` | 2,000 | 0.379 (0.372 ila 0.393) | 0.371 (0.363 ila 0.376) | -2.1 | +1.9 | kanıt |
+| `system.rs` | 2,000 | 0.494 (0.491 ila 0.508) | 0.473 (0.466 ila 0.491) | -4.3 | +3.1 | arama çalıştırması |
+| `waiting.rs` | 2,000 | 0.222 (0.212 ila 0.230) | 0.212 (0.207 ila 0.222) | -4.5 | +6.5, aralıklar ayrı | arama çalıştırması |
+| `details.rs` | 2,000 | 0.820 (0.819 ila 0.862) | 0.807 (0.794 ila 0.850) | -1.6 | +1.4 | kanıt |
+| `math.rs` | 2,000 | 3.327 (3.273 ila 3.377) | 3.225 (3.187 ila 3.284) | -3.1 | -1.2 | kanıt |
+| `integers.rs` | 2,000 | 8.883 (8.871 ila 8.988) | 8.768 (8.719 ila 8.836) | -1.3, aralıklar ayrı | +0.0 | kanıt |
+| `vorgaenge.rs`, `records.rs` ile birlikte | 2,000 | 0.345 (0.345 ila 0.375) | 0.339 (0.326 ila 0.341) | -1.7, aralıklar ayrı | +0.0 | kanıt |
+
+³ Kontrol tutar, ama uzaklık sürümden gelmez: 0.1.47'nin üç çalıştırmasının ikisinde düzenlemeden
+sonraki istekler diski bekledi (7 satır için 6.181 ms'nin yanında 42.363 ve 44.652 ms), ve
+0.1.48'in dakikalar sonraki çalıştırmaları beklemedi. Diskin o sırada neden takıldığı bilinmiyor.
+
+-  **Yeni bir sürecin ilk isteği yüzde 2.1 ila 2.6 daha yavaştır.** Kütüphaneler çıkarılarak 34.675
+  ms'nin yanında 35.410 ve 34.273 ms'nin yanında 35.177 ms, ikincisi aralıklar ayrı, ve ikinci
+  ölçümde kütüphaneler yazılarak 33.708 ms'nin yanında 34.594 ms; kontrol yüzde 0.8, 1.4 ve 0.9 uzak
+  durdu. Dördüncü tabloda (ilk ölçüm, kütüphaneler yazılarak) 34.279 ms'nin yanında 34.351, yüzde
+  0.2; orada kontrol tutmaz. Yüzde 4'lük eşiğin altında, ve üç kez aynı yönde. Bir neden aranmadı
+  (`CONTRIBUTING.md` içinde M20).
+-  **fib(27) dört tablonun hepsinde 0.1.47'nin altında durur,** yüzde 1.9 ila 3.7, yukarıdaki
+  turlarda olduğu gibi; bu biçimin kontrolü onun için dördün ikisinde tutar (yüzde 1.6 ve 0.1) ve
+  öteki ikisinde tutmaz (aynı baytlar arasında yüzde 3.4 ve 5.0).
+-  **Süreç başlangıcından portun açılmasına kadar geçen sürenin iki düzeyi vardır,** yaklaşık 7.1
+  ila 7.4 ms ve yaklaşık 8.2 ila 8.8 ms, iki programla da ve kontrolde (ilk ölçümde kütüphaneler
+  yazılarak aynı baytlar arasında yüzde 10.9). Satırlar kütüphaneler çıkarılarak yüzde +16.8 ve
+  +3.0, yazılarak yüzde -9.7 ve +12.7 okur: yön yok. Aşağıdaki `pause` aşaması da bir fark
+  göstermez.
+-  **İkinci ölçümde 7 satırlık bir düzenlemeden sonraki istek bir kazanç değil, diskin bir
+  duraklamasıdır.** 0.1.47 ile üç çalıştırmanın ikisi, üçüncüsü 6.181 ms verirken 42.363 ve 44.652
+  ms verdi, tip hatası ise 9.969 ms'nin yanında 39.769 ve 47.383; dakikalar sonra çalıştırılan
+  0.1.48 ile 6.446 ila 7.917 ms. Satırlar yüzde -83.0, -60.9 ve -68.1 okur ve sürümler hakkında
+  hiçbir şey söylemez.
+-  **196 satırlık bir düzenlemeden sonraki istek** kütüphaneler çıkarılarak yüzde +6.3 ve -2.3,
+  yazılarak yüzde -16.5 ve -5.3 okur: M19'un iki düzeyi, iki yönde de.
+-  **0.1.47'nin 0.1.46'dan yüzde 2.7 daha yavaş bulduğu `integers.rs`,** burada 0.1.47'nin yüzde 1.1
+  ve 1.3 altında durur, ikincisi aralıklar ayrı.
+-  **Her çalıştırmadan önce kütüphaneler yeniden yazılarak** tablolar, ham çıktının yanında
+  `table-a-written.txt` ve `table-b-written.txt` dosyalarındadır.
+
+Tek bir programı ölçen aşamaların ikinci bir kolu ve dolayısıyla bir kontrolü yoktur. İki ölçüm
+birlikte, yukarıda adı geçen yük altında:
+
+-  **`endurance`, altı çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 31.4 ila 36.5
+  ms, dört sayfada dört istemciyle 37.1 ila 43.4 ms ve her işlemci meşgulken 96.9 ila 105.6 ms
+  sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 47.4 ila 67.1 MiB anonim bellek
+  tutar; 0.1.47 ise 47.5 ila 65.9 MiB tutmuştu.
+-  **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki ölçümde
+  de iki programla 43.5 MiB anonim bellek tutar, analiz süreci 0.1.48 ile 105.8 ve 105.1 MiB, 0.1.47
+  ile 106.8 ve 105.5 MiB.
+-  **Uzun çalıştırma, dört sayfada dört istemci:** 0.1.48 ile 100,000 ve 0.1.47 ile 20,000 hazırlık.
+  100,000'den sonra sunucu ve dört analiz süreci 235.0 ve 248.8 MiB anonim bellek tutar, en yüksek
+  değer 88,000 hazırlıkta 241.9 MiB ve 96,000 hazırlıkta 251.7 MiB; 0.1.47 ise 2026-12-30'da sonunda
+  239.8 MiB ve en fazla 244.9 MiB tutmuştu. 20,000'den sonra 0.1.48 ile 221.4 ve 224.0 MiB, 0.1.47
+  ile 245.3 ve 206.4 MiB.
+-  **Arayüz, altı çalıştırma:** 8 satırlık sayfanın bir değişikliğinden sonraki ilk istek dört yol
+  üzerinden medyanda 5.659 ila 7.087 ms, 196 satırlık sayfanınki 29.025 ila 34.697 ms sürer.
+-  **Playground, 15 oturumluk altı çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 18.36 ila 19.23 ms sürer; bir oturumun iki süreci ilk önizlemesinden sonra, 0.1.47'de
+  olduğu gibi, 133.4 ila 133.6 MiB tutar. Aşamanın yaptığı gibi, `src` klasörü adayınki olan
+  `eb81b35c` checkout'unun release derlemesiyle ölçüldü.
+-  **Bir crate'li bir proje, altı çalıştırma:** ilk başlatma bağımlılıkları 413 ila 663 ms'de
+  hazırlar, sonraki başlatmalar 135.88 ila 159.51 ms sürer; sayfanın bir değişikliğinden sonraki
+  istek medyanda 7.02 ila 7.08 ms, `Cargo.toml` değişikliğinden sonra 133.91 ila 135.63 ms sürer.
+  Başka taşma denetimlerine sahip bir paketle ilk hazırlık 713 ila 1,268 ms, sonraki başlatmalar
+  247.90 ila 250.66 ms ve `Cargo.toml` değişikliğinden sonraki istek 246.09 ila 248.42 ms sürer.
+
+### 0.1.48'in başlatılması
+
+`pause` aşaması, ilk istekten önceki duraklama başına 15 başlatma, milisaniye cinsinden medyanlar,
+az olan daha iyidir, kendine ait bir kontrol olmadan; iki kontrolde 0.1.47'nin iki dosyası
+duraklamasız 34.6 ve 34.7 ms ile 33.3 ve 34.2 ms, duraklamayla 22.9 ila 24.8 ms verdi:
+
+| İlk istekten önceki duraklama, s | 0.1.47, ilk ölçüm | 0.1.48, ilk ölçüm | 0.1.47, ikinci ölçüm | 0.1.48, ikinci ölçüm |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.0 | 33.7 | 33.6 | 43.9 | 43.9 |
+| 0.2 | 22.7 | 23.9 | 29.2 | 27.3 |
+| 0.5 | 23.2 | 23.3 | 28.4 | 28.1 |
+| 1.0 | 23.7 | 23.3 | 28.6 | 28.5 |
+
+İkinci ölçüm iki program için de daha yüksek bir düzeyde durur. Sürümler arasında hiçbir fark
+gösterilmez.
+
+### `cache prune` ile bir kaldırma, sayılmış
+
+Tek bir çalıştırma, ve bütün sınırlarıyla verilir: 0.1.47'nin dört klasörünü içeren bir önbellek
+klasöründe debug derlemesinin `cache prune --all` komutu, sistemin her çağrısını yavaşlatan
+`strace -c` altında, klasörler sistemin belleğinde sıcakken, 16'lık bir yabancı yük ve 60 s boyunca
+önce yüzde 4.5, sonra yüzde 7.1 olan diskin baskısı altında. 1,160 MB'lık 488,461 girdiyi 253.7 s'de
+kaldırdı: 148.6 s klasörleri toplamaya ve 105.1 s onları kaldırmaya gitti, saniyede yaklaşık 4,600
+girdi (`research/2026-12-30-0.1.48/c27/counted-removal.txt`). 0.1.48'in bir klasör toplanmadan önce
+yazdırdığı `removing <folder>` satırı ilk sayı yüzünden oradadır: o olmadan komut 148.6 s boyunca
+hiçbir şey söylemedi. Ölçülmedi: diskin son zamanlarda okumadığı klasörlerin, girdileri sayılarak
+kaldırılması; böyle bir kaldırma bir kez en az 3,824 s sürdü (`CONTRIBUTING.md` içinde C27).
+
 ## 0.1.47
 
 0.1.47, bir sayfanın thread'lerini Linux'ta çalıştırır ve analiz sürecini bellek ayırıcısının iki

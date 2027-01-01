@@ -1,0 +1,28 @@
+| Measurement | Samples | 0.1.47, median of three runs | 0.1.48, median of three runs | 0.1.48 against 0.1.47, percent | the same program twice, percent | counts as |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| process start until the port is open | 20 | 7.368 (7.139 to 8.829) | 8.605 (7.253 to 8.649) | +16.8 | +0.4 | evidence |
+| first request of a fresh process | 20 | 34.675 (33.704 to 35.495) | 35.410 (34.716 to 35.776) | +2.1 | +0.8 | evidence |
+| request on a reused version, 7 lines | 5,000 | 0.165 (0.160 to 0.171) | 0.168 (0.167 to 0.175) | +1.8 | +7.0 | search run |
+| request after an edit, 7 lines | 300 | 6.351 (6.157 to 6.357) | 6.417 (6.295 to 6.743) | +1.0 | -1.6 | evidence |
+| request after an edit, 59 lines | 300 | 7.988 (7.492 to 8.171) | 8.213 (8.042 to 8.642) | +2.8 | -0.7 | evidence |
+| request after an edit, type error | 300 | 10.283 (10.085 to 10.805) | 10.293 (10.257 to 11.130) | +0.1 | -0.7 | evidence |
+| request fib(27) interpreted | 30 | 34.406 (34.311 to 35.773) | 33.149 (32.995 to 33.297) | -3.7, ranges apart | +3.4, ranges apart | search run |
+| fib(27) native Rust, in process | 300 | 0.652 (0.605 to 0.665) | 0.609 (0.606 to 0.658) | -6.6 | -7.5 | search run |
+| request stopped by the step limit | 10 | 533.482 (518.783 to 548.783) | 536.811 (511.464 to 561.557) | +0.6 | +1.1, ranges apart | search run |
+| request after an edit, 196 lines | 300 | 37.054 (31.819 to 37.065) | 39.376 (36.508 to 39.474) | +6.3 | +0.7 | evidence |
+| request after an edit of a module, 101 lines | 300 | 25.570 (22.428 to 25.644) | 26.299 (25.401 to 26.413) | +2.9 | -6.8 | search run |
+| form that stores a case (`sync_all`) | 300 | 155.896 (144.906 to 166.846) | 167.013 (155.849 to 167.110) | +7.1 | +27.1 | search run |
+| form for a case that is stored already | 300 | 0.423 (0.419 to 0.459) | 0.418 (0.409 to 0.439) | -1.2 | +10.0 | search run |
+| list read from the store | 300 | 0.402 (0.399 to 0.435) | 0.414 (0.382 to 0.418) | +3.0 | +2.8 | search run |
+| `doubled.rs` | 2,000 | 0.169 (0.169 to 0.174) | 0.163 (0.153 to 0.186) | -3.6 | -10.6 | search run |
+| `numbers.rs` | 2,000 | 0.464 (0.457 to 0.476) | 0.445 (0.440 to 0.466) | -4.1 | -3.0 | search run |
+| `shapes.rs` | 2,000 | 0.376 (0.372 to 0.411) | 0.362 (0.361 to 0.370) | -3.7, ranges apart | -0.5 | evidence |
+| `collections.rs` | 2,000 | 1.071 (1.071 to 1.077) | 1.046 (1.042 to 1.067) | -2.3, ranges apart | -1.7 | evidence |
+| `abstractions.rs` | 2,000 | 0.390 (0.380 to 0.394) | 0.368 (0.364 to 0.406) | -5.6 | -2.2 | search run |
+| `system.rs` | 2,000 | 0.502 (0.490 to 0.511) | 0.475 (0.468 to 0.516) | -5.4 | -2.5 | search run |
+| `waiting.rs` | 2,000 | 0.222 (0.219 to 0.229) | 0.215 (0.211 to 0.252) | -3.2 | +4.9 | search run |
+| `details.rs` | 2,000 | 0.835 (0.830 to 0.838) | 0.823 (0.811 to 0.841) | -1.4 | +2.6 | search run |
+| `math.rs` | 2,000 | 3.287 (3.254 to 3.301) | 3.241 (3.170 to 3.287) | -1.4 | -1.0 | evidence |
+| `integers.rs` | 2,000 | 8.883 (8.705 to 9.552) | 8.786 (8.764 to 8.854) | -1.1 | -1.4, ranges apart | search run |
+| `vorgaenge.rs` with `records.rs` | 2,000 | 0.343 (0.342 to 0.345) | 0.347 (0.336 to 0.347) | +1.2 | +0.9 | evidence |
+the control holds for 10 of 25 rows

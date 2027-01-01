@@ -1,0 +1,47 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+
+running 1 test
+test a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken ... FAILED
+
+failures:
+
+---- a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken stdout ----
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken after 14.418367829s: 2691379: /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library 
+06:44:22.551135423
+148.58 86.64 80.15 733/2474 2691436
+some avg10=3.22 avg60=5.93 avg300=17.72 total=166156273661
+    PID     TID    PPID STAT     ELAPSED %CPU WCHAN                            COMMAND
+2691379 2691379       1 R          00:04 11.3 -                                rusterpret
+State:	R (running)
+voluntary_ctxt_switches:	0
+nonvoluntary_ctxt_switches:	357
+rchar: 98796845
+wchar: 0
+syscr: 31
+syscw: 0
+read_bytes: 0
+write_bytes: 0
+cancelled_write_bytes: 0
+
+4 0 -> pipe:[189093352]
+4 1 -> pipe:[189093353]
+4 2 -> pipe:[189103448]
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library 
+-rw-r--r--    1 agent agent 794992 2027-01-01 06:44:01.820026667 +0100 seed-a9ff07820a2872d0
+
+PROBE a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken: the processes were gone after 21.133601034s (or the probe gave up at 120 s): []
+
+thread 'a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken' (2691367) panicked at tests/acceptance.rs:23469:17:
+assertion `left == right` failed: inside pipe: a process outlived the server
+  left: ["2691379: /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library "]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 24.50s
+
+error: test failed, to rerun pass `--test acceptance`

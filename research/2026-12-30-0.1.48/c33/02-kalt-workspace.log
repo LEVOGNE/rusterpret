@@ -1,0 +1,25 @@
+Schritt 2-kalt
+Vorher
+target/tmp/cache: nicht vorhanden
+cargo test --locked --test acceptance -- a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing
+
+running 1 test
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... FAILED
+
+failures:
+
+---- a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing stdout ----
+
+thread 'a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing' (72824688) panicked at tests/acceptance.rs:18644:14:
+the cache of the tests: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.43s
+
+Exit-Code 101
+Nachher
+target/tmp/cache: nicht vorhanden

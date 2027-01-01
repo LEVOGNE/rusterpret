@@ -1,0 +1,4 @@
+{"run": 1, "pid": 7865, "argv": ["<THREAD-TMP>/time048/target/debug/rusterpret", "serve", ".", "--port", "21900"]}
+{"run": 1, "pid": 7865, "exit": -15}
+{"run": 2, "pid": 9564, "argv": ["<THREAD-TMP>/time048/target/debug/rusterpret", "serve", ".", "--port", "21900"]}
+{"run": 2, "pid": 9564, "exit": -15}

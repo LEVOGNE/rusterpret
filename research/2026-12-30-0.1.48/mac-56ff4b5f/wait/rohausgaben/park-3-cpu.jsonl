@@ -1,0 +1,3 @@
+{"ts": 801345.0626249996, "processes": [{"pid": 7865, "ppid": 7180, "pgid": 7865, "cpu_s": 0.09, "ps_pcpu": 4.2, "program": "rusterpret"}, {"pid": 8261, "ppid": 7865, "pgid": 7865, "cpu_s": 0.21, "ps_pcpu": 9.1, "program": "rusterpret"}]}
+{"ts": 801345.1027336661, "processes": [{"pid": 7865, "ppid": 7180, "pgid": 7865, "cpu_s": 0.09, "ps_pcpu": 4.2, "program": "rusterpret"}, {"pid": 8261, "ppid": 7865, "pgid": 7865, "cpu_s": 0.21, "ps_pcpu": 9.1, "program": "rusterpret"}]}
+{"ts": 801345.1421679995, "processes": [{"pid": 7865, "ppid": 7180, "pgid": 7865, "cpu_s": 0.09, "ps_pcpu": 4.2, "program": "rusterpret"}, {"pid": 8261, "ppid": 7865, "pgid": 7865, "cpu_s": 0.21, "ps_pcpu": 9.1, "program": "rusterpret"}]}

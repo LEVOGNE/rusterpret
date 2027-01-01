@@ -1,0 +1,8 @@
+Acceptance-Inventar 595
+Cargo {'ok': 543, 'ignored': 37}
+Filter	15
+an Schranke	141
+ignored	37
+teilweise	22
+voll	380
+Skip-Zeilen 167

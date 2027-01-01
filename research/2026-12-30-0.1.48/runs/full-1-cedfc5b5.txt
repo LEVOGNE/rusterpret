@@ -1,0 +1,37 @@
+profile full, state 40114f50386d, isolated copy of commit cedfc5b56be9a1e93a8d1420ea80081b931fa0b8
+budget 5400 s, load at the start 27.35, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 0.00 percent
+executed   cache-prune     freed 0 MB, 0.0 s, outside the budget, .teststatus/logs/cache-prune-20261231T230041Z.log
+executed   format          passed, 1.3 s, .teststatus/logs/format-20261231T230041Z.log
+executed   lint            passed, 4.2 s, .teststatus/logs/lint-20261231T230043Z.log
+executed   fuzz-format     passed, 2.4 s, .teststatus/logs/fuzz-format-20261231T230047Z.log
+executed   fuzz-lint       passed, 3.8 s, .teststatus/logs/fuzz-lint-20261231T230049Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261231T230053Z.log
+executed   guest-lint      passed, 0.4 s, .teststatus/logs/guest-lint-20261231T230053Z.log
+executed   acceptance      passed, 384.3 s, .teststatus/logs/acceptance-20261231T230053Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20261231T230053Z.skips
+executed   playground-page passed, 8.8 s, .teststatus/logs/playground-page-20261231T230718Z.log, Node v24.20.0
+executed   mcp-client      passed, 2.3 s, .teststatus/logs/mcp-client-20261231T230727Z.log, TypeScript SDK 1.32.2
+executed   foreign-target  passed, 315.4 s, .teststatus/logs/foreign-target-20261231T230729Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target, 22 parts of tests not run, listed in .teststatus/logs/foreign-target-20261231T230729Z.skips
+executed   random-deep     passed, 1692.1 s, .teststatus/logs/random-deep-20261231T231245Z.log, seed 1798758765, 120000 rounds in total, nothing found in budget
+executed   random-instancespassed, 1283.7 s, .teststatus/logs/random-instances-20261231T234057Z.log, seed 1798760457, 3000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 193.9 s, .teststatus/logs/fuzz-request-20270101T000221Z.log, 12849330 inputs in 181 s, 113693863 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 183.6 s, .teststatus/logs/fuzz-json-20270101T000535Z.log, 19111808 inputs in 181 s, 125084416 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 196.3 s, .teststatus/logs/fuzz-message-20270101T000838Z.log, 972085 inputs in 181 s, 8773270 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 184.8 s, .teststatus/logs/fuzz-inputs-20270101T001155Z.log, 17135506 inputs in 181 s, 131301609 inputs in total, nothing found in budget
+executed   cold-start      passed, 826.6 s, .teststatus/logs/cold-start-20270101T001500Z.log
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  case-folding (not available here): 8 parts of 3 tests
+skipped    foreign-target  platform-linux (not available here): 14 parts of 14 tests
+skipped    foreign-target  in all: 22 parts of 17 tests in 2 kinds
+skipped    foreign-new     not part of profile full
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+skipped    leftovers       the run is not green: 1647 folders of tests left as they are, until the next green run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete measure-tests   aborted after 115 s, 115.1 s, .teststatus/logs/measure-tests-20270101T002846Z.log
+incomplete package         budget exhausted, stays due
+exit 1
+Fr 1. Jan 01:30:42 CET 2027

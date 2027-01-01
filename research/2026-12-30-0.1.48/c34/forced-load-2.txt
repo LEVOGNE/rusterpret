@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+
+running 1 test
+PROBE interface false, pipe false: at the gate after 1.392335743s
+PROBE interface false, pipe false: 1 places, links laid after 1.897176016s
+PROBE interface true, pipe false: at the gate after 1.288443929s
+PROBE interface true, pipe false: 1 places, links laid after 1.726818938s
+PROBE interface true, pipe true: at the gate after 1.364355906s
+PROBE interface true, pipe true: 1 places, links laid after 1.941730563s
+test a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 17.92s
+
+
+real	0m18,480s
+user	0m0,858s
+sys	0m1,432s

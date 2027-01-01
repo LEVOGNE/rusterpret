@@ -1,0 +1,4 @@
+4	a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken	0	test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 8.98s
+13	a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read	0	test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 3.11s
+70	threads_that_sleep_wake_in_the_order_of_their_times_and_the_machine_waits_once_for_all	0	test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 0.00s
+72	waiting_for_an_analysis_process_counts_against_the_limit	0	test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 30.24s

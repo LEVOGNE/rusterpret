@@ -1,0 +1,26 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.47 serving <PRUEFORDNER>/manual/site
+http://127.0.0.1:21900/
+prepared threads.rs version 1 in 246 ms (ready, 1079 library functions kept, 37 translated, 1116 sent)
+GET /threads?x=41 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared cores.rs version 1 in 28 ms (ready, 1079 library functions kept, 98 translated, 98 sent)
+GET /cores?case=0&x=0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared naps.rs version 1 in 26 ms (ready, 1079 library functions kept, 142 translated, 142 sent)
+GET /naps?case=0&x=0 -> 200 OK X-Rusterpret-Steps=1599 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /naps?case=0&x=30 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared park.rs version 1 in 14 ms (ready, 1079 library functions kept, 10 translated, 10 sent)
+GET /park?x=0 -> 400 Bad Request X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared health.rs version 1 in 6 ms (ready, 1079 library functions kept, 0 translated, 0 sent)
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared receive.rs version 1 in 46 ms (ready, 1079 library functions kept, 230 translated, 230 sent)
+GET /receive?x=0 -> 400 Bad Request X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared condvar.rs version 1 in 29 ms (ready, 1079 library functions kept, 57 translated, 57 sent)
+GET /condvar?x=0 -> 400 Bad Request X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared instant.rs version 1 in 10 ms (unsupported)
+GET /instant?x=0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared system-time.rs version 1 in 11 ms (unsupported)
+GET /system-time?x=1798702781 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

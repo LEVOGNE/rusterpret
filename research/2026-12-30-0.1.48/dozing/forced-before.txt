@@ -1,0 +1,21 @@
+Fr 1. Jan 06:49:23 CET 2027
+unchanged case=5 x=50 run=1: 55 true
+unchanged case=5 x=50 run=2: 55 true
+unchanged case=5 x=50 run=3: 55 true
+unchanged case=5 x=50 run=4: 55 true
+unchanged case=5 x=50 run=5: 55 true
+unchanged case=8 x=50 run=1: true
+unchanged case=8 x=50 run=2: true
+unchanged case=8 x=50 run=3: true
+unchanged case=8 x=50 run=4: true
+unchanged case=8 x=50 run=5: true
+forced case=5 x=50 run=1: 55 false
+forced case=5 x=50 run=2: 55 false
+forced case=5 x=50 run=3: 55 false
+forced case=5 x=50 run=4: 55 false
+forced case=5 x=50 run=5: 55 false
+forced case=8 x=50 run=1: false
+forced case=8 x=50 run=2: false
+forced case=8 x=50 run=3: false
+forced case=8 x=50 run=4: false
+forced case=8 x=50 run=5: false

@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f1c3749bc638093e/out/acceptance-f1c3749bc638093e)
+
+running 1 test
+test without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 23.46s
+

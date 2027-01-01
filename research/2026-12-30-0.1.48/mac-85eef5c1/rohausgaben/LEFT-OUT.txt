@@ -1,0 +1,2 @@
+Left out of the repository, in the archive only: cargo-full.log (7.1 MB, the whole output of cargo test) and groups/ (81 logs, 7.3 MB).
+The archive: macOS-85eef5c1-dev.tar.gz, 443,144 bytes, sha256 e4da012755c820c028d8975a926353936a79d530b3fd44f2a965033bb4de2654.

@@ -1,0 +1,4 @@
+M1 prune weighs every folder again: test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.04s
+M2 prune weighs every remnant again: test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.13s
+M3 a removed folder is not weighed: test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.03s
+M4 a removed remnant is not weighed: test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 594 filtered out; finished in 0.12s

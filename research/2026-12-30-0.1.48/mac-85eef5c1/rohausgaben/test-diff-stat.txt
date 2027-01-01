@@ -1,0 +1,4 @@
+ testctl.py               |  8 ++++++-
+ tests/acceptance.rs      | 59 +++++++++++++++++++++++++++---------------------
+ tests/programs/dozing.rs |  4 ++--
+ 3 files changed, 42 insertions(+), 29 deletions(-)

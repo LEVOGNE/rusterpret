@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f1c3749bc638093e/out/acceptance-f1c3749bc638093e)
+
+running 1 test
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags has been running for over 60 seconds
+cargo has not reached the gate after 60.009312594s and what must wait there has not ended
+cargo has not reached the gate after 120.004014018s and what must wait there has not ended
+cargo has not reached the gate after 180.007849526s and what must wait there has not ended
+cargo has not reached the gate after 60.012943796s and what must wait there has not ended
+cargo has not reached the gate after 120.002999622s and what must wait there has not ended
+cargo has not reached the gate after 180.007879661s and what must wait there has not ended
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 596 filtered out; finished in 463.18s
+
+
+real	7m43,765s
+user	1m49,332s
+sys	0m11,845s

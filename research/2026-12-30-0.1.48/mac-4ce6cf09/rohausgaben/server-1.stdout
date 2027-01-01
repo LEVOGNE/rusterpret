@@ -1,0 +1,45 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.47 serving <PRUEFORDNER>/fixtures
+http://127.0.0.1:21900/
+prepared health.rs version 1 in 233 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared lingers.rs version 1 in 33 ms (ready, 1079 library functions kept, 276 translated, 276 sent)
+GET /lingers?case=0&x=0 -> 200 OK X-Rusterpret-Steps=2014 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /lingers?case=1&x=0 -> 200 OK X-Rusterpret-Steps=3538 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=0&x=0 -> 200 OK X-Rusterpret-Steps=2014 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=1&x=0 -> 200 OK X-Rusterpret-Steps=3538 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=2&x=3000 -> 200 OK X-Rusterpret-Steps=3724 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=3&x=3000 -> 200 OK X-Rusterpret-Steps=1489 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=0&x=20 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=0&x=3000 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=0&x=15000 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=1&x=20 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=1&x=3000 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lingers?case=1&x=15000 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared condvar.rs version 1 in 14 ms (ready, 1079 library functions kept, 57 translated, 57 sent)
+GET /condvar?x=0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared instant.rs version 1 in 11 ms (ready, 1079 library functions kept, 24 translated, 24 sent)
+GET /instant?x=0 -> 200 OK X-Rusterpret-Steps=879 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared system-time.rs version 1 in 11 ms (ready, 1079 library functions kept, 16 translated, 16 sent)
+GET /system-time?x=1798707935 -> 200 OK X-Rusterpret-Steps=730 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared naps.rs version 1 in 22 ms (ready, 1079 library functions kept, 142 translated, 142 sent)
+GET /naps?case=0&x=0 -> 200 OK X-Rusterpret-Steps=1599 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /naps?case=0&x=30 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared threads.rs version 1 in 13 ms (ready, 1079 library functions kept, 37 translated, 37 sent)
+GET /threads?x=41 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared cores.rs version 1 in 23 ms (ready, 1079 library functions kept, 98 translated, 98 sent)
+GET /cores?case=0&x=0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared send-timeout.rs version 1 in 28 ms (ready, 1079 library functions kept, 266 translated, 266 sent)
+GET /send-timeout?x=0 -> 200 OK X-Rusterpret-Steps=4733 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /send-timeout?x=20 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared recv-deadline.rs version 1 in 28 ms (ready, 1079 library functions kept, 229 translated, 229 sent)
+GET /recv-deadline?x=0 -> 200 OK X-Rusterpret-Steps=2888 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /recv-deadline?x=20 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /health?x=41 -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

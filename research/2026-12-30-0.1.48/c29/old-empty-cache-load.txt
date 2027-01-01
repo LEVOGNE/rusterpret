@@ -1,0 +1,26 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f1c3749bc638093e/out/acceptance-f1c3749bc638093e)
+
+running 1 test
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags has been running for over 60 seconds
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags ... FAILED
+
+failures:
+
+---- a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags stdout ----
+
+thread 'a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags' (1048316) panicked at tests/acceptance.rs:17357:14:
+cargo must wait at the gate before it checks: Timeout
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 596 filtered out; finished in 229.55s
+
+error: test failed, to rerun pass `--test acceptance`
+
+real	3m50,160s
+user	0m54,868s
+sys	0m5,153s

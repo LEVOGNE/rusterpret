@@ -115,13 +115,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.47
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.48
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.47`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.48`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.47, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.48, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -243,7 +243,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.47 serving hello.rs
+rusterpret 0.1.48 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -678,7 +678,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.47 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.48 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -936,7 +936,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.47 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.48 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -986,12 +986,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.47 neleri çalıştırabilir
+## 0.1.48 neleri çalıştırabilir
 
-Rusterpret 0.1.47 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.48 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.47'da desteklenenler |
+| Alan | 0.1.48'da desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -999,7 +999,7 @@ dosyasıdır.
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın, yerel bir kütüphanenin ya da crates.io'dan bir crate'in `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
-| Thread'ler | Linux'ta, 0.1.47'den itibaren: `std::thread::spawn`, adı ve yığın boyutuyla `Builder`, `scope`, `join`, `park` ve `unpark`, `yield_now`, thread'ler arasında zehirlenmeyle (poisoning) `Mutex` ve `RwLock`, `Condvar`, `Barrier`, `Once` ve `OnceLock`, `std::sync::mpsc` kanalları, atomic'ler ve her thread'in `thread_local!` değerleri. Bir isteğin thread'leri tek yorumlayıcıda sırayla çalışır, bkz. [Thread'ler](#threadler). macOS'te değil, bir süre bekleyen hiçbir şey de değil |
+| Thread'ler | Linux'ta, 0.1.47'den itibaren: `std::thread::spawn`, adı ve yığın boyutuyla `Builder`, `scope`, `join`, `park` ve `unpark`, `yield_now`, thread'ler arasında zehirlenmeyle (poisoning) `Mutex` ve `RwLock`, `Condvar`, `Barrier`, `Once` ve `OnceLock`, `std::sync::mpsc` kanalları, atomic'ler ve her thread'in `thread_local!` değerleri. Bir isteğin thread'leri tek yorumlayıcıda sırayla çalışır, bkz. [Thread'ler](#threadler). 0.1.48'den itibaren thread'li ya da thread'siz, bir süre bekleyen şeyler de: `thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` ve `wait_timeout_while`, bir istekte en fazla 10 saniye bekleme, ve 1 yanıtını veren `available_parallelism`. macOS'te değil |
 | Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
@@ -1024,9 +1024,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Henüz desteklenmeyenler: sunulan klasörün dışındaki
-dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te thread'ler, bir thread içinde
-bir süre bekleyen her şey (`sleep`, `park_timeout`, `recv_timeout`, `wait_timeout`) ve
-`available_parallelism`, `async` closure'lar, build
+dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, macOS'te üç şey (thread'ler, bir
+süre bekleyen her şey, yani `sleep`, `park_timeout`, `recv_timeout` ve `wait_timeout`, ve
+`available_parallelism`), `async` closure'lar, build
 script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
 crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
@@ -1181,8 +1181,9 @@ ve sunucu erişilebilir kalır. Linux test makinesinde adım sınırına yaklaş
 
 Bu bütçe çalışan sayfaya aittir ve adımlarla sayılır. Bir dosya kilidi için yapılan bekleme adım
 saymaz, çünkü sayfa beklerken hiçbir iş yapmaz; onun zamanla ölçülen kendine ait bir sınırı vardır:
-30 saniye ya da `--lock-limit`. Bir analizin sınırı ise sayfanın hazırlanmasına aittir ve zamanla
-ölçülür.
+30 saniye ya da `--lock-limit`. Bir süre beklemek de adım saymaz ve sabit bir sınırı vardır: bir
+istekte 10 saniye, bkz. [Thread'ler](#threadler). Bir analizin sınırı ise sayfanın hazırlanmasına
+aittir ve zamanla ölçülür.
 
 ### Thread'ler
 
@@ -1266,15 +1267,64 @@ askıda kalırdı. Burada hemen 500, `X-Rusterpret-Error: runtime` ve
 programın yaptığı şey değildir; `lock`, zaman sınırına ulaşan bir dosya kilidi beklemesinin türü
 olarak kalır.
 
-Bir thread içinde desteklenmeyenler: 501 ile yanıtlanan, bir süre bekleyen her şey
-(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`) ve
-`available_parallelism`. `futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
+0.1.48'den itibaren bir sayfa Linux'ta, thread'li ya da thread'siz, bir süre bekler:
+`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` ve `wait_timeout_while`.
+Süre gerçekten, makinenin saatinde beklenir. Zamanında uyandırılan bir bekleme native olarak olduğu
+gibi yanıt verir, uyandırılmayan da zamanı geldiğinde native olarak olduğu gibi yanıt verir. Aynı
+anda uyuyan thread'ler birlikte bekler: her biri 6 saniye uyuyan iki thread isteğe 12 değil, 6
+saniyeye mal olur ve makine yalnızca hiçbir thread çalışamazken uyur. Başka hiçbiri çalışamazken ve
+en az biri uyurken sırayı art arda 128 kereden fazla bırakan (`yield_now`, `spin_loop`) bir thread
+de makineyi bekletir; en erken zamana kadar ve en fazla 1 ms. Böylece uyuyan thread'lerin yanında
+`while !handle.is_finished() { thread::yield_now() }` native olarak olduğu gibi yanıt verir. Bu
+bekleme aşağıdaki sınıra sayılır ve böyle bir döngü ilk 128 turundan sonra saniyede yaklaşık 1,000
+tur yapar; uyuyan bir thread olmadan hiçbir şey değişmedi. Tık, tek başına sırayı bırakan bir thread
+gerektirir: iki ya da daha fazla thread bir uyuyanın yanında sırayı bıraktığında biri her zaman
+çalışabilir ve bir zaman gelene ya da adım sınırı isteği sona erdirene kadar, böyle iki thread'in
+native olarak döndüğü gibi, ara vermeden dönerler. Native Rust ile karşılaştırılanlar: bir sayfanın
+en az istediği kadar uyuması, uyuyan thread'lerin hangi sırayla uyandığı ve zaman sınırlı bir
+beklemenin ne döndürdüğü. Bir beklemenin istenenden ne kadar uzun sürdüğü karşılaştırılmaz, bir
+zamanın ve bir uyandırmanın aynı anda geldiği yerdeki sıra da karşılaştırılmaz.
+
+Burada iki şey bilerek native programın yaptığı şey değildir:
+
+- **Bir istek en fazla 10 saniye bir süre bekler;** bütün istek boyunca makinenin saatinde sayılır.
+  Sınır, adım sınırı gibi sabittir ve hiçbir seçenek onu değiştirmez. Makine asla onun ötesinde
+  uyumaz: onu aşacak bir bekleme isteği hemen, o beklemeden önce 500,
+  `X-Rusterpret-Error: runtime` ve `X-Rusterpret-Error-Kind: wait` ile sona erdirir. Böylece
+  `thread::sleep(Duration::from_millis(10_000))` 10 saniye sonra döner, `10_001` ile ise istek
+  milisaniyeler içinde biter; native program ise uyur ve devam eder. Bu, hiçbir thread'in
+  çalışamadığı yerde geçerlidir. Sınırın ötesinde uyuyan bir thread'in yanında bir thread sırayı
+  bıraktığında, tıklar sınıra kadar çalışır ve `wait` 10 saniye sonra gelir: sırayı bırakan thread
+  uyuyanı beklemek zorunda değildir ve geride bıraktığı bir thread hâlâ uyurken dönen bir sayfa,
+  native olarak olduğu gibi hemen yanıt verir. Bir kilit ya da bir kanal için süresiz bir bekleme
+  sayılmaz; kimsenin bitiremediği yerde önceden olduğu gibi bir `deadlock`'tur.
+- **`std::thread::available_parallelism()` makinede ne olursa olsun 1 yanıtını verir,** çünkü bir
+  isteğin thread'leri tek bir yorumlayıcıda sırayla çalışır. Tek bir işlemciye bağlı native bir
+  programla karşılaştırılır (`taskset -c 0`).
+
+Bir sayfa uyurken sunucu başka isteklere yanıt verir. Bağlantıyı kapatan bir istemci isteğini sona
+erdirmez: sayfa sonuna ya da sınıra kadar uyumaya devam eder. Playground'da da aynı 10 saniye
+geçerlidir. Bir oturumun çağrıları birbiri ardına çalışır; böylece her biri uyuyan üç çağrı
+birbirini bekler, bu sırada başka oturumlar ve playground'un kendisi yanıt verir; `--call-limit`
+önceden olduğu gibi dışarıdan izlenir ve çağrısı daha uzun süren bir oturumu sona erdirir; bu, 10
+saniyenin altında sayfanın sınırından önce gelir.
+
+`clock_nanosleep` sistem çağrısını elle çağıran bir sayfa, `CLOCK_MONOTONIC` dışındaki her saat
+için ve başka bayraklar için 501 alır ve `FUTEX_CLOCK_REALTIME` ile `futex` 501'dir. macOS'te
+`available_parallelism` ve süreli her bekleme 501 ile yanıtlanır: `thread::sleep`,
+`Condvar::wait_timeout`, ve beklemek zorunda kalacakları yerde `park_timeout` ve `recv_timeout`.
+Sıfır süreli bir bekleme ve thread unpark edildiği ya da bir mesaj orada olduğu için beklemesi
+gerekmeyen bir bekleme native olarak olduğu gibi yanıt verir. 0.1.47'ye kadar orada `park_timeout`
+hemen dönüyordu ve `recv_timeout` süresi dolana ya da adım sınırına kadar bir işlemciyi meşgul
+ediyordu. Bu ikisinin reddi bir Mac'te 20 ms, 3 s ve 15 s ile çalıştırıldı.
+`futex` sistem çağrısını elle çağıran bir sayfa, `FUTEX_PRIVATE_FLAG`
 olmayan her işlem için 501 alır, çünkü burada süreçler arasında paylaşılan bir futex yoktur.
 macOS'te bir thread'in başlatılması, 0.1.47'den önce olduğu gibi, 501 `the start of a thread` ile
 yanıtlanır.
 
-Henüz denetlenmedi: `--analysis-memory` altında thread'li bir sayfa, crates.io'dan bir crate'te
-thread'ler, aarch64 üzerinde Linux ve macOS.
+0.1.48'den itibaren thread'ler ve bir süre beklemeler crates.io'dan bir crate'te ve
+`--analysis-memory` altında da çalıştırılır. Henüz denetlenmedi: aarch64 üzerinde Linux, macOS ve
+kararsız (unstable) olan `thread::sleep_until`.
 
 ## MCP ve API
 
@@ -1333,7 +1383,8 @@ oldukları gibi sayar.
 `class`, `X-Rusterpret-Error` başlığının değeridir. `kind` ne olduğunu söyler: bir panik için
 `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` ve `unwrap_err`; bir isteğin
 sınırı için `stack`, `steps`, `memory` ve `lock`; 0.1.47'den itibaren thread'lerinin hepsi bekleyen
-bir sayfa için `deadlock`; bir son için `abort`, `exit` ve `access`; bir
+bir sayfa için `deadlock`; 0.1.48'den itibaren 10 saniyeden uzun bir süre bekleyecek olan bir
+istek için `wait`; bir son için `abort`, `exit` ve `access`; bir
 sayfanın burada yapamadığı şey için `unsupported`, `outside` ve `hidden`; bir yanıtın taşıyamayacağı
 durum kodu ya da hedef için `response`; çalıştırılmamış bir sayfa için de `diagnostic`,
 `unsupported` ve `compiler`. Bir paniğin türü, mesajının metninden değil, onu başlatan standart
@@ -1486,7 +1537,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.47 serving /home/you/site
+rusterpret 0.1.48 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1667,7 +1718,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.47 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.48 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1717,7 +1768,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.47 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.48 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1872,12 +1923,14 @@ başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-Boyutları milyon bayt olarak sayar; bu yüzden bir kütüphane orada 106 MB olarak görünür. Yalnızca
+Boyutları milyon bayt olarak sayar; bu yüzden bir kütüphane orada 106 MB olarak görünür. 0.1.48'den
+beri bırakılan bir klasör boyutu olmadan adlandırılır: `cache prune` yalnızca kaldırdığını ya da
+kaldıracağını toplar, `cache` ise hepsini toplar. `cache prune` yalnızca
 önbellek klasöründe adı ve dosyaları Rusterpret'in oluşturduğu gibi olan klasörlere dokunur, hiçbir
 bağlantıyı izlemez ve kendisini çalıştıran sürümün kütüphanesini bırakır. 0.1.35'ten beri her sunucu
 ve her analiz süreci kullandığı kütüphanenin `in-use` dosyası üzerinde paylaşımlı bir kilit tutar;
@@ -1889,7 +1942,11 @@ sonra yeniden başlatılana kadar bir sayfanın hiçbir değişikliğini almaz. 
 kaldırılacağını gösterir ve hiçbir şeyi kaldırmaz. Kaldırdığı bir klasör önce gizli bir adla yeniden
 adlandırılır, sonra kaldırılır; böylece aynı anda çalışan ikinci bir `prune` onu artık bulamaz. Bir
 `prune` sert biçimde sona erdiğinde geride bıraktığı böyle gizli bir klasörü `cache` listeler ve bir
-sonraki `prune` kaldırır. 0.1.37'den beri bir `prune` çalışırken kendine ait bir kilit tutar ve
+sonraki `prune` kaldırır. 0.1.48'den beri bir `removing` satırı bir klasörü toplanmadan ve
+kaldırılmadan önce adlandırır, çünkü ikisi de klasörü son zamanlarda okumamış bir diskte uzun
+sürebilir; boyut `removed` satırında durur. Orada yarıda kesilen bir `prune` böyle gizli bir klasör
+bırakır.
+0.1.37'den beri bir `prune` çalışırken kendine ait bir kilit tutar ve
 başka bir `prune` komutunun o anda kaldırmakta olduğu gizli bir klasörü ona bırakır; 0.1.35 ve
 0.1.36 onu alıp iki kez sayabiliyordu. `RUSTERPRET_CACHE` üzerinde çalıştığı klasörü belirtir: orada adı ve
 dosyaları şemaya uyan bir klasör Rusterpret'e ait sayılır; bu yüzden başka bir şey içeren bir klasör
@@ -1912,7 +1969,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB, hem arayüzsüz sunucu hem de programlar için arayüz kullanıldığında 200 MB (0.1.29'dan beri) |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.47: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.48: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1945,7 +2002,9 @@ derleme, kurulum, paket ve ilk başlatma satırları `c674ffa8` üzerinde yenide
 `examples/ablage` sayfasının ilk formu satırları `eef2dcd1` üzerinde yeniden çalıştı, ilk başlatma
 14.6 s içinde. 0.1.47 için aynı satırlar `c394852e` üzerinde yeniden çalıştı, ilk başlatma başka
 bir kullanıcının yükü altındaki bir makinede 16.9 s içinde, ve onlarla birlikte bir thread başlatıp
-onu join eden ve `42` yanıtını veren bir sayfa. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
+onu join eden ve `42` yanıtını veren bir sayfa. 0.1.48 için aynı satırlar `22dcf2f1` üzerinde
+yeniden çalıştı, ilk başlatma aynı yük altında 17.3 s içinde, ve onlarla birlikte 50 ms uyuyan ve
+78 ms sonra yanıt veren bir sayfa. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
 oysa değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787
 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir
 portla çalıştı ve her `curl` o porta istek gönderdi:
@@ -2051,8 +2110,15 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.47 sürümünün bilinen sınırları
+## 0.1.48 sürümünün bilinen sınırları
 
+- **0.1.48'den itibaren: bir süre bekleyen istekleri yalnızca sistem sınırlar.** Sunucunun aynı
+  anda bekleyebilecek istekler için bir sayısı yoktur: her biri 5 saniye uyuyan 300 istek onu 301
+  thread'e ve 80 MiB'a getirdi; bunun 74 MiB'ı sonrasında kaldı (başka yük altında Linux'ta tek bir
+  çalıştırma). İstemcisi bağlantıyı kapatmış bir istek sona erdirilmez; zamanına ya da 10 saniyelik
+  sınıra kadar beklemeye devam eder. Birlikte, kısa bağlantılı bir istemci arkasında bekleyen birçok
+  istek bırakabilir. Bu, adım sınırına kadar hesaplayan bir istekten daha kötü değildir, ama ona
+  yol açmak daha ucuzdur. Uyuyan sayfaları güvenmediğin istemcilere sunma.
 - **macOS'te `fs::copy` 0.1.43'ten beri sistemin kendisi tarafından, kendine ait bir klasör
   üzerinden yapılır;** böylece bir dosyanın genişletilmiş öznitelikleri, bayrakları ve kaynak çatalı
   (resource fork) native olarak olduğu gibi gelir. Bunun inşa ediliş biçiminden çıkanlar: macOS'te
@@ -2331,6 +2397,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Sunucu, hazırlanmış her sayfa için yaklaşık 1.3 MiB bellek tutar (0.1.26'ya kadar 3 MiB). En
   fazla dört tane olan analiz süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında
   98 ila 140 MiB yer kaplar.
+- Sunucu sona erdiğinde analiz süreçlerine hiçbir sinyal göndermez. Her biri borusunun sonunu
+  okuduğunda sona erer, ve hemen önce başlatılmış olan biri bunu ancak ilk okumasında yapar: sakin
+  bir makinede 0.80 s sonra, bunun 0.69 s'si işlemci zamanı, ve 32 işlemcide 100'ün üzerindeki bir
+  yükte 21 s'ye kadar sonra. Geliştirme derlemesiyle, yani sürecin başlangıcında bir kez okuduğu
+  98.8 MB'lık bir programla ölçüldü; sürüm programı daha küçüktür ve orada ölçülmedi.
 
 ## Lisans
 

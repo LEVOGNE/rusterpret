@@ -120,13 +120,13 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.47
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.48
 ```
 
-`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.47` ;
+`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.48` ;
 jusqu'à la 0.1.17, il affichait l'aide d'utilisation à la place.
 
-Rusterpret 0.1.47 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.48 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -255,7 +255,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.47 serving hello.rs
+rusterpret 0.1.48 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -691,7 +691,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.47 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.48 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -955,7 +955,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.47. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.48. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -1009,12 +1009,12 @@ appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole 
 bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
 seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.47 sait exécuter
+## Ce que la 0.1.48 sait exécuter
 
-Rusterpret 0.1.47 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.48 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.47 |
+| Domaine | Pris en charge dans la 0.1.48 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -1022,7 +1022,7 @@ déclare.
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
 | Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, d'une bibliothèque locale ou d'une crate de crates.io, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
-| Threads | sous Linux, depuis la 0.1.47 : `std::thread::spawn`, `Builder` avec un nom et une taille de pile, `scope`, `join`, `park` et `unpark`, `yield_now`, `Mutex` et `RwLock` entre threads avec empoisonnement, `Condvar`, `Barrier`, `Once` et `OnceLock`, les canaux de `std::sync::mpsc`, atomiques et valeurs `thread_local!` de chaque thread. Les threads d'une requête se relaient dans l'unique interpréteur, voir [Threads](#threads). Pas sous macOS, et rien de ce qui attend un temps |
+| Threads | sous Linux, depuis la 0.1.47 : `std::thread::spawn`, `Builder` avec un nom et une taille de pile, `scope`, `join`, `park` et `unpark`, `yield_now`, `Mutex` et `RwLock` entre threads avec empoisonnement, `Condvar`, `Barrier`, `Once` et `OnceLock`, les canaux de `std::sync::mpsc`, atomiques et valeurs `thread_local!` de chaque thread. Les threads d'une requête se relaient dans l'unique interpréteur, voir [Threads](#threads). Depuis la 0.1.48, aussi ce qui attend un temps, avec ou sans threads : `thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout` et `wait_timeout_while`, jusqu'à 10 secondes d'attente dans une requête, et `available_parallelism`, qui répond 1. Pas sous macOS |
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
@@ -1048,9 +1048,9 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Pas encore pris en charge : les fichiers hors du
-dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, les
-threads sous macOS, dans un thread tout ce qui attend un temps (`sleep`, `park_timeout`,
-`recv_timeout`, `wait_timeout`) et `available_parallelism`, les fermetures `async`, les crates
+dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, trois
+choses sous macOS (les threads, tout ce qui attend un temps, c'est-à-dire `sleep`, `park_timeout`,
+`recv_timeout` et `wait_timeout`, et `available_parallelism`), les fermetures `async`, les crates
 avec un script de build ou une macro procédurale, les
 workspaces sans paquet à leur racine, les crates de git ou d'un registre autre que crates.io, les fonctions
 externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles que la bibliothèque
@@ -1212,8 +1212,9 @@ serveur reste disponible. Sur la machine de test Linux, la limite de pas est att
 
 Ce budget appartient à la page en cours d'exécution et se compte en pas. L'attente d'un verrou de
 fichier ne compte aucun pas, parce que la page ne travaille pas pendant qu'elle attend, et elle a sa
-propre limite en temps : 30 secondes, ou `--lock-limit`. La limite d'une analyse appartient à la
-préparation de la page et se mesure en temps.
+propre limite en temps : 30 secondes, ou `--lock-limit`. L'attente d'un temps ne compte aucun pas
+non plus et a une limite fixe, 10 secondes dans une requête, voir [Threads](#threads). La limite
+d'une analyse appartient à la préparation de la page et se mesure en temps.
 
 ### Threads
 
@@ -1299,15 +1300,67 @@ resterait bloquée en natif. Ici elle se termine aussitôt avec 500, `X-Rusterpr
 Ce n'est volontairement pas ce que fait le programme natif, qui attend indéfiniment ; `lock` reste
 la sorte de l'attente d'un verrou de fichier qui a atteint sa limite en temps.
 
-Pas pris en charge dans un thread : tout ce qui attend un temps, qui reçoit 501 pour réponse
-(`thread::sleep`, `park_timeout`, `recv_timeout`, `Condvar::wait_timeout`), et
-`available_parallelism`. Une page qui fait à la main l'appel du système `futex` reçoit 501 pour
-chaque opération sans `FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est partagé entre processus.
-Sous macOS, le démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant
-la 0.1.47.
+Depuis la 0.1.48, une page attend un temps sous Linux, avec ou sans threads : `thread::sleep`,
+`park_timeout`, `recv_timeout`, `Condvar::wait_timeout` et `wait_timeout_while`. Le temps est
+réellement attendu, sur l'horloge de la machine. Une attente réveillée à temps répond comme en
+natif, et une qui ne l'est pas répond comme en natif quand son moment est venu. Des threads qui
+dorment en même temps attendent ensemble : deux threads qui dorment chacun 6 secondes coûtent
+6 secondes à la requête, pas 12, et la machine ne dort que tant qu'aucun thread ne peut tourner. Un
+thread qui cède la main (`yield_now`, `spin_loop`) plus de 128 fois de suite alors qu'aucun autre ne
+peut tourner et qu'au moins un dort fait aussi attendre la machine, jusqu'au plus proche moment et
+1 ms au plus, si bien que `while !handle.is_finished() { thread::yield_now() }` à côté de threads
+qui dorment répond comme en natif. Cette attente compte dans la limite ci-dessous, et après ses
+128 premiers tours une telle boucle fait environ 1,000 tours par seconde ; sans thread qui dort,
+rien n'a changé. Le battement suppose un thread qui cède la main seul : là où deux threads ou plus
+cèdent la main à côté d'un thread qui dort, l'un d'eux peut toujours tourner, et ils tournent en
+boucle sans pause jusqu'à ce qu'un moment soit venu ou que la limite de pas termine la requête,
+comme tournent en boucle en natif deux threads de ce genre. Est comparé avec Rust natif qu'une page
+dort au moins aussi longtemps qu'elle l'a demandé, dans quel ordre se réveillent les threads qui
+dorment, et ce que rend une attente avec une limite de temps. De combien une attente dure plus
+longtemps que demandé n'est pas comparé, pas plus que l'ordre là où un moment et un réveil arrivent
+au même instant.
 
-Pas encore vérifié : une page avec des threads sous `--analysis-memory`, des threads dans un crate
-de crates.io, Linux sur aarch64, et macOS.
+Deux choses ici ne sont volontairement pas ce que fait le programme natif :
+
+- **Une requête attend un temps 10 secondes au plus,** comptées sur toute la requête sur l'horloge
+  de la machine. La limite est fixe, comme la limite de pas, et aucune option ne la change. La
+  machine ne dort jamais au-delà : une attente qui la dépasserait termine la requête aussitôt,
+  avant cette attente, avec 500, `X-Rusterpret-Error: runtime` et
+  `X-Rusterpret-Error-Kind: wait`. Ainsi `thread::sleep(Duration::from_millis(10_000))` revient
+  après 10 secondes, et avec `10_001` la requête se termine en quelques millisecondes, là où le
+  programme natif dort et continue. Cela vaut là où aucun thread ne peut tourner. Là où un thread
+  cède la main à côté d'un thread qui dort au-delà de la limite, les battements se succèdent jusqu'à
+  la limite et `wait` arrive après 10 secondes : le thread qui cède la main n'a pas à attendre le
+  thread qui dort, et une page qui revient pendant qu'un thread qu'elle a laissé derrière elle dort
+  encore répond aussitôt, comme en natif. Une attente sans temps, d'un verrou ou d'un canal, ne
+  compte pas ; là où personne ne peut y mettre fin, c'est un `deadlock` comme avant.
+- **`std::thread::available_parallelism()` répond 1,** quoi qu'ait la machine, parce que les
+  threads d'une requête se relaient dans un seul interpréteur. Il est comparé avec un programme
+  natif lié à un seul processeur (`taskset -c 0`).
+
+Le serveur répond aux autres requêtes pendant qu'une page dort. Un client qui ferme la connexion ne
+met pas fin à sa requête : la page continue de dormir jusqu'à sa fin ou jusqu'à la limite. Dans le
+playground valent les mêmes 10 secondes. Les appels d'une session tournent l'un après l'autre, si
+bien que trois appels qui dorment chacun s'attendent les uns les autres, pendant que les autres
+sessions et le playground lui-même répondent ; `--call-limit` est surveillé de l'extérieur comme
+avant et met fin à une session dont l'appel dure plus longtemps, ce qui, en dessous de 10 secondes,
+arrive avant la limite de la page.
+
+Une page qui fait à la main l'appel du système `clock_nanosleep` reçoit 501 pour chaque horloge
+autre que `CLOCK_MONOTONIC` et pour d'autres flags, et `futex` avec `FUTEX_CLOCK_REALTIME`
+reçoit 501. Sous macOS, `available_parallelism` et chaque attente d'un temps reçoivent 501 :
+`thread::sleep`, `Condvar::wait_timeout`, et `park_timeout` et `recv_timeout` là où ils devraient
+attendre. Une attente sans temps, et une qui n'a pas besoin d'attendre parce que le thread a été
+réveillé ou qu'un message est là, répondent comme en natif. Jusqu'à la 0.1.47, `park_timeout` y
+revenait aussitôt et `recv_timeout` occupait un processeur jusqu'à son temps ou la limite de pas.
+Le refus de ces deux-là a été exécuté sur un Mac avec 20 ms, 3 s et 15 s.
+Une page qui fait à la main l'appel du système `futex` reçoit 501 pour chaque opération sans
+`FUTEX_PRIVATE_FLAG`, parce qu'ici aucun futex n'est partagé entre processus. Sous macOS, le
+démarrage d'un thread reçoit 501 `the start of a thread` pour réponse, comme avant la 0.1.47.
+
+Depuis la 0.1.48, les threads et les attentes d'un temps tournent aussi dans un crate de crates.io
+et sous `--analysis-memory`. Pas encore vérifiés : Linux sur aarch64, macOS, et
+`thread::sleep_until`, qui est instable.
 
 ## MCP et API
 
@@ -1368,7 +1421,8 @@ raison, sous forme de données. `class` est la valeur de `X-Rusterpret-Error`. `
 s'est passé : `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` et `unwrap_err`
 pour une panique ; `stack`, `steps`,
 `memory` et `lock` pour une limite d'une requête ; depuis la 0.1.47 `deadlock` pour une page dont
-tous les threads attendent ; `abort`, `exit` et `access` pour une fin ; `unsupported`, `outside`
+tous les threads attendent ; depuis la 0.1.48 `wait` pour une requête qui aurait attendu un temps
+plus long que 10 secondes ; `abort`, `exit` et `access` pour une fin ; `unsupported`, `outside`
 et `hidden` pour ce qu'une page ne peut
 pas faire ici ; `response` pour un statut ou une destination qu'une réponse ne peut pas porter ; et
 `diagnostic`, `unsupported` et `compiler` pour une page qui n'a pas été exécutée. La sorte d'une
@@ -1527,7 +1581,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.47 serving /home/you/site
+rusterpret 0.1.48 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1721,7 +1775,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.47 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.48 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1772,7 +1826,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.47, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.48, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1931,13 +1985,15 @@ serveur n'utilise et qu'aucun démarrage ne prépare :
 ```console
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.47-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
+kept 0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
-Il compte les tailles en millions d'octets, une bibliothèque y apparaît donc avec 106 MB. Il ne
-touche que des dossiers du dossier de cache dont le nom et les fichiers sont ceux que crée
+Il compte les tailles en millions d'octets, une bibliothèque y apparaît donc avec 106 MB. Depuis
+la 0.1.48, un dossier gardé est nommé sans sa taille : `cache prune` n'additionne que ce qu'il
+supprime ou supprimerait, et `cache` additionne tout. `cache prune` ne touche que des dossiers du
+dossier de cache dont le nom et les fichiers sont ceux que crée
 Rusterpret, ne suit aucun lien et laisse la bibliothèque de la version qui l'exécute. Depuis la
 0.1.35, chaque serveur et chaque processus d'analyse tient un verrou partagé sur le fichier `in-use`
 de la bibliothèque qu'il utilise, et un démarrage qui en prépare une tient `lock` ; `prune` ne
@@ -1948,7 +2004,11 @@ serveur de cette version encore en marche ne prend alors plus en compte aucune m
 page jusqu'à son redémarrage. `--dry-run` montre ce qui serait supprimé et ne supprime rien. Un
 dossier qu'il supprime est d'abord renommé en un nom caché puis supprimé, de sorte qu'un second
 `prune` au même moment ne le trouve plus ; un tel dossier caché, laissé par un `prune` qui s'est
-arrêté brutalement, est listé par `cache` et supprimé par le `prune` suivant. Depuis la 0.1.37, un
+arrêté brutalement, est listé par `cache` et supprimé par le `prune` suivant. Depuis la 0.1.48, une
+ligne `removing` nomme un dossier avant qu'il soit additionné et supprimé, parce que les deux
+peuvent prendre longtemps sur un disque qui n'a pas lu le dossier récemment ; la taille figure dans
+la ligne `removed`. Un `prune` interrompu à ce moment-là laisse un tel dossier caché. Depuis la
+0.1.37, un
 `prune` tient un verrou à lui pendant qu'il travaille, et un dossier caché qu'un autre `prune` est
 en train de supprimer à ce moment-là lui est laissé ; la 0.1.35 et la 0.1.36 pouvaient le prendre et
 le compter deux fois. `RUSTERPRET_CACHE` désigne le dossier dans lequel il travaille : un dossier qui s'y trouve et dont le nom et les
@@ -1972,7 +2032,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée, 200 MB quand le serveur sans l'interface et l'interface pour les programmes sont tous deux utilisés (depuis la 0.1.29) |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.47 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.48 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -2009,7 +2069,9 @@ la 0.1.46, les lignes de la compilation, de l'installation, du paquet, du premie
 `examples/vorgaenge` et le premier formulaire de `examples/ablage` ont tourné de nouveau sur
 `eef2dcd1`, le premier démarrage en 14.6 s. Pour la 0.1.47, les mêmes lignes ont tourné de
 nouveau sur `c394852e`, le premier démarrage en 16.9 s sur une machine sous la charge d'un autre
-utilisateur, et avec elles une page qui démarre un thread et le joint, qui répond `42`. Jusqu'à
+utilisateur, et avec elles une page qui démarre un thread et le joint, qui répond `42`. Pour la
+0.1.48, les mêmes lignes ont tourné de nouveau sur `22dcf2f1`, le premier démarrage en 17.3 s sous
+la même charge, et avec elles une page qui dort 50 ms, qui a répondu au bout de 78 ms. Jusqu'à
 la 0.1.33, cette phrase nommait chaque nouvelle version, alors que le journal des modifications
 consigne la dernière exécution de ces commandes pour la 0.1.22. Cette machine garde le port 8787
 libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été lancés
@@ -2116,8 +2178,16 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.47
+## Limites connues de la 0.1.48
 
+- **Depuis la 0.1.48 : les requêtes qui attendent un temps ne sont bornées que par le système.** Le
+  serveur n'a pas de nombre de requêtes qui peuvent attendre à la fois : 300 requêtes qui ont dormi
+  chacune 5 secondes l'ont porté à 301 threads et 80 MiB, dont 74 MiB sont restés ensuite (une
+  exécution sous Linux sous une autre charge). Une requête dont le client a fermé la connexion n'est
+  pas terminée ; elle continue d'attendre jusqu'à son moment ou jusqu'à la limite de 10 secondes.
+  Ensemble, un client avec des connexions courtes peut laisser derrière lui beaucoup de requêtes en
+  attente. Ce n'est pas pire qu'une requête qui calcule jusqu'à la limite de pas, mais moins cher à
+  provoquer. Ne servez pas de pages qui dorment à des clients auxquels vous ne faites pas confiance.
 - **Sous macOS, `fs::copy` est fait par le système lui-même depuis la 0.1.43, par un dossier à
   lui,** afin que les attributs étendus, les flags et la resource fork d'un fichier suivent comme en
   natif. Ce qui découle de la façon dont c'est construit : une page sous macOS ne peut pas utiliser
@@ -2410,6 +2480,12 @@ compilateur sont en anglais.
 - Le serveur garde environ 1.3 MiB de mémoire pour chaque page préparée (3 MiB jusqu'à la 0.1.26).
   Chacun de ses processus d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation
   et 98 à 140 MiB ensuite.
+- Le serveur n'envoie aucun signal à ses processus d'analyse quand il se termine. Chacun d'eux se
+  termine quand il lit la fin de son tube, et celui qui vient d'être démarré ne le fait qu'à sa
+  première lecture : au bout de 0.80 s sur une machine calme, dont 0.69 s de temps processeur, et au
+  bout de 21 s au plus sous une charge supérieure à 100 sur 32 processeurs. Mesuré avec le build de
+  développement, un programme de 98.8 MB que le processus lit une fois à son démarrage ; le
+  programme de release est plus petit et n'y a pas été mesuré.
 
 ## Licence
 

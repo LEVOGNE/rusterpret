@@ -1,0 +1,40 @@
+Z1, 2026-12-30: one thread in a loop of yield_now up to the limit of steps (500, kind steps), time of the request in seconds, release build, three rounds, load 3.5 to 3.8, disk under pressure. Not a release measurement.
+
+before (58fa8e04: every switch searches and sorts the sleepers), threads sleeping an hour beside the first one:
+sleepers 0: 0.618 0.610 0.611
+sleepers 1: 1.003 1.000 1.067
+sleepers 254: 7.329 7.285 7.359
+
+after (the earliest time is carried, no search before it has come); parked=true are threads that wait without a time:
+threads 0 parked=false: 500 0.593577 s
+threads 1 parked=true: 500 0.634214 s
+threads 1 parked=false: 500 0.977457 s
+threads 254 parked=true: 500 0.632596 s
+threads 254 parked=false: 500 0.923249 s
+threads 0 parked=false: 500 0.585209 s
+threads 1 parked=true: 500 0.663076 s
+threads 1 parked=false: 500 0.965238 s
+threads 254 parked=true: 500 0.684516 s
+threads 254 parked=false: 500 0.987623 s
+threads 0 parked=false: 500 0.569446 s
+threads 1 parked=true: 500 0.666691 s
+threads 1 parked=false: 500 0.979878 s
+threads 254 parked=true: 500 0.674311 s
+threads 254 parked=false: 500 0.950945 s
+
+final form (the machine renews the earliest time at every wake and loops until a thread can run), the state that is committed, 06:53, load 3.6:
+threads 0 parked=false: 500 0.601254 s
+threads 1 parked=true: 500 0.684574 s
+threads 1 parked=false: 500 0.997576 s
+threads 254 parked=true: 500 0.706930 s
+threads 254 parked=false: 500 0.999522 s
+threads 0 parked=false: 500 0.601013 s
+threads 1 parked=true: 500 0.677588 s
+threads 1 parked=false: 500 0.914773 s
+threads 254 parked=true: 500 0.659528 s
+threads 254 parked=false: 500 0.929373 s
+threads 0 parked=false: 500 0.551364 s
+threads 1 parked=true: 500 0.628425 s
+threads 1 parked=false: 500 0.901990 s
+threads 254 parked=true: 500 0.641099 s
+threads 254 parked=false: 500 0.984425 s

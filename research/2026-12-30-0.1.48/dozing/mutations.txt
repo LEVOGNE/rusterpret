@@ -1,0 +1,12 @@
+Fr 1. Jan 06:51:20 CET 2027
+27.40 106.55 109.01 17/979 2714983
+0 unchanged: GREEN in 77 s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 50.74s | 
+lock-does-not-wait: RED in 24 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 17.25s | assertion `left == right` failed: case 5, x=50 / left: (500, "rusterpret: runtime error in `Dozing::locked`: step limit of 100000000 exceeded") / right: (200, "55 true")
+sleep-among-threads-does-not-wait: RED in 4 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 1.16s | assertion `left == right` failed: case 0, x=50 / left: (200, "51 false") / right: (200, "51 true")
+wake-wakes-nobody: RED in 6 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 2.85s | assertion `left == right` failed: case 5, x=50 / left: (500, "rusterpret: runtime error in `run`: every thread of the page waits and none can wake another") / right: (200, "55 true")
+due-stale-after-a-wake: RED in 39 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 32.71s | assertion `left == right` failed: case 22, x=8000 / left: (200, "false false") / right: (200, "false true")
+woken-keeps-its-time: RED in 33 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 28.62s | assertion `left == right` failed: case 22, x=8000 / left: (0, "") / right: (200, "false true")
+beat-of-a-second: RED in 41 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 34.93s | assertion `left == right` failed: case 24, x=148 / left: (500, "rusterpret: runtime error in `Dozing::paced`: the next wait of the program for a time would have passed 10 seconds of waiting in this request, the longest a request waits for a time: the request ended before that wait") / right: (200, "148")
+due-kept-in-home: RED in 49 s | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 43.63s | 
+0 unchanged again: GREEN in 48 s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 43.84s | 
+Fr 1. Jan 06:56:40 CET 2027

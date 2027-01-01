@@ -1,0 +1,39 @@
+start 2027-01-01 10:08:36, commit c9d384ac, tree 1 changed files
+start condition read in this command: load over 5 minutes 25.64 (below 30), pressure of the disk over 60 s 4.60 percent (below 5); loadavg 27.83 25.73 25.10 25/1195 869010
+profile full, state c3aa13f92350, isolated copy of the working tree with uncommitted changes (tree c051f84ef591), no commit
+budget 6900 s, load at the start 27.68, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 8.74 percent
+executed   format          passed, 2.5 s, .teststatus/logs/format-20270101T091037Z.log
+executed   lint            passed, 1.6 s, .teststatus/logs/lint-20270101T091039Z.log
+executed   fuzz-format     passed, 2.3 s, .teststatus/logs/fuzz-format-20270101T091041Z.log
+executed   fuzz-lint       passed, 29.2 s, .teststatus/logs/fuzz-lint-20270101T091043Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20270101T091112Z.log
+executed   guest-lint      passed, 4.8 s, .teststatus/logs/guest-lint-20270101T091112Z.log
+executed   acceptance      passed, 552.9 s, .teststatus/logs/acceptance-20270101T091117Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T091117Z.skips
+executed   playground-page passed, 8.7 s, .teststatus/logs/playground-page-20270101T092032Z.log, Node v24.20.0
+executed   mcp-client      passed, 17.3 s, .teststatus/logs/mcp-client-20270101T092040Z.log, TypeScript SDK 1.32.2
+executed   foreign-target  passed, 476.3 s, .teststatus/logs/foreign-target-20270101T092058Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target, 22 parts of tests not run, listed in .teststatus/logs/foreign-target-20270101T092058Z.skips
+executed   random-deep     passed, 1242.5 s, .teststatus/logs/random-deep-20270101T092854Z.log, seed 1798795734, 160000 rounds in total, nothing found in budget
+executed   random-instancespassed, 1535.8 s, .teststatus/logs/random-instances-20270101T094937Z.log, seed 1798796977, 4000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 194.1 s, .teststatus/logs/fuzz-request-20270101T101512Z.log, 8929678 inputs in 181 s, 140462146 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 183.7 s, .teststatus/logs/fuzz-json-20270101T101827Z.log, 6995622 inputs in 181 s, 148765809 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 242.9 s, .teststatus/logs/fuzz-message-20270101T102130Z.log, 4243 inputs in 225 s, 9896195 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 197.2 s, .teststatus/logs/fuzz-inputs-20270101T102534Z.log, 13143299 inputs in 181 s, 162650720 inputs in total, nothing found in budget
+executed   cold-start      passed, 832.3 s, .teststatus/logs/cold-start-20270101T102851Z.log
+executed   measure-tests   passed, 797.7 s, .teststatus/logs/measure-tests-20270101T104243Z.log
+executed   package         passed, 69.1 s, .teststatus/logs/package-20270101T105601Z.log
+executed   leftovers       284 folders of tests of ended processes removed, 0 of living processes left, 834 left because removing took longer than 300 s, 301.8 s, outside the budget
+skipped    cache-prune     the cache folder of the tests is not there yet
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  case-folding (not available here): 8 parts of 3 tests
+skipped    foreign-target  platform-linux (not available here): 14 parts of 14 tests
+skipped    foreign-target  in all: 22 parts of 17 tests in 2 kinds
+skipped    foreign-new     not part of profile full
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0, end 2027-01-01 12:02:13, loadavg 21.57 18.58 19.19 20/1061 2775577
+some avg10=6.81 avg60=9.24 avg300=9.63 total=168849753454
