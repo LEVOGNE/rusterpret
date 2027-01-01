@@ -89,6 +89,7 @@ impl Dozing {
     fn locked(millis: u64) -> String {
         let shared = Arc::new(Mutex::new(0u64));
         let ready = Arc::new(AtomicBool::new(false));
+        let began = Instant::now();
         let child = {
             let (shared, ready) = (Arc::clone(&shared), Arc::clone(&ready));
             thread::spawn(move || {
@@ -101,7 +102,6 @@ impl Dozing {
         while !ready.load(Ordering::SeqCst) {
             thread::yield_now();
         }
-        let began = Instant::now();
         let seen = *shared.lock().unwrap();
         let _ = child.join();
         format!("{seen} {}", began.elapsed() >= Duration::from_millis(millis.saturating_sub(1)))
@@ -131,6 +131,7 @@ impl Dozing {
 
     fn signalled(millis: u64) -> String {
         let pair = Arc::new((Mutex::new(false), Condvar::new()));
+        let began = Instant::now();
         let child = {
             let pair = Arc::clone(&pair);
             thread::spawn(move || {
@@ -139,7 +140,6 @@ impl Dozing {
                 pair.1.notify_one();
             })
         };
-        let began = Instant::now();
         let mut set = pair.0.lock().unwrap();
         while !*set {
             set = pair.1.wait(set).unwrap();
