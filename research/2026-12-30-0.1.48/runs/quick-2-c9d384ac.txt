@@ -1,0 +1,33 @@
+start 2027-01-01 08:04:11, commit c9d384ac, tree 0 changed files
+start condition read in this command: load over 5 minutes 26.77 (below 30), pressure of the disk over 60 s 4.77 percent (below 5); loadavg 21.23 26.20 39.33 17/1153 3833739
+profile quick, state c3aa13f92350, commit c9d384ac9f4c380def8f03fae9931643b426dd8a
+budget 596 s, load at the start 21.23, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 19.12 percent
+executed   cache-prune     freed 0 MB, 0.2 s, outside the budget, .teststatus/logs/cache-prune-20270101T070448Z.log
+reused     format          passed on 2027-01-01T06:40:59+00:00, inputs unchanged, due again 2027-01-08T06:40:59+00:00
+reused     lint            passed on 2027-01-01T06:41:01+00:00, inputs unchanged, due again 2027-01-08T06:41:01+00:00
+reused     fuzz-format     passed on 2027-01-01T06:41:16+00:00, inputs unchanged, due again 2027-01-08T06:41:16+00:00
+reused     fuzz-lint       passed on 2027-01-01T06:41:19+00:00, inputs unchanged, due again 2027-01-08T06:41:19+00:00
+reused     guest-format    passed on 2027-01-01T06:41:26+00:00, inputs unchanged, due again 2027-01-08T06:41:26+00:00
+reused     guest-lint      passed on 2027-01-01T06:41:27+00:00, inputs unchanged, due again 2027-01-08T06:41:27+00:00
+reused     acceptance      passed on 2027-01-01T06:41:30+00:00, inputs unchanged, due again 2027-01-08T06:41:30+00:00
+reused     playground-page passed on 2027-01-01T06:48:36+00:00, inputs unchanged, due again 2027-01-08T06:48:36+00:00
+reused     mcp-client      passed on 2027-01-01T06:48:46+00:00, inputs unchanged, due again 2027-01-08T06:48:46+00:00
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+skipped    leftovers       the run is not green: 2067 folders of tests left as they are, until the next green run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete foreign-new     aborted after 300 s, 0 tests new or changed since v0.1.47 run under aarch64-apple-darwin, 300.1 s, .teststatus/logs/foreign-new-20270101T070450Z.log; an early warning, never a proof for foreign-target, which full runs
+exit 1, end 2027-01-01 08:09:51, loadavg 68.38 53.06 47.21 31/1286 3996887
+some avg10=20.96 avg60=27.76 avg300=25.64 total=166775086276
