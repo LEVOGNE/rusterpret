@@ -8026,7 +8026,7 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
         .iter()
         .map(|(name, source)| (name.as_str(), source.as_str()))
         .collect();
-    let live = Live::limited("crowd", &files, &gate, 3);
+    let live = Live::limited("crowd", &files, &gate, 30);
     let started = Instant::now();
     thread::scope(|scope| {
         let replies: Vec<_> = (0..4)
@@ -8038,6 +8038,7 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
         let held: Vec<Held> = (0..4).map(|_| gate.any()).collect();
         let stuck = live.analysers();
         assert_eq!(stuck.len(), 4, "{stuck:?}");
+        let owed = Duration::from_secs(30).saturating_sub(started.elapsed()) / 2;
         let late = live.get("/p4");
         for reply in replies
             .into_iter()
@@ -8048,14 +8049,14 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
             assert!(
                 reply
                     .body
-                    .contains("was not prepared within the limit of 3 s"),
+                    .contains("was not prepared within the limit of 30 s"),
                 "{}",
                 reply.body
             );
         }
         assert_eq!(late.status, 503, "{}", late.body);
         assert_eq!(late.header("x-rusterpret-error"), "compiler");
-        assert!(late.body.contains("the limit of 3 s"), "{}", late.body);
+        assert!(late.body.contains("the limit of 30 s"), "{}", late.body);
         let waited = late
             .body
             .split(" ms went to waiting")
@@ -8064,13 +8065,13 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
             .and_then(|number| number.parse::<u64>().ok());
         assert!(
             late.body.contains("no analysis process became free")
-                || waited.is_some_and(|waited| waited >= 1_000),
-            "{}",
+                || waited.is_some_and(|waited| u128::from(waited) >= owed.as_millis()),
+            "at least {owed:?} of waiting: {}",
             late.body
         );
         let waited = started.elapsed();
         assert!(
-            (Duration::from_secs(3)..Duration::from_secs(8)).contains(&waited),
+            (Duration::from_secs(30)..Duration::from_secs(80)).contains(&waited),
             "{waited:?}"
         );
         let left = live.analysers();

@@ -1,0 +1,7 @@
+run 1 under 256 computing loops, 07:12:26, load 45.85 58.62 67.11
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 48.50s
+run 2 under 256 computing loops, 07:13:26, load 200.46 100.63 81.01
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 49.19s
+run 3 under 256 computing loops, 07:14:16, load 256.90 131.53 92.56
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 53.08s
+ended 07:15:10, load 275.35 157.79 103.79
