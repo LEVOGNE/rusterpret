@@ -41437,7 +41437,7 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
         .expect("python3 must run");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nquick 10000 900\nnightly None 5400\nnightly 100 5400\nnightly 221.3 5400\nnightly 600 5400\nnightly 10000 5400\nfull None 5400\nfull 100 5400\nfull 221.3 5400\nfull 600 5400\nfull 10000 5400\n",
+        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nquick 10000 900\nnightly None 5400\nnightly 100 5400\nnightly 221.3 5400\nnightly 600 5400\nnightly 10000 5400\nfull None 6900\nfull 100 6900\nfull 221.3 6900\nfull 600 6900\nfull 10000 6900\n",
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );

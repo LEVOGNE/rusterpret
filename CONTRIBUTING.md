@@ -314,7 +314,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `quick --force` | before merging and before a release | the same areas, nothing reused | from the measurement, 5 to 15 minutes |
 | `quick --only <parts of names>` | while a change is being made | the areas of `quick`, but of `acceptance` only the tests whose name holds one of the parts, separated by commas. The report calls it `partial` with the number of tests run and left out, the area stays due, and it is never a proof for a candidate or a release | as `quick` |
 | `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and the four fuzz areas | 90 minutes |
-| `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 90 minutes (since 0.1.38, which added the random comparison of overflow checks per instance, about 18 minutes; 60 before) |
+| `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 115 minutes (since 0.1.48, which added the two tests of the measurement, about 13 minutes: on `cedfc5b5` the run had used 5,285 s under a load of 27 when that area began, and it was cut off at 5,400 s with the package not begun; 90 since 0.1.38, which added the random comparison of overflow checks per instance, about 18 minutes; 60 before) |
 
 `nightly` and `full` do not run in the working tree. `testctl.py` takes a snapshot of the working
 tree, tracked and untracked files, through an index of its own, so neither the files nor the real
@@ -3260,7 +3260,7 @@ The rules stay in the [test plan](#test-plan). Beyond what it holds today the ro
   small models with Loom where they fit, and the existing architecture guards.
 - **Deep runs on an isolated, fixed git state** in a worktree. Unsaved changes of the user are
   protected.
-- **`full` runs independently on the release candidate.** Its 90 minutes are the limit of the
+- **`full` runs independently on the release candidate.** Its 115 minutes are the limit of the
   profile. Endurance tests of several hours are a planned run of their own on the same candidate, and
   benchmarks run separately on a quiet machine.
 - **Toolchain, build dependency or lockfile changed:** with a new pinned compiler also the

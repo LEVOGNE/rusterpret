@@ -574,7 +574,7 @@ class TestControl:
         "CHANGELOG.md",
         "BENCHMARKS.md",
     )
-    BUDGETS = {"quick": 300, "nightly": 5400, "full": 5400}
+    BUDGETS = {"quick": 300, "nightly": 5400, "full": 6900}
     MEASURED = "acceptance"
     LONGEST = 900
     CALM = 4.0
