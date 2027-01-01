@@ -2421,10 +2421,12 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   medyanında başlangıcından 0.015 s sonra, 0.1.48'in 0.021 s sürdüğü yerde, ve başlangıcında
   98.8 MB'ını bir kez okuyan geliştirme derlemesiyle 0.627 s yerine 0.014 s (başka yük altında
   Linux'ta tek bir çalıştırma; bir büyüklük mertebesi, sürümün bir ölçümü değil). Kalan: sunucusu
-  tohumunu alırken ölen bir süreç ancak ondan sonra sona erer, ve hiçbir şey sistemin programı
-  yüklemek için ihtiyaç duyduğu süreyi kısaltmaz. Yalnızca hesap yapan 700 döngü altında, az önce
-  öldürülmüş bir sunucunun süreci geliştirme derlemesiyle 7 çalıştırmanın birinde ondan 36.41 s
-  sonra, öteki 6 çalıştırmada 0.56 ila 1.70 s içinde gitmişti. macOS'ta çalıştırılmadı.
+  tohumunu alırken ölen bir süreç ancak ondan sonra sona erer, ve yaşayan bir sunucunun başlattığı
+  bir süreç, sunucusunun gittiğini görmeden önce başlangıcının süresine ihtiyaç duyar; hiçbir şey
+  sistemin programı yüklemek için ihtiyaç duyduğu süreyi kısaltmaz. Yalnızca hesap yapan 700 döngü
+  altında, 230 ila 725'lik bir yükte, böyle bir süreç geliştirme derlemesiyle 7 çalıştırmanın
+  birinde sunucusundan 36.41 s sonra gitmişti, öteki 6 çalıştırmada ise 0.56 ila 1.70 s sonra hiçbiri
+  kalmamıştı. macOS'ta çalıştırılmadı.
 
 ## Lisans
 

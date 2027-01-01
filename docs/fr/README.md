@@ -2504,11 +2504,12 @@ compilateur sont en anglais.
   release, là où la 0.1.48 prenait 0.021 s, et 0.014 s au lieu de 0.627 s avec le build de
   développement, qui lit ses 98.8 MB une fois à son démarrage (une exécution sous Linux sous une
   autre charge ; un ordre de grandeur, pas une mesure de la version). Ce qui reste : un processus
-  dont le serveur meurt pendant qu'il prend sa graine ne se termine qu'après, et rien ne raccourcit
-  le temps dont le système a besoin pour charger le programme. Sous 700 boucles qui ne font que
-  calculer, le processus d'un serveur qui venait d'être tué a disparu 36.41 s après lui dans une
-  exécution sur 7 avec le build de développement, et en 0.56 à 1.70 s dans les 6 autres. Pas exécuté
-  sous macOS.
+  dont le serveur meurt pendant qu'il prend sa graine ne se termine qu'après, et un processus qu'un
+  serveur vivant a démarré a besoin du temps de son démarrage avant de voir que son serveur a
+  disparu ; rien ne raccourcit le temps dont le système a besoin pour charger le programme. Sous 700
+  boucles qui ne font que calculer, à une charge de 230 à 725, un tel processus a disparu 36.41 s
+  après son serveur dans une exécution sur 7 avec le build de développement, et aucun ne restait au
+  bout de 0.56 à 1.70 s dans les 6 autres. Pas exécuté sous macOS.
 
 ## Licence
 

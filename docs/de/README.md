@@ -2515,10 +2515,12 @@ Compilers sind englisch.
   brauchte, und 0.014 s statt 0.627 s mit dem Entwicklungsbuild, der seine 98.8 MB einmal bei seinem
   Start liest (ein Lauf unter Linux unter fremder Last; eine Größenordnung, keine Messung der
   Version). Was bleibt: Ein Prozess, dessen Server stirbt, während er seinen Grundstock nimmt, endet
-  erst danach, und nichts verkürzt die Zeit, die das System braucht, um das Programm zu laden. Unter
-  700 Schleifen, die nur rechnen, war der Prozess eines Servers, der gerade getötet worden war, in
-  einem von 7 Läufen mit dem Entwicklungsbuild 36.41 s danach fort und in den anderen 6 innerhalb
-  von 0.56 bis 1.70 s. Nicht unter macOS ausgeführt.
+  erst danach, und ein Prozess, den ein lebender Server gestartet hat, braucht die Zeit seines
+  Starts, bevor er sieht, dass sein Server fort ist; nichts verkürzt die Zeit, die das System
+  braucht, um das Programm zu laden. Unter 700 Schleifen, die nur rechnen, bei einer Last von 230
+  bis 725, war ein solcher Prozess in einem von 7 Läufen mit dem Entwicklungsbuild 36.41 s nach
+  seinem Server fort, und in den anderen 6 war nach 0.56 bis 1.70 s keiner mehr übrig. Nicht unter
+  macOS ausgeführt.
 
 ## Lizenz
 

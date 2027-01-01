@@ -2457,10 +2457,11 @@ están en inglés.
   0.1.48 tardaba 0.021 s, y 0.014 s en lugar de 0.627 s con la compilación de desarrollo, que lee
   sus 98.8 MB una vez a su inicio (una ejecución en Linux bajo otra carga; un orden de magnitud, no
   una medición de la versión). Lo que queda: un proceso cuyo servidor muere mientras toma su semilla
-  solo termina después de eso, y nada acorta el tiempo que necesita el sistema para cargar el
-  programa. Bajo 700 bucles que solo calculan, el proceso de un servidor al que se acababa de matar
-  desapareció 36.41 s después de él en una de 7 ejecuciones con la compilación de desarrollo y en
-  0.56 a 1.70 s en las otras 6. No se ejecutó en macOS.
+  solo termina después de eso, y un proceso que arrancó un servidor vivo necesita el tiempo de su
+  arranque antes de ver que su servidor ya no está; nada acorta el tiempo que necesita el sistema
+  para cargar el programa. Bajo 700 bucles que solo calculan, con una carga de 230 a 725, un proceso
+  así desapareció 36.41 s después de su servidor en una de 7 ejecuciones con la compilación de
+  desarrollo, y no quedó ninguno al cabo de 0.56 a 1.70 s en las otras 6. No se ejecutó en macOS.
 
 ## Licencia
 
