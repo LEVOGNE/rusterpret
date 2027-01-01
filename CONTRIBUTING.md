@@ -609,7 +609,13 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    $ cargo test 2>&1 | tee ~/rusterpret-results/tests.txt
    ```
 
-   Expected: every test passes. Every failure is a finding. Up to 0.1.7 two tests failed on a
+   Expected: every test passes. Every failure is a finding. The suite expects a machine that is not
+   taken by other work: many tests start a server with the limit of 30 s the product has by default
+   and do not test that limit, and when a preparation takes longer they are red with the 503 of
+   the limit. At the tag of 0.1.48 `cargo test` in a fresh clone failed twice on the Linux machine,
+   with 1 and 2 of 587 tests, when the load over five minutes stood at 45 and 53 at the end of the
+   run, and passed in 582.4 s when it was started at a load of 16.72 and a pressure of the disk of
+   4.86 percent (`research/2026-12-30-0.1.48/publication/`, C29). Up to 0.1.7 two tests failed on a
    Mac: one read `/proc/locks`, which macOS does not have, and one found that `/UP` was answered by
    the page `UP.RS`, because the file system of the Mac does not tell upper from lower case. With
    0.1.8 all 80 passed, with the code of 0.1.9 all 84, with 0.1.10 all 88, and with 0.1.11 86 of
