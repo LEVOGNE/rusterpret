@@ -41206,6 +41206,134 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
+fn the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run()
+ {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Live::directory("control-aside");
+    let (base, outside) = (folder.join("base"), folder.join("outside"));
+    let tmp = base.join("target/tmp");
+    let mut ended = Command::new("true").spawn().expect("a process that ends");
+    let dead = ended.id();
+    ended.wait().expect("the process ended");
+    let living = std::process::id();
+    Live::put(&outside.join("keep.txt"), b"kept");
+    let lay = |round: &str, alive: bool| {
+        Live::put(
+            &tmp.join(format!("rusterpret-{dead}-{round}/file.txt")),
+            b"a",
+        );
+        Live::put(
+            &tmp.join(format!("cache/version/crates/{round}/file.txt")),
+            b"b",
+        );
+        Live::put(&tmp.join("cache/version/library/ready"), b"c");
+        Live::put(&tmp.join("other/file.txt"), b"d");
+        if alive {
+            Live::put(
+                &tmp.join(format!("rusterpret-{living}-{round}/file.txt")),
+                b"e",
+            );
+        }
+    };
+    lay("first", false);
+    std::os::unix::fs::symlink(&outside, tmp.join(format!("rusterpret-{dead}-linked")))
+        .expect("a link in the place of a folder");
+    let script = format!(
+        "import sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Aside\nbase = Path({:?})\ntmp = base / 'target' / 'tmp'\nshow = lambda: print(sorted(str(path.relative_to(tmp)) for path in tmp.glob('**/file.txt')))\nprint(Aside(base / 'nowhere').moved('s0', True)[0].line())\nprint(*[part if isinstance(part, bool) else part.line() for part in Aside(base).moved('s1', True)])\nshow()\n",
+        base.display().to_string(),
+    );
+    let run = |script: &str| {
+        let output = Command::new("python3")
+            .args(["-I", "-B", "-c", script])
+            .output()
+            .expect("python3 must run");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+    let told = run(&script);
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(lines.len(), 3, "{told}");
+    assert!(
+        lines[0].starts_with("skipped    aside") && lines[0].contains("not there yet"),
+        "{told}"
+    );
+    assert!(
+        lines[1].contains("2 folders of tests of ended processes and the crates of 1 cache folders moved to target/tmp/aside/s1, removed by `testctl.py clear`")
+            && lines[1].contains("1 batches lie aside")
+            && lines[1].ends_with(" True"),
+        "{told}"
+    );
+    assert_eq!(
+        lines[2],
+        format!(
+            "['aside/s1/crates-version/first/file.txt', 'aside/s1/rusterpret-{dead}-first/file.txt', 'other/file.txt']"
+        ),
+        "{told}"
+    );
+    assert!(
+        tmp.join("cache/version/library/ready").is_file(),
+        "the prepared library stays where it is"
+    );
+    assert!(
+        fs::symlink_metadata(tmp.join(format!("aside/s1/rusterpret-{dead}-linked")))
+            .is_ok_and(|found| found.is_symlink())
+            && outside.join("keep.txt").is_file(),
+        "a link in the place of a folder is moved as a link"
+    );
+    lay("second", true);
+    let script = format!(
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Aside\nbase = Path({:?})\ntmp = base / 'target' / 'tmp'\nshow = lambda: print(sorted(str(path.relative_to(tmp)) for path in tmp.glob('**/file.txt')))\nprint(*[part if isinstance(part, bool) else part.line() for part in Aside(base).moved('s2', False)])\nshow()\nprint(Aside(base).cleared('s2').line())\nshow()\nprint(Aside(base).cleared(None).line())\nshow()\nprint(*[part if isinstance(part, bool) else part.line() for part in Aside(base).moved('s3', True)])\n",
+        base.display().to_string(),
+    );
+    let told = run(&script);
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(lines.len(), 7, "{told}");
+    assert!(
+        lines[0].contains("1 folders of tests of ended processes and the crates of 0 cache folders moved to target/tmp/aside/s2, kept by `testctl.py clear`, because the run before was not green, 1 of living processes left, so the crates of the cache stay too")
+            && lines[0].contains("2 batches lie aside"),
+        "{told}"
+    );
+    let stayed = format!(
+        "'cache/version/crates/second/file.txt', 'other/file.txt', 'rusterpret-{living}-second/file.txt']"
+    );
+    assert_eq!(
+        lines[1],
+        format!(
+            "['aside/s1/crates-version/first/file.txt', 'aside/s1/rusterpret-{dead}-first/file.txt', 'aside/s2/rusterpret-{dead}-second/file.txt', {stayed}"
+        ),
+        "{told}"
+    );
+    assert!(
+        lines[2].contains("1 batches removed below")
+            && lines[2].contains("1 left, the one of the last run that was not green among them"),
+        "{told}"
+    );
+    assert_eq!(
+        lines[3],
+        format!("['aside/s2/rusterpret-{dead}-second/file.txt', {stayed}"),
+        "{told}"
+    );
+    assert!(
+        lines[4].contains("1 batches removed below") && lines[4].contains("0 left, "),
+        "{told}"
+    );
+    assert_eq!(lines[5], format!("[{stayed}"), "{told}");
+    assert!(
+        lines[6].contains("0 folders of tests of ended processes and the crates of 0 cache folders moved, 1 of living processes left")
+            && lines[6].ends_with(" False"),
+        "{told}"
+    );
+    assert!(
+        outside.join("keep.txt").is_file(),
+        "what a link points to stays"
+    );
+}
+
+#[test]
 fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_follows_no_link() {
     let root = env!("CARGO_MANIFEST_DIR");
     let folder = Live::directory("control-leftovers");

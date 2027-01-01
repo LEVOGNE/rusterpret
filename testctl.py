@@ -444,6 +444,76 @@ class Leftovers:
         return Outcome("executed", "leftovers", f"{removed} folders of tests of ended processes removed, {kept} of living processes left{rest}, {taken:.1f} s, outside the budget")
 
 
+class Aside(Leftovers):
+    HELD = "aside"
+    CACHE = "cache"
+    CRATES = "crates"
+
+    def __init__(self, base):
+        super().__init__(base)
+        self.held = self.folder / self.HELD
+
+    def batches(self):
+        if not self.held.is_dir():
+            return []
+        with os.scandir(self.held) as entries:
+            return sorted(entry.name for entry in entries if entry.is_dir(follow_symlinks=False))
+
+    def crates(self):
+        cache = self.folder / self.CACHE
+        if cache.is_symlink() or not cache.is_dir():
+            return
+        with os.scandir(cache) as entries:
+            versions = [entry for entry in entries if entry.is_dir(follow_symlinks=False)]
+        for version in versions:
+            crates = Path(version.path) / self.CRATES
+            if crates.is_dir() and not crates.is_symlink():
+                yield crates, f"{self.CRATES}-{version.name}"
+
+    def moved(self, stamp, green):
+        if not self.folder.is_dir():
+            return Outcome("skipped", "aside", "the folder of the tests is not there yet"), False
+        began = time.monotonic()
+        batch = self.held / stamp
+        taken = kept = failed = caches = 0
+        ended = []
+        for path, number, linked in self.found():
+            if self.alive(number):
+                kept += 1
+            else:
+                ended.append((Path(path), Path(path).name))
+        for path, name in ended + ([] if kept else list(self.crates())):
+            try:
+                batch.mkdir(parents=True, exist_ok=True)
+                os.rename(path, batch / name)
+                taken += name.startswith("rusterpret-")
+                caches += name.startswith(self.CRATES)
+            except OSError:
+                failed += 1
+        spent = time.monotonic() - began
+        fate = "removed by `testctl.py clear`" if green else "kept by `testctl.py clear`, because the run before was not green"
+        rest = f", {failed} not movable" if failed else ""
+        rest += f", {kept} of living processes left, so the crates of the cache stay too" if kept else ""
+        where = f" to target/tmp/{self.HELD}/{stamp}, {fate}" if taken or caches else ""
+        return Outcome("executed", "aside", f"{taken} folders of tests of ended processes and the crates of {caches} cache folders moved{where}{rest}, {spent:.1f} s, outside the budget, {len(self.batches())} batches lie aside"), bool(taken or caches)
+
+    def cleared(self, kept):
+        began = time.monotonic()
+        removed = failed = 0
+        for name in self.batches():
+            if name == kept:
+                continue
+            try:
+                self.remove(self.held / name, False)
+                removed += 1
+            except OSError:
+                failed += 1
+        left = self.batches()
+        rest = f", {failed} not removable" if failed else ""
+        spared = ", the one of the last run that was not green among them" if kept in left else ""
+        return Outcome("executed", "aside", f"{removed} batches removed below {self.held}{rest}, {len(left)} left{spared}, {time.monotonic() - began:.1f} s")
+
+
 class Outcome:
     def __init__(self, group, area, detail):
         self.group = group
@@ -575,6 +645,7 @@ class TestControl:
         "BENCHMARKS.md",
     )
     BUDGETS = {"quick": 300, "nightly": 5400, "full": 6900}
+    CLEAR = "clear"
     MEASURED = "acceptance"
     LONGEST = 900
     CALM = 4.0
@@ -671,7 +742,7 @@ class TestControl:
     @classmethod
     def main(cls):
         parser = argparse.ArgumentParser(prog="testctl.py")
-        parser.add_argument("profile", choices=sorted(cls.BUDGETS))
+        parser.add_argument("profile", choices=sorted([*cls.BUDGETS, cls.CLEAR]))
         parser.add_argument("--force", action="store_true")
         parser.add_argument("--scheduled", action="store_true")
         parser.add_argument("--only", default="")
@@ -695,6 +766,8 @@ class TestControl:
             return 2
         Group.guard()
         try:
+            if arguments.profile == cls.CLEAR:
+                return cls.clear()
             return cls(arguments.profile, arguments.force, arguments.scheduled, only).run()
         except RuntimeError as error:
             print(f"incomplete {arguments.profile}: the isolated copy could not be prepared: {error}")
@@ -748,9 +821,18 @@ class TestControl:
         digest.update(json.dumps(self.switched).encode())
         return digest.hexdigest()
 
-    def load(self):
+    @classmethod
+    def clear(cls):
+        recorded = cls.load().get(Aside.HELD, {})
+        print("the removal presses the disk: not beside a measurement or a run that counts as proof")
+        for base in (cls.ROOT, cls.STORE / "deep"):
+            print(Aside(base).cleared(recorded.get(str(base), {}).get("kept")).line())
+        return 0
+
+    @classmethod
+    def load(cls):
         try:
-            status = json.loads(self.STATUS.read_text())
+            status = json.loads(cls.STATUS.read_text())
             return status if isinstance(status.get("areas"), dict) else {"areas": {}}
         except (OSError, ValueError, AttributeError):
             return {"areas": {}}
@@ -909,7 +991,16 @@ class TestControl:
 
     def run(self):
         self.LOGS.mkdir(exist_ok=True)
+        before = self.status.setdefault(Aside.HELD, {}).setdefault(str(self.base), {})
+        green = before.get("green", True)
+        before["green"] = False
         if not self.only:
+            stamp = self.now().strftime("%Y%m%dT%H%M%SZ")
+            outcome, taken = Aside(self.base).moved(stamp, green)
+            self.outcomes.append(outcome)
+            if taken and not green:
+                before["kept"] = stamp
+            self.save()
             log = self.LOGS / f"cache-prune-{self.now().strftime('%Y%m%dT%H%M%SZ')}.log"
             self.outcomes.append(Cache(self.base).pruned(log, log.relative_to(self.ROOT)))
             self.started = time.monotonic()
@@ -929,9 +1020,10 @@ class TestControl:
         for deferred in self.DEFERRED:
             self.defer(deferred)
         self.schedule()
+        green = not any(outcome.group == "incomplete" for outcome in self.outcomes)
+        before["green"] = green
         self.save()
         if not self.only:
-            green = not any(outcome.group == "incomplete" for outcome in self.outcomes)
             self.outcomes.append(Leftovers(self.base).cleared(green))
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
