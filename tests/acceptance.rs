@@ -26353,6 +26353,25 @@ fn a_folder_of_a_run_that_is_gone_when_cargo_is_called_is_not_made_again() {
             "{}",
             reply.body
         );
+        fs::write(
+            project.site.join("Cargo.toml"),
+            format!("{}\n", Race::changed()),
+        )
+        .expect("a second change of the manifest");
+        let after = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            while !asked.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            asked.join().expect("the request after the refusal")
+        });
+        assert_eq!(
+            after.status, 200,
+            "the server goes on after the refusal: {}",
+            after.body
+        );
     });
 }
 
