@@ -1,0 +1,47 @@
+
+running 6 tests
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_run_an_ended_server_of_the_same_process_number_left_is_not_read ... ok
+test a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left ... ok
+test an_analysis_process_whose_server_is_gone_when_it_starts_ends_before_it_reads_a_job ... ok
+test what_an_ended_server_left_in_the_place_of_the_build_folder_of_the_call_for_the_marks_is_removed_first ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written has been running for over 60 seconds
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+
+failures:
+
+---- a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written stdout ----
+
+thread 'a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written' (3607461) panicked at tests/acceptance.rs:1275:13:
+no answer after 60 s to GET / HTTP/1.1: 0 bytes came. The load of the machine at this moment: 55.31 37.85 26.63 15/2051 3690332; the pressure of the disk: some avg10=48.53 avg60=47.88 avg300=32.80 total=174715522905
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:37109:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site in 0 ms (compiler)
+rusterpret 0.1.48 serving /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site
+http://127.0.0.1:37109/
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site with cargo ...
+its standard error:
+
+the log of the server at 127.0.0.1:40913:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site with cargo ...
+rusterpret: wrote /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site/Cargo.lock anew, as cargo run does, because it was missing
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site in 4456 ms (ready, no dependencies)
+rusterpret 0.1.48 serving /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/tmp/rusterpret-3607455-project-linked-3/site
+http://127.0.0.1:40913/
+prepared index.rs version 1 in 672 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 600 filtered out; finished in 93.78s
+
+   Compiling rusterpret v0.1.48 (/srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/wt)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.98s
+     Running tests/acceptance.rs (/srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/r49/target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+error: test failed, to rerun pass `--test acceptance`

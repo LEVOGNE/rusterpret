@@ -1,0 +1,11 @@
+first ['200 5'] ['3436038.lock'] []
+manifests is a link: 503 rusterpret: T/r49/c38b-
+  link removed, GET after a further 0s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  link removed, GET after a further 1s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  link removed, GET after a further 3s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  link removed, GET after a further 6s: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  after a change of index.rs only: 503 rusterpret: /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0109
+  after a change of Cargo.toml: 200 15
+planted links <pid>-<n> in calls and manifests: 500 rusterpret: cargo metadata ended with exit status: 101 for W/site/Cargo.toml, so the dependencies are not prepared. Kind
+  written outside through them: ['calls-4/apart', 'calls-4/base', 'calls-4/empty.rs', 'calls-4/snapshot.toml'] | removed outside: []
+  links left: 79 of 80

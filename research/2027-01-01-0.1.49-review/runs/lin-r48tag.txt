@@ -1,0 +1,17 @@
+server 3369197 ['200 5'] [['/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/bin/r48tag', '--worker', '0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library']]
+  third argument 'abc': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '0': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '1': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '-5': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '99999999999999999999999': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '4294967297': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '3369189': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '3369197': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument ' 12': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  third argument '+3369189': exit 2 after 0.0s; stderr: 'usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]] |      '
+  no third argument: alive after 6s, exit 0 6.0s after stdin closed; stderr: ''
+  four: alive after 6s, exit 0 6.0s after stdin closed; stderr: ''
+after KILL of the analysis process: ['503 rusterpret: the analysis process ended while analysing index.rs (signal: 9 (SIGKILL)). A new analysis process serves the next request.'] children: []
+next change: ['200 7'] same child: False
+after KILL of the server the analysis processes [3374615] were gone after 0.02s [False]

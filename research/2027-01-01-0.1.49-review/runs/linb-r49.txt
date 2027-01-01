@@ -1,0 +1,18 @@
+plain: server 3377564 parent 3377551; tree [(3380884, 3377564, ['--worker', '64-unknown-linux-gnu/library', '3377564'])]
+   answers and analysis processes: [('200 5', [3380884]), ('200 6', [3380884]), ('200 7', [3380884]), ('200 8', [3380884])]; after 4 s of rest: [3380884]; log tail: 'Prepared=fresh\nprepared index.rs version 4 in 15 ms (ready, 976 library functions kept, 0 translated, 0 sent)\nGET / -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh\n'
+   after KILL of the server: analysis processes gone after 0.02s, left []
+--analysis-memory 4096: server 3381735 parent 3377551; tree [(3388038, 3381735, ['--worker', '64-unknown-linux-gnu/library', '3381735'])]
+   answers and analysis processes: [('200 5', [3388038]), ('200 6', [3388038]), ('200 7', [3388038]), ('200 8', [3388038])]; after 4 s of rest: [3388038]; log tail: 'Prepared=fresh\nprepared index.rs version 4 in 18 ms (ready, 976 library functions kept, 0 translated, 0 sent)\nGET / -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh\n'
+   after KILL of the server: analysis processes gone after 0.02s, left []
+--api: server 3389651 parent 3377551; tree [(3396085, 3389651, ['--worker', 'own-linux-gnu-placed/library', '3389651', 'ba4fa8a/r49/linb-r49/v2/site', 'ba4fa8a/r49/linb-r49/v2/home'])]
+   answers and analysis processes: [('200 5', [3396085]), ('200 6', [3396085]), ('200 7', [3396085]), ('200 8', [3396085])]; after 4 s of rest: [3396085]; log tail: 'Prepared=fresh\nprepared index.rs version 4 in 13 ms (ready, 976 library functions kept, 0 translated, 0 sent)\nGET / -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh\n'
+   after KILL of the server: analysis processes gone after 0.02s, left []
+--api --analysis-memory: server 3397094 parent 3377551; tree [(3399465, 3397094, ['--worker', 'own-linux-gnu-placed/library', '3397094', 'ba4fa8a/r49/linb-r49/v3/site', 'ba4fa8a/r49/linb-r49/v3/home'])]
+   answers and analysis processes: [('200 5', [3399465]), ('200 6', [3399465]), ('200 7', [3399465]), ('200 8', [3399465])]; after 4 s of rest: [3399465]; log tail: 'Prepared=fresh\nprepared index.rs version 4 in 14 ms (ready, 976 library functions kept, 0 translated, 0 sent)\nGET / -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh\n'
+   after KILL of the server: analysis processes gone after 0.02s, left []
+starter ended, server is a child of 1: server 3400365 parent 1; tree [(3403166, 3400365, ['--worker', '64-unknown-linux-gnu/library', '3400365'])]
+   answers and analysis processes: [('200 5', [3403166]), ('200 6', [3403166]), ('200 7', [3403166]), ('200 8', [3403166])]; after 4 s of rest: [3403166]; log tail: 'Prepared=fresh\nprepared index.rs version 4 in 16 ms (ready, 976 library functions kept, 0 translated, 0 sent)\nGET / -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh\n'
+   after KILL of the server: analysis processes gone after 0.02s, left []
+starter ended, --api --analysis-memory: server 3404110 parent 1; tree [(3406693, 3404110, ['--worker', 'own-linux-gnu-placed/library', '3404110', 'ba4fa8a/r49/linb-r49/v5/site', 'ba4fa8a/r49/linb-r49/v5/home'])]
+   answers and analysis processes: [('200 5', [3406693]), ('200 6', [3406693]), ('200 7', [3406693]), ('200 8', [3406693])]; after 4 s of rest: [3406693]; log tail: 'Prepared=fresh\nprepared index.rs version 4 in 15 ms (ready, 976 library functions kept, 0 translated, 0 sent)\nGET / -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh\n'
+   after KILL of the server: analysis processes gone after 0.02s, left []

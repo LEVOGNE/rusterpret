@@ -1,0 +1,61 @@
+A 3349154 ['200 5'] ['3349154.lock'] []
+B 3355746 ['200 5'] locks right after the start of B: ['3349154.lock', '3355746.lock', '4321.lock', '777.lock', '888.lock']
+  calls/'54321-3': expected gone, seen gone 
+  calls/'54321-': expected edge, seen gone EDGE removed
+  calls/'54321-3x': expected stays, seen stays 
+  calls/'543216-1': expected stays, seen stays 
+  calls/'5432-1': expected stays, seen stays 
+  calls/'0123456789abcdef-54321-3-paths': expected gone, seen gone 
+  calls/'0123456789ABCDEF-54321-3-paths': expected edge, seen gone EDGE removed
+  calls/'0123456789abcde-54321-3-paths': expected stays, seen stays 
+  calls/'0123456789abcdef0-54321-3-paths': expected stays, seen stays 
+  calls/'0123456789abcdef-54321--paths': expected edge, seen gone EDGE removed
+  calls/'0123456789abcdef-54321-3-pathsx': expected stays, seen stays 
+  calls/'0123456789abcdef-54321-3': expected stays, seen stays 
+  calls/'0123456789abcdef-543216-3-paths': expected stays, seen stays 
+  calls/'3349154-77': expected stays, seen stays 
+  calls/'0123456789abcdef-3349154-77-paths': expected stays, seen stays 
+  calls/'777-1': expected stays, seen stays 
+  calls/'888-1': expected stays, seen stays 
+  calls/'999-1': expected stays, seen stays 
+  calls/'-5': expected edge, seen gone EDGE removed
+  calls/'0123456789abcdef--5-paths': expected edge, seen gone EDGE removed
+  calls/'+54321-3': expected stays, seen stays 
+  calls/' 54321-3': expected stays, seen stays 
+  calls/'54321-٣': expected stays, seen stays 
+  calls/'54321-4': expected stays, seen stays 
+  calls/'54321-5': expected stays, seen stays 
+  calls/'54321-6': expected gone, seen gone 
+  manifests/'54321-3': expected gone, seen gone 
+  manifests/'54321-': expected edge, seen gone EDGE removed
+  manifests/'54321-3x': expected stays, seen stays 
+  manifests/'543216-1': expected stays, seen stays 
+  manifests/'5432-1': expected stays, seen stays 
+  manifests/'0123456789abcdef-54321-3-paths': expected gone, seen gone 
+  manifests/'0123456789ABCDEF-54321-3-paths': expected edge, seen gone EDGE removed
+  manifests/'0123456789abcde-54321-3-paths': expected stays, seen stays 
+  manifests/'0123456789abcdef0-54321-3-paths': expected stays, seen stays 
+  manifests/'0123456789abcdef-54321--paths': expected edge, seen gone EDGE removed
+  manifests/'0123456789abcdef-54321-3-pathsx': expected stays, seen stays 
+  manifests/'0123456789abcdef-54321-3': expected stays, seen stays 
+  manifests/'0123456789abcdef-543216-3-paths': expected stays, seen stays 
+  manifests/'3349154-77': expected stays, seen stays 
+  manifests/'0123456789abcdef-3349154-77-paths': expected stays, seen stays 
+  manifests/'777-1': expected stays, seen stays 
+  manifests/'888-1': expected stays, seen stays 
+  manifests/'999-1': expected stays, seen stays 
+  manifests/'-5': expected edge, seen gone EDGE removed
+  manifests/'0123456789abcdef--5-paths': expected edge, seen gone EDGE removed
+  manifests/'+54321-3': expected stays, seen stays 
+  manifests/' 54321-3': expected stays, seen stays 
+  manifests/'54321-٣': expected stays, seen stays 
+  manifests/'54321-4': expected stays, seen stays 
+  manifests/'54321-5': expected stays, seen stays 
+  manifests/'54321-6': expected gone, seen gone 
+  calls/'4321-1': expected stays, seen stays 
+own number planted after the start: True True
+locks now: ['3349154.lock', '3355746.lock', '4321.lock', '777.lock', '888.lock']
+outside: ['d', 'd/keep.txt', 'f.lock']
+A again ['200 5']
+after a change, A and B: ['200 6', '200 6']
+after both ended: [' 54321-3', '+54321-3', '0123456789abcde-54321-3-paths', '0123456789abcdef-3349154-77-paths', '0123456789abcdef-54321-3', '0123456789abcdef-54321-3-pathsx', '0123456789abcdef-543216-3-paths', '0123456789abcdef0-54321-3-paths', '3349154-77', '3349154.lock', '3355746-900', '3355746.lock', '4321-1', '4321.lock', '5432-1', '54321-3x', '54321-4', '54321-5', '54321-٣', '543216-1', '777-1', '777.lock', '888-1', '888.lock', '999-1']
