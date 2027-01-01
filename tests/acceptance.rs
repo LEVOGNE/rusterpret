@@ -368,6 +368,7 @@ struct Live {
     answered: Mutex<usize>,
     errors: Said,
     veiled: Veiled,
+    cache: PathBuf,
 }
 
 #[derive(Default)]
@@ -773,10 +774,10 @@ impl Live {
     }
 
     fn calls(&self) -> Vec<PathBuf> {
-        Self::calls_of(self.child.id())
+        Self::calls_of(self.child.id(), &self.cache)
     }
 
-    fn calls_of(server: u32) -> Vec<PathBuf> {
+    fn calls_of(server: u32, cache: &Path) -> Vec<PathBuf> {
         let lock = format!("{server}.lock");
         let mut found: Vec<PathBuf> = if Path::new("/proc/self/fd").is_dir() {
             fs::read_dir(format!("/proc/{server}/fd"))
@@ -789,7 +790,7 @@ impl Live {
                 .filter(|calls| calls.file_name().is_some_and(|name| name == "calls"))
                 .collect()
         } else {
-            fs::read_dir(Self::CACHE)
+            fs::read_dir(cache)
                 .into_iter()
                 .flatten()
                 .flatten()
@@ -1013,7 +1014,8 @@ impl Live {
         let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let output = Box::new(child.stdout.take().expect("piped stdout"));
         let veiled = Veiled::of(&command);
-        Self::opened(child, output, errors, directory, file, veiled)
+        let cache = Self::cache_of(&command);
+        Self::opened(child, output, errors, directory, file, veiled, cache)
     }
 
     fn joined(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
@@ -1026,6 +1028,7 @@ impl Live {
             .spawn()
             .expect("rusterpret must start");
         let veiled = Veiled::of(&command);
+        let cache = Self::cache_of(&command);
         drop(command);
         Self::opened(
             child,
@@ -1034,7 +1037,16 @@ impl Live {
             directory,
             file,
             veiled,
+            cache,
         )
+    }
+
+    fn cache_of(command: &Command) -> PathBuf {
+        command
+            .get_envs()
+            .find(|(name, _)| *name == "RUSTERPRET_CACHE")
+            .and_then(|(_, cache)| cache)
+            .map_or_else(|| PathBuf::from(Self::CACHE), PathBuf::from)
     }
 
     fn marked(command: &mut Command) {
@@ -1082,6 +1094,7 @@ impl Live {
         directory: PathBuf,
         file: PathBuf,
         veiled: Veiled,
+        cache: PathBuf,
     ) -> Live {
         let mut output = BufReader::new(output);
         let mut address = String::new();
@@ -1143,6 +1156,7 @@ impl Live {
             answered: Mutex::new(0),
             errors,
             veiled,
+            cache,
         }
     }
 
@@ -18202,7 +18216,7 @@ impl Stuck {
                 .iter()
                 .map(|name| folder.path().join(name))
                 .collect();
-            for calls in Live::calls_of(server)
+            for calls in Live::calls_of(server, Path::new(Live::CACHE))
                 .iter()
                 .filter(|calls| calls.starts_with(folder.path()))
             {
