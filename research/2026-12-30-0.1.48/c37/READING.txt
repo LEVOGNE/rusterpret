@@ -1,0 +1,19 @@
+How the probe of forced-700-loops.txt is read (2027-01-01).
+
+The line "PROBE ... after 14.418367829s" names the time at which the script of the probe had
+ended, not the time at which it began: the probe formats `began.elapsed()` after
+`Command::output()` (probe.diff). The script begins with `date`, which printed 06:44:22.55.
+The test ended at 06:44:41.8 (time of the file), the processes were gone 21.13 s after the
+test began to count, so the count began at 06:44:20.7 at the latest and at 06:44:19.5 at the
+earliest the probe can have begun (it begins 3 s after the count). Under 700 computing loops
+the script itself took about 11 s.
+
+So the age of 4 s that `ps` shows is the age about 3 to 5 s after the count began: the process
+was started by the living server, one to two seconds before its end. Nothing was started after
+the end of the server. The count begins at the collected end of the server: `drop` of `Live`
+(tests/acceptance.rs:1344) sends `kill` (SIGKILL) and then waits (`child.wait()`), and
+`Orphan::gone` is called after `drop(live)`. A server ended by SIGKILL reaches no
+`Worker::start` (src/main.rs:15135, called from 15495 only).
+
+What stays: a process of 0.69 s of processor time from its start to its first read of the pipe
+needed up to 21.1 s for it under a load above 100, and it sees the end of the pipe only there.

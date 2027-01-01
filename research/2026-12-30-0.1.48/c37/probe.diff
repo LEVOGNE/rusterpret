@@ -1,0 +1,39 @@
+28159a28160,28169
+>     fn probed(text: &str) {
+>         eprintln!("{text}");
+>         if let Ok(path) = std::env::var("C37_PROBE") {
+>             use std::io::Write;
+>             if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+>                 let _ = writeln!(file, "{text}");
+>             }
+>         }
+>     }
+> 
+28161c28171,28173
+<         let deadline = Instant::now() + Duration::from_secs(10);
+---
+>         let began = Instant::now();
+>         let deadline = began + Duration::from_secs(10);
+>         let mut slow = Duration::from_secs(3);
+28164c28176
+<             if left.is_empty() || Instant::now() > deadline {
+---
+>             if left.is_empty() {
+28165a28178,28194
+>             }
+>             if began.elapsed() > slow || Instant::now() > deadline {
+>                 slow += Duration::from_secs(3);
+>                 for entry in &left {
+>                     let pid = entry.split(':').next().unwrap_or_default().to_owned();
+>                     let script = "date +%T.%N; cat /proc/loadavg; head -1 /proc/pressure/io; ps -L -o pid,tid,ppid,stat,etime,pcpu,wchan:32,comm -p $0; grep -E 'State|ctxt' /proc/$0/status; cat /proc/$0/io; ls -l /proc/$0/fd 2>&1 | cut -c40-; tr '\\0' ' ' < /proc/$0/cmdline; echo; for f in $(tr '\\0' '\\n' < /proc/$0/cmdline | grep /library); do ls -la --time-style=full-iso $(dirname $f) | grep seed-; done";
+>                     let shown = Command::new("sh").args(["-c", script, &pid]).output().expect("probe");
+>                     Self::probed(&format!("PROBE {} after {:?}: {entry}\n{}{}", thread::current().name().unwrap_or_default(), began.elapsed(), String::from_utf8_lossy(&shown.stdout), String::from_utf8_lossy(&shown.stderr)));
+>                 }
+>             }
+>             if Instant::now() > deadline {
+>                 let kept = left.clone();
+>                 while began.elapsed() < Duration::from_secs(120) && !self.left().is_empty() {
+>                     thread::sleep(Duration::from_millis(100));
+>                 }
+>                 Self::probed(&format!("PROBE {}: the processes were gone after {:?} (or the probe gave up at 120 s): {:?}", thread::current().name().unwrap_or_default(), began.elapsed(), self.left()));
+>                 return kept;

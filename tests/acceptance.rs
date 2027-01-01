@@ -28158,7 +28158,7 @@ impl Orphan {
     }
 
     fn gone(&self) -> Vec<String> {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + Self::PATIENCE;
         loop {
             let left = self.left();
             if left.is_empty() || Instant::now() > deadline {
