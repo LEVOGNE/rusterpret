@@ -1096,6 +1096,7 @@ Six response headers make this visible:
 | A file of cargo that cargo itself cannot read: a folder in the place of a configuration or of `Cargo.lock`, a syntax error, a file without the right to read it | 500 | the path and cargo's reason, as `cargo run` fails |
 | A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `paths` in a configuration, a file a configuration takes in with `include` that is a pipe or larger than 16 MiB, more than 64 such files, behind the interface an included file outside the served folder from a configuration in it and an included file in it that is reached through a link or has a second name, a value of a configuration that holds a line break, `resolver.lockfile-path` and `build.build-dir`, a directory source with what is no file | 501 | the file or the setting and the reason |
 | A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0139). The next request prepares it again |
+| Something in the folder of a project in the cache folder is a link or of another kind than what Rusterpret lays there (since 0.1.49) | 503 | the path, and that you remove it. Nothing is written, see [Known limits](#known-limits-of-0148) |
 | A call of cargo ran longer than `--cargo-limit` | 503 | the limit. The next request prepares again |
 | Another process has held the preparation of the standard library for longer than `--cargo-limit` (since 0.1.32) | 503 | the limit. The next request tries again and takes the library the other process prepared |
 | The standard library is still being prepared after a start without it, and the request waited `--analysis-limit` (since 0.1.32) | 503 | the limit. The preparation goes on, and the requests share it |
@@ -2056,6 +2057,16 @@ English.
 
 ## Known limits of 0.1.48
 
+- **From 0.1.49: a link in the folder of a project in the cache folder is refused, and three things
+  stay open.** Before its first access a preparation checks that `crates/<project>` in the cache
+  folder and `calls`, `manifests`, `shared` and `no-target-specifications` in it are folders, and
+  `message-of-cargo.txt` a file, where they exist. Anything else ends the request with 503 and the
+  path, and nothing is written. Up to 0.1.48 Rusterpret followed such a link: it wrote and removed
+  its own files behind it. Only who can write into your cache folder can lay one. What stays open:
+  the window between the check and the use, so a link laid after the check, while cargo runs, is
+  not noticed; folders that cargo makes deeper in the build folder are not checked; and a link
+  above `crates/<project>` stays allowed, because a cache folder reached through a link is an
+  ordinary case.
 - **From 0.1.48: requests that wait for a time are bounded by the system only.** The server has no
   number of requests that may wait at once: 300 requests that each slept 5 seconds brought it to
   301 threads and 80 MiB, of which 74 MiB stayed afterwards (one run on Linux under other load).
@@ -2328,10 +2339,13 @@ English.
   of which there are at most four, takes 30 MiB before its first preparation and 98 to 140 MiB
   afterwards.
 - The server sends no signal to its analysis processes when it ends. Each of them ends when it
-  reads the end of its pipe, and one that was started just before does so only at its first read:
-  after 0.80 s on a calm machine, 0.69 s of it processor time, and after up to 21 s at a load above
-  100 on 32 processors. Measured with the development build, a program of 98.8 MB that the process
-  reads once at its start; the release program is smaller and was not measured there.
+  reads the end of its pipe. From 0.1.49 the server hands its process number to each of them, and
+  one that starts when its server is already gone ends before it takes its seed: 0.015 s after its
+  start in the median of 11 starts with the release build, where 0.1.48 took 0.021 s, and 0.014 s
+  in the place of 0.627 s with the development build, which reads its 98.8 MB once at its start
+  (one run on Linux under other load; an order of magnitude, not a measurement of the version).
+  What stays: a process whose server dies while it takes its seed ends only after that, and
+  nothing shortens the time the system needs to load the program. @LOOPS@ @MAC37@
 
 ## License
 
