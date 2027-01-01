@@ -517,6 +517,7 @@ impl Live {
     const LATE: &'static str = "RUSTERPRET_TEST_LATE_LOG";
     const LIMIT: &'static str = "--analysis-limit";
     const PATIENT: &'static str = "600";
+    const DEFAULTED: &'static str = "RUSTERPRET_TEST_DEFAULT_LIMIT";
     const APART: [&'static str; 4] = ["playground", "cache", "--version", "-V"];
     const BEHIND: Duration = Duration::from_secs(20);
     const PROGRAM: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs");
@@ -1042,9 +1043,16 @@ impl Live {
         }
         command.env("RUSTERPRET_PROBE", "visible");
         let first = command.get_args().next().map(|first| first.to_owned());
-        let patient = command.get_program() == Self::server().get_program()
+        let defaulted = command
+            .get_envs()
+            .any(|(name, value)| name == Self::DEFAULTED && value.is_some());
+        command.env_remove(Self::DEFAULTED);
+        let patient = !defaulted
+            && command.get_program() == Self::server().get_program()
             && first.is_some_and(|first| Self::APART.iter().all(|apart| first != *apart))
-            && command.get_args().all(|given| given != Self::LIMIT);
+            && command
+                .get_args()
+                .all(|given| !given.to_string_lossy().starts_with(Self::LIMIT));
         if patient {
             command.args([Self::LIMIT, Self::PATIENT]);
         }
@@ -8086,6 +8094,7 @@ fn a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names
         &["serve", "x.rs", "--analysis-limit", "2"][..],
         &["mcp", "--analysis-limit", "30", "site"],
         &["serve", "x.rs", "--analysis-limit"],
+        &["serve", "x.rs", "--analysis-limit=2"],
         &["playground", "--port", "0"],
         &["cache", "prune", "--all"],
         &["--version"],
@@ -8104,6 +8113,68 @@ fn a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names
         shell,
         "another program stays as it is"
     );
+    let mut command = Live::server();
+    command.args(["serve", "x.rs"]).env(Live::DEFAULTED, "1");
+    Live::marked(&mut command);
+    assert_eq!(
+        command.get_args().collect::<Vec<_>>(),
+        ["serve", "x.rs"],
+        "a test that asks for the default gets it"
+    );
+    assert!(
+        command
+            .get_envs()
+            .any(|(name, value)| name == Live::DEFAULTED && value.is_none()),
+        "and the server does not see the mark"
+    );
+}
+
+#[test]
+fn a_server_started_without_a_limit_of_the_analysis_has_the_default_of_30_s() {
+    let gate = Gate::open();
+    let live = Live::watched(
+        "default-limit",
+        &[("index.rs", "pub fn run() -> i32 {\n    1\n}\n")],
+        &gate,
+        &["--port", "0", "--api"],
+        &[Live::DEFAULTED],
+    );
+    if Path::new("/proc/self/cmdline").is_file() {
+        let line = fs::read(format!("/proc/{}/cmdline", live.child.id())).expect("the command");
+        assert!(
+            !String::from_utf8_lossy(&line).contains("--analysis-limit"),
+            "the server of this test was started without the option"
+        );
+    }
+    let about = Parsed::parse(&live.api("about", "{}").body);
+    assert!(
+        matches!(about.get("analysis_limit_seconds"), Parsed::Number(seconds) if seconds == "30"),
+        "what the interface says about the default: {}",
+        live.api("about", "{}").body
+    );
+    let began = Instant::now();
+    thread::scope(|scope| {
+        let asked = scope.spawn(|| live.get("/"));
+        let held = gate.any();
+        let reply = asked.join().expect("the request");
+        let waited = began.elapsed();
+        drop(held);
+        assert_eq!(reply.status, 503, "{}", reply.body);
+        assert!(
+            reply
+                .body
+                .contains("was not prepared within the limit of 30 s")
+                && reply
+                    .body
+                    .contains("The limit is set with --analysis-limit <seconds>."),
+            "{}",
+            reply.body
+        );
+        assert!(
+            waited >= Duration::from_secs(29),
+            "the request ended after {waited:?}, before the default"
+        );
+    });
 }
 
 #[test]
@@ -13192,7 +13263,8 @@ fn the_folder_may_stand_before_between_or_after_the_options() {
         command
             .current_dir(&directory)
             .args(order)
-            .env("RUSTERPRET_TOKEN", Live::TOKEN);
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env(Live::DEFAULTED, "1");
         let live = Live::launch(command, directory, site.join("index.rs"));
         let reply = live.get("/?x=21");
         assert_eq!(
