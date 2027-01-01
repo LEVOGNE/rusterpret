@@ -765,6 +765,43 @@ impl Live {
             .collect()
     }
 
+    fn calls(&self) -> Vec<PathBuf> {
+        Self::calls_of(self.child.id())
+    }
+
+    fn calls_of(server: u32) -> Vec<PathBuf> {
+        let lock = format!("{server}.lock");
+        let mut found: Vec<PathBuf> = if Path::new("/proc/self/fd").is_dir() {
+            fs::read_dir(format!("/proc/{server}/fd"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|open| fs::read_link(open.path()).ok())
+                .filter(|file| file.file_name().is_some_and(|name| name == lock.as_str()))
+                .filter_map(|file| file.parent().map(Path::to_path_buf))
+                .filter(|calls| calls.file_name().is_some_and(|name| name == "calls"))
+                .collect()
+        } else {
+            fs::read_dir(Self::CACHE)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(Race::current)
+                .flat_map(|version| {
+                    fs::read_dir(version.path().join("crates"))
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                })
+                .map(|place| place.path().join("calls"))
+                .filter(|calls| Race::held(&calls.join(&lock)))
+                .collect()
+        };
+        found.sort();
+        found.dedup();
+        found
+    }
+
     fn directory(name: &str) -> PathBuf {
         static LAID: Mutex<std::collections::BTreeSet<String>> =
             Mutex::new(std::collections::BTreeSet::new());
@@ -14847,21 +14884,7 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
     let earlier = Live::launch(first, directory, site.join("index.rs"));
     let reply = earlier.get("/");
     assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
-    let lock = format!("{}.lock", earlier.child.id());
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let mut places = Vec::new();
-    for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
-        for place in fs::read_dir(folder.path().join("crates"))
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            let calls = place.path().join("calls");
-            if calls.join(&lock).exists() {
-                places.push(calls);
-            }
-        }
-    }
+    let places = earlier.calls();
     assert!(!places.is_empty(), "no place of the server");
     let mut second = Live::plain_of(Command::new("/bin/sh"));
     second
@@ -17389,13 +17412,12 @@ impl Stuck {
                 .iter()
                 .map(|name| folder.path().join(name))
                 .collect();
-            for place in fs::read_dir(folder.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
+            for calls in Live::calls_of(server)
+                .iter()
+                .filter(|calls| calls.starts_with(folder.path()))
             {
                 files.extend(
-                    fs::read_dir(place.path().join("calls"))
+                    fs::read_dir(calls)
                         .into_iter()
                         .flatten()
                         .flatten()
@@ -17947,15 +17969,13 @@ impl Project {
         .expect("the checksums");
     }
 
-    fn said(&self) -> String {
+    fn said(&self, live: &Live) -> String {
         let site = self.site.display().to_string();
-        let mut found: Vec<(SystemTime, String)> = fs::read_dir(Live::CACHE)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path().join("crates"))
-            .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
-            .map(|entry| entry.path().join("message-of-cargo.txt"))
+        let mut found: Vec<(SystemTime, String)> = live
+            .calls()
+            .iter()
+            .filter_map(|calls| calls.parent())
+            .map(|place| place.join("message-of-cargo.txt"))
             .filter_map(|file| {
                 let changed = fs::metadata(&file).and_then(|data| data.modified()).ok()?;
                 let text = fs::read_to_string(&file).ok()?;
@@ -17994,7 +18014,7 @@ impl Project {
             .body
             .contains("While the interface for programs is on, the message of cargo");
         let said = if guarded {
-            self.said()
+            self.said(live)
         } else {
             reply.body.clone()
         };
@@ -19543,7 +19563,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
         assert!(!reply.body.contains(secret), "{name}: {}", reply.body);
         assert!(!live.told().contains(secret), "{name}: {}", live.told());
         assert!(
-            !project.said().contains(secret),
+            !project.said(&live).contains(secret),
             "{name}: cargo read the manifest of a path dependency outside"
         );
     }
@@ -19576,7 +19596,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
             assert!(!reply.body.contains(secret), "{name}: {}", reply.body);
             assert!(!live.told().contains(secret), "{name}: {}", live.told());
             assert!(
-                !project.said().contains(secret),
+                !project.said(&live).contains(secret),
                 "{name} {table}: cargo read the manifest that the table names outside"
             );
         }
@@ -19618,18 +19638,11 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
     assert_eq!(logged.status, 200, "{}", logged.body);
     assert!(!logged.body.contains(secret), "{}", logged.body);
     assert!(!live.told().contains(secret), "{}", live.told());
-    let kept = fs::read_dir(Live::CACHE)
-        .expect("the cache of the tests")
-        .flatten()
-        .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .starts_with(env!("CARGO_PKG_VERSION"))
-        })
-        .map(|entry| entry.path().join("crates"))
-        .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
-        .map(|entry| entry.path().join("message-of-cargo.txt"))
+    let kept = live
+        .calls()
+        .iter()
+        .filter_map(|calls| calls.parent())
+        .map(|place| place.join("message-of-cargo.txt"))
         .filter_map(|file| fs::read_to_string(file).ok())
         .any(|message| {
             message.contains(secret) && message.contains(&project.site.display().to_string())
@@ -24438,29 +24451,13 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
     );
     let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
     settings.extend(Project::TOKEN);
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let left = |pid: u32| {
+    let left = |pid: u32, places: &[PathBuf]| {
         let start = format!("{pid}-");
         let mut found = Vec::new();
-        for version in fs::read_dir(&cache)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(Race::current)
-        {
-            for place in fs::read_dir(version.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-            {
-                for call in fs::read_dir(place.path().join("calls"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                {
-                    if call.file_name().to_string_lossy().starts_with(&start) {
-                        found.push(call.path());
-                    }
+        for calls in places {
+            for call in fs::read_dir(calls).into_iter().flatten().flatten() {
+                if call.file_name().to_string_lossy().starts_with(&start) {
+                    found.push(call.path());
                 }
             }
         }
@@ -24481,7 +24478,9 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         });
         let held = Race::checking(kept, &asked);
         let pid = live.child.id();
-        let snapshot = left(pid)
+        let places = live.calls();
+        assert!(!places.is_empty(), "the place of the server");
+        let snapshot = left(pid, &places)
             .into_iter()
             .map(|call| call.join("snapshot.toml"))
             .find(|file| file.is_file())
@@ -24499,7 +24498,7 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         drop(held);
         let _ = asked.join();
         assert!(
-            !left(pid).is_empty(),
+            !left(pid, &places).is_empty(),
             "the killed server left the folder of its run"
         );
         let mut again = project.serve(&[], &Project::TOKEN);
@@ -24507,7 +24506,7 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         assert_eq!(reply.status, 200, "{}", reply.body);
         again.stop();
         assert_eq!(
-            left(pid),
+            left(pid, &places),
             Vec::<PathBuf>::new(),
             "the next start removes the folder of the run of the killed server, and its snapshot"
         );
@@ -24525,47 +24524,29 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
     let config = format!(
         "[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n\n[http]\nproxy = \"http://user:{PASSWORD}@127.0.0.1:9\"\n"
     );
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let kept = |cache: &Path| {
+    let kept = |places: &[PathBuf]| {
         let mut found = Vec::new();
-        for version in fs::read_dir(cache)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(Race::current)
-        {
-            let crates = version.path().join("crates");
-            for project in fs::read_dir(&crates).into_iter().flatten().flatten() {
-                let recent = project
-                    .metadata()
-                    .and_then(|found| found.modified())
-                    .ok()
-                    .and_then(|changed| changed.elapsed().ok())
-                    .is_some_and(|age| age < Duration::from_secs(600));
-                if !recent {
-                    continue;
-                }
-                let mut files = vec![project.path().join("message-of-cargo.txt")];
-                for call in fs::read_dir(project.path().join("calls"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                {
-                    files.extend(
-                        fs::read_dir(call.path())
-                            .into_iter()
-                            .flatten()
-                            .flatten()
-                            .map(|entry| entry.path())
-                            .filter(|path| path.is_file()),
-                    );
-                }
-                for file in files {
-                    let text = fs::read(&file).unwrap_or_default();
-                    let text = String::from_utf8_lossy(&text);
-                    if text.contains(TOKEN) || text.contains(PASSWORD) {
-                        found.push(file);
-                    }
+        for calls in places {
+            let mut files: Vec<PathBuf> = calls
+                .parent()
+                .map(|place| place.join("message-of-cargo.txt"))
+                .into_iter()
+                .collect();
+            for call in fs::read_dir(calls).into_iter().flatten().flatten() {
+                files.extend(
+                    fs::read_dir(call.path())
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .map(|entry| entry.path())
+                        .filter(|path| path.is_file()),
+                );
+            }
+            for file in files {
+                let text = fs::read(&file).unwrap_or_default();
+                let text = String::from_utf8_lossy(&text);
+                if text.contains(TOKEN) || text.contains(PASSWORD) {
+                    found.push(file);
                 }
             }
         }
@@ -24589,6 +24570,8 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
                 assert_eq!(first.status, 200, "{name}\n{}", first.body);
             }
             let told = live.told();
+            let places = live.calls();
+            assert!(!places.is_empty(), "{name}: the place of the server");
             for text in [&first.body, &second.body, &told] {
                 assert!(
                     !text.contains(TOKEN) && !text.contains(PASSWORD),
@@ -24597,7 +24580,7 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
             }
             live.stop();
             assert_eq!(
-                kept(&cache),
+                kept(&places),
                 Vec::<PathBuf>::new(),
                 "{name}: a file left in the cache folder holds a secret of the configuration"
             );
@@ -25341,30 +25324,6 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         ("RUSTERPRET_GATE_SNAPSHOT", "1"),
     ];
     settings.extend(Project::TOKEN);
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let began = SystemTime::now();
-    let places = |pid: u32| -> Vec<PathBuf> {
-        let lock = format!("{pid}.lock");
-        let version = format!("{}-", env!("CARGO_PKG_VERSION"));
-        let mut found = Vec::new();
-        for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
-            if !folder.file_name().to_string_lossy().starts_with(&version) {
-                continue;
-            }
-            for place in fs::read_dir(folder.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-            {
-                let calls = place.path().join("calls");
-                let taken = fs::metadata(calls.join(&lock)).and_then(|lock| lock.modified());
-                if taken.is_ok_and(|taken| taken >= began) {
-                    found.push(calls);
-                }
-            }
-        }
-        found
-    };
     let runs = |pid: u32, places: &[PathBuf]| {
         let start = format!("{pid}-");
         let mut found = Vec::new();
@@ -25395,7 +25354,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         fs::write(project.site.join("Cargo.toml"), Race::changed())
             .expect("a change of the manifest");
         let pid = live.child.id();
-        let places = places(pid);
+        let places = live.calls();
         assert_eq!(places.len(), 1, "the place of the server: {places:?}");
         while told.try_recv().is_ok() {}
         let asked_at = Instant::now();
@@ -25456,21 +25415,10 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
     let mut first = project.serve(&[], &Project::TOKEN);
     let reply = first.get("/");
     assert_eq!(reply.status, 200, "{}", reply.body);
-    let own = format!("{}.lock", first.child.id());
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let calls = fs::read_dir(&cache)
+    let calls = first
+        .calls()
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter(Race::current)
-        .flat_map(|version| {
-            fs::read_dir(version.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-        })
-        .map(|place| place.path().join("calls"))
-        .find(|calls| Race::held(&calls.join(&own)))
+        .next()
         .expect("the calls of the project hold the lock of its server");
     first.stop();
     let (living, ended) = (999_999_991u32, 999_999_992u32);
@@ -33323,20 +33271,10 @@ fn an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chose
         reply.status,
         reply.body
     );
-    let lock = format!("{}.lock", first.child.id());
-    let place = fs::read_dir(Live::CACHE)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(Race::current)
-        .flat_map(|version| {
-            fs::read_dir(version.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-        })
-        .map(|place| place.path())
-        .find(|place| Race::held(&place.join("calls").join(&lock)))
+    let place = first
+        .calls()
+        .iter()
+        .find_map(|calls| calls.parent().map(Path::to_path_buf))
         .expect("the place of the project in the cache");
     let noted = place.join("shared/marks-seen");
     assert!(
@@ -39771,19 +39709,7 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
         let own = live.child.id();
         let beyond = project.directory.join("beyond.txt");
         Live::put(&beyond, b"1\n");
-        let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .flat_map(|entry| {
-                fs::read_dir(entry.path().join("crates"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-            })
-            .map(|place| place.path().join("calls"))
-            .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
-            .collect();
+        let calls = live.calls();
         assert!(!calls.is_empty(), "{case}: the calls of this server");
         for calls in &calls {
             for serial in 2..=12 {
@@ -40127,19 +40053,7 @@ fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_r
             let manifest = project.site.join("Cargo.toml");
             let named = fs::read_to_string(&manifest).expect("the manifest");
             fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
-            let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .flat_map(|entry| {
-                    fs::read_dir(entry.path().join("crates"))
-                        .into_iter()
-                        .flatten()
-                        .flatten()
-                })
-                .map(|place| place.path().join("calls"))
-                .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
-                .collect();
+            let calls = live.calls();
             assert!(!calls.is_empty(), "{case}: the calls of this server");
             let reply = thread::scope(|scope| {
                 let asked = scope.spawn(|| live.get("/?x=9"));
