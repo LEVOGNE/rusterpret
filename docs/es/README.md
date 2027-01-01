@@ -1138,6 +1138,7 @@ Seis cabeceras de respuesta lo hacen visible:
 | Un archivo de cargo que el propio cargo no puede leer: una carpeta en el lugar de una configuración o de `Cargo.lock`, un error de sintaxis, un archivo sin permiso de lectura | 500 | la ruta y el motivo de cargo, como falla `cargo run` |
 | Un archivo de cargo que Rusterpret no admite a propósito: una tubería con nombre u otro archivo especial, un archivo mayor de 16 MiB, `paths` en una configuración, un archivo que una configuración incorpora con `include` que es una tubería o mayor de 16 MiB, más de 64 archivos así, detrás de la interfaz un archivo incorporado fuera de la carpeta servida desde una configuración de ella y un archivo incorporado en ella que se alcanza por un enlace o tiene un segundo nombre, un valor de una configuración que contiene un salto de línea, `resolver.lockfile-path` y `build.build-dir`, una fuente de directorio con algo que no es un archivo | 501 | el archivo o el ajuste y el motivo |
 | Una configuración de cargo por encima de la carpeta de caché impide preparar la biblioteca estándar | 501 | el archivo o la clave y la salida, véanse [Límites conocidos](#límites-conocidos-de-la-0139). La siguiente petición la prepara de nuevo |
+| Algo en la carpeta de un proyecto en la carpeta de caché es un enlace o de otro tipo que lo que Rusterpret pone allí (desde la 0.1.49) | 503 | la ruta, y que lo elimines. No se escribe nada, véanse [Límites conocidos](#límites-conocidos-de-la-0148) |
 | Una llamada de cargo duró más que `--cargo-limit` | 503 | el límite. La siguiente petición prepara de nuevo |
 | Otro proceso ha retenido la preparación de la biblioteca estándar más tiempo que `--cargo-limit` (desde la 0.1.32) | 503 | el límite. La siguiente petición lo intenta de nuevo y toma la biblioteca que preparó el otro proceso |
 | La biblioteca estándar todavía se está preparando tras un arranque sin ella, y la petición esperó `--analysis-limit` (desde la 0.1.32) | 503 | el límite. La preparación sigue, y las peticiones la comparten |
@@ -2139,6 +2140,17 @@ están en inglés.
 
 ## Límites conocidos de la 0.1.48
 
+- **Desde la 0.1.49: un enlace en la carpeta de un proyecto en la carpeta de caché se rechaza, y
+  quedan abiertas tres cosas.** Antes de su primer acceso una preparación comprueba que
+  `crates/<project>` en la carpeta de caché y `calls`, `manifests`, `shared` y
+  `no-target-specifications` en ella son carpetas, y `message-of-cargo.txt` un archivo, donde
+  existen. Cualquier otra cosa termina la petición con 503 y la ruta, y no se escribe nada. Hasta la
+  0.1.48 Rusterpret seguía un enlace así: escribía y eliminaba sus propios archivos detrás de él.
+  Solo quien puede escribir en tu carpeta de caché puede poner uno. Lo que queda abierto: la ventana
+  entre la comprobación y el uso, así que un enlace puesto después de la comprobación, mientras
+  cargo se ejecuta, no se nota; las carpetas que cargo crea más adentro en la carpeta de compilación
+  no se comprueban; y un enlace por encima de `crates/<project>` sigue permitido, porque una
+  carpeta de caché alcanzada a través de un enlace es un caso corriente.
 - **Desde la 0.1.48: las peticiones que esperan un tiempo solo están limitadas por el sistema.** El
   servidor no tiene un número de peticiones que puedan esperar a la vez: 300 peticiones que
   durmieron 5 segundos cada una lo llevaron a 301 hilos y 80 MiB, de los que 74 MiB se quedaron
@@ -2434,11 +2446,14 @@ están en inglés.
   Cada uno de sus procesos de análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera
   preparación y de 98 a 140 MiB después.
 - El servidor no envía ninguna señal a sus procesos de análisis cuando termina. Cada uno de ellos
-  termina cuando lee el final de su tubería, y uno que se inició justo antes lo hace solo en su
-  primera lectura: al cabo de 0.80 s en una máquina tranquila, 0.69 s de ellos tiempo de
-  procesador, y al cabo de hasta 21 s con una carga por encima de 100 en 32 procesadores. Medido
-  con la compilación de desarrollo, un programa de 98.8 MB que el proceso lee una vez a su inicio;
-  el programa del release es más pequeño y no se midió ahí.
+  termina cuando lee el final de su tubería. Desde la 0.1.49 el servidor pasa su número de proceso
+  a cada uno de ellos, y uno que arranca cuando su servidor ya no está termina antes de tomar su
+  semilla: 0.015 s tras su inicio en la mediana de 11 arranques con la compilación release, donde
+  la 0.1.48 tardaba 0.021 s, y 0.014 s en lugar de 0.627 s con la compilación de desarrollo, que
+  lee sus 98.8 MB una vez a su inicio (una ejecución en Linux bajo otra carga; un orden de
+  magnitud, no una medición de la versión). Lo que queda: un proceso cuyo servidor muere mientras
+  toma su semilla solo termina después de eso, y nada acorta el tiempo que necesita el sistema
+  para cargar el programa. @LOOPS@ @MAC37@
 
 ## Licencia
 

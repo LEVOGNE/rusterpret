@@ -1163,6 +1163,7 @@ Sechs Antwort-Header machen das sichtbar:
 | Eine Datei von cargo, die cargo selbst nicht lesen kann: ein Ordner an der Stelle einer Konfiguration oder von `Cargo.lock`, ein Syntaxfehler, eine Datei ohne Leserecht | 500 | der Pfad und cargos Grund, so wie `cargo run` scheitert |
 | Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `paths` in einer Konfiguration, eine Datei, die eine Konfiguration mit `include` einbindet und die eine Pipe oder größer als 16 MiB ist, mehr als 64 solcher Dateien, hinter der Schnittstelle eine eingebundene Datei außerhalb des ausgelieferten Ordners aus einer Konfiguration darin und eine eingebundene Datei darin, die über einen Link erreicht wird oder einen zweiten Namen hat, ein Wert einer Konfiguration, der einen Zeilenumbruch enthält, `resolver.lockfile-path` und `build.build-dir`, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
 | Eine Konfiguration von cargo über dem Cache-Ordner verhindert die Vorbereitung der Standardbibliothek | 501 | die Datei oder der Schlüssel und der Ausweg, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0139). Die nächste Anfrage bereitet sie erneut vor |
+| Etwas im Ordner eines Projekts im Cache-Ordner ist ein Link oder von anderer Art als das, was Rusterpret dort anlegt (seit 0.1.49) | 503 | der Pfad und dass du es entfernst. Nichts wird geschrieben, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0148) |
 | Ein Aufruf von cargo lief länger als `--cargo-limit` | 503 | die Frist. Die nächste Anfrage bereitet erneut vor |
 | Ein anderer Prozess hält die Vorbereitung der Standardbibliothek länger als `--cargo-limit` (seit 0.1.32) | 503 | die Frist. Die nächste Anfrage versucht es erneut und nimmt die Bibliothek, die der andere Prozess vorbereitet hat |
 | Die Standardbibliothek wird nach einem Start ohne sie noch vorbereitet, und die Anfrage hat `--analysis-limit` gewartet (seit 0.1.32) | 503 | die Frist. Die Vorbereitung läuft weiter, und die Anfragen teilen sie |
@@ -2185,6 +2186,17 @@ Compilers sind englisch.
 
 ## Bekannte Grenzen von 0.1.48
 
+- **Ab 0.1.49: Ein Link im Ordner eines Projekts im Cache-Ordner wird abgelehnt, und drei Dinge
+  bleiben offen.** Vor ihrem ersten Zugriff prüft eine Vorbereitung, dass `crates/<project>` im
+  Cache-Ordner und `calls`, `manifests`, `shared` und `no-target-specifications` darin Ordner sind
+  und `message-of-cargo.txt` eine Datei, wo sie existieren. Alles andere beendet die Anfrage mit 503
+  und dem Pfad, und nichts wird geschrieben. Bis 0.1.48 folgte Rusterpret einem solchen Link: Es
+  schrieb und entfernte seine eigenen Dateien dahinter. Nur wer in deinen Cache-Ordner schreiben
+  kann, kann einen legen. Was offen bleibt: das Fenster zwischen der Prüfung und der Verwendung,
+  sodass ein Link, der nach der Prüfung gelegt wird, während cargo läuft, nicht bemerkt wird; Ordner,
+  die cargo tiefer im Build-Ordner anlegt, werden nicht geprüft; und ein Link oberhalb von
+  `crates/<project>` bleibt erlaubt, weil ein Cache-Ordner, der über einen Link erreicht wird, ein
+  gewöhnlicher Fall ist.
 - **Ab 0.1.48: Anfragen, die auf eine Zeit warten, begrenzt nur das System.** Der Server hat keine
   Zahl von Anfragen, die zugleich warten dürfen: 300 Anfragen, die je 5 Sekunden schliefen, brachten
   ihn auf 301 Threads und 80 MiB, von denen 74 MiB danach blieben (ein Lauf unter Linux unter
@@ -2492,11 +2504,14 @@ Compilers sind englisch.
   Analyseprozesse, von denen es höchstens vier gibt, belegt vor seiner ersten Vorbereitung 30 MiB
   und danach 98 bis 140 MiB.
 - Der Server sendet seinen Analyseprozessen kein Signal, wenn er endet. Jeder von ihnen endet, wenn
-  er das Ende seiner Pipe liest, und einer, der kurz davor gestartet wurde, tut das erst bei seinem
-  ersten Lesen: nach 0.80 s auf einer ruhigen Maschine, davon 0.69 s Prozessorzeit, und nach bis zu
-  21 s bei einer Last über 100 auf 32 Prozessoren. Gemessen mit dem Entwicklungsbuild, einem
-  Programm von 98.8 MB, das der Prozess einmal bei seinem Start liest; das Release-Programm ist
-  kleiner und wurde dort nicht gemessen.
+  er das Ende seiner Pipe liest. Ab 0.1.49 übergibt der Server jedem von ihnen seine Prozessnummer,
+  und einer, der startet, wenn sein Server schon fort ist, endet, bevor er seinen Grundstock nimmt:
+  0.015 s nach seinem Start im Median von 11 Starts mit dem Release-Build, wo 0.1.48 0.021 s
+  brauchte, und 0.014 s statt 0.627 s mit dem Entwicklungsbuild, der seine 98.8 MB einmal bei
+  seinem Start liest (ein Lauf unter Linux unter fremder Last; eine Größenordnung, keine Messung
+  der Version). Was bleibt: Ein Prozess, dessen Server stirbt, während er seinen Grundstock nimmt,
+  endet erst danach, und nichts verkürzt die Zeit, die das System braucht, um das Programm zu
+  laden. @LOOPS@ @MAC37@
 
 ## Lizenz
 
