@@ -15606,6 +15606,17 @@ fn the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_m
         }
         Live::put(&above.join(format!("{ended}-7")), b"a file named as a run");
     }
+    let outside = directory.join("outside");
+    Live::put(&outside.join("kept"), b"kept");
+    let linked = [
+        format!("{ended}-8"),
+        format!("0123456789abcdef-{ended}-8-paths"),
+    ];
+    for above in [&calls, &copies] {
+        for name in &linked {
+            std::os::unix::fs::symlink(&outside, above.join(name)).expect("a link named as a run");
+        }
+    }
     let live = Live::launch(
         serve(),
         Live::directory("runs-named-second"),
@@ -15642,7 +15653,19 @@ fn the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_m
             "{}: a file named as a run stays",
             above.display()
         );
+        for name in &linked {
+            assert!(
+                above.join(name).is_symlink(),
+                "{}: the link {name} named as a run stays",
+                above.display()
+            );
+        }
     }
+    assert_eq!(
+        fs::read(outside.join("kept")).ok().as_deref(),
+        Some(&b"kept"[..]),
+        "what the links lead to is untouched"
+    );
 }
 
 #[test]
@@ -26274,6 +26297,62 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
                 stuck.unwrap_or_default()
             );
         });
+    });
+}
+
+#[test]
+fn a_folder_of_a_run_that_is_gone_when_cargo_is_called_is_not_made_again() {
+    let gate = Gate::open();
+    let project = Race::project("run-gone");
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "checking", |kept, told| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--analysis-limit", "600"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let start = format!("{}-", live.child.id());
+        let places = live.calls();
+        assert_eq!(places.len(), 1, "the place of the server: {places:?}");
+        while told.try_recv().is_ok() {}
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept, &asked);
+            let present: Vec<PathBuf> = fs::read_dir(&places[0])
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|run| run.file_name().to_string_lossy().starts_with(&start))
+                .map(|run| run.path())
+                .collect();
+            assert_eq!(present.len(), 1, "the folder of the run: {present:?}");
+            fs::remove_dir_all(&present[0]).expect("the folder of the run, removed");
+            held.release();
+            while !asked.is_finished() {
+                if let Ok(more) = kept.recv_timeout(Duration::from_millis(50)) {
+                    more.release();
+                }
+            }
+            asked.join().expect("the request")
+        });
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (503, "compiler"),
+            "{}",
+            reply.body
+        );
     });
 }
 
