@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f2ab211819a47819/out/acceptance-f2ab211819a47819)
+
+running 1 test
+test waiting_for_an_analysis_process_counts_against_the_limit has been running for over 60 seconds
+test waiting_for_an_analysis_process_counts_against_the_limit ... FAILED
+
+failures:
+
+---- waiting_for_an_analysis_process_counts_against_the_limit stdout ----
+
+thread 'waiting_for_an_analysis_process_counts_against_the_limit' (3221183) panicked at tests/acceptance.rs:351:14:
+an analysis must reach the gate: Timeout
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:36411:
+rusterpret 0.1.48 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt48/target/tmp/rusterpret-3221181-crowd/site
+http://127.0.0.1:36411/
+prepared p0.rs version 1 in 3184 ms (compiler)
+GET /p0 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared p1.rs version 1 in 3184 ms (compiler)
+GET /p1 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared p3.rs version 1 in 3170 ms (compiler)
+GET /p3 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared p2.rs version 1 in 3196 ms (compiler)
+GET /p2 -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    waiting_for_an_analysis_process_counts_against_the_limit
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 598 filtered out; finished in 60.14s
+
+error: test failed, to rerun pass `--test acceptance`

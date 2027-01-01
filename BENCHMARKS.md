@@ -146,10 +146,12 @@ Measured on 2026-12-31 with the program installed from the packaged crate, 2,894
 
 **The machine was not quiet, as for 0.1.47, and no number of this section can be compared with a
 number of a section before 0.1.47.** Another user of the machine ran a steady load of about 16 on 32
-logical processors through the whole day; the load was 17.6 to 25.7 during the rounds and the
-pressure of the disk 4.4 to 16.4 percent over 300 s, higher than on the day before. A comparison
-counts by the control in the measurement itself, as in the section of 0.1.47: the same bytes run as
-two files, and the two lie at most 2 percent apart with ranges that overlap. And by the rule this
+logical processors through the whole day; the load was 17.6 to 25.7 during the rounds in turn of the
+afternoon and the pressure of the disk 4.4 to 16.4 percent over 300 s, higher than on the day
+before; the crossed run of the evening had a load of 16.1 to 17.8 and nearly no pressure of the
+disk, and the full measurement between them is described with its own numbers. A comparison counts
+by the control in the measurement itself, as in the section of 0.1.47: the same bytes run as two
+files, and the two lie at most 2 percent apart with ranges that overlap. And by the rule this
 version is the first to follow (`CONTRIBUTING.md`, "Profiles"): one control is one draw, so a
 difference a document names is measured in two runs with folders made anew.
 
@@ -323,7 +325,7 @@ better, libraries dropped; the first measurement:
 
 | Measurement | Samples | 0.1.47, median of three runs | 0.1.48, median of three runs | 0.1.48 against 0.1.47, percent | the same program twice, percent | counts as |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| process start until the port is open | 20 | 7.368 (7.139 to 8.829) | 8.605 (7.253 to 8.649) | +16.8 | +0.4 | evidence |
+| process start until the port is open | 20 | 7.368 (7.139 to 8.829) | 8.605 (7.253 to 8.649) | +16.8 | +0.4 | evidence¹ |
 | first request of a fresh process | 20 | 34.675 (33.704 to 35.495) | 35.410 (34.716 to 35.776) | +2.1 | +0.8 | evidence |
 | request on a reused version, 7 lines | 5,000 | 0.165 (0.160 to 0.171) | 0.168 (0.167 to 0.175) | +1.8 | +7.0 | search run |
 | request after an edit, 7 lines | 300 | 6.351 (6.157 to 6.357) | 6.417 (6.295 to 6.743) | +1.0 | -1.6 | evidence |
@@ -332,7 +334,7 @@ better, libraries dropped; the first measurement:
 | request fib(27) interpreted | 30 | 34.406 (34.311 to 35.773) | 33.149 (32.995 to 33.297) | -3.7, ranges apart | +3.4, ranges apart | search run |
 | fib(27) native Rust, in process | 300 | 0.652 (0.605 to 0.665) | 0.609 (0.606 to 0.658) | -6.6 | -7.5 | search run |
 | request stopped by the step limit | 10 | 533.482 (518.783 to 548.783) | 536.811 (511.464 to 561.557) | +0.6 | +1.1, ranges apart | search run |
-| request after an edit, 196 lines | 300 | 37.054 (31.819 to 37.065) | 39.376 (36.508 to 39.474) | +6.3 | +0.7 | evidence |
+| request after an edit, 196 lines | 300 | 37.054 (31.819 to 37.065) | 39.376 (36.508 to 39.474) | +6.3 | +0.7 | evidence² |
 | request after an edit of a module, 101 lines | 300 | 25.570 (22.428 to 25.644) | 26.299 (25.401 to 26.413) | +2.9 | -6.8 | search run |
 | form that stores a case (`sync_all`) | 300 | 155.896 (144.906 to 166.846) | 167.013 (155.849 to 167.110) | +7.1 | +27.1 | search run |
 | form for a case that is stored already | 300 | 0.423 (0.419 to 0.459) | 0.418 (0.409 to 0.439) | -1.2 | +10.0 | search run |
@@ -349,6 +351,14 @@ better, libraries dropped; the first measurement:
 | `integers.rs` | 2,000 | 8.883 (8.705 to 9.552) | 8.786 (8.764 to 8.854) | -1.1 | -1.4, ranges apart | search run |
 | `vorgaenge.rs` with `records.rs` | 2,000 | 0.343 (0.342 to 0.345) | 0.347 (0.336 to 0.347) | +1.2 | +0.9 | evidence |
 
+¹ The control holds, but the distance does not come from the version: the start has two
+levels with both programs and in the control of the other table, and the row reads -9.7 percent
+with the libraries written. What the levels are is not known.
+
+² The control holds, but the distance does not come from the version: with the libraries written
+the same row reads -16.5 percent. These are the two levels of M19, whose cause is not known.
+
+
 The second measurement:
 
 | Measurement | Samples | 0.1.47, median of three runs | 0.1.48, median of three runs | 0.1.48 against 0.1.47, percent | the same program twice, percent | counts as |
@@ -356,9 +366,9 @@ The second measurement:
 | process start until the port is open | 20 | 7.127 (7.121 to 7.248) | 7.338 (7.208 to 8.972) | +3.0 | +2.4 | search run |
 | first request of a fresh process | 20 | 34.273 (34.234 to 34.425) | 35.177 (34.582 to 37.028) | +2.6, ranges apart | +1.4 | evidence |
 | request on a reused version, 7 lines | 5,000 | 0.153 (0.146 to 0.159) | 0.168 (0.165 to 0.170) | +9.8, ranges apart | -10.2 | search run |
-| request after an edit, 7 lines | 300 | 42.363 (6.181 to 44.652) | 7.192 (6.446 to 7.917) | -83.0 | +0.4 | evidence |
-| request after an edit, 59 lines | 300 | 23.040 (7.973 to 45.960) | 9.010 (8.154 to 9.982) | -60.9 | +0.2 | evidence |
-| request after an edit, type error | 300 | 39.769 (9.969 to 47.383) | 12.697 (10.988 to 13.064) | -68.1 | +0.1 | evidence |
+| request after an edit, 7 lines | 300 | 42.363 (6.181 to 44.652) | 7.192 (6.446 to 7.917) | -83.0 | +0.4 | evidence³ |
+| request after an edit, 59 lines | 300 | 23.040 (7.973 to 45.960) | 9.010 (8.154 to 9.982) | -60.9 | +0.2 | evidence³ |
+| request after an edit, type error | 300 | 39.769 (9.969 to 47.383) | 12.697 (10.988 to 13.064) | -68.1 | +0.1 | evidence³ |
 | request fib(27) interpreted | 30 | 33.568 (33.343 to 34.997) | 32.934 (32.744 to 46.048) | -1.9 | +5.0 | search run |
 | fib(27) native Rust, in process | 300 | 0.653 (0.614 to 0.660) | 0.662 (0.606 to 0.719) | +1.4 | +7.5 | search run |
 | request stopped by the step limit | 10 | 539.596 (522.599 to 540.614) | 536.848 (515.232 to 621.084) | -0.5 | +3.1 | search run |
@@ -378,6 +388,10 @@ The second measurement:
 | `math.rs` | 2,000 | 3.327 (3.273 to 3.377) | 3.225 (3.187 to 3.284) | -3.1 | -1.2 | evidence |
 | `integers.rs` | 2,000 | 8.883 (8.871 to 8.988) | 8.768 (8.719 to 8.836) | -1.3, ranges apart | +0.0 | evidence |
 | `vorgaenge.rs` with `records.rs` | 2,000 | 0.345 (0.345 to 0.375) | 0.339 (0.326 to 0.341) | -1.7, ranges apart | +0.0 | evidence |
+
+³ The control holds, but the distance does not come from the version: in two of the three runs of
+0.1.47 the requests after an edit waited for the disk (42.363 and 44.652 ms beside 6.181 ms for 7
+lines), and the runs of 0.1.48 minutes later did not. Why the disk stalled then is not known.
 
 - **The first request of a fresh process is slower by 2.1 to 2.6 percent.** 35.410 beside 34.675 ms
   and 35.177 beside 34.273 ms with the libraries dropped, the second with ranges apart, and 34.594

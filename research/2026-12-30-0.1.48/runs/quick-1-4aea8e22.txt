@@ -1,0 +1,34 @@
+profile quick, state b950f45b24de, commit 4aea8e226ff412f49fe1ae4077bf6bc87264668d
+budget 596 s, load at the start 14.12, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 17.80 percent
+executed   cache-prune     freed 0 MB, 0.2 s, outside the budget, .teststatus/logs/cache-prune-20270101T005659Z.log
+executed   format          passed, 1.8 s, .teststatus/logs/format-20270101T005700Z.log
+executed   lint            passed, 5.4 s, .teststatus/logs/lint-20270101T005701Z.log
+executed   fuzz-format     passed, 1.7 s, .teststatus/logs/fuzz-format-20270101T005707Z.log
+executed   fuzz-lint       passed, 19.3 s, .teststatus/logs/fuzz-lint-20270101T005709Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20270101T005728Z.log
+executed   guest-lint      passed, 2.5 s, .teststatus/logs/guest-lint-20270101T005728Z.log
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    mcp-client      the reference client is not installed: RUSTERPRET_REFERENCE must name a folder in which `pnpm add @modelcontextprotocol/sdk` has run
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+skipped    leftovers       the run is not green: 531 folders of tests left as they are, until the next green run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      aborted after 565 s, 564.8 s, .teststatus/logs/acceptance-20270101T005731Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T005731Z.skips
+incomplete playground-page budget exhausted, stays due
+incomplete foreign-new     aborted after 300 s, 0 tests new or changed since v0.1.47 run under aarch64-apple-darwin, 300.1 s, .teststatus/logs/foreign-new-20270101T010713Z.log; an early warning, never a proof for foreign-target, which full runs
+exit 1
+Fr 1. Jan 02:12:24 CET 2027
