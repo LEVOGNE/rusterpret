@@ -872,11 +872,15 @@ class TestControl:
         return self.status["areas"].get(self.MEASURED, {}).get("calm_duration_seconds")
 
     def budget(self):
-        fixed = self.BUDGETS[self.profile]
-        calm = self.calm()
-        if self.profile != "quick" or not calm:
-            return fixed
-        return max(fixed, min(self.LONGEST, 2 * calm))
+        return self.BUDGETS[self.profile]
+
+    def apart(self, area):
+        return self.profile == "quick" and area.name == self.MEASURED
+
+    def bound(self, area):
+        if self.apart(area):
+            return self.LONGEST
+        return max(1, min(area.timeout, self.remaining()))
 
     def remaining(self):
         return self.granted - (time.monotonic() - self.started)
@@ -915,7 +919,7 @@ class TestControl:
         environment["RUSTERPRET_TEST_SKIPS"] = str(skips)
         began = time.monotonic()
         measured = self.status.get("early", {}).get(area.name)
-        limit = area.limit(measured, len(command) - command.index("--exact") - 1) if early else max(1, min(area.timeout, self.remaining()))
+        limit = area.limit(measured, len(command) - command.index("--exact") - 1) if early else self.bound(area)
         with log.open("w") as sink:
             group = Group(command, self.base / area.folder, environment, sink)
             code, emptied = group.finished(limit)
@@ -925,6 +929,8 @@ class TestControl:
         if not emptied:
             result = f"{result}, and processes of its group {group.number} are left"
         duration = round(time.monotonic() - began, 1)
+        if self.apart(area):
+            self.started += duration
         passed = result == "passed"
         if early:
             ran, _ = self.counted(log.read_text(errors="replace"))
@@ -1007,7 +1013,17 @@ class TestControl:
             return f"active: last automatic run {last}{through}"
         return f"stale: last automatic run {last}{through}, expected every {days} day(s)"
 
+    def headed(self):
+        switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
+        print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
+        loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
+        pressed = f", above {Pressure.LIMIT:.0f}: a red test of time under this pressure says nothing about the code" if Pressure.heavy(self.pressure_at_start) else ""
+        suite = f", and {self.LONGEST} s for {self.MEASURED} apart from it" if self.profile == "quick" else ""
+        print(f"budget {self.granted:.0f} s{suite}, load at the start {self.load_at_start:.2f}{loaded}")
+        print(f"pressure of the disk at the start {Pressure.shown(self.pressure_at_start)}{pressed}", flush=True)
+
     def run(self):
+        self.headed()
         self.LOGS.mkdir(exist_ok=True)
         before = self.status.setdefault(Aside.HELD, {}).setdefault(str(self.base), {})
         green = before.get("green", True)
@@ -1031,7 +1047,7 @@ class TestControl:
             elif entry and self.reusable(area, entry):
                 detail = f"passed on {entry['last_success']}, inputs unchanged, due again {entry['next_due']}"
                 self.outcomes.append(Outcome("reused", area.name, detail))
-            elif self.remaining() < 1 and not getattr(area, "early", False):
+            elif self.remaining() < 1 and not getattr(area, "early", False) and not self.apart(area):
                 self.outcomes.append(Outcome("incomplete", area.name, "budget exhausted, stays due"))
             else:
                 self.execute(area, entry)
@@ -1043,17 +1059,11 @@ class TestControl:
         self.save()
         if self.scheduled:
             self.outcomes.extend(self.swept())
-        switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
-        print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
-        loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
-        pressed = f", above {Pressure.LIMIT:.0f}: a red test of time under this pressure says nothing about the code" if Pressure.heavy(self.pressure_at_start) else ""
-        print(f"budget {self.granted:.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
-        print(f"pressure of the disk at the start {Pressure.shown(self.pressure_at_start)}{pressed}")
         aside = Aside(self.base)
         if aside.due():
             print(f"`testctl.py clear` is due: {aside.weight()}")
         calm = self.calm()
-        if self.profile == "quick" and calm and 2 * calm > self.LONGEST:
+        if self.profile == "quick" and calm and calm > self.LONGEST:
             self.outcomes.append(Outcome("incomplete", self.MEASURED, f"the suite is too long for quick: it took {calm} s on the quiet machine, and quick gives it at most {self.LONGEST} s"))
         for group in ("executed", "partial", "reused", "skipped", "schedule", "incomplete"):
             for outcome in self.outcomes:

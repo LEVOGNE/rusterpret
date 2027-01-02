@@ -42504,26 +42504,42 @@ fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
 }
 
 #[test]
-fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
+fn the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
-        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile in ['quick', 'nightly', 'full']:\n  for calm in [None, 100, 221.3, 600, 10000]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
+        "import sys, time\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nsuite = next(area for area in TestControl.AREAS if area.name == 'acceptance')\nother = next(area for area in TestControl.AREAS if area.name == 'playground-page')\nfor profile in ['quick', 'nightly', 'full']:\n  for calm in [None, 100, 298.0, 10000]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    control.granted = control.budget()\n    control.started = time.monotonic() - 250\n    print(profile, calm, control.budget(), round(control.bound(suite)), round(control.bound(other)), control.apart(suite), control.apart(other))\n"
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
         .output()
         .expect("python3 must run");
+    let mut expected = String::new();
+    for calm in ["None", "100", "298.0", "10000"] {
+        expected.push_str(&format!("quick {calm} 300 900 50 True False\n"));
+    }
+    for (profile, budget) in [("nightly", 5400), ("full", 6900)] {
+        for calm in ["None", "100", "298.0", "10000"] {
+            expected.push_str(&format!("{profile} {calm} {budget} 900 300 False False\n"));
+        }
+    }
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nquick 10000 900\nnightly None 5400\nnightly 100 5400\nnightly 221.3 5400\nnightly 600 5400\nnightly 10000 5400\nfull None 6900\nfull 100 6900\nfull 221.3 6900\nfull 600 6900\nfull 10000 6900\n",
+        expected,
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
     let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
-    assert!(
-        control.contains("if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):\n                updated[\"calm_duration_seconds\"] = duration"),
-        "only a run that began at a calm load is a measure for the budget"
-    );
+    for kept in [
+        "        if self.apart(area):\n            self.started += duration\n",
+        "elif self.remaining() < 1 and not getattr(area, \"early\", False) and not self.apart(area):",
+        "    def run(self):\n        self.headed()\n",
+        "{Pressure.shown(self.pressure_at_start)}{pressed}\", flush=True)",
+    ] {
+        assert!(
+            control.contains(kept),
+            "the time of the suite is not taken from the budget of the other areas, and the budget is written before the run: {kept}"
+        );
+    }
 }
 
 #[test]
