@@ -143,16 +143,18 @@ Measured on 2027-01-02 with the program installed from the packaged crate, 2,909
 `b2540bbd5b8d6f3c`), against 0.1.48 as installed from crates.io, 2,894,168 bytes (sha256
 `6df5fed7d1184598`). The program is 15,704 bytes larger.
 
-**The machine was started anew in the middle of this measurement, with another kernel, and no
-number of this section can be compared with a number of a section before it.** Until 05:32 on
-2027-01-02 the machine ran the kernel 7.0.0-48-generic under the steady load of another user, as in
-the sections of 0.1.47 and 0.1.48. At 05:32 it was started anew, not by this project, with the
-kernel 7.0.0-56-generic, and the steady load was gone: the load was 1.1 to 9.0 until 10:17, and another agent's builds and then the load of the other
-user came back towards the end, which the sections below name where it touches them. Everything this section says about 0.1.48 against 0.1.49 rests on runs after that
-start, in which both programs ran in turn. The runs before it are given as rows of their own, with
-their kernel and their load. A comparison counts by the control in the measurement itself, as
-before: the same bytes run as two files, and the two lie at most 2 percent apart with ranges that
-overlap; and a difference a document names is measured in two runs with folders made anew.
+**The machine was started anew in the middle of this measurement, with another kernel, and no number
+of this section can be compared with a number of a section before it.** Until 05:32 on 2027-01-02
+the machine ran the kernel 7.0.0-48-generic under the steady load of another user, as in the
+sections of 0.1.47 and 0.1.48. At 05:32 it was started anew, not by this project, with the kernel
+7.0.0-56-generic, and the steady load was gone: the load was 1.1 to 9.0 until 10:17, and another
+agent's builds and then the load of the other user came back towards the end, which the sections
+below name where it touches them. Everything this section says about 0.1.48 against 0.1.49 rests on
+runs after that start, in which both programs ran in turn. The runs before it are given as rows of
+their own, with their kernel and their load. A comparison counts by the control in the measurement
+itself, as before: the same bytes run as two files, and the two lie at most 2 percent apart with
+ranges that overlap; and a difference a document names is measured in two runs with folders made
+anew.
 
 ### The installed programs in turn in 0.1.49
 
@@ -450,8 +452,9 @@ ran nearly without foreign load and the end of the second under it, as said abov
   foreign load, the ranges are 5.865 to 41.959 ms and 34.241 to 44.562 ms.
 - **The playground, three runs of 15 sessions in the first measurement:** a save until the preview
   shows it takes 21.49 to 21.69 ms in median; both processes of a session hold 133.6 to 133.7 MiB
-  after its first preview, where the section of 0.1.48 gives 133.4 to 133.6 MiB. Measured with the release build of the checkout, as the
-  phase does. Under the foreign load of the second measurement: 20.60 to 22.92 ms.
+  after its first preview, where the section of 0.1.48 gives 133.4 to 133.6 MiB. Measured with the
+  release build of the checkout, as the phase does. Under the foreign load of the second
+  measurement: 20.60 to 22.92 ms.
 - **A project with a crate, three runs in the first measurement:** the first start prepares the
   dependencies in 375 to 516 ms, later starts take 132.84 to 136.73 ms; the request after a change
   of the page takes 6.68 to 7.24 ms in median, after a change of `Cargo.toml` 133.08 to 137.00 ms.
