@@ -1,0 +1,23 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/415a5951485c5f23/out/acceptance-415a5951485c5f23)
+
+running 1 test
+test the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured ... FAILED
+
+failures:
+
+---- the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured stdout ----
+
+thread 'the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured' (3566655) panicked at tests/acceptance.rs:42525:5:
+assertion `left == right` failed: 
+  left: "quick None 300 300 50 True False\nquick 100 300 300 50 True False\nquick 298.0 300 596 50 True False\nquick 10000 300 900 50 True False\nnightly None 5400 900 300 False False\nnightly 100 5400 900 300 False False\nnightly 298.0 5400 900 300 False False\nnightly 10000 5400 900 300 False False\nfull None 6900 900 300 False False\nfull 100 6900 900 300 False False\nfull 298.0 6900 900 300 False False\nfull 10000 6900 900 300 False False\n"
+ right: "quick None 300 900 50 True False\nquick 100 300 900 50 True False\nquick 298.0 300 900 50 True False\nquick 10000 300 900 50 True False\nnightly None 5400 900 300 False False\nnightly 100 5400 900 300 False False\nnightly 298.0 5400 900 300 False False\nnightly 10000 5400 900 300 False False\nfull None 6900 900 300 False False\nfull 100 6900 900 300 False False\nfull 298.0 6900 900 300 False False\nfull 10000 6900 900 300 False False\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 610 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `--test acceptance`

@@ -1,0 +1,42 @@
+start 2027-01-01 23:34:33, commit 776de4f0, tree 0 changed files; under the start condition
+read in this command: load over 5 minutes 17.70, pressure of the disk over 60 s 4.79 percent; loadavg 15.94 17.70 21.28 13/1597 1966160
+crate folders before: 151 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/
+crate folders before: 47 target/tmp/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/
+crate folders before: 133 target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/
+crate folders before: 22 target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/
+folders of tests before: 73
+profile quick, state 2cf59a79cff7, commit 776de4f0be47c240ce4a7bdd601f686d586a4930
+budget 300 s, load at the start 15.94, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 3.22 percent
+executed   aside           73 folders of tests of ended processes and the crates of 4 cache folders moved to target/tmp/aside/20270101T223437Z, removed by `testctl.py clear`, 2.0 s, outside the budget, 1 batches lie aside, about 2 GB if each holds a whole run (1.8 GB measured for one)
+executed   cache-prune     freed 214 MB, 1.2 s, outside the budget, .teststatus/logs/cache-prune-20270101T223439Z.log
+executed   format          passed, 1.2 s, .teststatus/logs/format-20270101T223441Z.log
+executed   lint            passed, 10.5 s, .teststatus/logs/lint-20270101T223442Z.log
+executed   fuzz-format     passed, 2.0 s, .teststatus/logs/fuzz-format-20270101T223452Z.log
+executed   fuzz-lint       passed, 12.7 s, .teststatus/logs/fuzz-lint-20270101T223454Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20270101T223507Z.log
+executed   guest-lint      passed, 3.8 s, .teststatus/logs/guest-lint-20270101T223507Z.log
+partial    foreign-new     passed, 444 tests new or changed since v0.1.48 run under aarch64-apple-darwin, 266.9 s of at most 600, .teststatus/logs/foreign-new-20270101T223943Z.log; an early warning, never a proof for foreign-target, which full runs
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    random-instancesnot part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    measure-tests   not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      aborted after 269 s, 269.7 s, .teststatus/logs/acceptance-20270101T223511Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270101T223511Z.skips
+incomplete playground-page budget exhausted, stays due
+incomplete mcp-client      budget exhausted, stays due
+exit 1, end 2027-01-01 23:44:10, loadavg 30.34 37.85 31.21 15/1376 2360593
+some avg10=11.19 avg60=21.85 avg300=27.94 total=176901544259
+batch aside: 20270101T223437Z

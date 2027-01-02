@@ -1,0 +1,9 @@
+   Compiling rusterpret v0.1.49 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.78s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/415a5951485c5f23/out/acceptance-415a5951485c5f23)
+
+running 1 test
+test the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 610 filtered out; finished in 0.06s
+
