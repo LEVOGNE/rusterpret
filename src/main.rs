@@ -12993,7 +12993,9 @@ impl Gate {
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
     const MARKS: &'static str = "RUSTERPRET_GATE_MARKS";
-    const HOOKS: [&'static str; 11] = [
+    const PENDING: &'static str = "RUSTERPRET_GATE_PENDING";
+    const HOOKS: [&'static str; 12] = [
+        Self::PENDING,
         Self::MARKS,
         Self::SNAPSHOT,
         Self::LARDER,
@@ -13044,6 +13046,12 @@ impl Gate {
     fn marking(calls: &Path, copied: &str) {
         if Self::on(Self::MARKS).is_some() {
             Self::pass("marking", &format!("{} {copied}", calls.display()));
+        }
+    }
+
+    fn pending(path: &Path) {
+        if Self::on(Self::PENDING).is_some() {
+            Self::pass("pending", &path.display().to_string());
         }
     }
 
@@ -16871,6 +16879,7 @@ struct Built {
     written: Vec<String>,
     trouble: Option<(Trouble, String)>,
     profiles: Vec<String>,
+    fleeting: bool,
 }
 
 impl Built {
@@ -16890,6 +16899,7 @@ impl Built {
             written: Vec::new(),
             trouble: None,
             profiles: Vec::new(),
+            fleeting: false,
         }
     }
 
@@ -16898,6 +16908,13 @@ impl Built {
             mark,
             trouble: Some((trouble, report)),
             ..Built::plain()
+        }
+    }
+
+    fn fleeting(self) -> Built {
+        Built {
+            fleeting: true,
+            ..self
         }
     }
 
@@ -16985,6 +17002,7 @@ struct Noticed {
     held: Vec<PathBuf>,
     shunned: Vec<PathBuf>,
     listed: Vec<PathBuf>,
+    unlaid: bool,
 }
 
 impl Noticed {
@@ -19446,6 +19464,7 @@ impl Crates {
             held: noticed,
             shunned,
             listed,
+            unlaid: _,
         } = noticed;
         for path in noticed.iter().filter(|path| path.ends_with(Self::MANIFEST)) {
             path.hash(&mut hasher);
@@ -19790,9 +19809,8 @@ impl Crates {
 
     fn strange(path: &Path) -> String {
         format!(
-            "rusterpret: {} in the cache folder is not what Rusterpret lays there: it is a link or of another kind, and Rusterpret follows no link in the folder of a project in its cache. Remove it. {}\n",
-            path.display(),
-            Self::AGAIN
+            "rusterpret: {} in the cache folder is not what Rusterpret lays there: it is a link or of another kind, and Rusterpret follows no link in the folder of a project in its cache. Remove it; the next request prepares the dependencies again.\n",
+            path.display()
         )
     }
 
@@ -19908,6 +19926,7 @@ impl Crates {
             .write(true)
             .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
             .open(&pending)?;
+        Gate::pending(&pending);
         file.try_lock().map_err(io::Error::other)?;
         fs::rename(&pending, folder.join(format!("{own}.lock")))?;
         claimed.insert(folder.to_path_buf(), file);
@@ -20047,7 +20066,7 @@ impl Crates {
                 ),
                 false => built,
             };
-            yard.lapsed = expired;
+            yard.lapsed = expired || built.fleeting;
             yard.built = Some(Arc::new(built));
             yard.running = None;
         }
@@ -21483,6 +21502,7 @@ impl Crates {
                 ),
             )
             .map_err(|(path, error)| {
+                noticed.unlaid = true;
                 let written = format!("the copy of {shown} for cargo");
                 (Trouble::Compiler, Self::unlaid(&path, &error, &written))
             })?;
@@ -22376,7 +22396,7 @@ impl Crates {
         }
         let place = self.place(root);
         if let Some(linked) = Self::linked(&place) {
-            return failed(Trouble::Compiler, Self::strange(&linked));
+            return failed(Trouble::Compiler, Self::strange(&linked)).fleeting();
         }
         self.unwrap(false);
         Gate::snapshot(root);
@@ -22388,7 +22408,8 @@ impl Crates {
             Ok(laid) => laid,
             Err(error) => {
                 let written = format!("the folder of this run in {}", place.display());
-                return failed(Trouble::Compiler, Self::unlaid(&calls, &error, &written));
+                return failed(Trouble::Compiler, Self::unlaid(&calls, &error, &written))
+                    .fleeting();
             }
         };
         if let Err((trouble, report)) = self.frozen(root, &place, serial, &reach.files) {
@@ -22431,6 +22452,9 @@ impl Crates {
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let (copy, named, hollow) = match traced {
             Ok(traced) => traced,
+            Err((trouble, report)) if noticed.unlaid => {
+                return failed(trouble, report).fleeting();
+            }
             Err((trouble, report)) => return failed(trouble, report),
         };
         let Some(lock) = &inputs.lock else {
@@ -22558,7 +22582,7 @@ impl Crates {
             Ok(scratch) => scratch,
             Err((path, error)) => {
                 let written = format!("the copy of {shown} for cargo");
-                return failed(Trouble::Compiler, Self::unlaid(&path, &error, &written));
+                return failed(Trouble::Compiler, Self::unlaid(&path, &error, &written)).fleeting();
             }
         };
         let laying: Vec<(&Path, &[u8])> = files
@@ -22823,6 +22847,7 @@ impl Crates {
             written: Vec::new(),
             trouble: None,
             profiles,
+            fleeting: false,
         }
     }
 

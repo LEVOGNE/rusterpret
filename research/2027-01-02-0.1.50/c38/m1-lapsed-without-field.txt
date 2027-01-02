@@ -1,0 +1,22 @@
+== mutation: lapsed without the field (the keeping of 0.1.49, with the hook)
+ 1 file changed, 32 insertions(+), 7 deletions(-)
+20069c20069
+<             yard.lapsed = expired || built.fleeting;
+---
+>             yard.lapsed = expired;
+-- 2027-01-02 16:13:49, load 3.40 2.79 2.68
+test a_lock_another_server_takes_first_refuses_one_request_and_the_next_one_lays_it ... FAILED
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+test a_refusal_that_comes_from_the_manifest_is_kept_and_not_prepared_again_at_every_request ... ok
+test a_link_that_stays_is_refused_at_every_request_and_cargo_is_never_called ... FAILED
+thread 'a_lock_another_server_takes_first_refuses_one_request_and_the_next_one_lays_it' (833953) panicked at tests/acceptance.rs:15992:9:
+assertion `left == right` failed: the next request lays the lock anew: rusterpret: the folder of this run in <tree>/target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b53740d1d01649e1 cannot be written: lock acquisition failed because the operation would block
+  left: 503
+ right: 200
+thread 'a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written' (833951) panicked at tests/acceptance.rs:15791:9:
+assertion `left == right` failed:  link: rusterpret: preparing the dependencies of <tree>/target/tmp/rusterpret-833950-project-linked-0/site with cargo ...
+  left: (503, "rusterpret: <tree>/target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/8049835dc2842eee in the cache folder is not what Rusterpret lays there: it is a link or of another kind, and Rusterpret follows no link in the folder of a project in its cache. Remove it; the next request prepares the dependencies again.\n")
+ right: (200, "7")
+thread 'a_link_that_stays_is_refused_at_every_request_and_cargo_is_never_called' (833952) panicked at tests/acceptance.rs:15854:9:
+every request in turn prepares anew: []
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 610 filtered out; finished in 3.97s

@@ -1,0 +1,13 @@
+== mutation: the field also on every refusal with the kind unsupported, which come from the inputs
+16908a16909
+>             fleeting: matches!(trouble, Trouble::Unsupported),
+-- 2027-01-02 16:14:40, load 3.24 2.85 2.71
+test a_lock_another_server_takes_first_refuses_one_request_and_the_next_one_lays_it ... ok
+test a_refusal_that_comes_from_the_manifest_is_kept_and_not_prepared_again_at_every_request ... FAILED
+test a_link_that_stays_is_refused_at_every_request_and_cargo_is_never_called ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... ok
+thread 'a_refusal_that_comes_from_the_manifest_is_kept_and_not_prepared_again_at_every_request' (838602) panicked at tests/acceptance.rs:15929:9:
+assertion `left == right` failed: a refusal of the inputs is kept: ["dependencies <tree>/target/tmp/rusterpret-838598-refusal-kept/site", "dependencies <tree>/target/tmp/rusterpret-838598-refusal-kept/site", "dependencies <tree>/target/tmp/rusterpret-838598-refusal-kept/site", "dependencies <tree>/target/tmp/rusterpret-838598-refusal-kept/site", "dependencies <tree>/target/tmp/ruste
+  left: 8
+ right: 0
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 610 filtered out; finished in 25.20s

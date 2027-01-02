@@ -15468,7 +15468,9 @@ fn a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_th
             )) && reply
                 .body
                 .contains("in the cache folder is not what Rusterpret lays there")
-                && reply.body.contains("Remove it."),
+                && reply
+                    .body
+                    .contains("Remove it; the next request prepares the dependencies again."),
             "{folder} {kind}: {}",
             reply.body
         );
@@ -15490,7 +15492,6 @@ fn a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_th
             );
             fs::remove_file(path).expect("what was laid removed");
         }
-        changed("twice");
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.body.as_str()),
@@ -15759,9 +15760,17 @@ fn a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_
                 "rusterpret: {} in the cache folder is not what Rusterpret lays there",
                 laid.display()
             )) && reply.body.contains("follows no link")
-                && reply.body.contains("Remove it."),
+                && reply
+                    .body
+                    .contains("Remove it; the next request prepares the dependencies again."),
             "{name} {kind}: {}",
             reply.body
+        );
+        let again = live.get("/");
+        assert_eq!(
+            (again.status, again.body.as_str()),
+            (503, reply.body.as_str()),
+            "{name} {kind}: the second request while it lies there"
         );
         let behind: Vec<String> = fs::read_dir(&outside)
             .expect("the folder outside")
@@ -15779,12 +15788,6 @@ fn a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_
             "{name} {kind}"
         );
         fs::remove_file(&laid).expect("the link removed");
-        let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
-        fs::write(
-            site.join("Cargo.toml"),
-            format!("{manifest}\n[features]\nagain = []\n"),
-        )
-        .expect("a change of the manifest");
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.body.as_str()),
@@ -15793,6 +15796,212 @@ fn a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_
             live.told()
         );
     }
+}
+
+#[test]
+fn a_link_that_stays_is_refused_at_every_request_and_cargo_is_never_called() {
+    let gate = Gate::open();
+    let project = Race::project("link-stays");
+    let outside = project.directory.join("outside");
+    Live::put(&outside.join("kept.txt"), b"kept");
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "a kind nothing is held for", |_, told| {
+        let mut first = project.serve(&["--analysis-limit", "600"], &settings);
+        let reply = first.get("/");
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        let places = first.calls();
+        assert_eq!(places.len(), 1, "the place of the server: {places:?}");
+        first.stop();
+        let place = places[0].parent().expect("the folder of the project");
+        let message = fs::read(place.join("message-of-cargo.txt")).ok();
+        fs::remove_dir_all(&places[0]).expect("the folder of the calls, removed");
+        std::os::unix::fs::symlink(&outside, &places[0]).expect("a link where the calls belong");
+        let live = project.serve(&["--analysis-limit", "600"], &settings);
+        let own = format!("{}-", live.child.id());
+        while told.recv_timeout(Duration::from_millis(500)).is_ok() {}
+        let refused = |reply: &Reply, which: &str| {
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (503, "compiler"),
+                "{which}: {}",
+                reply.body
+            );
+            assert!(
+                reply
+                    .body
+                    .contains("Remove it; the next request prepares the dependencies again."),
+                "{which}: {}",
+                reply.body
+            );
+        };
+        for turn in 0..12 {
+            refused(&live.get("/"), &format!("request {turn} in turn"));
+        }
+        thread::scope(|scope| {
+            let asked: Vec<_> = (0..12).map(|_| scope.spawn(|| live.get("/"))).collect();
+            for (turn, asked) in asked.into_iter().enumerate() {
+                refused(
+                    &asked.join().expect("a request at once"),
+                    &format!("request {turn} at once"),
+                );
+            }
+        });
+        let mut reached = Vec::new();
+        while let Ok(name) = told.recv_timeout(Duration::from_millis(500)) {
+            reached.push(name);
+        }
+        let count = |kind: &str| reached.iter().filter(|name| name.starts_with(kind)).count();
+        assert!(
+            count("dependencies") >= 12,
+            "every request in turn prepares anew: {reached:?}"
+        );
+        assert_eq!(
+            (count("checking"), count("pending")),
+            (0, 0),
+            "cargo was not called and no lock was laid: {reached:?}"
+        );
+        let behind: Vec<String> = fs::read_dir(&outside)
+            .expect("the folder outside")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(behind, ["kept.txt"], "nothing was written outside");
+        let copies: Vec<String> = fs::read_dir(place.join("manifests"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(&own) || name.contains(&format!("-{own}")))
+            .collect();
+        assert_eq!(copies, [""; 0], "no copy of the manifests of this server");
+        assert_eq!(
+            fs::read(place.join("message-of-cargo.txt")).ok(),
+            message,
+            "the message of cargo is the one of the first server"
+        );
+    });
+}
+
+#[test]
+fn a_refusal_that_comes_from_the_manifest_is_kept_and_not_prepared_again_at_every_request() {
+    let gate = Gate::open();
+    let project = Race::project("refusal-kept");
+    project.manifest(&format!(
+        "{}\n[patch.crates-io]\nrusterpret-test-optional = {{ path = \"local\" }}\n",
+        Race::PLAIN
+    ));
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "a kind nothing is held for", |_, told| {
+        let live = project.serve(&[], &settings);
+        let first = live.get("/");
+        assert_eq!(
+            (first.status, first.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            first.body
+        );
+        assert!(
+            first.body.contains("Cargo.toml names `patch`"),
+            "{}",
+            first.body
+        );
+        let mut before = Vec::new();
+        while let Ok(name) = told.recv_timeout(Duration::from_millis(500)) {
+            before.push(name);
+        }
+        assert!(
+            before.iter().any(|name| name.starts_with("dependencies")),
+            "the preparation that refused reached the gate: {before:?}"
+        );
+        for turn in 0..8 {
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (501, first.body.as_str()),
+                "request {turn}"
+            );
+        }
+        let mut after = Vec::new();
+        while let Ok(name) = told.recv_timeout(Duration::from_millis(500)) {
+            after.push(name);
+        }
+        assert_eq!(
+            after
+                .iter()
+                .filter(|name| name.starts_with("dependencies"))
+                .count(),
+            0,
+            "a refusal of the inputs is kept: {after:?}"
+        );
+    });
+}
+
+#[test]
+fn a_lock_another_server_takes_first_refuses_one_request_and_the_next_one_lays_it() {
+    let gate = Gate::open();
+    let project = Race::project("pending-taken");
+    let manifest = fs::read(project.site.join("Cargo.toml")).expect("the manifest");
+    fs::remove_file(project.site.join("Cargo.toml")).expect("no manifest at the start");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_PENDING", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "pending", |kept, told| {
+        let live = project.serve(&["--analysis-limit", "600"], &settings);
+        fs::write(project.site.join("Cargo.toml"), &manifest).expect("the manifest laid");
+        let (reply, pending, taken) = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept, &asked);
+            let pending = PathBuf::from(
+                held.page
+                    .strip_prefix("pending ")
+                    .expect("the path of the lock that is not yet taken"),
+            );
+            let taken = fs::File::open(&pending).expect("the lock as another server opens it");
+            taken
+                .try_lock()
+                .expect("the other server takes the lock first");
+            held.release();
+            (asked.join().expect("the request"), pending, taken)
+        });
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains("cannot be written"), "{}", reply.body);
+        fs::remove_file(&pending).expect("the other server removes the lock it took");
+        drop(taken);
+        while told.try_recv().is_ok() {}
+        let after = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            while !asked.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            asked.join().expect("the request after the refusal")
+        });
+        let mut reached = Vec::new();
+        while let Ok(name) = told.try_recv() {
+            reached.push(name);
+        }
+        assert_eq!(
+            after.status, 200,
+            "the next request lays the lock anew: {}\n{reached:?}",
+            after.body
+        );
+        assert!(
+            reached.iter().any(|name| name.starts_with("pending")),
+            "the lock was laid again: {reached:?}"
+        );
+        let lock = pending.with_file_name(format!("{}.lock", live.child.id()));
+        assert!(Race::held(&lock), "the server holds {}", lock.display());
+    });
 }
 
 #[test]
