@@ -349,8 +349,11 @@ whatever the status of the tree says, its time is not taken from the 300 s of th
 `playground-page` and `mcp-client` no longer fall to a budget the suite used up. The other profiles
 are unchanged. The first lines of a report, with the budget and the load at the start, are written
 before the run, not at its end. `the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured`
-holds it; with the bound of the suite taken from twice the calm time again it is red. Beyond 900 s
-on the quiet machine the report says that the suite is too long for `quick`. **`quick` does not
+holds it; with the bound of the suite taken from twice the calm time again it is red. The calm time of the
+suite (`calm_duration_seconds` in the status) steers no budget any more: it is still written by a
+passed run that began at a load of 4 or less without a disk under pressure, and it only feeds the
+sentence of the report that the suite is too long for `quick`, beyond 900 s on the quiet machine;
+no test holds the rule of when it is written any longer. **`quick` does not
 keep its aim of 1 to 5 minutes:** the last runs took about 16 minutes. That stays open under C36,
 and so does the cause that brings the suite to the bound under a steady foreign load: in its own
 run it presses the disk to 30 to 42 percent.
