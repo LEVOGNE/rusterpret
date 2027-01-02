@@ -1,0 +1,20 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2027-01-02 09:04:39	benchmark-older-1 attempt 1	24.00	300	0	6.65	yes
+2027-01-02 09:06:42	benchmark-1 attempt 1	24.00	300	0	6.31	yes
+2027-01-02 09:08:43	benchmark-older-2 attempt 1	24.00	300	0	4.61	yes
+2027-01-02 09:10:40	benchmark-2 attempt 1	24.00	300	0	2.66	yes
+2027-01-02 09:12:37	benchmark-older-3 attempt 1	24.00	300	0	2.83	yes
+2027-01-02 09:14:35	benchmark-3 attempt 1	24.00	300	0	2.44	yes
+2027-01-02 09:16:35	written-1 attempt 1	24.00	300	0	2.37	yes
+2027-01-02 09:19:14	written-2 attempt 1	24.00	300	0	2.49	yes
+2027-01-02 09:22:00	written-3 attempt 1	24.00	300	0	2.69	yes
+2027-01-02 09:24:55	older-written-1 attempt 1	24.00	300	0	2.99	yes
+2027-01-02 09:27:27	older-written-2 attempt 1	24.00	300	0	2.53	yes
+2027-01-02 09:30:00	older-written-3 attempt 1	24.00	300	0	2.35	yes
+2027-01-02 09:32:37	first start older run 1	24.00	300	0	2.59	yes
+2027-01-02 09:32:52	first start newer run 1	24.00	300	0	4.03	yes
+2027-01-02 09:33:07	first start older run 2	24.00	300	0	4.04	yes
+2027-01-02 09:33:22	first start newer run 2	24.00	300	0	4.66	yes
+2027-01-02 09:33:38	first start older run 3	24.00	300	0	5.99	yes
+2027-01-02 09:33:53	first start newer run 3	24.00	300	0	5.33	yes
+2027-01-02 09:34:08	clean release build	24.00	300	0	5.86	yes

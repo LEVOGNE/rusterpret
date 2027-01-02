@@ -1,0 +1,38 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2027-01-02 07:32:37	benchmark-older-1 attempt 1	24.00	300	0	1.44	yes
+2027-01-02 07:35:03	benchmark-1 attempt 1	24.00	300	0	2.40	yes
+2027-01-02 07:37:27	benchmark-older-2 attempt 1	24.00	300	0	2.48	yes
+2027-01-02 07:39:48	benchmark-2 attempt 1	24.00	300	0	2.43	yes
+2027-01-02 07:42:09	benchmark-older-3 attempt 1	24.00	300	0	2.69	yes
+2027-01-02 07:44:26	benchmark-3 attempt 1	24.00	300	0	2.51	yes
+2027-01-02 07:46:51	written-1 attempt 1	24.00	300	0	3.39	yes
+2027-01-02 07:49:31	written-2 attempt 1	24.00	300	0	3.45	yes
+2027-01-02 07:52:01	written-3 attempt 1	24.00	300	0	3.33	yes
+2027-01-02 07:54:22	older-written-1 attempt 1	24.00	300	0	4.22	yes
+2027-01-02 07:56:53	older-written-2 attempt 1	24.00	300	0	4.31	yes
+2027-01-02 07:59:18	older-written-3 attempt 1	24.00	300	0	4.25	yes
+2027-01-02 08:01:44	reread-1 attempt 1	24.00	300	0	4.59	yes
+2027-01-02 08:03:55	reread-2 attempt 1	24.00	300	0	4.22	yes
+2027-01-02 08:05:50	reread-3 attempt 1	24.00	300	0	4.43	yes
+2027-01-02 08:07:44	first start older run 1	24.00	300	0	4.31	yes
+2027-01-02 08:07:59	first start newer run 1	24.00	300	0	4.24	yes
+2027-01-02 08:08:13	first start older run 2	24.00	300	0	4.18	yes
+2027-01-02 08:08:28	first start newer run 2	24.00	300	0	4.23	yes
+2027-01-02 08:08:44	first start older run 3	24.00	300	0	4.25	yes
+2027-01-02 08:08:59	first start newer run 3	24.00	300	0	4.35	yes
+2027-01-02 08:09:14	clean release build	24.00	300	0	4.69	yes
+2027-01-02 08:10:43	endurance-1 attempt 1	24.00	300	0	3.40	yes
+2027-01-02 08:19:04	endurance-2 attempt 1	24.00	300	0	7.80	yes
+2027-01-02 08:27:17	endurance-3 attempt 1	24.00	300	0	6.40	yes
+2027-01-02 08:56:19	interface-1	24.00	300	0	7.58	yes
+2027-01-02 08:57:27	interface-2	24.00	300	0	6.40	yes
+2027-01-02 08:58:19	interface-3	24.00	300	0	6.79	yes
+2027-01-02 08:59:19	playground-1	24.00	300	0	4.47	yes
+2027-01-02 08:59:35	playground-2	24.00	300	0	4.07	yes
+2027-01-02 08:59:51	playground-3	24.00	300	0	3.76	yes
+2027-01-02 09:00:06	crates-1	24.00	300	0	3.74	yes
+2027-01-02 09:00:13	crates-2	24.00	300	0	3.68	yes
+2027-01-02 09:00:20	crates-3	24.00	300	0	3.62	yes
+2027-01-02 09:00:26	instances-1	24.00	300	0	3.65	yes
+2027-01-02 09:00:35	instances-2	24.00	300	0	3.95	yes
+2027-01-02 09:00:44	instances-3	24.00	300	0	4.12	yes
