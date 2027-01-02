@@ -2032,7 +2032,10 @@ la página con `run(x: i32)`, `examples/site`, `examples/vorgaenge` y el primer 
 máquina bajo la carga de otro usuario, y con ellas una página que inicia un hilo y lo espera con
 join, que responde `42`. Para la 0.1.48 las mismas filas se ejecutaron de nuevo sobre `22dcf2f1`,
 el primer arranque en 17.3 s bajo la misma carga, y con ellas una página que duerme 50 ms, que
-respondió al cabo de 78 ms. Hasta la 0.1.33 esta frase nombraba cada nueva versión, mientras que el
+respondió al cabo de 78 ms. Para la 0.1.49 las mismas filas se ejecutaron de nuevo sobre
+`189364d7`, el primer arranque en 15.3 s mientras una comprobación de la máquina ocupaba el disco, y
+con ellas un enlace puesto en `calls` en la carpeta de un proyecto en la caché, que se
+rechazó con 503. Hasta la 0.1.33 esta frase nombraba cada nueva versión, mientras que el
 registro de cambios recoge la última ejecución de estos comandos para la 0.1.22. Esa máquina
 mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` y cada `mcp` con puerto se
 ejecutaron allí con otro puerto, y cada `curl` consultó ese puerto:

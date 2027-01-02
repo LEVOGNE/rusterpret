@@ -2072,7 +2072,10 @@ la 0.1.46, les lignes de la compilation, de l'installation, du paquet, du premie
 nouveau sur `c394852e`, le premier démarrage en 16.9 s sur une machine sous la charge d'un autre
 utilisateur, et avec elles une page qui démarre un thread et le joint, qui répond `42`. Pour la
 0.1.48, les mêmes lignes ont tourné de nouveau sur `22dcf2f1`, le premier démarrage en 17.3 s sous
-la même charge, et avec elles une page qui dort 50 ms, qui a répondu au bout de 78 ms. Jusqu'à
+la même charge, et avec elles une page qui dort 50 ms, qui a répondu au bout de 78 ms. Pour la
+0.1.49, les mêmes lignes ont tourné de nouveau sur `189364d7`, le premier démarrage en 15.3 s
+pendant qu'une vérification de la machine chargeait le disque, et avec elles un lien posé à
+`calls` dans le dossier d'un projet dans le cache, qui a été refusé avec 503. Jusqu'à
 la 0.1.33, cette phrase nommait chaque nouvelle version, alors que le journal des modifications
 consigne la dernière exécution de ces commandes pour la 0.1.22. Cette machine garde le port 8787
 libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été lancés

@@ -2005,7 +2005,10 @@ derleme, kurulum, paket ve ilk başlatma satırları `c674ffa8` üzerinde yenide
 bir kullanıcının yükü altındaki bir makinede 16.9 s içinde, ve onlarla birlikte bir thread başlatıp
 onu join eden ve `42` yanıtını veren bir sayfa. 0.1.48 için aynı satırlar `22dcf2f1` üzerinde
 yeniden çalıştı, ilk başlatma aynı yük altında 17.3 s içinde, ve onlarla birlikte 50 ms uyuyan ve
-78 ms sonra yanıt veren bir sayfa. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
+78 ms sonra yanıt veren bir sayfa. 0.1.49 için aynı satırlar `189364d7` üzerinde yeniden çalıştı,
+ilk başlatma makinenin bir denetimi diski tutarken 15.3 s içinde, ve onlarla birlikte önbellekteki
+bir projenin klasöründe `calls` yerine konan ve 503 ile reddedilen bir bağlantı.
+0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
 oysa değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787
 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir
 portla çalıştı ve her `curl` o porta istek gönderdi:

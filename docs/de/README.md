@@ -2079,7 +2079,10 @@ ersten Starts, von `hello.rs`, `examples/calculator.rs`, der Seite mit `run(x: i
 erste Start in 16.9 s auf einer Maschine unter der Last eines anderen Nutzers, und mit ihnen eine
 Seite, die einen Thread startet und auf ihn wartet und `42` antwortet. Für 0.1.48 liefen dieselben
 Zeilen erneut auf `22dcf2f1`, der erste Start in 17.3 s unter derselben Last, und mit ihnen eine
-Seite, die 50 ms schläft und nach 78 ms antwortete. Bis 0.1.33 nannte dieser Satz jede neue Version,
+Seite, die 50 ms schläft und nach 78 ms antwortete. Für 0.1.49 liefen dieselben Zeilen erneut auf
+`189364d7`, der erste Start in 15.3 s, während eine Prüfung der Maschine die Platte belastete, und
+mit ihnen ein Link, der bei `calls` im Ordner eines Projekts im Cache gelegt war und mit 503
+abgelehnt wurde. Bis 0.1.33 nannte dieser Satz jede neue Version,
 während der Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese Maschine hält den
 Port 8787 für andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort
 mit einem anderen Port, und jedes `curl` fragte diesen Port ab:
