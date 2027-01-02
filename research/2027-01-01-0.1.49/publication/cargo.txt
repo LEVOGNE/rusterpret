@@ -1,0 +1,9 @@
+cargo install rusterpret@0.1.49 in a fresh home of cargo: exit 0, 28.159195476 s
+Finished `release` profile [optimized] target(s) in 28.13s
+Installed package `rusterpret v0.1.49` (executable `rusterpret`)
+2910016 bytes, rusterpret 0.1.49
+crate fetched by cargo: 5304490 bytes, sha256 b98b64da39fd6d88cd823ff5ae409cb0827ea38bb4107c95953597739f1d3adf
+crates.io names: 5304490 bytes, b98b64da39fd6d88cd823ff5ae409cb0827ea38bb4107c95953597739f1d3adf
+files: 367
+{"git":{"sha1":"e622b0601102a6adb10968865bb20d2dca1c5acf"},"path_in_vcs":""}
+release page: 200

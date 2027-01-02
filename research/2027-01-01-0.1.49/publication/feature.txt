@@ -1,0 +1,12 @@
+start 2027-01-02 15:07:55, 3.83 7.87 11.82 2/871 772993
+== 0.1.48: rusterpret 0.1.48
+first request: 200 7
+the folder of the project in the cache: feature-0.1.48/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/a2473fbac131f75d/
+with calls as a link to a folder outside, after a change of Cargo.toml: 200 7
+the folder outside holds 1 entries: 775419.lock 
+== 0.1.49: rusterpret 0.1.49
+first request: 200 7
+the folder of the project in the cache: feature-0.1.49/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b2f4a102e5c59814/
+with calls as a link to a folder outside, after a change of Cargo.toml: 503 rusterpret: <work>/feature-0.1.49/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b2f4a102e5c59814/calls in the cache folder is not what Rusterpret lays there: it is a link or of another kind, and Rusterpret follows no link in the folder of a project in its cache. Remove it. The dependencies are prepared again when 
+the folder outside holds 0 entries: 
+end 2027-01-02 15:08:28
