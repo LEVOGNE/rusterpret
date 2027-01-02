@@ -115,13 +115,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.48
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.49
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.48`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.49`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.48, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.49, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -243,7 +243,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.48 serving hello.rs
+rusterpret 0.1.49 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -678,7 +678,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.48 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.49 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -936,7 +936,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.48 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.49 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -986,12 +986,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.48 neleri çalıştırabilir
+## 0.1.49 neleri çalıştırabilir
 
-Rusterpret 0.1.48 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.49 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.48'da desteklenenler |
+| Alan | 0.1.49'da desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -1128,7 +1128,8 @@ Altı yanıt başlığı bunu görünür kılar:
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
 | cargo'nun kendisinin okuyamadığı bir cargo dosyası: bir yapılandırmanın ya da `Cargo.lock`'un yerinde bir klasör, bir sözdizimi hatası, okuma hakkı olmayan bir dosya | 500 | yol ve cargo'nun gerekçesi, `cargo run` nasıl başarısız oluyorsa öyle |
 | Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `paths`, bir yapılandırmanın `include` ile aldığı ve boru olan ya da 16 MiB'den büyük bir dosya, bu türden 64'ten fazla dosya, arayüzün arkasında, sunulan klasördeki bir yapılandırmanın dahil ettiği ve sunulan klasörün dışında kalan bir dosya ile orada dahil edilen ve bir bağlantı üzerinden ulaşılan ya da ikinci bir adı olan bir dosya, bir yapılandırmanın satır sonu içeren bir değeri, `resolver.lockfile-path` ve `build.build-dir`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
-| Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bkz. [Bilinen sınırlar](#0139-sürümünün-bilinen-sınırları). Sonraki istek onu yeniden hazırlar |
+| Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bkz. [Bilinen sınırlar](#0149-sürümünün-bilinen-sınırları). Sonraki istek onu yeniden hazırlar |
+| Önbellek klasöründe bir projenin klasöründeki bir şey bir bağlantı ya da Rusterpret'in oraya koyduğundan başka türde, ya da bir çalıştırmanın klasörüne ait yerde bir bağlantı ya da bir dosya duruyor (0.1.49'dan beri) | 503 | yol ve onu kaldırman gerektiği. Hiçbir şey yazılmaz, bkz. [Bilinen sınırlar](#0149-sürümünün-bilinen-sınırları) |
 | Bir cargo çağrısı `--cargo-limit` değerinden uzun sürdü | 503 | sınır. Sonraki istek yeniden hazırlar |
 | Başka bir süreç standart kütüphanenin hazırlığını `--cargo-limit` değerinden uzun tuttu (0.1.32'den beri) | 503 | sınır. Sonraki istek yeniden dener ve öteki sürecin hazırladığı kütüphaneyi alır |
 | Standart kütüphane, onsuz bir başlatmadan sonra hâlâ hazırlanıyor ve istek `--analysis-limit` kadar bekledi (0.1.32'den beri) | 503 | sınır. Hazırlık sürer ve istekler onu paylaşır |
@@ -1537,7 +1538,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.48 serving /home/you/site
+rusterpret 0.1.49 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1718,7 +1719,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.48 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.49 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1768,7 +1769,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.48 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.49 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1791,7 +1792,7 @@ Firecracker tarafından ağ aygıtı olmadan, çalışma ortamının salt okunur
 klasörü bellekte olacak şekilde başlatılan kendi sanal makinesidir. Linux test makinesi sanal
 makine başlatamaz; bu yüzden yalnızca başlatma, Firecracker'ın yerine geçen bir nesneye karşı
 denetlendi. Makinenin açılıp açılmadığı, neye mal olduğu ve dayanıp dayanmadığı açık; bkz.
-[Bilinen sınırlar](#0139-sürümünün-bilinen-sınırları).
+[Bilinen sınırlar](#0149-sürümünün-bilinen-sınırları).
 
 ## Komut satırı
 
@@ -1924,7 +1925,7 @@ başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
-kept 0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
+kept 0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
@@ -1969,7 +1970,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB, hem arayüzsüz sunucu hem de programlar için arayüz kullanıldığında 200 MB (0.1.29'dan beri) |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.48: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.49: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -2004,7 +2005,10 @@ derleme, kurulum, paket ve ilk başlatma satırları `c674ffa8` üzerinde yenide
 bir kullanıcının yükü altındaki bir makinede 16.9 s içinde, ve onlarla birlikte bir thread başlatıp
 onu join eden ve `42` yanıtını veren bir sayfa. 0.1.48 için aynı satırlar `22dcf2f1` üzerinde
 yeniden çalıştı, ilk başlatma aynı yük altında 17.3 s içinde, ve onlarla birlikte 50 ms uyuyan ve
-78 ms sonra yanıt veren bir sayfa. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
+78 ms sonra yanıt veren bir sayfa. 0.1.49 için aynı satırlar `189364d7` üzerinde yeniden çalıştı,
+ilk başlatma makinenin bir denetimi diski tutarken 15.3 s içinde, ve onlarla birlikte önbellekteki
+bir projenin klasöründe `calls` yerine konan ve 503 ile reddedilen bir bağlantı.
+0.1.33'e kadar bu cümle her yeni sürümü anıyordu,
 oysa değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787
 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir
 portla çalıştı ve her `curl` o porta istek gönderdi:
@@ -2110,8 +2114,25 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.48 sürümünün bilinen sınırları
+## 0.1.49 sürümünün bilinen sınırları
 
+- **0.1.49'dan itibaren: önbellek klasöründe bir projenin klasöründeki bir bağlantı reddedilir, ve
+  üç şey açık kalır.** Bir hazırlık ilk erişiminden önce, var oldukları yerde, önbellek klasöründeki
+  `crates/<project>`'in ve onun içindeki `calls`, `manifests`, `shared` ve
+  `no-target-specifications`'ın klasör, `message-of-cargo.txt`'nin de dosya olduğunu, ve doğrudan
+  `crates/<project>` içindeki ya da doğrudan onun `shared` klasöründeki hiçbir girdinin bağlantı
+  olmadığını denetler. Her çalıştırmanın klasörü, `calls/<number>-<run>` ve `manifests` içindeki
+  kopyalar, yeniden oluşturulur ve asla adının altında duran şey üzerinden oluşturulmaz: orada
+  bırakılmış bir klasör önce kaldırılır, bir bağlantı ya da bir dosya ise isteği sona erdirir.
+  Bunlardan herhangi biri isteği 503 ve yolla sona erdirir, ve hiçbir şey yazılmaz. 0.1.48'e kadar
+  Rusterpret böyle bir bağlantıyı izliyordu: kendi dosyalarını onun arkasına yazıyor ve oradan
+  kaldırıyordu, ve bir çalıştırmanın adı altındaki bir bağlantı üzerinden cargo yapılandırmasının,
+  bir token içerebilen anlık görüntüsünü yazıyordu. Böyle bir bağlantıyı yalnızca senin önbellek
+  klasörüne yazabilen biri koyabilir. Açık kalanlar: denetim ile kullanım arasındaki pencere, yani
+  denetimden sonra, cargo çalışırken konan bir bağlantı fark edilmez; cargo'nun derleme klasöründe
+  daha derinde oluşturduğu klasörler denetlenmez; ve `crates/<project>`'in üstündeki bir bağlantıya
+  izin verilmeye devam eder, çünkü bir bağlantı üzerinden ulaşılan bir önbellek klasörü sıradan bir
+  durumdur.
 - **0.1.48'den itibaren: bir süre bekleyen istekleri yalnızca sistem sınırlar.** Sunucunun aynı
   anda bekleyebilecek istekler için bir sayısı yoktur: her biri 5 saniye uyuyan 300 istek onu 301
   thread'e ve 80 MiB'a getirdi; bunun 74 MiB'ı sonrasında kaldı (başka yük altında Linux'ta tek bir
@@ -2398,10 +2419,17 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   fazla dört tane olan analiz süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında
   98 ila 140 MiB yer kaplar.
 - Sunucu sona erdiğinde analiz süreçlerine hiçbir sinyal göndermez. Her biri borusunun sonunu
-  okuduğunda sona erer, ve hemen önce başlatılmış olan biri bunu ancak ilk okumasında yapar: sakin
-  bir makinede 0.80 s sonra, bunun 0.69 s'si işlemci zamanı, ve 32 işlemcide 100'ün üzerindeki bir
-  yükte 21 s'ye kadar sonra. Geliştirme derlemesiyle, yani sürecin başlangıcında bir kez okuduğu
-  98.8 MB'lık bir programla ölçüldü; sürüm programı daha küçüktür ve orada ölçülmedi.
+  okuduğunda sona erer. 0.1.49'dan itibaren sunucu her birine süreç numarasını verir, ve sunucusu
+  zaten gitmişken başlayan biri tohumunu almadan önce sona erer: release derlemesiyle 11 başlatmanın
+  medyanında başlangıcından 0.015 s sonra, 0.1.48'in 0.021 s sürdüğü yerde, ve başlangıcında
+  98.8 MB'ını bir kez okuyan geliştirme derlemesiyle 0.627 s yerine 0.014 s (başka yük altında
+  Linux'ta tek bir çalıştırma; bir büyüklük mertebesi, sürümün bir ölçümü değil). Kalan: sunucusu
+  tohumunu alırken ölen bir süreç ancak ondan sonra sona erer, ve yaşayan bir sunucunun başlattığı
+  bir süreç, sunucusunun gittiğini görmeden önce başlangıcının süresine ihtiyaç duyar; hiçbir şey
+  sistemin programı yüklemek için ihtiyaç duyduğu süreyi kısaltmaz. Yalnızca hesap yapan 700 döngü
+  altında, 230 ila 725'lik bir yükte, böyle bir süreç geliştirme derlemesiyle 7 çalıştırmanın
+  birinde sunucusundan 36.41 s sonra gitmişti, öteki 6 çalıştırmada ise 0.56 ila 1.70 s sonra hiçbiri
+  kalmamıştı. macOS'ta çalıştırılmadı.
 
 ## Lisans
 

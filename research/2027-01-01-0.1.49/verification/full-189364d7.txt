@@ -1,0 +1,45 @@
+start 2027-01-02 13:17:41, commit 189364d7, tree 0 changed files; under the start condition
+read in this command: load over 5 minutes 17.44, pressure of the disk over 60 s 4.87 percent; loadavg 16.88 17.44 14.25 11/825 3417831
+crate folders before: 777 target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/
+crate folders before: 554 target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin/
+crate folders before: 452 target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-for-aarch64-apple-darwin-placed/
+crate folders before: 600 target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/
+folders of tests before: 547
+profile full, state ddae9f58a232, isolated copy of commit 189364d751e2f1c2d1c5a571dcb382de8337127b
+budget 6900 s, load at the start 16.88, above 4: an abort at the budget under this load says nothing about the code
+pressure of the disk at the start 4.81 percent
+executed   format          passed, 1.8 s, .teststatus/logs/format-20270102T121840Z.log
+executed   lint            passed, 9.8 s, .teststatus/logs/lint-20270102T121842Z.log
+executed   fuzz-format     passed, 1.8 s, .teststatus/logs/fuzz-format-20270102T121852Z.log
+executed   fuzz-lint       passed, 8.5 s, .teststatus/logs/fuzz-lint-20270102T121853Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20270102T121902Z.log
+executed   guest-lint      passed, 3.6 s, .teststatus/logs/guest-lint-20270102T121902Z.log
+executed   acceptance      passed, 430.5 s, .teststatus/logs/acceptance-20270102T121906Z.log, 9 parts of tests not run, listed in .teststatus/logs/acceptance-20270102T121906Z.skips
+executed   playground-page passed, 8.6 s, .teststatus/logs/playground-page-20270102T122617Z.log, Node v24.20.0
+executed   mcp-client      passed, 11.0 s, .teststatus/logs/mcp-client-20270102T122625Z.log, TypeScript SDK 1.32.2
+executed   foreign-target  passed, 360.6 s, .teststatus/logs/foreign-target-20270102T122636Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target, 22 parts of tests not run, listed in .teststatus/logs/foreign-target-20270102T122636Z.skips
+executed   random-deep     passed, 1126.8 s, .teststatus/logs/random-deep-20270102T123237Z.log, seed 1798893157, 20000 rounds in total, nothing found in budget
+executed   random-instancespassed, 1470.8 s, .teststatus/logs/random-instances-20270102T125124Z.log, seed 1798894284, 500 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 197.5 s, .teststatus/logs/fuzz-request-20270102T131555Z.log, 15702205 inputs in 181 s, 15702205 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 198.9 s, .teststatus/logs/fuzz-json-20270102T131912Z.log, 16259870 inputs in 181 s, 16259870 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 203.0 s, .teststatus/logs/fuzz-message-20270102T132231Z.log, 1598916 inputs in 181 s, 1598916 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 183.8 s, .teststatus/logs/fuzz-inputs-20270102T132554Z.log, 24896280 inputs in 181 s, 24896280 inputs in total, nothing found in budget
+executed   cold-start      passed, 784.6 s, .teststatus/logs/cold-start-20270102T132858Z.log
+executed   measure-tests   passed, 784.6 s, .teststatus/logs/measure-tests-20270102T134203Z.log
+executed   package         passed, 24.0 s, .teststatus/logs/package-20270102T135507Z.log
+skipped    aside           the folder of the tests is not there yet
+skipped    cache-prune     the cache folder of the tests is not there yet
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      foreign-target (not available here): 1 parts of 1 tests
+skipped    acceptance      in all: 9 parts of 4 tests in 2 kinds
+skipped    foreign-target  case-folding (not available here): 8 parts of 3 tests
+skipped    foreign-target  platform-linux (not available here): 14 parts of 14 tests
+skipped    foreign-target  in all: 22 parts of 17 tests in 2 kinds
+skipped    foreign-new     not part of profile full
+skipped    miri            not applicable: the only unsafe in src/ is the one allowed block of getrlimit and setrlimit, two calls of the system Miri does not check; checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0, end 2027-01-02 14:55:32, loadavg 29.49 20.66 15.85 24/919 745242
+some avg10=3.20 avg60=4.68 avg300=7.89 total=7747733428
+batch aside: 20270102T014922Z

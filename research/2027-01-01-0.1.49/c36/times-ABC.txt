@@ -1,0 +1,20 @@
+c36/suite-A.txt: 587 tests, sum of times 10566 s; 11 tests whose own body searches the cache: 97 s; the others: 10469 s; median 7.40 s
+c36/suite-B.txt: 587 tests, sum of times 17733 s; 11 tests whose own body searches the cache: 1722 s; the others: 16010 s; median 8.44 s
+c36/suite-C.txt: 587 tests, sum of times 24511 s; 11 tests whose own body searches the cache: 4472 s; the others: 20039 s; median 8.46 s
+largest growth from the first to the last, seconds:
+   +1964.6     14.6 ->  1979.2  S a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_read
+   +1908.8     22.5 ->  1931.3  S a_note_of_a_special_file_laid_before_the_call_decides_nothing
+   +1883.7     11.4 ->  1895.1    a_run_an_ended_server_of_the_same_process_number_left_is_not_read
+   +1874.3      8.7 ->  1883.0    a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left
+   +1603.3      7.7 ->  1611.0    the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends
+    +758.8      1.4 ->   760.3    a_dependency_from_another_registry_reaches_no_network
+    +758.1      0.8 ->   759.0    a_dependency_from_git_named_by_an_escaped_key_reaches_no_network
+    +757.5      4.5 ->   761.9    a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused
+    +730.1      6.1 ->   736.2    a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused
+    +554.7      8.2 ->   562.9    cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs
+    +487.3      8.6 ->   495.9  S an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen
+    +345.4     11.9 ->   357.3    while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log
+    +282.4      8.3 ->   290.7    a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one
+     +42.2    211.3 ->   253.5    a_library_named_for_another_target_passes_the_checks_of_one_that_is_built
+     +31.3    102.9 ->   134.2    a_crate_refused_for_its_feature_is_judged_by_itself_and_an_error_of_another_crate_stays_one
+ratio last/first over 514 tests of at least 1 s: median 0.99, lower quarter 0.80, upper quarter 1.18

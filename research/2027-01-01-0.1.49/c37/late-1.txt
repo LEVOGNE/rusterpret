@@ -1,0 +1,39 @@
+start 2027-01-01 19:48:59, loadavg 19.00 18.92 19.99 17/1488 3181541, some avg10=11.87 avg60=11.38 avg300=13.43 total=174221464126
+unit: seconds from the start of an analysis process to its end, standard input at its end from the start; less is better
+old program, ends at its first read run 1 exit 0 1.054
+old program, ends at its first read run 2 exit 0 0.020
+old program, ends at its first read run 3 exit 0 0.021
+old program, ends at its first read run 4 exit 0 0.038
+old program, ends at its first read run 5 exit 0 0.021
+old program, ends at its first read run 6 exit 0 0.021
+old program, ends at its first read run 7 exit 0 0.022
+old program, ends at its first read run 8 exit 0 0.023
+old program, ends at its first read run 9 exit 0 0.021
+old program, ends at its first read run 10 exit 0 0.022
+old program, ends at its first read run 11 exit 0 0.021
+old program, ends at its first read run 12 exit 0 0.039
+new program, server alive, ends at its first read run 1 exit 0 0.146
+new program, server alive, ends at its first read run 2 exit 0 0.021
+new program, server alive, ends at its first read run 3 exit 0 0.020
+new program, server alive, ends at its first read run 4 exit 0 0.039
+new program, server alive, ends at its first read run 5 exit 0 0.020
+new program, server alive, ends at its first read run 6 exit 0 0.019
+new program, server alive, ends at its first read run 7 exit 0 0.020
+new program, server alive, ends at its first read run 8 exit 0 0.020
+new program, server alive, ends at its first read run 9 exit 0 0.039
+new program, server alive, ends at its first read run 10 exit 0 0.020
+new program, server alive, ends at its first read run 11 exit 0 0.058
+new program, server alive, ends at its first read run 12 exit 0 0.021
+new program, server gone, ends before its seed run 1 exit 0 0.014
+new program, server gone, ends before its seed run 2 exit 0 0.017
+new program, server gone, ends before its seed run 3 exit 0 0.014
+new program, server gone, ends before its seed run 4 exit 0 0.014
+new program, server gone, ends before its seed run 5 exit 0 0.014
+new program, server gone, ends before its seed run 6 exit 0 0.014
+new program, server gone, ends before its seed run 7 exit 0 0.015
+new program, server gone, ends before its seed run 8 exit 0 0.015
+new program, server gone, ends before its seed run 9 exit 0 0.014
+new program, server gone, ends before its seed run 10 exit 0 0.015
+new program, server gone, ends before its seed run 11 exit 0 0.016
+new program, server gone, ends before its seed run 12 exit 0 0.015
+end 2027-01-01 19:49:02, loadavg 19.00 18.92 19.99 14/1488 3181828

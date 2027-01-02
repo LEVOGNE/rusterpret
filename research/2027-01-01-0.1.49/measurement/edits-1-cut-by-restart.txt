@@ -1,0 +1,22 @@
+04:48:28 load 22.18, 30 rounds in turn, median of 100 requests after an edit (20 for the crate), ms, some avg10=9.86 avg60=9.92 avg300=13.12 total=179558095909
+04:52:56 one round that does not count is through
+04:54:16 round, order c049 v049 v048 c048, load 30.25, some avg10=10.24 avg60=12.13 avg300=13.36 total=179605796424
+04:55:37 round, order c049 c048 v049 v048, load 33.32, some avg10=12.14 avg60=12.54 avg300=13.32 total=179615293079
+04:56:59 round, order v048 v049 c048 c049, load 27.87, some avg10=14.65 avg60=12.92 avg300=13.20 total=179626177938
+04:58:32 round, order c049 c048 v049 v048, load 23.88, some avg10=16.14 avg60=16.51 avg300=14.51 total=179641713115
+05:00:09 round, order v048 v049 c048 c049, load 22.50, some avg10=26.05 avg60=23.31 avg300=17.50 total=179665133567
+05:02:14 round, order c049 v049 c048 v048, load 26.02, some avg10=28.15 avg60=27.97 avg300=21.42 total=179698850872
+05:04:19 round, order c049 v049 v048 c048, load 25.28, some avg10=26.77 avg60=27.01 avg300=23.46 total=179732178395
+05:05:51 round, order v049 v048 c049 c048, load 24.85, some avg10=27.40 avg60=27.54 avg300=24.71 total=179756983596
+05:07:22 round, order v048 v049 c048 c049, load 19.51, some avg10=34.98 avg60=30.95 avg300=26.49 total=179784266837
+05:08:52 round, order v048 c048 v049 c049, load 16.11, some avg10=33.24 avg60=35.00 avg300=29.31 total=179817119496
+05:10:18 round, order v048 c049 v049 c048, load 14.79, some avg10=35.87 avg60=36.89 avg300=31.30 total=179847946042
+05:11:51 round, order c048 v049 c049 v048, load 13.95, some avg10=40.42 avg60=37.30 avg300=32.84 total=179882605714
+05:13:21 round, order c049 c048 v049 v048, load 12.85, some avg10=33.28 avg60=34.06 avg300=33.07 total=179912240934
+05:15:05 round, order v048 c048 c049 v049, load 14.65, some avg10=25.83 avg60=31.04 avg300=32.65 total=179946011626
+05:20:30 round, order c048 c049 v049 v048, load 11.72, some avg10=25.90 avg60=37.32 avg300=38.06 total=180077504340
+05:23:08 round, order c049 c048 v049 v048, load 11.73, some avg10=34.87 avg60=38.27 avg300=37.95 total=180137662511
+05:24:30 round, order v048 v049 c048 c049, load 10.53, some avg10=27.49 avg60=31.60 avg300=35.96 total=180162377245
+05:25:53 round, order c048 v048 c049 v049, load 10.23, some avg10=29.89 avg60=28.68 avg300=33.79 total=180185194326
+05:27:24 round, order v048 v049 c049 c048, load 10.96, some avg10=23.58 avg60=25.97 avg300=31.64 total=180209320965
+05:28:43 round, order v049 v048 c049 c048, load 11.70, some avg10=24.51 avg60=26.75 avg300=30.54 total=180231241214

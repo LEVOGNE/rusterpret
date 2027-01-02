@@ -368,6 +368,7 @@ struct Live {
     answered: Mutex<usize>,
     errors: Said,
     veiled: Veiled,
+    cache: PathBuf,
 }
 
 #[derive(Default)]
@@ -515,6 +516,13 @@ impl Veiled {
 impl Live {
     const BINARY: &'static str = env!("CARGO_BIN_EXE_rusterpret");
     const LATE: &'static str = "RUSTERPRET_TEST_LATE_LOG";
+    const LIMIT: &'static str = "--analysis-limit";
+    const PATIENT: &'static str = "600";
+    const HEARD: Duration = Duration::from_secs(60);
+    const SHELL: &'static str = "/bin/sh";
+    const HANDED: &'static str = "exec \"$0\" \"$@\"";
+    const DEFAULTED: &'static str = "RUSTERPRET_TEST_DEFAULT_LIMIT";
+    const APART: [&'static str; 4] = ["playground", "cache", "--version", "-V"];
     const BEHIND: Duration = Duration::from_secs(20);
     const PROGRAM: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs");
     const EXAMPLE: &'static str = include_str!("../examples/calculator.rs");
@@ -765,6 +773,54 @@ impl Live {
             .collect()
     }
 
+    fn calls(&self) -> Vec<PathBuf> {
+        Self::calls_of(self.child.id(), &self.cache)
+    }
+
+    fn calls_of(server: u32, cache: &Path) -> Vec<PathBuf> {
+        match Path::new("/proc/self/fd").is_dir() {
+            true => Self::calls_open(server),
+            false => Self::calls_searched(server, cache),
+        }
+    }
+
+    fn calls_open(server: u32) -> Vec<PathBuf> {
+        let lock = format!("{server}.lock");
+        let mut found: Vec<PathBuf> = fs::read_dir(format!("/proc/{server}/fd"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|open| fs::read_link(open.path()).ok())
+            .filter(|file| file.file_name().is_some_and(|name| name == lock.as_str()))
+            .filter_map(|file| file.parent().map(Path::to_path_buf))
+            .filter(|calls| calls.file_name().is_some_and(|name| name == "calls"))
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    fn calls_searched(server: u32, cache: &Path) -> Vec<PathBuf> {
+        let lock = format!("{server}.lock");
+        let mut found: Vec<PathBuf> = fs::read_dir(cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(Race::current)
+            .flat_map(|version| {
+                fs::read_dir(version.path().join("crates"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+            })
+            .map(|place| place.path().join("calls"))
+            .filter(|calls| Race::held(&calls.join(&lock)))
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    }
+
     fn directory(name: &str) -> PathBuf {
         static LAID: Mutex<std::collections::BTreeSet<String>> =
             Mutex::new(std::collections::BTreeSet::new());
@@ -969,7 +1025,8 @@ impl Live {
         let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let output = Box::new(child.stdout.take().expect("piped stdout"));
         let veiled = Veiled::of(&command);
-        Self::opened(child, output, errors, directory, file, veiled)
+        let cache = Self::cache_of(&command);
+        Self::opened(child, output, errors, directory, file, veiled, cache)
     }
 
     fn joined(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
@@ -982,6 +1039,7 @@ impl Live {
             .spawn()
             .expect("rusterpret must start");
         let veiled = Veiled::of(&command);
+        let cache = Self::cache_of(&command);
         drop(command);
         Self::opened(
             child,
@@ -990,7 +1048,16 @@ impl Live {
             directory,
             file,
             veiled,
+            cache,
         )
+    }
+
+    fn cache_of(command: &Command) -> PathBuf {
+        command
+            .get_envs()
+            .find(|(name, _)| *name == "RUSTERPRET_CACHE")
+            .and_then(|(_, cache)| cache)
+            .map_or_else(|| PathBuf::from(Self::CACHE), PathBuf::from)
     }
 
     fn marked(command: &mut Command) {
@@ -1001,6 +1068,29 @@ impl Live {
             command.env("RUSTERPRET_CACHE", Self::CACHE);
         }
         command.env("RUSTERPRET_PROBE", "visible");
+        let given: Vec<std::ffi::OsString> =
+            command.get_args().map(|given| given.to_owned()).collect();
+        let shelled = command.get_program() == Self::SHELL
+            && given.first().is_some_and(|flag| flag == "-c")
+            && given
+                .get(1)
+                .is_some_and(|script| script.to_string_lossy().ends_with(Self::HANDED))
+            && given.get(2).map(|program| program.as_os_str())
+                == Some(Self::server().get_program());
+        let first = given.get(if shelled { 3 } else { 0 }).cloned();
+        let defaulted = command
+            .get_envs()
+            .any(|(name, value)| name == Self::DEFAULTED && value.is_some());
+        command.env_remove(Self::DEFAULTED);
+        let patient = !defaulted
+            && (shelled || command.get_program() == Self::server().get_program())
+            && first.is_some_and(|first| Self::APART.iter().all(|apart| first != *apart))
+            && command
+                .get_args()
+                .all(|given| !given.to_string_lossy().starts_with(Self::LIMIT));
+        if patient {
+            command.args([Self::LIMIT, Self::PATIENT]);
+        }
         let decided = command.get_envs().any(|(name, _)| name == Self::MARK)
             || std::env::args().any(|argument| argument == "--ignored");
         if !decided {
@@ -1015,6 +1105,7 @@ impl Live {
         directory: PathBuf,
         file: PathBuf,
         veiled: Veiled,
+        cache: PathBuf,
     ) -> Live {
         let mut output = BufReader::new(output);
         let mut address = String::new();
@@ -1076,6 +1167,7 @@ impl Live {
             answered: Mutex::new(0),
             errors,
             veiled,
+            cache,
         }
     }
 
@@ -1198,17 +1290,47 @@ impl Live {
     }
 
     fn exchange(address: &str, raw: &[u8]) -> Reply {
+        Self::heard(address, raw, Self::HEARD)
+    }
+
+    fn heard(address: &str, raw: &[u8], limit: Duration) -> Reply {
         let mut stream = TcpStream::connect(address).expect("connection to rusterpret");
-        stream
-            .set_read_timeout(Some(Duration::from_secs(60)))
-            .expect("read timeout");
+        stream.set_read_timeout(Some(limit)).expect("read timeout");
         let _ = stream.write_all(raw);
         if !raw.windows(4).any(|window| window == b"\r\n\r\n") {
             let _ = stream.shutdown(Shutdown::Write);
         }
         let mut bytes = Vec::new();
-        let _ = stream.read_to_end(&mut bytes);
+        if let Err(error) = stream.read_to_end(&mut bytes)
+            && matches!(
+                error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            )
+        {
+            let asked = String::from_utf8_lossy(&raw[..raw.len().min(200)]);
+            panic!(
+                "no answer after {} s to {}: {} bytes came. {}",
+                limit.as_secs(),
+                asked.lines().next().unwrap_or_default(),
+                bytes.len(),
+                Self::burdened()
+            );
+        }
         Reply::parse(&bytes)
+    }
+
+    fn burdened() -> String {
+        let read = |file: &str| {
+            fs::read_to_string(file)
+                .ok()
+                .and_then(|text| text.lines().next().map(str::to_owned))
+                .unwrap_or_else(|| String::from("not to be read on this platform"))
+        };
+        format!(
+            "The load of the machine at this moment: {}; the pressure of the disk: {}",
+            read("/proc/loadavg"),
+            read("/proc/pressure/io")
+        )
     }
 
     fn get(&self, target: &str) -> Reply {
@@ -8012,6 +8134,241 @@ fn analysis_that_never_ends_is_stopped_at_the_limit() {
 }
 
 #[test]
+fn a_server_of_the_tests_gets_a_high_limit_of_the_analysis_unless_the_test_names_one() {
+    let given = |asked: &[&str], program: Option<&str>| -> Vec<String> {
+        let mut command = match program {
+            Some(program) => Command::new(program),
+            None => Live::server(),
+        };
+        command.args(asked);
+        Live::marked(&mut command);
+        command
+            .get_args()
+            .map(|given| given.to_string_lossy().into_owned())
+            .collect()
+    };
+    for asked in [
+        &["serve", "x.rs", "--port", "0"][..],
+        &["x.rs"],
+        &["mcp", "site"],
+        &["--port", "0", "--api", "site"],
+    ] {
+        let mut expected: Vec<String> = asked.iter().map(|given| String::from(*given)).collect();
+        expected.extend([String::from("--analysis-limit"), String::from("600")]);
+        assert_eq!(given(asked, None), expected);
+    }
+    for asked in [
+        &["serve", "x.rs", "--analysis-limit", "2"][..],
+        &["mcp", "--analysis-limit", "30", "site"],
+        &["serve", "x.rs", "--analysis-limit"],
+        &["serve", "x.rs", "--analysis-limit=2"],
+        &["playground", "--port", "0"],
+        &["cache", "prune", "--all"],
+        &["--version"],
+        &["-V"],
+        &[],
+    ] {
+        assert_eq!(
+            given(asked, None),
+            asked,
+            "the command stays as the test wrote it"
+        );
+    }
+    let server = Live::server().get_program().to_string_lossy().into_owned();
+    let handed = [
+        "-c",
+        "ulimit -S -n 256 && exec \"$0\" \"$@\"",
+        &server,
+        "serve",
+        ".",
+    ];
+    let mut expected: Vec<String> = handed.iter().map(|given| String::from(*given)).collect();
+    expected.extend([String::from("--analysis-limit"), String::from("600")]);
+    assert_eq!(
+        given(&handed, Some("/bin/sh")),
+        expected,
+        "a shell that hands its arguments to the server gets the limit at their end"
+    );
+    for shell in [
+        &["-c", "exec \"$0\" serve . --port 0", &server][..],
+        &["-c", "exec \"$0\" \"$@\"", "/bin/true", "serve", "."],
+        &["-c", "exec \"$0\" \"$@\"", &server, "playground"],
+        &[
+            "-c",
+            "exec \"$0\" \"$@\"",
+            &server,
+            "serve",
+            ".",
+            "--analysis-limit",
+            "2",
+        ],
+        &["-c", "exec \"$0\" \"$@\"", &server],
+        &["exec \"$0\" \"$@\"", "-c", &server, "serve"],
+    ] {
+        assert_eq!(
+            given(shell, Some("/bin/sh")),
+            shell,
+            "a shell that writes the command itself, or starts another program, stays as it is"
+        );
+    }
+    assert_eq!(
+        given(&handed, Some("/bin/bash")),
+        handed,
+        "another program stays as it is"
+    );
+    let mut command = Live::server();
+    command.args(["serve", "x.rs"]).env(Live::DEFAULTED, "1");
+    Live::marked(&mut command);
+    assert_eq!(
+        command.get_args().collect::<Vec<_>>(),
+        ["serve", "x.rs"],
+        "a test that asks for the default gets it"
+    );
+    assert!(
+        command
+            .get_envs()
+            .any(|(name, value)| name == Live::DEFAULTED && value.is_none()),
+        "and the server does not see the mark"
+    );
+}
+
+#[test]
+fn a_server_started_without_a_limit_of_the_analysis_has_the_default_of_30_s() {
+    let gate = Gate::open();
+    let live = Live::watched(
+        "default-limit",
+        &[("index.rs", "pub fn run() -> i32 {\n    1\n}\n")],
+        &gate,
+        &["--port", "0", "--api"],
+        &[Live::DEFAULTED],
+    );
+    if Path::new("/proc/self/cmdline").is_file() {
+        let line = fs::read(format!("/proc/{}/cmdline", live.child.id())).expect("the command");
+        assert!(
+            !String::from_utf8_lossy(&line).contains("--analysis-limit"),
+            "the server of this test was started without the option"
+        );
+    }
+    let about = Parsed::parse(&live.api("about", "{}").body);
+    assert!(
+        matches!(about.get("analysis_limit_seconds"), Parsed::Number(seconds) if seconds == "30"),
+        "what the interface says about the default: {}",
+        live.api("about", "{}").body
+    );
+    let began = Instant::now();
+    thread::scope(|scope| {
+        let asked = scope.spawn(|| live.get("/"));
+        let held = gate.any();
+        let reply = asked.join().expect("the request");
+        let waited = began.elapsed();
+        drop(held);
+        assert_eq!(reply.status, 503, "{}", reply.body);
+        assert!(
+            reply
+                .body
+                .contains("was not prepared within the limit of 30 s")
+                && reply
+                    .body
+                    .contains("The limit is set with --analysis-limit <seconds>."),
+            "{}",
+            reply.body
+        );
+        assert!(
+            waited >= Duration::from_secs(29),
+            "the request ended after {waited:?}, before the default"
+        );
+    });
+}
+
+#[test]
+fn an_analysis_process_whose_server_is_gone_when_it_starts_ends_before_it_reads_a_job() {
+    if !Path::new("/proc/self/cmdline").is_file() {
+        Ground::skipped(
+            "platform-proc",
+            "the test not run on this platform: the command of an analysis process is read in /proc",
+        );
+        return;
+    }
+    let live = Live::start("late-analyser", Live::DOUBLED);
+    assert_eq!(live.run(7).body, "14");
+    let server = live.child.id().to_string();
+    let command = live
+        .analysers()
+        .into_iter()
+        .filter_map(|process| fs::read(format!("/proc/{process}/cmdline")).ok())
+        .map(|line| {
+            line.split(|byte| *byte == 0)
+                .filter(|part| !part.is_empty())
+                .map(|part| String::from_utf8_lossy(part).into_owned())
+                .collect::<Vec<String>>()
+        })
+        .find(|parts| parts.iter().any(|part| part == "--worker"))
+        .expect("an analysis process of the server");
+    let at = command
+        .iter()
+        .position(|part| part == "--worker")
+        .expect("the flag");
+    assert_eq!(
+        command.get(at + 2),
+        Some(&server),
+        "the server hands its number to its analysis process: {command:?}"
+    );
+    let mut ended = Command::new("true").spawn().expect("a process that ends");
+    let gone = ended.id().to_string();
+    ended.wait().expect("the process ended");
+    let mut late = Command::new(&command[0]);
+    late.args(&command[1..at + 2])
+        .arg(&gone)
+        .args(&command[at + 3..])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut late = late.spawn().expect("an analysis process started late");
+    let began = Instant::now();
+    let status = loop {
+        if let Some(status) = late.try_wait().expect("the state of the process") {
+            break status;
+        }
+        if began.elapsed() > Duration::from_secs(120) {
+            let _ = late.kill();
+            let _ = late.wait();
+            panic!("the analysis process waits for a job of a server that is gone");
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
+    assert!(status.success(), "{status}");
+    assert!(late.stdin.is_some(), "its pipe was open to the end");
+}
+
+#[test]
+fn a_request_of_the_tests_that_gets_no_answer_says_so_with_the_load_of_the_moment() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let address = listener.local_addr().expect("its address").to_string();
+    let silent = thread::spawn(move || {
+        let held = listener.accept().expect("the first request");
+        let (mut closed, _) = listener.accept().expect("the second request");
+        let _ = closed.read(&mut [0u8; 64]);
+        drop(closed);
+        held
+    });
+    let asked = b"GET /slow HTTP/1.1\r\nHost: x\r\n\r\n";
+    let Err(told) = Live::native(|| Live::heard(&address, asked, Duration::from_secs(1))) else {
+        panic!("a request without an answer is no empty answer");
+    };
+    assert!(
+        told.starts_with("no answer after 1 s to GET /slow HTTP/1.1: 0 bytes came. The load of the machine at this moment: ")
+            && told.contains("; the pressure of the disk: "),
+        "{told}"
+    );
+    let reply = Live::heard(&address, asked, Duration::from_secs(60));
+    assert_eq!(
+        reply.status, 0,
+        "a connection the other side closed is still an empty answer"
+    );
+    drop(silent.join().expect("the silent side"));
+}
+
+#[test]
 fn waiting_for_an_analysis_process_counts_against_the_limit() {
     let gate = Gate::open();
     let pages: Vec<(String, String)> = (0..5)
@@ -8767,7 +9124,8 @@ impl Pipe {
             .recv_timeout(Duration::from_secs(60))
             .unwrap_or_else(|_| {
                 panic!(
-                    "no answer to {line}\nthe standard error of the server:\n{}",
+                    "no answer after 60 s to {line}. {}\nthe standard error of the server:\n{}",
+                    Live::burdened(),
                     self.errors.shown()
                 )
             });
@@ -13005,6 +13363,7 @@ fn the_manifest_of_rusterpret_names_no_unstable_feature_of_cargo() {
 
 #[test]
 fn registry_entry_and_plugin_stay_in_step() {
+    Live::stocked();
     let version = env!("CARGO_PKG_VERSION");
     let package = env!("CARGO_PKG_NAME");
     let repository = env!("CARGO_PKG_REPOSITORY");
@@ -13097,7 +13456,8 @@ fn the_folder_may_stand_before_between_or_after_the_options() {
         command
             .current_dir(&directory)
             .args(order)
-            .env("RUSTERPRET_TOKEN", Live::TOKEN);
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env(Live::DEFAULTED, "1");
         let live = Live::launch(command, directory, site.join("index.rs"));
         let reply = live.get("/?x=21");
         assert_eq!(
@@ -14847,28 +15207,14 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
     let earlier = Live::launch(first, directory, site.join("index.rs"));
     let reply = earlier.get("/");
     assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
-    let lock = format!("{}.lock", earlier.child.id());
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let mut places = Vec::new();
-    for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
-        for place in fs::read_dir(folder.path().join("crates"))
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            let calls = place.path().join("calls");
-            if calls.join(&lock).exists() {
-                places.push(calls);
-            }
-        }
-    }
+    let places = earlier.calls();
     assert!(!places.is_empty(), "no place of the server");
     let mut second = Live::plain_of(Command::new("/bin/sh"));
     second
         .current_dir(&site)
         .args([
             "-c",
-            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" \"$place/../manifests/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\" && echo left > \"$place/../manifests/$$-$n/build.rs\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0",
+            "binary=\"$0\"; for place in \"$@\"; do n=0; while [ $n -lt 64 ]; do mkdir -p \"$place/$$-$n\" \"$place/../manifests/$$-$n\" && echo --left-by-an-ended-server > \"$place/$$-$n/refused\" && echo left > \"$place/../manifests/$$-$n/build.rs\" && mkdir -p \"$place/../manifests/0123456789abcdef-$$-$n-paths\" && echo left > \"$place/../manifests/0123456789abcdef-$$-$n-paths/Cargo.toml\"; n=$((n+1)); done; done; exec \"$binary\" serve . --port 0 --analysis-limit 600",
         ])
         .arg(binary)
         .args(&places);
@@ -14884,6 +15230,26 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         "{}",
         live.told()
     );
+    let own = live.child.id().to_string();
+    let rest = || -> Vec<PathBuf> {
+        places
+            .iter()
+            .flat_map(|calls| [calls.clone(), calls.with_file_name("manifests")])
+            .flat_map(|folder| fs::read_dir(folder).into_iter().flatten().flatten())
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name.split('-').any(|part| part == own))
+            })
+            .collect()
+    };
+    assert_eq!(
+        rest(),
+        Vec::<PathBuf>::new(),
+        "the first request removes what a server of this process number left"
+    );
     let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
     for round in ["first", "second"] {
         let grown = format!("{manifest}\n[features]\n{round} = []\n");
@@ -14897,6 +15263,536 @@ fn a_run_an_ended_server_of_the_same_process_number_left_is_not_read() {
         );
     }
     assert_eq!(live.told().matches("prepared the dependencies").count(), 3);
+    assert_eq!(rest(), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed()
+{
+    let directory = Live::directory("copies-linked");
+    let site = directory.join("site");
+    let outside = directory.join("outside");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+        (
+            "left/Cargo.toml",
+            "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let mut first = Live::plain_of(Command::new(&binary));
+    first.current_dir(&site).args(["serve", ".", "--port", "0"]);
+    let mut earlier = Live::launch(first, directory, site.join("index.rs"));
+    let reply = earlier.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
+    let places = earlier.calls();
+    assert_eq!(places.len(), 1, "{places:?}");
+    let ended = earlier.child.id();
+    earlier.stop();
+    assert!(
+        places[0].join(format!("{ended}.lock")).is_file(),
+        "the lock of the ended server"
+    );
+    let gate = Gate::open();
+    let mut second = Live::plain_of(Command::new("/bin/sh"));
+    second
+        .current_dir(&site)
+        .args([
+            "-c",
+            "binary=\"$0\"; for name in \"$$-40\" \"$3-40\" \"0123456789abcdef-$$-40-paths\" \"0123456789abcdef-$3-40-paths\"; do mkdir -p \"$2/$name\" && echo kept > \"$2/$name/Cargo.toml\"; done; echo $$ > \"$2/started\"; exec \"$binary\" serve . --port 0 --analysis-limit 600",
+        ])
+        .arg(binary)
+        .arg(&places[0])
+        .arg(&outside)
+        .arg(ended.to_string())
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_GATE_SNAPSHOT", "1");
+    let copies = places[0].with_file_name("manifests");
+    let live = Race::sorted(&gate, "snapshot", |kept, _| {
+        thread::scope(|scope| {
+            let launched = scope.spawn(|| {
+                Live::launch(
+                    second,
+                    Live::directory("copies-linked-second"),
+                    site.join("index.rs"),
+                )
+            });
+            let held = Race::checking(kept, &launched);
+            assert!(
+                places[0].join(format!("{ended}.lock")).is_file(),
+                "the preparation waits before its first call of cargo"
+            );
+            fs::remove_dir_all(&copies).expect("the folder of the copies removed");
+            std::os::unix::fs::symlink(&outside, &copies)
+                .expect("a link where the copies belong, laid after the check of the folder");
+            held.release();
+            launched.join().expect("the server starts")
+        })
+    });
+    let reply = live.get("/");
+    let own = live.child.id();
+    assert_eq!(
+        fs::read_to_string(outside.join("started"))
+            .map(|told| told.trim().to_owned())
+            .ok(),
+        Some(own.to_string())
+    );
+    assert!(
+        fs::symlink_metadata(places[0].with_file_name("manifests"))
+            .is_ok_and(|found| found.is_symlink()),
+        "the link where the copies belong"
+    );
+    assert!(
+        !places[0].join(format!("{ended}.lock")).exists(),
+        "the runs of the ended server were looked at: {} {}",
+        reply.status,
+        live.told()
+    );
+    let kept: Vec<String> = [
+        format!("{own}-40"),
+        format!("{ended}-40"),
+        format!("0123456789abcdef-{own}-40-paths"),
+        format!("0123456789abcdef-{ended}-40-paths"),
+    ]
+    .into_iter()
+    .filter(|name| outside.join(name).join("Cargo.toml").is_file())
+    .collect();
+    assert_eq!(kept.len(), 4, "behind the link stayed only {kept:?}");
+}
+
+#[test]
+fn a_link_laid_where_the_folder_of_a_run_belongs_is_refused_and_a_folder_left_there_is_replaced() {
+    let binary = Live::server().get_program().to_owned();
+    for (case, (folder, kind)) in [
+        ("calls", "link"),
+        ("manifests", "link"),
+        ("calls", "file"),
+        ("calls", "folder"),
+        ("manifests", "folder"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let directory = Live::directory(&format!("run-linked-{case}"));
+        let (site, outside) = (directory.join("site"), directory.join("outside"));
+        for (path, content) in [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+            (
+                "left/Cargo.toml",
+                "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+        ] {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let mut command = Live::plain_of(Command::new(&binary));
+        command
+            .current_dir(&site)
+            .args(["serve", ".", "--port", "0"]);
+        let live = Live::launch(command, directory.clone(), site.join("index.rs"));
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "7"),
+            "{folder} {kind}"
+        );
+        let places = live.calls();
+        assert_eq!(places.len(), 1, "{folder} {kind}: {places:?}");
+        let above = places[0].with_file_name(folder);
+        let own = live.child.id();
+        Live::put(&outside.join("kept.txt"), b"kept");
+        let laid: Vec<PathBuf> = (0..40)
+            .map(|serial| above.join(format!("{own}-{serial}")))
+            .filter(|path| fs::symlink_metadata(path).is_err())
+            .collect();
+        assert!(laid.len() >= 39, "{folder} {kind}: {laid:?}");
+        for path in &laid {
+            match kind {
+                "link" => std::os::unix::fs::symlink(&outside, path).expect("a link for a run"),
+                "file" => Live::put(path, b"a file where the folder of a run belongs"),
+                _ => {
+                    Live::put(&path.join("left-by-nobody"), b"left");
+                    Live::put(&path.join("refused"), b"--left-by-nobody\n");
+                }
+            }
+        }
+        let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
+        let changed = |feature: &str| {
+            fs::write(
+                site.join("Cargo.toml"),
+                format!("{manifest}\n[features]\n{feature} = []\n"),
+            )
+            .expect("a change of the manifest");
+        };
+        changed("once");
+        let reply = live.get("/");
+        if kind == "folder" {
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "7"),
+                "{folder} {kind}: what lay in the folder was not read: {} {}",
+                reply.body,
+                live.told()
+            );
+            let replaced = laid
+                .iter()
+                .filter(|path| !path.join("left-by-nobody").exists())
+                .count();
+            assert_eq!(
+                replaced, 1,
+                "{folder} {kind}: the folder of the run was laid anew"
+            );
+            continue;
+        }
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{folder} {kind}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "rusterpret: {}",
+                above.join(format!("{own}-")).display()
+            )) && reply
+                .body
+                .contains("in the cache folder is not what Rusterpret lays there")
+                && reply.body.contains("Remove it."),
+            "{folder} {kind}: {}",
+            reply.body
+        );
+        let behind: Vec<String> = fs::read_dir(&outside)
+            .expect("the folder outside")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            behind,
+            ["kept.txt"],
+            "{folder} {kind}: nothing was written outside"
+        );
+        for path in &laid {
+            assert!(
+                fs::symlink_metadata(path).is_ok_and(|found| !found.is_dir()),
+                "{folder} {kind}: {} stays what was laid",
+                path.display()
+            );
+            fs::remove_file(path).expect("what was laid removed");
+        }
+        changed("twice");
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "7"),
+            "{folder} {kind}: {}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn the_search_for_the_folders_of_a_server_in_its_cache_finds_what_its_open_files_show() {
+    if !Path::new("/proc/self/fd").is_dir() {
+        println!(
+            "skipped: no /proc here, so the search in the cache is the only way and nothing is there to compare it with"
+        );
+        return;
+    }
+    let (cache, _) = Live::lent("calls-searched-cache", false);
+    let own = cache.display().to_string();
+    let mut given = vec![("RUSTERPRET_CACHE", own.as_str())];
+    given.extend(Project::TOKEN);
+    for (name, settings) in [
+        ("calls-searched-shared", &Project::TOKEN[..]),
+        ("calls-searched-own", &given[..]),
+    ] {
+        let project = Race::project(name);
+        let live = project.serve(&[], settings);
+        let reply = live.get("/");
+        assert_eq!(reply.status, 200, "{name}: {}", reply.body);
+        let open = Live::calls_open(live.child.id());
+        assert_eq!(open.len(), 1, "{name}: {open:?}");
+        let searched: Vec<PathBuf> = Live::calls_searched(live.child.id(), &live.cache)
+            .iter()
+            .map(|calls| fs::canonicalize(calls).expect("a folder that was found"))
+            .collect();
+        assert_eq!(searched, open, "{name}");
+        assert_eq!(
+            open[0].starts_with(fs::canonicalize(&cache).expect("the cache of this test")),
+            name == "calls-searched-own",
+            "{name}: {open:?}"
+        );
+    }
+}
+
+#[test]
+fn the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes() {
+    let directory = Live::directory("runs-named");
+    let site = directory.join("site");
+    for (path, content) in [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+        ),
+        ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+        (
+            "left/Cargo.toml",
+            "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+    ] {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let binary = Live::server().get_program().to_owned();
+    let serve = || {
+        let mut command = Live::plain_of(Command::new(&binary));
+        command
+            .current_dir(&site)
+            .args(["serve", ".", "--port", "0"]);
+        command
+    };
+    let mut earlier = Live::launch(serve(), directory.clone(), site.join("index.rs"));
+    let reply = earlier.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
+    let places = earlier.calls();
+    assert_eq!(places.len(), 1, "{places:?}");
+    let ended = earlier.child.id();
+    earlier.stop();
+    let calls = places[0].clone();
+    let copies = calls.with_file_name("manifests");
+    let gone = || {
+        let mut child = Command::new("true").spawn().expect("a process that ends");
+        let number = child.id();
+        child.wait().expect("its end");
+        number
+    };
+    let (pending, both) = (gone(), gone());
+    assert!(calls.join(format!("{ended}.lock")).is_file());
+    Live::put(&calls.join(format!("{pending}.lock-pending")), b"");
+    Live::put(&calls.join(format!("{both}.lock-pending")), b"");
+    fs::create_dir_all(calls.join(format!("{both}.lock"))).expect("a folder named as a lock");
+    Live::put(&calls.join(".lock"), b"");
+    let stays = [
+        format!("{ended}-"),
+        format!("0123456789abcde-{ended}-3-paths"),
+        format!("0123456789abcdef0-{ended}-3-paths"),
+        format!("ghijklmnopqrstuv-{ended}-3-paths"),
+        format!("0123456789ABCDEF-{ended}-4-paths"),
+        format!("0123456789abcdef-{ended}--paths"),
+        String::from("-5"),
+        String::from("0123456789abcdef--5-paths"),
+        format!("{both}-1"),
+    ];
+    let goes = [
+        format!("{ended}-3"),
+        format!("0123456789abcdef-{ended}-3-paths"),
+        format!("{pending}-1"),
+        format!("0123456789abcdef-{pending}-1-paths"),
+    ];
+    for above in [&calls, &copies] {
+        for name in stays.iter().chain(&goes) {
+            Live::put(&above.join(name).join("Cargo.toml"), b"kept");
+        }
+        Live::put(&above.join(format!("{ended}-7")), b"a file named as a run");
+    }
+    let outside = directory.join("outside");
+    Live::put(&outside.join("kept"), b"kept");
+    let linked = [
+        format!("{ended}-8"),
+        format!("0123456789abcdef-{ended}-8-paths"),
+    ];
+    for above in [&calls, &copies] {
+        for name in &linked {
+            std::os::unix::fs::symlink(&outside, above.join(name)).expect("a link named as a run");
+        }
+    }
+    let live = Live::launch(
+        serve(),
+        Live::directory("runs-named-second"),
+        site.join("index.rs"),
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "7"),
+        "{}",
+        live.told()
+    );
+    assert!(
+        !calls.join(format!("{ended}.lock")).exists(),
+        "the runs of the ended server were looked at"
+    );
+    assert!(
+        !calls.join(format!("{pending}.lock-pending")).exists(),
+        "the lock that was never taken is removed"
+    );
+    for above in [&calls, &copies] {
+        let left: Vec<&String> = goes
+            .iter()
+            .filter(|name| above.join(name).exists())
+            .collect();
+        assert_eq!(left, Vec::<&String>::new(), "{}", above.display());
+        let lost: Vec<&String> = stays
+            .iter()
+            .filter(|name| !above.join(name).join("Cargo.toml").is_file())
+            .collect();
+        assert_eq!(lost, Vec::<&String>::new(), "{}", above.display());
+        assert!(
+            above.join(format!("{ended}-7")).is_file(),
+            "{}: a file named as a run stays",
+            above.display()
+        );
+        for name in &linked {
+            assert!(
+                above.join(name).is_symlink(),
+                "{}: the link {name} named as a run stays",
+                above.display()
+            );
+        }
+    }
+    assert_eq!(
+        fs::read(outside.join("kept")).ok().as_deref(),
+        Some(&b"kept"[..]),
+        "what the links lead to is untouched"
+    );
+}
+
+#[test]
+fn a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written() {
+    let binary = Live::server().get_program().to_owned();
+    for (case, (name, kind)) in [
+        ("", "link"),
+        ("calls", "link"),
+        ("manifests", "link"),
+        ("shared", "link"),
+        ("no-target-specifications", "link"),
+        ("message-of-cargo.txt", "link"),
+        ("shared/marks-seen", "link"),
+        ("shared/.rustc_info.json", "link"),
+        ("shared/debug", "link"),
+        ("shared/x86_64-unknown-linux-gnu", "link"),
+        ("shared/a-name-nobody-lays", "link"),
+        ("a-name-nobody-lays", "link"),
+        ("calls", "file"),
+        ("message-of-cargo.txt", "pipe"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let directory = Live::directory(&format!("project-linked-{case}"));
+        let (site, outside) = (directory.join("site"), directory.join("outside"));
+        for (path, content) in [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nleft = { path = \"left\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    left::seven()\n}\n"),
+            (
+                "left/Cargo.toml",
+                "[package]\nname = \"left\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("left/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+        ] {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let serve = || {
+            let mut command = Live::plain_of(Command::new(&binary));
+            command
+                .current_dir(&site)
+                .args(["serve", ".", "--port", "0"]);
+            command
+        };
+        let mut earlier = Live::launch(serve(), directory.clone(), site.join("index.rs"));
+        let reply = earlier.get("/");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "7"), "{name}");
+        let places = earlier.calls();
+        assert_eq!(places.len(), 1, "{name}: {places:?}");
+        earlier.stop();
+        let place = places[0].parent().expect("the folder of the project");
+        let laid = match name {
+            "" => place.to_path_buf(),
+            name => place.join(name),
+        };
+        if fs::remove_dir_all(&laid).is_err() {
+            let _ = fs::remove_file(&laid);
+        }
+        let aim = match [".txt", ".json", "marks-seen"]
+            .iter()
+            .any(|ending| name.ends_with(ending))
+        {
+            true => outside.join("kept.txt"),
+            false => outside.clone(),
+        };
+        Live::put(&outside.join("kept.txt"), b"kept");
+        fs::create_dir_all(laid.parent().expect("the folder above")).expect("the folder above");
+        match kind {
+            "file" => Live::put(&laid, b"a file where a folder belongs"),
+            "pipe" => Orphan::pipe(&laid),
+            _ => std::os::unix::fs::symlink(&aim, &laid)
+                .expect("a link in the folder of the project"),
+        }
+        let live = Live::launch(
+            serve(),
+            Live::directory(&format!("project-linked-{case}-second")),
+            site.join("index.rs"),
+        );
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{name} {kind}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "rusterpret: {} in the cache folder is not what Rusterpret lays there",
+                laid.display()
+            )) && reply.body.contains("follows no link")
+                && reply.body.contains("Remove it."),
+            "{name} {kind}: {}",
+            reply.body
+        );
+        let behind: Vec<String> = fs::read_dir(&outside)
+            .expect("the folder outside")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            behind,
+            ["kept.txt"],
+            "{name} {kind}: nothing was written outside"
+        );
+        assert_eq!(
+            fs::read_to_string(outside.join("kept.txt")).ok().as_deref(),
+            Some("kept"),
+            "{name} {kind}"
+        );
+        fs::remove_file(&laid).expect("the link removed");
+        let manifest = fs::read_to_string(site.join("Cargo.toml")).expect("the manifest");
+        fs::write(
+            site.join("Cargo.toml"),
+            format!("{manifest}\n[features]\nagain = []\n"),
+        )
+        .expect("a change of the manifest");
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "7"),
+            "{name} {kind}: {}",
+            live.told()
+        );
+    }
 }
 
 #[test]
@@ -17389,13 +18285,12 @@ impl Stuck {
                 .iter()
                 .map(|name| folder.path().join(name))
                 .collect();
-            for place in fs::read_dir(folder.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
+            for calls in Live::calls_of(server, Path::new(Live::CACHE))
+                .iter()
+                .filter(|calls| calls.starts_with(folder.path()))
             {
                 files.extend(
-                    fs::read_dir(place.path().join("calls"))
+                    fs::read_dir(calls)
                         .into_iter()
                         .flatten()
                         .flatten()
@@ -17947,15 +18842,17 @@ impl Project {
         .expect("the checksums");
     }
 
-    fn said(&self) -> String {
+    fn said(&self, live: &Live) -> String {
         let site = self.site.display().to_string();
-        let mut found: Vec<(SystemTime, String)> = fs::read_dir(Live::CACHE)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path().join("crates"))
-            .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
-            .map(|entry| entry.path().join("message-of-cargo.txt"))
+        let places = live.calls();
+        assert!(
+            !places.is_empty(),
+            "no folder of the server was found, so nothing can be said about what cargo wrote"
+        );
+        let mut found: Vec<(SystemTime, String)> = places
+            .iter()
+            .filter_map(|calls| calls.parent())
+            .map(|place| place.join("message-of-cargo.txt"))
             .filter_map(|file| {
                 let changed = fs::metadata(&file).and_then(|data| data.modified()).ok()?;
                 let text = fs::read_to_string(&file).ok()?;
@@ -17994,7 +18891,7 @@ impl Project {
             .body
             .contains("While the interface for programs is on, the message of cargo");
         let said = if guarded {
-            self.said()
+            self.said(live)
         } else {
             reply.body.clone()
         };
@@ -19543,7 +20440,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
         assert!(!reply.body.contains(secret), "{name}: {}", reply.body);
         assert!(!live.told().contains(secret), "{name}: {}", live.told());
         assert!(
-            !project.said().contains(secret),
+            !project.said(&live).contains(secret),
             "{name}: cargo read the manifest of a path dependency outside"
         );
     }
@@ -19576,7 +20473,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
             assert!(!reply.body.contains(secret), "{name}: {}", reply.body);
             assert!(!live.told().contains(secret), "{name}: {}", live.told());
             assert!(
-                !project.said().contains(secret),
+                !project.said(&live).contains(secret),
                 "{name} {table}: cargo read the manifest that the table names outside"
             );
         }
@@ -19618,18 +20515,11 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
     assert_eq!(logged.status, 200, "{}", logged.body);
     assert!(!logged.body.contains(secret), "{}", logged.body);
     assert!(!live.told().contains(secret), "{}", live.told());
-    let kept = fs::read_dir(Live::CACHE)
-        .expect("the cache of the tests")
-        .flatten()
-        .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .starts_with(env!("CARGO_PKG_VERSION"))
-        })
-        .map(|entry| entry.path().join("crates"))
-        .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
-        .map(|entry| entry.path().join("message-of-cargo.txt"))
+    let kept = live
+        .calls()
+        .iter()
+        .filter_map(|calls| calls.parent())
+        .map(|place| place.join("message-of-cargo.txt"))
         .filter_map(|file| fs::read_to_string(file).ok())
         .any(|message| {
             message.contains(secret) && message.contains(&project.site.display().to_string())
@@ -24436,31 +25326,22 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         &project.site.join(".cargo/config.toml"),
         format!("[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n").as_bytes(),
     );
+    let (cache, _) = Live::lent("snapshot-killed-cache", false);
+    let own = cache.display().to_string();
+    let mut later = vec![("RUSTERPRET_CACHE", own.as_str())];
+    later.extend(Project::TOKEN);
     let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
-    settings.extend(Project::TOKEN);
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    settings.extend(later.iter().copied());
     let left = |pid: u32| {
         let start = format!("{pid}-");
         let mut found = Vec::new();
-        for version in fs::read_dir(&cache)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(Race::current)
-        {
-            for place in fs::read_dir(version.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-            {
-                for call in fs::read_dir(place.path().join("calls"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                {
-                    if call.file_name().to_string_lossy().starts_with(&start) {
-                        found.push(call.path());
-                    }
+        let mut open = vec![cache.clone()];
+        while let Some(folder) = open.pop() {
+            for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                if entry.file_name().to_string_lossy().starts_with(&start) {
+                    found.push(entry.path());
+                } else if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    open.push(entry.path());
                 }
             }
         }
@@ -24481,6 +25362,11 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
         });
         let held = Race::checking(kept, &asked);
         let pid = live.child.id();
+        let places = live.calls();
+        assert!(
+            !places.is_empty() && places.iter().all(|calls| calls.starts_with(&cache)),
+            "the server works in the cache of this test: {places:?}"
+        );
         let snapshot = left(pid)
             .into_iter()
             .map(|call| call.join("snapshot.toml"))
@@ -24502,7 +25388,7 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
             !left(pid).is_empty(),
             "the killed server left the folder of its run"
         );
-        let mut again = project.serve(&[], &Project::TOKEN);
+        let mut again = project.serve(&[], &later);
         let reply = again.get("/");
         assert_eq!(reply.status, 200, "{}", reply.body);
         again.stop();
@@ -24525,51 +25411,28 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
     let config = format!(
         "[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n\n[http]\nproxy = \"http://user:{PASSWORD}@127.0.0.1:9\"\n"
     );
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
     let kept = |cache: &Path| {
         let mut found = Vec::new();
-        for version in fs::read_dir(cache)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(Race::current)
-        {
-            let crates = version.path().join("crates");
-            for project in fs::read_dir(&crates).into_iter().flatten().flatten() {
-                let recent = project
-                    .metadata()
-                    .and_then(|found| found.modified())
-                    .ok()
-                    .and_then(|changed| changed.elapsed().ok())
-                    .is_some_and(|age| age < Duration::from_secs(600));
-                if !recent {
+        let mut read = 0usize;
+        let mut open = vec![cache.to_path_buf()];
+        while let Some(folder) = open.pop() {
+            for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                let Ok(kind) = entry.file_type() else {
                     continue;
-                }
-                let mut files = vec![project.path().join("message-of-cargo.txt")];
-                for call in fs::read_dir(project.path().join("calls"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                {
-                    files.extend(
-                        fs::read_dir(call.path())
-                            .into_iter()
-                            .flatten()
-                            .flatten()
-                            .map(|entry| entry.path())
-                            .filter(|path| path.is_file()),
-                    );
-                }
-                for file in files {
-                    let text = fs::read(&file).unwrap_or_default();
+                };
+                if kind.is_dir() {
+                    open.push(entry.path());
+                } else if kind.is_file() {
+                    read += 1;
+                    let text = fs::read(entry.path()).unwrap_or_default();
                     let text = String::from_utf8_lossy(&text);
                     if text.contains(TOKEN) || text.contains(PASSWORD) {
-                        found.push(file);
+                        found.push(entry.path());
                     }
                 }
             }
         }
-        found
+        (read, found)
     };
     for (case, dependencies) in [
         ("sound", "\n[dependencies]\na = { path = \"a\" }\n"),
@@ -24582,13 +25445,22 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
             let name = format!("snapshot-secret-{case}-{way}");
             let project = Tangle::project(&name, dependencies, None);
             Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
-            let mut live = project.serve(options, &Project::TOKEN);
+            let (cache, _) = Live::lent(&format!("{name}-cache"), false);
+            let own = cache.display().to_string();
+            let mut settings = vec![("RUSTERPRET_CACHE", own.as_str())];
+            settings.extend(Project::TOKEN);
+            let mut live = project.serve(options, &settings);
             let first = live.get("/");
             let second = live.get("/");
             if case == "sound" && way == "plain" {
                 assert_eq!(first.status, 200, "{name}\n{}", first.body);
             }
             let told = live.told();
+            let places = live.calls();
+            assert!(
+                !places.is_empty() && places.iter().all(|calls| calls.starts_with(&cache)),
+                "{name}: the server works in the cache of this test: {places:?}"
+            );
             for text in [&first.body, &second.body, &told] {
                 assert!(
                     !text.contains(TOKEN) && !text.contains(PASSWORD),
@@ -24596,8 +25468,10 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
                 );
             }
             live.stop();
+            let (read, found) = kept(&cache);
+            assert!(read > 0, "{name}: the cache of this test holds files");
             assert_eq!(
-                kept(&cache),
+                found,
                 Vec::<PathBuf>::new(),
                 "{name}: a file left in the cache folder holds a secret of the configuration"
             );
@@ -25341,30 +26215,6 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         ("RUSTERPRET_GATE_SNAPSHOT", "1"),
     ];
     settings.extend(Project::TOKEN);
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let began = SystemTime::now();
-    let places = |pid: u32| -> Vec<PathBuf> {
-        let lock = format!("{pid}.lock");
-        let version = format!("{}-", env!("CARGO_PKG_VERSION"));
-        let mut found = Vec::new();
-        for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
-            if !folder.file_name().to_string_lossy().starts_with(&version) {
-                continue;
-            }
-            for place in fs::read_dir(folder.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-            {
-                let calls = place.path().join("calls");
-                let taken = fs::metadata(calls.join(&lock)).and_then(|lock| lock.modified());
-                if taken.is_ok_and(|taken| taken >= began) {
-                    found.push(calls);
-                }
-            }
-        }
-        found
-    };
     let runs = |pid: u32, places: &[PathBuf]| {
         let start = format!("{pid}-");
         let mut found = Vec::new();
@@ -25395,7 +26245,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         fs::write(project.site.join("Cargo.toml"), Race::changed())
             .expect("a change of the manifest");
         let pid = live.child.id();
-        let places = places(pid);
+        let places = live.calls();
         assert_eq!(places.len(), 1, "the place of the server: {places:?}");
         while told.try_recv().is_ok() {}
         let asked_at = Instant::now();
@@ -25451,26 +26301,90 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
 }
 
 #[test]
+fn a_folder_of_a_run_that_is_gone_when_cargo_is_called_is_not_made_again() {
+    let gate = Gate::open();
+    let project = Race::project("run-gone");
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "checking", |kept, told| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--analysis-limit", "600"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let start = format!("{}-", live.child.id());
+        let places = live.calls();
+        assert_eq!(places.len(), 1, "the place of the server: {places:?}");
+        while told.try_recv().is_ok() {}
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept, &asked);
+            let present: Vec<PathBuf> = fs::read_dir(&places[0])
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|run| run.file_name().to_string_lossy().starts_with(&start))
+                .map(|run| run.path())
+                .collect();
+            assert_eq!(present.len(), 1, "the folder of the run: {present:?}");
+            fs::remove_dir_all(&present[0]).expect("the folder of the run, removed");
+            held.release();
+            while !asked.is_finished() {
+                if let Ok(more) = kept.recv_timeout(Duration::from_millis(50)) {
+                    more.release();
+                }
+            }
+            asked.join().expect("the request")
+        });
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error-kind")),
+            (503, "compiler"),
+            "{}",
+            reply.body
+        );
+        fs::write(
+            project.site.join("Cargo.toml"),
+            format!("{}\n", Race::changed()),
+        )
+        .expect("a second change of the manifest");
+        let after = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            while !asked.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            asked.join().expect("the request after the refusal")
+        });
+        assert_eq!(
+            after.status, 200,
+            "the server goes on after the refusal: {}",
+            after.body
+        );
+    });
+}
+
+#[test]
 fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one() {
     let project = Race::project("snapshot-living");
     let mut first = project.serve(&[], &Project::TOKEN);
     let reply = first.get("/");
     assert_eq!(reply.status, 200, "{}", reply.body);
-    let own = format!("{}.lock", first.child.id());
-    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let calls = fs::read_dir(&cache)
+    let calls = first
+        .calls()
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter(Race::current)
-        .flat_map(|version| {
-            fs::read_dir(version.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-        })
-        .map(|place| place.path().join("calls"))
-        .find(|calls| Race::held(&calls.join(&own)))
+        .next()
         .expect("the calls of the project hold the lock of its server");
     first.stop();
     let (living, ended) = (999_999_991u32, 999_999_992u32);
@@ -33323,20 +34237,10 @@ fn an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chose
         reply.status,
         reply.body
     );
-    let lock = format!("{}.lock", first.child.id());
-    let place = fs::read_dir(Live::CACHE)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(Race::current)
-        .flat_map(|version| {
-            fs::read_dir(version.path().join("crates"))
-                .into_iter()
-                .flatten()
-                .flatten()
-        })
-        .map(|place| place.path())
-        .find(|place| Race::held(&place.join("calls").join(&lock)))
+    let place = first
+        .calls()
+        .iter()
+        .find_map(|calls| calls.parent().map(Path::to_path_buf))
         .expect("the place of the project in the cache");
     let noted = place.join("shared/marks-seen");
     assert!(
@@ -39771,19 +40675,7 @@ fn a_note_of_a_special_file_laid_before_the_call_decides_nothing() {
         let own = live.child.id();
         let beyond = project.directory.join("beyond.txt");
         Live::put(&beyond, b"1\n");
-        let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .flat_map(|entry| {
-                fs::read_dir(entry.path().join("crates"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-            })
-            .map(|place| place.path().join("calls"))
-            .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
-            .collect();
+        let calls = live.calls();
         assert!(!calls.is_empty(), "{case}: the calls of this server");
         for calls in &calls {
             for serial in 2..=12 {
@@ -40127,19 +41019,7 @@ fn a_link_laid_where_the_note_belongs_while_cargo_waits_is_neither_written_nor_r
             let manifest = project.site.join("Cargo.toml");
             let named = fs::read_to_string(&manifest).expect("the manifest");
             fs::write(&manifest, format!("{named}\n")).expect("the manifest, changed");
-            let calls: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .flat_map(|entry| {
-                    fs::read_dir(entry.path().join("crates"))
-                        .into_iter()
-                        .flatten()
-                        .flatten()
-                })
-                .map(|place| place.path().join("calls"))
-                .filter(|calls| Race::held(&calls.join(format!("{own}.lock"))))
-                .collect();
+            let calls = live.calls();
             assert!(!calls.is_empty(), "{case}: the calls of this server");
             let reply = thread::scope(|scope| {
                 let asked = scope.spawn(|| live.get("/?x=9"));
@@ -41176,7 +42056,164 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
-fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_follows_no_link() {
+fn the_limit_of_the_tests_new_under_the_foreign_target_follows_the_measured_time_between_300_and_600_s()
+ {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import Changed\narea = Changed('foreign-new', ('quick',))\nmeasured = {{'seconds': 250.0, 'tests': 400}}\nprint([area.limit(measured, count) for count in (1, 200, 240, 300, 448, 480, 481, 2000)])\nprint([area.limit(given, 448) for given in (None, {{}}, {{'seconds': 0, 'tests': 0}}, {{'seconds': 100.0, 'tests': 448}}, {{'seconds': 200.0, 'tests': 448}})])\nprint(area.limit(None, 100), area.limit(None, 300))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "[300, 300, 300, 375, 560, 600, 600, 600]\n[600, 600, 600, 300, 400]\n300 420\n",
+        "the time per test of the last passed run, times the tests, times 2, at least 300 and at most 600 s; 0.7 s per test until a run has passed"
+    );
+    let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("testctl.py");
+    assert!(
+        control.contains("limit = area.limit(measured, len(command) - command.index(\"--exact\") - 1) if early else")
+            && control.contains("self.status.setdefault(\"early\", {})[area.name] = {\"seconds\": duration, \"tests\": ran}"),
+        "the run takes this limit and keeps the time of a passed run"
+    );
+}
+
+#[test]
+fn the_test_control_moves_what_ended_tests_left_aside_at_the_start_and_keeps_the_batch_of_a_red_run()
+ {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Live::directory("control-aside");
+    let (base, outside) = (folder.join("base"), folder.join("outside"));
+    let tmp = base.join("target/tmp");
+    let mut ended = Command::new("true").spawn().expect("a process that ends");
+    let dead = ended.id();
+    ended.wait().expect("the process ended");
+    let living = std::process::id();
+    Live::put(&outside.join("keep.txt"), b"kept");
+    let lay = |round: &str, alive: bool| {
+        Live::put(
+            &tmp.join(format!("rusterpret-{dead}-{round}/file.txt")),
+            b"a",
+        );
+        Live::put(
+            &tmp.join(format!("cache/version/crates/{round}/file.txt")),
+            b"b",
+        );
+        Live::put(&tmp.join("cache/version/library/ready"), b"c");
+        Live::put(&tmp.join("other/file.txt"), b"d");
+        if alive {
+            Live::put(
+                &tmp.join(format!("rusterpret-{living}-{round}/file.txt")),
+                b"e",
+            );
+        }
+    };
+    lay("first", false);
+    std::os::unix::fs::symlink(&outside, tmp.join(format!("rusterpret-{dead}-linked")))
+        .expect("a link in the place of a folder");
+    let script = format!(
+        "import sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Aside\nbase = Path({:?})\ntmp = base / 'target' / 'tmp'\nshow = lambda: print(sorted(str(path.relative_to(tmp)) for path in tmp.glob('**/file.txt')))\nprint(Aside(base / 'nowhere').moved('s0', True)[0].line())\nprint(*[part if isinstance(part, bool) else part.line() for part in Aside(base).moved('s1', True)])\nshow()\n",
+        base.display().to_string(),
+    );
+    let run = |script: &str| {
+        let output = Command::new("python3")
+            .args(["-I", "-B", "-c", script])
+            .output()
+            .expect("python3 must run");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+    let told = run(&script);
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(lines.len(), 3, "{told}");
+    assert!(
+        lines[0].starts_with("skipped    aside") && lines[0].contains("not there yet"),
+        "{told}"
+    );
+    assert!(
+        lines[1].contains("2 folders of tests of ended processes and the crates of 1 cache folders moved to target/tmp/aside/s1, removed by `testctl.py clear`")
+            && lines[1].contains("1 batches lie aside")
+            && lines[1].ends_with(" True"),
+        "{told}"
+    );
+    assert_eq!(
+        lines[2],
+        format!(
+            "['aside/s1/crates-version/first/file.txt', 'aside/s1/rusterpret-{dead}-first/file.txt', 'other/file.txt']"
+        ),
+        "{told}"
+    );
+    assert!(
+        tmp.join("cache/version/library/ready").is_file(),
+        "the prepared library stays where it is"
+    );
+    assert!(
+        fs::symlink_metadata(tmp.join(format!("aside/s1/rusterpret-{dead}-linked")))
+            .is_ok_and(|found| found.is_symlink())
+            && outside.join("keep.txt").is_file(),
+        "a link in the place of a folder is moved as a link"
+    );
+    lay("second", true);
+    let script = format!(
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Aside\nbase = Path({:?})\ntmp = base / 'target' / 'tmp'\nshow = lambda: print(sorted(str(path.relative_to(tmp)) for path in tmp.glob('**/file.txt')))\nprint(*[part if isinstance(part, bool) else part.line() for part in Aside(base).moved('s2', False)])\nshow()\nprint(Aside(base).cleared('s2').line())\nshow()\nprint(Aside(base).cleared(None).line())\nshow()\nprint(*[part if isinstance(part, bool) else part.line() for part in Aside(base).moved('s3', True)])\n",
+        base.display().to_string(),
+    );
+    let told = run(&script);
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(lines.len(), 7, "{told}");
+    assert!(
+        lines[0].contains("1 folders of tests of ended processes and the crates of 0 cache folders moved to target/tmp/aside/s2, kept by `testctl.py clear`, because the run before was not green, 1 of living processes left, so the crates of the cache stay too")
+            && lines[0].contains("2 batches lie aside"),
+        "{told}"
+    );
+    let stayed = format!(
+        "'cache/version/crates/second/file.txt', 'other/file.txt', 'rusterpret-{living}-second/file.txt']"
+    );
+    assert_eq!(
+        lines[1],
+        format!(
+            "['aside/s1/crates-version/first/file.txt', 'aside/s1/rusterpret-{dead}-first/file.txt', 'aside/s2/rusterpret-{dead}-second/file.txt', {stayed}"
+        ),
+        "{told}"
+    );
+    assert!(
+        lines[2].contains("1 batches removed below")
+            && lines[2].contains("1 left, the one of the last run that was not green among them"),
+        "{told}"
+    );
+    assert_eq!(
+        lines[3],
+        format!("['aside/s2/rusterpret-{dead}-second/file.txt', {stayed}"),
+        "{told}"
+    );
+    assert!(
+        lines[4].contains("1 batches removed below") && lines[4].contains("0 left, "),
+        "{told}"
+    );
+    assert_eq!(lines[5], format!("[{stayed}"), "{told}");
+    assert!(
+        lines[6].contains("0 folders of tests of ended processes and the crates of 0 cache folders moved, 1 of living processes left")
+            && lines[6].ends_with(" False"),
+        "{told}"
+    );
+    assert!(
+        outside.join("keep.txt").is_file(),
+        "what a link points to stays"
+    );
+}
+
+#[test]
+fn the_step_clear_of_the_test_control_removes_what_lies_aside_and_follows_no_link() {
     let root = env!("CARGO_MANIFEST_DIR");
     let folder = Live::directory("control-leftovers");
     let (base, outside) = (folder.join("base"), folder.join("outside"));
@@ -41214,11 +42251,25 @@ fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_fol
     for other in &others {
         Live::put(&other.join("file.txt"), b"e");
     }
-    let again = tmp.join(format!("rusterpret-{dead}-again"));
+    let busy = folder.join("busy");
+    Live::put(
+        &busy.join("target/tmp/cache/version/crates/one/file.txt"),
+        b"g",
+    );
+    let (running, idle) = (folder.join("running/4242"), folder.join("idle/4242"));
+    for (process, program) in [
+        (&running, busy.join("target/debug/rusterpret")),
+        (&idle, outside.join("rusterpret")),
+    ] {
+        fs::create_dir_all(process).expect("a folder of a process");
+        std::os::unix::fs::symlink(program, process.join("exe")).expect("the program of it");
+    }
     let script = format!(
-        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Leftovers\nbase = Path({:?})\nprint(Leftovers(base / 'nowhere').cleared(True).line())\nprint(Leftovers(base).cleared(False).line())\nprint(sorted(path.name for path in (base / 'target' / 'tmp').iterdir()))\nprint(Leftovers(base).cleared(True).line())\nPath({:?}).mkdir()\nLeftovers.LIMIT = -1\nprint(Leftovers(base).cleared(True).line())\n",
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Aside\nbase = Path({:?})\nprint(Aside(base / 'nowhere').cleared(None).line())\nprint(Aside(base).moved('s1', True)[0].line())\nprint(sorted(path.name for path in (base / 'target' / 'tmp').iterdir()))\nprint(Aside(base).cleared(None).line())\nbusy = Path({:?})\nfor processes in [{:?}, {:?}]:\n    Aside.PROCESSES = Path(processes)\n    print(Aside(busy).busy(), Aside(busy).moved('s2', True)[0].line())\nfor name in ['a', 'b', 'c']:\n    (busy / 'target' / 'tmp' / 'aside' / name).mkdir()\n    print(Aside(busy).due(), Aside(busy).weight())\n",
         base.display().to_string(),
-        again.display().to_string()
+        busy.display().to_string(),
+        running.parent().expect("the folder").display().to_string(),
+        idle.parent().expect("the folder").display().to_string(),
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
@@ -41228,42 +42279,62 @@ fn the_test_control_removes_the_folders_of_ended_tests_after_a_green_run_and_fol
     let lines: Vec<&str> = told.lines().collect();
     assert_eq!(
         lines.len(),
-        5,
+        9,
         "{told}\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    assert_eq!(
+        lines[6..],
+        [
+            "False 2 batches lie aside, about 4 GB if each holds a whole run (1.8 GB measured for one)",
+            "False 3 batches lie aside, about 5 GB if each holds a whole run (1.8 GB measured for one)",
+            "True 4 batches lie aside, about 7 GB if each holds a whole run (1.8 GB measured for one)"
+        ],
+        "the step clear is due above three batches"
+    );
     assert!(
-        lines[0].starts_with("skipped    leftovers") && lines[0].contains("not there yet"),
+        lines[0].starts_with("executed   aside") && lines[0].contains("0 batches removed"),
         "{told}"
     );
     assert!(
-        lines[1].starts_with("skipped    leftovers")
-            && lines[1].contains("the run is not green: 3 folders of tests left as they are"),
+        lines[1].contains("2 folders of tests of ended processes and the crates of 0 cache folders moved to target/tmp/aside/s1")
+            && lines[1].contains(", 1 of living processes left, so the crates of the cache stay too"),
         "{told}"
     );
     assert!(
-        lines[2].contains("-gone") && lines[2].contains("-linked"),
-        "after a run that is not green everything is still there: {told}"
+        lines[2].contains("'aside'")
+            && !lines[2].contains("-gone")
+            && !lines[2].contains("-linked"),
+        "the folder of the ended process and the link in the place of one lie aside: {told}"
     );
     assert!(
-        lines[3].starts_with("executed   leftovers")
-            && lines[3].contains(
-                "2 folders of tests of ended processes removed, 1 of living processes left, "
-            )
+        lines[3].contains("1 batches removed below")
+            && lines[3].contains(", 0 left, ")
             && !lines[3].contains("not removable"),
         "{told}"
     );
     assert!(
-        lines[4].contains("0 folders of tests of ended processes removed, 0 of living processes left, 2 left because removing took longer than -1 s"),
+        lines[4].starts_with("1 executed")
+            && lines[4].contains("the crates of 0 cache folders moved, 1 processes run a program of this tree, so the crates of the cache stay too"),
         "{told}"
     );
     assert!(
-        !gone.exists() && fs::symlink_metadata(&linked).is_err(),
+        lines[5].starts_with("0 executed")
+            && lines[5].contains("the crates of 1 cache folders moved to target/tmp/aside/s2"),
+        "{told}"
+    );
+    assert!(
+        busy.join("target/tmp/aside/s2/crates-version/one/file.txt")
+            .is_file(),
+        "the crates of the cache moved only when no program of the tree ran"
+    );
+    assert!(
+        !gone.exists() && fs::symlink_metadata(&linked).is_err() && !tmp.join("aside/s1").exists(),
         "the folder of the ended process and the link in the place of one are gone"
     );
     assert!(
-        alive.join("file.txt").is_file() && plain.is_file() && again.is_dir(),
-        "the folder of a living process, a file and a folder met after the limit stay"
+        alive.join("file.txt").is_file() && plain.is_file(),
+        "the folder of a living process and a file stay"
     );
     for other in &others {
         assert!(
@@ -41433,26 +42504,42 @@ fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
 }
 
 #[test]
-fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
+fn the_suite_has_900_s_of_its_own_in_quick_whatever_the_tree_measured() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
-        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile in ['quick', 'nightly', 'full']:\n  for calm in [None, 100, 221.3, 600, 10000]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
+        "import sys, time\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nsuite = next(area for area in TestControl.AREAS if area.name == 'acceptance')\nother = next(area for area in TestControl.AREAS if area.name == 'playground-page')\nfor profile in ['quick', 'nightly', 'full']:\n  for calm in [None, 100, 298.0, 10000]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    control.granted = control.budget()\n    control.started = time.monotonic() - 250\n    print(profile, calm, control.budget(), round(control.bound(suite)), round(control.bound(other)), control.apart(suite), control.apart(other))\n"
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
         .output()
         .expect("python3 must run");
+    let mut expected = String::new();
+    for calm in ["None", "100", "298.0", "10000"] {
+        expected.push_str(&format!("quick {calm} 300 900 50 True False\n"));
+    }
+    for (profile, budget) in [("nightly", 5400), ("full", 6900)] {
+        for calm in ["None", "100", "298.0", "10000"] {
+            expected.push_str(&format!("{profile} {calm} {budget} 900 300 False False\n"));
+        }
+    }
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nquick 10000 900\nnightly None 5400\nnightly 100 5400\nnightly 221.3 5400\nnightly 600 5400\nnightly 10000 5400\nfull None 6900\nfull 100 6900\nfull 221.3 6900\nfull 600 6900\nfull 10000 6900\n",
+        expected,
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
     let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
-    assert!(
-        control.contains("if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):\n                updated[\"calm_duration_seconds\"] = duration"),
-        "only a run that began at a calm load is a measure for the budget"
-    );
+    for kept in [
+        "        if self.apart(area):\n            self.started += duration\n",
+        "elif self.remaining() < 1 and not getattr(area, \"early\", False) and not self.apart(area):",
+        "    def run(self):\n        self.headed()\n",
+        "{Pressure.shown(self.pressure_at_start)}{pressed}\", flush=True)",
+    ] {
+        assert!(
+            control.contains(kept),
+            "the time of the suite is not taken from the budget of the other areas, and the budget is written before the run: {kept}"
+        );
+    }
 }
 
 #[test]

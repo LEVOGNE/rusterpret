@@ -149,6 +149,369 @@ orden y se ejecutó mientras la comprobación del sistema ocupaba el disco, con 
 durante 60 s (`lto-2-reversed.txt`). El perfil del release no ha cambiado: una sola unidad, como
 desde la 0.1.40.
 
+## 0.1.49
+
+La 0.1.49 cambia lo que el servidor guarda en su carpeta de caché, lo que elimina allí al arrancar y
+cómo terminan sus procesos de análisis. Nada de ello está en el camino de una petición de una página
+que está preparada. Medida el 2027-01-02 con el programa instalado desde el crate empaquetado,
+2,909,872 bytes (sha256 `b2540bbd5b8d6f3c`), frente a la 0.1.48 tal como se instala desde crates.io,
+2,894,168 bytes (sha256 `6df5fed7d1184598`). El programa es 15,704 bytes más grande.
+
+**La máquina se arrancó de nuevo en medio de esta medición, con otro kernel, y ningún número de esta
+sección se puede comparar con un número de una sección anterior a ella.** Hasta las 05:32 del
+2027-01-02 la máquina ejecutó el kernel 7.0.0-48-generic bajo la carga constante de otro usuario,
+como en las secciones de la 0.1.47 y la 0.1.48. A las 05:32 se arrancó de nuevo, no por este
+proyecto, con el kernel 7.0.0-56-generic, y la carga constante había desaparecido: la carga fue de
+1.1 a 9.0 hasta las 10:17, y hacia el final volvieron las compilaciones de otro agente y después la
+carga del otro usuario, lo que las secciones de abajo nombran donde les afecta. Todo lo que esta
+sección dice de la 0.1.48 frente a la 0.1.49 se apoya en ejecuciones posteriores a ese arranque, en
+las que ambos programas se ejecutaron por turnos. Las ejecuciones anteriores se dan como filas
+propias, con su kernel y su carga. Una comparación cuenta por el control en la propia medición, como
+antes: los mismos bytes se ejecutan como dos archivos, y los dos distan como máximo un 2 por ciento
+con intervalos que se solapan; y una diferencia que nombra un documento se mide en dos ejecuciones
+con carpetas creadas de nuevo.
+
+### Los programas instalados por turnos en la 0.1.49
+
+|  |  |
+| --- | --- |
+| Fecha | 2027-01-02, de 05:39 a 05:47 y de 05:47 a 05:54, tras el arranque de la máquina |
+| Hardware | la máquina Linux de pruebas, véase «Cómo medir»; kernel 7.0.0-56-generic |
+| Programas | la 0.1.40 y la 0.1.48 tal como se instalan desde crates.io; una copia del archivo de la 0.1.48; la 0.1.49 instalada desde su crate empaquetado fuera del checkout; una copia de su archivo; cada uno copiado a una ruta de la misma longitud |
+| Carga | `fib(27)`, 30 peticiones; 5 peticiones que termina el límite de pasos; 300 peticiones de `/vorgaenge?status=offen` (`vorgaenge.rs` con `records.rs`); cada programa arrancado de nuevo en cada ronda |
+| Ejecuciones | dos ejecuciones con carpetas creadas de nuevo, cada una con una ronda que no cuenta y 15 rondas en un orden sorteado de nuevo en cada ronda (semillas 20270105 y 20270106); la mediana de las medianas de las rondas, para fib(27) con la ronda más baja y la más alta |
+| La máquina | carga de 1.9 a 3.0 en la primera ejecución y de 2.7 a 5.6 en la segunda, leída en cada ronda; presión del disco del 2.4 al 8.2 y del 1.9 al 6.2 por ciento durante 300 s, bajando tras el arranque (`research/2027-01-01-0.1.49/measurement/`) |
+
+Milisegundos, menos es mejor:
+
+| Programa | fib(27), primera ejecución | segunda ejecución | límite de pasos, primera ejecución | segunda ejecución | `vorgaenge.rs`, primera ejecución | segunda ejecución |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1.40 tal como se instala | 32.249 (31.812 a 32.535) | 32.534 (31.905 a 32.818) | 491.442 | 494.434 | 0.447 | 0.446 |
+| 0.1.48 tal como se instala | 33.051 (32.477 a 33.879) | 33.598 (32.517 a 33.982) | 505.099 | 507.936 | 0.446 | 0.445 |
+| 0.1.48, una copia del mismo archivo | 33.266 (32.500 a 33.670) | 33.495 (32.899 a 34.707) | 504.046 | 507.939 | 0.445 | 0.446 |
+| 0.1.49 desde su crate empaquetado | 32.258 (31.657 a 33.551) | 32.304 (31.945 a 32.997) | 493.424 | 495.556 | 0.444 | 0.443 |
+| 0.1.49, una copia del mismo archivo | 32.053 (31.331 a 33.038) | 32.388 (31.910 a 32.968) | 494.487 | 494.473 | 0.446 | 0.445 |
+
+- **El control se cumple en ambas ejecuciones.** Los dos archivos de la 0.1.48 distan un 0.65 y un
+  0.31 por ciento para fib(27) y un 0.21 y un 0.00 por ciento para el límite de pasos; los dos
+  archivos de la 0.1.49 distan un 0.64 y un 0.26 por ciento para fib(27) y un 0.22 por ciento en
+  ambas ejecuciones para el límite de pasos. Todos los intervalos se solapan.
+- **fib(27):** la 0.1.49 queda un 2.40 y un 3.85 por ciento por debajo de la 0.1.48 tal como se
+  instala, y entre un 0.03 por ciento por encima y un 0.71 por ciento por debajo de la versión fija
+  0.1.40. Eso está por debajo del umbral del 4 por ciento, y no se llama una ganancia: `src` no
+  cambia en este camino, no se buscó ninguna causa, y la sección «Lo que vale la longitud de un
+  texto en el programa» muestra compilaciones de una misma fuente que distan un 1.6 por ciento. Los
+  intervalos de las rondas de las dos versiones se solapan en sus bordes.
+- **La petición detenida por el límite de pasos:** un 2.31 y un 2.44 por ciento por debajo de la
+  0.1.48, un 0.40 y un 0.23 por ciento por encima de la 0.1.40.
+- **`vorgaenge.rs`:** de 0.443 a 0.447 ms con cada programa, con los mismos 9957 pasos.
+
+**Tres ejecuciones antes del arranque de la máquina, kernel 7.0.0-48-generic, bajo la carga ajena.**
+Son filas propias y no sostienen ninguna afirmación de esta sección; la primera se topó con una
+carga que subió hasta 44.6 y se repitió como la tercera (semillas 20270102, 20270103 y 20270104; de
+04:15 a 04:24, de 04:24 a 04:33 y de 04:39 a 04:48). La mediana de las medianas de las rondas para
+fib(27), milisegundos, menos es mejor:
+
+| Ejecución | Carga | 0.1.40 | 0.1.48 | 0.1.48, copia | 0.1.49 | 0.1.49, copia | la copia de la 0.1.48 frente a ella, por ciento | 0.1.49 frente a 0.1.48, por ciento |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| primera, bajo una carga que subió | 21.1 a 44.6 | 35.643 | 39.281 | 40.463 | 36.016 | 36.513 | +3.01 | -8.31 |
+| segunda | 15.6 a 20.9 | 35.402 | 36.078 | 36.400 | 35.290 | 35.690 | +0.89 | -2.18 |
+| tercera | 15.7 a 27.0 | 34.984 | 36.240 | 35.642 | 35.679 | 35.708 | -1.65 | -1.55 |
+
+### La petición tras una edición por turnos en la 0.1.49
+
+|  |  |
+| --- | --- |
+| Fecha | 2027-01-02, de 05:54 a 06:28 y de 06:28 a 06:49, tras el arranque de la máquina |
+| Programas | la 0.1.48 tal como se instala desde crates.io, una copia de su archivo, la 0.1.49 desde su crate empaquetado, una copia de su archivo; cada uno en una ruta de la misma longitud |
+| Carga | como en la sección de la 0.1.47: 100 peticiones tras una edición de `doubled.rs` (7 líneas), de `scope.rs` (59 líneas) y de `abstractions.rs` (196 líneas); 100 tras una edición de `records.rs` junto a `vorgaenge.rs`; 20 tras una edición de la página del proyecto de `research/2026-12-04-first-crate/`; un servidor arrancado de nuevo para cada uno de los tres en cada ronda |
+| Ejecuciones | dos ejecuciones con carpetas creadas de nuevo, cada una con una ronda que no cuenta y 30 rondas en un orden sorteado de nuevo en cada ronda (semillas 20270102 y 20270103); la mediana de las medianas de las rondas con la ronda más baja y la más alta |
+| La máquina | carga de 2.7 a 7.7 en la primera ejecución y de 2.1 a 7.2 en la segunda; **el disco estuvo bajo presión en ambas:** la comprobación diaria del sistema (`aide`) se ejecutó tras el arranque de la máquina, y la presión durante 60 s fue del 13.3 al 63.3 por ciento en la primera ejecución y del 9.8 al 35.0 por ciento en la segunda (del 6.2 al 42.5 y del 18.9 al 37.6 por ciento durante 300 s). `aide` se vio en la lista de procesos a las 06:29. La primera ejecución tardó 34 minutos en sus rondas y la segunda 21 (`research/2027-01-01-0.1.49/measurement/`) |
+
+Milisegundos, menos es mejor; primera ejecución:
+
+| Petición tras una edición de | 0.1.48 | 0.1.48, copia | 0.1.49 | 0.1.49, copia |
+| --- | ---: | ---: | ---: | ---: |
+| 7 líneas | 6.093 (5.651 a 6.433) | 6.088 (5.657 a 6.505) | 6.109 (5.610 a 6.344) | 6.099 (5.638 a 6.677) |
+| 59 líneas | 7.574 (7.112 a 7.771) | 7.566 (7.106 a 7.899) | 7.571 (7.112 a 7.843) | 7.561 (7.197 a 8.051) |
+| 196 líneas | 33.203 (32.369 a 36.029) | 33.106 (32.063 a 34.164) | 33.213 (32.587 a 34.699) | 33.128 (32.381 a 35.039) |
+| un módulo, página y módulo de 101 líneas | 21.920 (21.419 a 22.781) | 21.927 (21.576 a 22.635) | 21.925 (21.690 a 22.791) | 21.897 (21.527 a 22.927) |
+| la página de un proyecto con un crate | 6.960 (6.443 a 7.333) | 6.927 (6.446 a 7.253) | 7.013 (6.506 a 7.405) | 6.881 (6.446 a 7.313) |
+
+Segunda ejecución:
+
+| Petición tras una edición de | 0.1.48 | 0.1.48, copia | 0.1.49 | 0.1.49, copia |
+| --- | ---: | ---: | ---: | ---: |
+| 7 líneas | 5.759 (5.670 a 6.262) | 5.796 (5.650 a 6.429) | 5.781 (5.624 a 6.475) | 5.754 (5.706 a 6.279) |
+| 59 líneas | 7.273 (7.095 a 7.834) | 7.304 (7.112 a 7.916) | 7.264 (7.024 a 7.957) | 7.277 (7.007 a 8.172) |
+| 196 líneas | 33.816 (33.102 a 36.065) | 33.822 (33.023 a 37.056) | 33.843 (32.701 a 36.636) | 33.618 (33.096 a 35.108) |
+| un módulo, página y módulo de 101 líneas | 22.779 (22.280 a 23.341) | 22.883 (21.853 a 23.396) | 22.818 (22.267 a 23.654) | 22.740 (22.306 a 23.215) |
+| la página de un proyecto con un crate | 6.621 (6.282 a 7.022) | 6.669 (6.379 a 7.269) | 6.688 (6.455 a 7.219) | 6.608 (6.435 a 8.418) |
+
+Distancias de las medianas en por ciento, primera ejecución y segunda ejecución:
+
+| Petición tras una edición de | 0.1.48, su copia frente a ella | 0.1.49, su copia frente a ella | 0.1.49 frente a la 0.1.48 | 0.1.49 frente a la copia de la 0.1.48 |
+| --- | ---: | ---: | ---: | ---: |
+| 7 líneas | -0.08 y +0.64 | -0.16 y -0.47 | +0.26 y +0.38 | +0.34 y -0.26 |
+| 59 líneas | -0.11 y +0.43 | -0.13 y +0.18 | -0.04 y -0.12 | +0.07 y -0.55 |
+| 196 líneas | -0.29 y +0.02 | -0.26 y -0.66 | +0.03 y +0.08 | +0.32 y +0.06 |
+| un módulo, página y módulo de 101 líneas | +0.03 y +0.46 | -0.13 y -0.34 | +0.02 y +0.17 | -0.01 y -0.28 |
+| la página de un proyecto con un crate | -0.47 y +0.72 | -1.88 y -1.20 | +0.76 y +1.01 | +1.24 y +0.28 |
+
+- **El control se cumple para las cinco, en ambas ejecuciones.** Los dos archivos de cada versión
+  distan como máximo un 1.88 por ciento (la página con un crate, 0.1.49), y como máximo un 0.72 por
+  ciento para las otras cuatro; cada intervalo se solapa. En la sección de la 0.1.48 las mismas dos
+  ejecuciones, bajo la carga de otro usuario, no se cumplieron.
+- **No se muestra ninguna diferencia entre la 0.1.48 y la 0.1.49.** La 0.1.49 queda entre un 0.12
+  por ciento por debajo y un 1.01 por ciento por encima de la 0.1.48, y entre un 0.55 por ciento por
+  debajo y un 1.24 por ciento por encima de la copia de la 0.1.48: dentro de la distancia de un
+  programa a sí mismo.
+- **La presión del disco no movió las medianas de las peticiones,** hasta donde muestra el control.
+  Alargó las rondas de la primera ejecución, que arrancan tres servidores cada una, y ambas
+  ejecuciones se dan con ella.
+- **Una ejecución antes del arranque de la máquina está incompleta:** la primera de esta forma
+  empezó a las 04:48 bajo el kernel 7.0.0-48-generic y el arranque de la máquina la cortó tras 20 de
+  sus 30 rondas, bajo una presión del disco del 25 al 40 por ciento durante 60 s. Aquí no aporta
+  ningún número.
+
+### La petición tras una edición, programas y carpetas cruzados, en la 0.1.49
+
+La disposición cruzada de la sección de la 0.1.48, sin cambios: cuatro programas y cuatro puestos,
+siendo un puesto una carpeta de caché y las carpetas de las páginas; ocho cuadrados latinos, de modo
+que en 32 rondas cada programa se ejecutó 8 veces en cada puesto; el orden sorteado con la semilla
+20270107, anotada antes; un cuadrado que no cuenta; un servidor arrancado de nuevo para cada página.
+Para contar como evidencia: ambos pares de los mismos bytes como máximo a un 2 por ciento de
+distancia con intervalos que se solapan, para 7 líneas, 196 líneas y el módulo. 2027-01-02, de 11:21
+a 11:54, tras el arranque de la máquina. **Esta ejecución quedó bajo una carga ajena que había
+vuelto, y su condición no se cumple:** la carga del otro usuario volvió a las 11:18, la carga fue de
+5.0 a 21.3 en la ejecución, y desde alrededor de las 11:40 la comprobación diaria del sistema volvió
+a ocupar el disco, con una presión del 4.5 al 47.7 por ciento durante 60 s
+(`research/2027-01-01-0.1.49/measurement/crossed.txt`). No se repitió: las dos ejecuciones por
+turnos de arriba cumplen su control, y la disposición cruzada se hizo para cuando no lo cumplían.
+
+La mediana de 32 rondas con la más baja y la más alta, milisegundos, menos es mejor:
+
+| Petición tras una edición de | 0.1.48 | 0.1.48, copia | 0.1.49 | 0.1.49, copia |
+| --- | ---: | ---: | ---: | ---: |
+| 7 líneas | 6.268 (5.412 a 6.840) | 6.209 (5.813 a 7.281) | 6.245 (5.443 a 9.804) | 6.258 (5.360 a 7.240) |
+| 59 líneas | 7.764 (7.024 a 8.609) | 7.744 (6.962 a 8.842) | 7.744 (6.994 a 11.386) | 7.701 (6.947 a 8.903) |
+| 196 líneas | 33.685 (32.472 a 46.813) | 33.819 (31.305 a 38.968) | 34.360 (32.411 a 44.448) | 33.653 (29.520 a 42.437) |
+| un módulo, página y módulo de 101 líneas | 22.926 (21.781 a 27.502) | 22.538 (20.418 a 32.794) | 22.882 (21.845 a 30.910) | 22.557 (21.555 a 32.765) |
+| la página de un proyecto con un crate | 7.142 (6.382 a 8.244) | 7.183 (6.183 a 8.993) | 7.154 (6.156 a 8.189) | 7.152 (6.366 a 10.030) |
+
+Distancias de las medianas en por ciento:
+
+| Petición tras una edición de | 0.1.48, su copia frente a ella | 0.1.49, su copia frente a ella | 0.1.49 frente a la 0.1.48 | 0.1.49, copia, frente a la 0.1.48, copia | 0.1.49, copia, frente a la 0.1.48 | 0.1.49 frente a la 0.1.48, copia |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 líneas | -0.94 | +0.21 | -0.37 | +0.79 | -0.16 | +0.58 |
+| 59 líneas | -0.26 | -0.56 | -0.26 | -0.56 | -0.81 | +0.00 |
+| 196 líneas | +0.40 | -2.06 | +2.00 | -0.49 | -0.09 | +1.60 |
+| un módulo, página y módulo de 101 líneas | -1.69 | -1.42 | -0.19 | +0.08 | -1.61 | +1.53 |
+| la página de un proyecto con un crate | +0.57 | -0.03 | +0.17 | -0.43 | +0.14 | -0.40 |
+
+La mediana de las 32 rondas que vio cada puesto, sobre los cuatro programas:
+
+| Petición tras una edición de | puesto 0 | puesto 1 | puesto 2 | puesto 3 | el más alto frente al más bajo, por ciento |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7 líneas | 6.262 | 6.291 | 6.237 | 6.250 | 0.87 |
+| 59 líneas | 7.725 | 7.726 | 7.771 | 7.764 | 0.60 |
+| 196 líneas | 33.895 | 33.699 | 34.061 | 34.030 | 1.07 |
+| un módulo, página y módulo de 101 líneas | 22.699 | 22.609 | 22.889 | 22.717 | 1.24 |
+| la página de un proyecto con un crate | 7.170 | 7.142 | 7.056 | 7.217 | 2.28 |
+
+- **El control no se cumple para 196 líneas:** los dos archivos de la 0.1.49 distan un 2.06 por
+  ciento, 34.360 y 33.653 ms, donde los dos archivos de la 0.1.48 distan un 0.40 por ciento. Para 7
+  líneas los pares distan un 0.94 y un 0.21 por ciento y para el módulo un 1.69 y un 1.42 por
+  ciento. Por la condición fijada, la ejecución es una ejecución de búsqueda.
+- **La 0.1.49 frente a la 0.1.48:** entre un 1.61 por ciento por debajo y un 2.00 por ciento por
+  encima, sobre los cuatro emparejamientos de un archivo de una versión con un archivo de la otra:
+  dentro de la distancia de la 0.1.49 a sí misma en esta ejecución. No muestra ninguna diferencia y
+  no descarta ninguna por debajo de alrededor de un 2 por ciento.
+- **Los puestos** difieren como máximo un 1.24 por ciento para las tres páginas de la condición y un
+  2.28 por ciento para la página con un crate.
+
+### La medición completa de la 0.1.49
+
+Cada fase de `measure.py` se ejecutó dos veces, cada vez en un checkout creado de nuevo para ella
+con una carpeta de caché propia, sobre `413cefbf`, cuyo `src` es el del candidato: un control de
+06:51 a 07:25 y la medición de 07:32 a 09:00, después un control de 09:02 a 09:35 y la medición de
+09:35 a 11:21 el 2027-01-02, todo tras el arranque de la máquina. Los programas son la 0.1.48 tal
+como se instala desde crates.io y la 0.1.49 desde su crate empaquetado, en rutas de la misma
+longitud; el control es la 0.1.48 frente a una copia de su archivo. Iniciada a través de
+`research/2026-12-30-0.1.47/measurement/measure047.py` con `--load 24`, como para la 0.1.47 y la
+0.1.48; ninguna ejecución tuvo que esperar a esa carga. El registro nombra lo que usaron otros
+procesos en cada ejecución: de 0.09 a 3.11 procesadores en las 30 ejecuciones de la primera medición
+y de 0.62 a 4.72 en las 12 ejecuciones de su control; de 0.09 a 4.01 en las 12 ejecuciones del
+segundo control. **La segunda medición terminó bajo una carga ajena:** sus primeras 20 ejecuciones
+vieron de 0.09 a 3.02 procesadores usados por otros, y sus últimas diez, de 11:18 a 11:21, de 4.76 a
+19.25, con una carga de hasta 22.19. Esas diez son la tercera ejecución de la interfaz y las tres
+ejecuciones de cada uno del playground, del proyecto con un crate y de las instancias; ninguna de
+ellas está en las tablas de abajo, y donde entran en un intervalo más abajo, ese intervalo se da
+solo para la primera medición.
+
+Con tres ejecuciones el control se cumple para 10 de las 25 filas en la primera medición y para 12
+en la segunda con las bibliotecas sacadas de la caché de páginas antes de cada ejecución, y para 19
+y 18 con las bibliotecas escritas de nuevo. Una fila cuyo control no se cumple es una ejecución de
+búsqueda, muestre lo que muestre; en una máquina casi sin carga ajena eso sigue siendo más de la
+mitad de las filas con las bibliotecas sacadas, la mayoría de ellas las peticiones de 0.15 a 0.5 ms:
+los mismos bytes distan allí hasta un 18.6 por ciento (`waiting.rs` en la primera medición). La
+mediana de las medianas de tres ejecuciones por turnos con la más baja y la más alta, milisegundos,
+menos es mejor, bibliotecas sacadas; la primera medición:
+
+| Medición | Muestras | 0.1.48, mediana de tres ejecuciones | 0.1.49, mediana de tres ejecuciones | 0.1.49 frente a 0.1.48, por ciento | el mismo programa dos veces, por ciento | cuenta como |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| arranque del proceso hasta que el puerto está abierto | 20 | 7.486 (7.064 a 7.548) | 7.138 (7.083 a 7.144) | -4.6 | -3.7 | ejecución de búsqueda |
+| primera petición de un proceso nuevo | 20 | 41.294 (34.593 a 41.975) | 34.913 (34.591 a 36.191) | -15.5 | -2.0 | evidencia¹ |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.175 (0.167 a 0.190) | 0.190 (0.151 a 0.206) | +8.6 | -4.1 | ejecución de búsqueda |
+| petición después de una edición, 7 líneas | 300 | 6.514 (6.496 a 6.627) | 6.558 (6.345 a 6.569) | +0.7 | -0.3 | evidencia |
+| petición después de una edición, 59 líneas | 300 | 8.224 (8.126 a 8.283) | 8.245 (8.072 a 8.270) | +0.3 | -0.1 | evidencia |
+| petición después de una edición, error de tipos | 300 | 10.653 (10.652 a 10.747) | 10.580 (10.138 a 10.640) | -0.7, intervalos separados | +0.7 | evidencia |
+| petición fib(27) interpretada | 30 | 32.767 (32.539 a 33.026) | 31.471 (31.464 a 32.509) | -4.0, intervalos separados | +2.1 | ejecución de búsqueda |
+| fib(27) Rust nativo, en el proceso | 300 | 0.548 (0.533 a 0.562) | 0.561 (0.550 a 0.565) | +2.4 | +0.0 | evidencia |
+| petición detenida por el límite de pasos | 10 | 500.750 (498.888 a 502.737) | 490.051 (487.653 a 494.233) | -2.1, intervalos separados | -0.6 | evidencia |
+| petición después de una edición, 196 líneas | 300 | 36.627 (36.046 a 37.035) | 36.317 (35.871 a 36.594) | -0.8 | +0.2 | evidencia |
+| petición después de una edición de un módulo, 101 líneas | 300 | 25.338 (25.137 a 26.095) | 25.312 (24.576 a 25.317) | -0.1 | +0.7 | evidencia |
+| formulario que guarda un expediente (`sync_all`) | 300 | 144.784 (133.569 a 155.947) | 155.921 (144.837 a 157.120) | +7.7 | -8.4 | ejecución de búsqueda |
+| formulario para un expediente que ya está guardado | 300 | 0.440 (0.438 a 0.448) | 0.429 (0.418 a 0.436) | -2.5, intervalos separados | -2.2 | ejecución de búsqueda |
+| lista leída del almacén | 300 | 0.416 (0.396 a 0.428) | 0.394 (0.393 a 0.394) | -5.3, intervalos separados | -9.1 | ejecución de búsqueda |
+| `doubled.rs` | 2,000 | 0.166 (0.163 a 0.184) | 0.166 (0.159 a 0.185) | +0.0 | +14.0 | ejecución de búsqueda |
+| `numbers.rs` | 2,000 | 0.461 (0.457 a 0.500) | 0.451 (0.450 a 0.495) | -2.2 | -6.7 | ejecución de búsqueda |
+| `shapes.rs` | 2,000 | 0.378 (0.370 a 0.379) | 0.372 (0.370 a 0.410) | -1.6 | -8.6 | ejecución de búsqueda |
+| `collections.rs` | 2,000 | 1.031 (1.019 a 1.036) | 1.021 (1.018 a 1.093) | -1.0 | -5.5 | ejecución de búsqueda |
+| `abstractions.rs` | 2,000 | 0.387 (0.374 a 0.389) | 0.383 (0.378 a 0.390) | -1.0 | -3.8 | ejecución de búsqueda |
+| `system.rs` | 2,000 | 0.483 (0.480 a 0.486) | 0.487 (0.484 a 0.493) | +0.8 | -8.1, intervalos separados | ejecución de búsqueda |
+| `waiting.rs` | 2,000 | 0.250 (0.221 a 0.259) | 0.225 (0.224 a 0.233) | -10.0 | -18.6 | ejecución de búsqueda |
+| `details.rs` | 2,000 | 0.826 (0.802 a 0.844) | 0.800 (0.798 a 0.815) | -3.1 | +2.8 | ejecución de búsqueda |
+| `math.rs` | 2,000 | 3.264 (3.168 a 3.366) | 3.128 (3.110 a 3.159) | -4.2, intervalos separados | +0.6 | evidencia |
+| `integers.rs` | 2,000 | 8.425 (8.307 a 8.471) | 8.443 (8.292 a 8.462) | +0.2 | +0.7 | evidencia |
+| `vorgaenge.rs` con `records.rs` | 2,000 | 0.328 (0.320 a 0.343) | 0.337 (0.331 a 0.338) | +2.7 | -5.6 | ejecución de búsqueda |
+
+¹ El control se cumple, pero la distancia no viene de la versión: la primera petición de un proceso
+nuevo tiene dos niveles en estas tablas, de unos 34.6 a 36.2 ms y de unos 40.3 a 42.0 ms. Aquí dos
+de las tres ejecuciones de la 0.1.48 quedaron en el más alto; en la segunda medición lo hicieron dos
+de las tres ejecuciones de la 0.1.49.
+
+La segunda medición:
+
+| Medición | Muestras | 0.1.48, mediana de tres ejecuciones | 0.1.49, mediana de tres ejecuciones | 0.1.49 frente a 0.1.48, por ciento | el mismo programa dos veces, por ciento | cuenta como |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| arranque del proceso hasta que el puerto está abierto | 20 | 7.114 (7.060 a 7.168) | 7.403 (7.054 a 7.698) | +4.1 | -1.7 | evidencia² |
+| primera petición de un proceso nuevo | 20 | 35.223 (34.318 a 35.957) | 40.324 (35.489 a 40.542) | +14.5 | +2.5 | ejecución de búsqueda |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.194 (0.153 a 0.206) | 0.190 (0.189 a 0.210) | -2.1 | -15.5 | ejecución de búsqueda |
+| petición después de una edición, 7 líneas | 300 | 6.556 (6.482 a 6.571) | 6.463 (6.461 a 6.601) | -1.4 | -2.2 | ejecución de búsqueda |
+| petición después de una edición, 59 líneas | 300 | 8.264 (8.222 a 8.268) | 8.252 (8.233 a 8.290) | -0.1 | -0.1 | evidencia |
+| petición después de una edición, error de tipos | 300 | 10.654 (10.643 a 10.803) | 10.623 (10.369 a 10.718) | -0.3 | -0.1 | evidencia |
+| petición fib(27) interpretada | 30 | 32.810 (32.621 a 33.240) | 31.577 (31.152 a 31.767) | -3.8, intervalos separados | -2.6 | ejecución de búsqueda |
+| fib(27) Rust nativo, en el proceso | 300 | 0.559 (0.544 a 0.575) | 0.553 (0.537 a 0.575) | -1.1 | +2.1 | ejecución de búsqueda |
+| petición detenida por el límite de pasos | 10 | 507.737 (495.259 a 510.564) | 488.353 (488.145 a 488.655) | -3.8, intervalos separados | -1.4 | evidencia |
+| petición después de una edición, 196 líneas | 300 | 36.503 (36.115 a 36.812) | 36.499 (36.224 a 36.788) | -0.0 | +1.1 | evidencia |
+| petición después de una edición de un módulo, 101 líneas | 300 | 25.211 (25.194 a 25.275) | 25.223 (25.202 a 25.388) | +0.0 | +1.6 | evidencia |
+| formulario que guarda un expediente (`sync_all`) | 300 | 166.850 (133.955 a 167.046) | 167.250 (155.888 a 168.582) | +0.2 | -0.0 | evidencia |
+| formulario para un expediente que ya está guardado | 300 | 0.423 (0.421 a 0.424) | 0.431 (0.431 a 0.452) | +1.9, intervalos separados | +3.6 | ejecución de búsqueda |
+| lista leída del almacén | 300 | 0.393 (0.391 a 0.436) | 0.388 (0.381 a 0.427) | -1.3 | +5.6 | ejecución de búsqueda |
+| `doubled.rs` | 2,000 | 0.171 (0.170 a 0.172) | 0.191 (0.188 a 0.194) | +11.7, intervalos separados | +3.6 | ejecución de búsqueda |
+| `numbers.rs` | 2,000 | 0.451 (0.446 a 0.500) | 0.454 (0.446 a 0.465) | +0.7 | +0.9, intervalos separados | ejecución de búsqueda |
+| `shapes.rs` | 2,000 | 0.377 (0.371 a 0.416) | 0.364 (0.364 a 0.372) | -3.4 | -2.9 | ejecución de búsqueda |
+| `collections.rs` | 2,000 | 1.077 (1.027 a 1.089) | 1.022 (1.016 a 1.097) | -5.1 | +0.6 | evidencia |
+| `abstractions.rs` | 2,000 | 0.381 (0.378 a 0.383) | 0.382 (0.381 a 0.387) | +0.3 | -1.3 | evidencia |
+| `system.rs` | 2,000 | 0.487 (0.482 a 0.529) | 0.484 (0.479 a 0.492) | -0.6 | -0.2 | evidencia |
+| `waiting.rs` | 2,000 | 0.257 (0.229 a 0.264) | 0.228 (0.226 a 0.254) | -11.3 | -5.2 | ejecución de búsqueda |
+| `details.rs` | 2,000 | 0.809 (0.801 a 0.824) | 0.824 (0.794 a 0.849) | +1.9 | -0.4 | evidencia |
+| `math.rs` | 2,000 | 3.267 (3.240 a 3.271) | 3.224 (3.214 a 3.339) | -1.3 | -2.3 | ejecución de búsqueda |
+| `integers.rs` | 2,000 | 8.479 (8.248 a 8.546) | 8.778 (8.588 a 8.993) | +3.5, intervalos separados | -0.5 | evidencia |
+| `vorgaenge.rs` con `records.rs` | 2,000 | 0.379 (0.360 a 0.379) | 0.352 (0.348 a 0.353) | -7.1, intervalos separados | +8.7 | ejecución de búsqueda |
+
+² El control se cumple, pero la fila no muestra ninguna dirección: la misma fila da -4.6 por ciento
+en la primera medición, donde su control no se cumple, y +0.1 y -1.3 por ciento con las bibliotecas
+escritas.
+
+- **fib(27) queda por debajo de la 0.1.48 en las cuatro tablas,** de un 1.4 a un 4.0 por ciento, con
+  intervalos separados, como en las rondas de arriba; el control de esta forma se cumple para ella
+  en las dos tablas con las bibliotecas escritas (0.4 y 0.5 por ciento entre los mismos bytes) y no
+  en las dos con las bibliotecas sacadas (2.1 y 2.6 por ciento). La petición detenida por el límite
+  de pasos queda de un 1.6 a un 3.8 por ciento por debajo, y su control se cumple en las cuatro
+  tablas (de 0.6 a 2.0 por ciento). Ninguna de las dos se llama una ganancia: `src` no cambia en
+  este camino, y no se buscó ninguna causa.
+- **La primera petición de un proceso nuevo tiene dos niveles y no muestra ninguna dirección.** Con
+  las bibliotecas sacadas una ejecución queda en unos 35 ms o en unos 41 ms, y las filas dan -15.5 y
+  +14.5 por ciento porque el nivel más alto le tocó a la 0.1.48 en la primera medición y a la 0.1.49
+  en la segunda: no dicen nada sobre las versiones. Con las bibliotecas escritas dan +1.0 por ciento
+  con intervalos separados, 33.099 junto a 32.770 ms, donde el control distó un 1.8 por ciento, y
+  +0.6 por ciento, 34.238 junto a 34.039 ms, donde el control no se cumple. El 2.1 a 2.6 por ciento
+  que la sección de la 0.1.48 encontró frente a la 0.1.47 no se confirma ni se refuta con esto. M20
+  en `CONTRIBUTING.md` sigue abierto, y los dos niveles, cuya causa no se sabe, son su parte nueva.
+- **Las peticiones tras una edición no muestran ninguna diferencia:** para 7 líneas +0.7, -0.5, -1.4
+  y +0.8 por ciento en las cuatro tablas, para 196 líneas -0.8, -0.7, -0.0 y -0.1 por ciento, para
+  el módulo -0.1, +0.7, +0.0 y -0.7 por ciento. El atasco del disco y los dos niveles que la sección
+  de la 0.1.48 describe para estas filas no aparecieron.
+- **El arranque del proceso hasta que el puerto está abierto:** -4.6 y +4.1 por ciento con las
+  bibliotecas sacadas, +0.1 y -1.3 por ciento con ellas escritas, de 7.009 a 7.486 ms en cada
+  mediana. Ninguna dirección.
+- **Con las bibliotecas escritas de nuevo antes de cada ejecución** las tablas son
+  `table-a-written.txt` y `table-b-written.txt` junto a la salida en bruto.
+
+Las fases que miden un solo programa no tienen un segundo brazo y por tanto ningún control. La
+primera medición se ejecutó casi sin carga ajena y el final de la segunda bajo ella, como se dijo
+arriba:
+
+- **`endurance`, seis ejecuciones:** una preparación de 196 líneas tarda de 35.7 a 36.4 ms de
+  mediana con un cliente y de 36.0 a 38.4 ms con cuatro clientes en cuatro páginas, y de 99.3 a
+  103.6 ms mientras todos los procesadores están ocupados. Tras 5,001 preparaciones de un cliente el
+  proceso de análisis retiene de 52.4 a 63.6 MiB de memoria anónima.
+- **24 páginas, cada una pedida una vez y editada dos veces, con la interfaz:** el servidor retiene
+  43.5 MiB de memoria anónima al final con ambos programas en ambas mediciones, el proceso de
+  análisis 106.2 y 113.3 MiB con la 0.1.49 y 107.0 y 105.9 MiB con la 0.1.48.
+- **La ejecución larga, cuatro clientes en cuatro páginas:** 100,000 preparaciones con la 0.1.49 y
+  20,000 con la 0.1.48, como hace la fase. Tras 20,000 preparaciones el servidor y sus cuatro
+  procesos de análisis retienen 227.5 y 238.0 MiB de memoria anónima con la 0.1.49 junto a 222.9 y
+  220.2 MiB con la 0.1.48 en las mismas dos mediciones: un 2 y un 8 por ciento más, con los dos
+  valores de la 0.1.49 a 10.5 MiB de distancia y los de la 0.1.48 a 2.7 MiB; el valor más alto de la
+  0.1.48 en la primera medición fue de 239.1 MiB, a las 12,000 preparaciones. Dos ejecuciones de
+  cada versión ni muestran una diferencia ni la descartan. Tras 100,000 preparaciones la 0.1.49
+  retiene 246.2 y 252.3 MiB, con el valor más alto al final en la primera medición y 253.7 MiB a las
+  96,000 en la segunda. La 0.1.48 no se ejecutó hasta ahí en esta medición; su sección da 235.0 y
+  248.8 MiB, medidos bajo otro kernel y bajo la carga ajena, y los dos no se pueden poner uno junto
+  a otro. Abierto como M21 en `CONTRIBUTING.md`.
+- **La interfaz, tres ejecuciones de la primera medición:** la primera petición tras un cambio de la
+  página de 8 líneas tarda de 6.072 a 7.050 ms de mediana en las cuatro vías, con una ejecución de
+  la interfaz sobre HTTP en 12.468 ms; la de la página de 196 líneas de 33.446 a 35.639 ms, con una
+  ejecución sobre MCP por la entrada estándar en 46.201 ms. En la segunda medición, cuya tercera
+  ejecución quedó bajo la carga ajena, los intervalos son de 5.865 a 41.959 ms y de 34.241 a 44.562
+  ms.
+- **El playground, tres ejecuciones de 15 sesiones en la primera medición:** un guardado hasta que
+  la vista previa lo muestra tarda de 21.49 a 21.69 ms de mediana; ambos procesos de una sesión
+  retienen de 133.6 a 133.7 MiB tras su primera vista previa, donde la sección de la 0.1.48 da de
+  133.4 a 133.6 MiB. Medido con la compilación de release del checkout, como hace la fase. Bajo la
+  carga ajena de la segunda medición: de 20.60 a 22.92 ms.
+- **Un proyecto con un crate, tres ejecuciones en la primera medición:** el primer arranque prepara
+  las dependencias en 375 a 516 ms, los arranques posteriores tardan de 132.84 a 136.73 ms; la
+  petición tras un cambio de la página tarda de 6.68 a 7.24 ms de mediana, tras un cambio de
+  `Cargo.toml` de 133.08 a 137.00 ms. Con un paquete de otras comprobaciones de desbordamiento la
+  primera preparación tarda de 696 a 707 ms, los arranques posteriores de 250.64 a 258.41 ms y la
+  petición tras un cambio de `Cargo.toml` de 249.06 a 252.19 ms. Bajo la carga ajena de la segunda
+  medición las mismas filas dan de 599 a 933 ms, de 150.76 a 395.29 ms, de 8.49 a 9.17 ms y de
+  167.63 a 176.59 ms, y no dicen nada sobre la versión. **No medido por separado:** lo que cuestan
+  la nueva comprobación de la carpeta de un proyecto y la eliminación de las ejecuciones de
+  servidores terminados en la primera preparación de un servidor; están dentro de estas filas, que
+  no tienen un segundo brazo.
+
+### El arranque de la 0.1.49
+
+La fase `pause`, 15 arranques por pausa antes de la primera petición, medianas en milisegundos,
+menos es mejor, sin un control propio; en los dos controles los dos archivos de la 0.1.48 dieron
+34.4 y 31.9 ms y 33.2 y 34.5 ms sin pausa y de 21.2 a 23.4 ms con una:
+
+| Pausa antes de la primera petición, s | 0.1.48, primera medición | 0.1.49, primera medición | 0.1.48, segunda medición | 0.1.49, segunda medición |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.0 | 35.0 | 37.3 | 34.5 | 34.4 |
+| 0.2 | 23.1 | 23.1 | 22.9 | 23.1 |
+| 0.5 | 23.1 | 23.2 | 23.3 | 22.8 |
+| 1.0 | 23.2 | 23.1 | 23.1 | 23.0 |
+
+Sin pausa la 0.1.49 da 37.3 junto a 35.0 ms en la primera medición y 34.4 junto a 34.5 ms en la
+segunda, y los dos archivos de la 0.1.48 distaron 2.5 ms en el primer control. No se muestra ninguna
+diferencia entre las versiones.
+
 ## 0.1.48
 
 La 0.1.48 permite que una página espere un tiempo en Linux (`thread::sleep`, `park_timeout`,

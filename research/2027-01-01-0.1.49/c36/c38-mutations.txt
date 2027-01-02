@@ -1,0 +1,46 @@
+== mutation place
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+assertion `left == right` failed: : 7
+  left: (200, "")
+ right: (503, "compiler")
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 10.21s
+== mutation calls
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+assertion `left == right` failed: calls: 7
+  left: (200, "")
+ right: (503, "compiler")
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 5.53s
+== mutation manifests
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 8.75s
+== mutation shared
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+assertion `left == right` failed: shared: 7
+  left: (200, "")
+ right: (503, "compiler")
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 9.46s
+== mutation untargeted
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+assertion `left == right` failed: no-target-specifications: 7
+  left: (200, "")
+ right: (503, "compiler")
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 11.83s
+== mutation message
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... ok
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... FAILED
+assertion `left == right` failed: message-of-cargo.txt: 7
+  left: (200, "")
+ right: (503, "compiler")
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 16.65s
+== mutation link
+test a_link_laid_where_the_copies_belong_is_not_followed_when_the_runs_of_ended_servers_are_removed ... FAILED
+test a_link_in_the_folder_of_a_project_in_the_cache_is_refused_before_anything_is_written ... ok
+assertion `left == right` failed: behind the link stayed only []
+  left: 0
+ right: 4
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 604 filtered out; finished in 13.59s

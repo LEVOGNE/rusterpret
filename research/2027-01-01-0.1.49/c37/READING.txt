@@ -1,0 +1,46 @@
+C37, two ways, measured on 2027-01-01 (tower, 32 processors, foreign load 19 to 20,
+pressure of the disk 11 to 13 percent over 60 s). One run each, 12 starts per row.
+
+What was measured: the seconds from the start of an analysis process to its end, with
+its standard input at its end from the start. Less is better. The old program ends at
+its first read of the pipe, after it took its seed. The new program is way 2: the server
+hands its own number to the process, and the process ends at the check before its seed
+when that number is not its parent.
+
+late-1.txt, release build:
+  old program:                 run 1 1.054 s (no seed in the cache), runs 2 to 12 median 0.021 s, p95 0.039 s
+  new program, server alive:   run 1 0.146 s, runs 2 to 12 median 0.020 s, p95 0.058 s
+  new program, server gone:    runs 2 to 12 median 0.015 s, p95 0.017 s
+
+late-debug-1.txt, development build, which the tests use:
+  old program:                 runs 2 to 12 median 0.627 s, p95 0.746 s
+  new program, server alive:   runs 2 to 12 median 0.484 s, p95 0.539 s
+  new program, server gone:    runs 2 to 12 median 0.014 s, p95 0.015 s
+
+Way 1 (the process reads its pipe before it takes its seed) was not built. Derived from
+the rows above, not measured: it moves the taking of the seed into the first job of every
+process, which is the difference between the first read and the check, 0.006 s in the
+release build with a seed and about 1.04 s where none is in the cache. Way 2 moves nothing.
+
+The red test of C37 under 700 loops that only compute, with the new program (development
+build, 2027-01-01 20:49 to 20:57 tower clock, load 230 to 725 on 32 processors; loops.sh,
+probe-gone.py is the line the test printed and was taken back afterwards):
+
+forced-700-loops-1.txt, three runs; forced-700-loops-2.txt, four runs. Seconds from the
+collected end of the server until no analysis process was left, less is better:
+  run 1: 36.41 s, one process seen
+  runs 2 to 7: 1.12, 0.56, 1.70, 1.40, 1.05, 1.44 s, no process seen
+The assertion "a process outlived the server" held in 7 of 7 runs (the test waits 60 s). The
+old program was red there after 10 s and the process gone after 21.1 s, one run.
+
+What this does not show: that the new program is faster in this case. The process of run 1
+was started by the living server and lived 36.41 s after it, longer than the 21.1 s of the
+old program in its one run, at a higher load. It is the time the process needs from its
+start to its check before the seed, which is the loading of the program; way 2 does not
+shorten it and only ends a process that starts after its server. The second set of runs had
+a line for the processor time of such a process and saw no process.
+
+All 7 runs were red for another reason, in the case "inside file", before and after the
+case of the pipe had passed: three times the 503 of the limit of 30 s that the test names
+itself, four times its own clock of 20 s ("cargo waited at the included file"). Both are
+clocks of the test under this load (C29), not the behaviour asked here.

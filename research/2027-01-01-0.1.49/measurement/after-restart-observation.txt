@@ -1,0 +1,19 @@
+== v049 before: calls: 836817.lock 
+answer 200, server 34067, calls now: 836817.lock  manifests: 
+after a stop by SIGTERM: calls: 836817.lock 
+== v048 before: calls: 833569.lock 
+answer 200, server 34281, calls now: 833569.lock  manifests: 
+after a stop by SIGTERM: calls: 833569.lock 
+== v049, second start, with a change of Cargo.toml (a comment line) so that cargo is asked
+first answer 200, server 34469, calls: 836817.lock 
+answer after the change 200, calls: 836817.lock  manifests: 
+after SIGTERM: calls: 836817.lock  manifests: 
+== v049, third start, with a table [features] added to Cargo.toml
+first answer 200, server 35333, calls: 836817.lock 
+answer after the change 200, calls: 836817.lock  manifests: 
+after SIGTERM: calls: 836817.lock  manifests: 
+== the three starts above ran in the renamed folder, which is another project for the cache (crates/1b521aa0e166389d): they say nothing about the lock of the dead server
+== v049, in the folder under its old name, the manifest as before the cut
+first answer 200, server 36031, calls: 36031.lock 
+answer after [features] was added 200, calls: 36031.lock  manifests: 
+after SIGTERM: calls: 36031.lock  manifests: 

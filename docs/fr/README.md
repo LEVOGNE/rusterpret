@@ -120,13 +120,13 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.48
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.49
 ```
 
-`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.48` ;
+`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.49` ;
 jusqu'à la 0.1.17, il affichait l'aide d'utilisation à la place.
 
-Rusterpret 0.1.48 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.49 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -255,7 +255,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.48 serving hello.rs
+rusterpret 0.1.49 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -691,7 +691,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.48 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.49 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -955,7 +955,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.48. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.49. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -1009,12 +1009,12 @@ appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole 
 bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
 seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.48 sait exécuter
+## Ce que la 0.1.49 sait exécuter
 
-Rusterpret 0.1.48 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.49 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.48 |
+| Domaine | Pris en charge dans la 0.1.49 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -1157,7 +1157,8 @@ Six en-têtes de réponse rendent cela visible :
 | Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
 | Un fichier de cargo que cargo lui-même ne peut pas lire : un dossier à la place d'une configuration ou de `Cargo.lock`, une erreur de syntaxe, un fichier sans droit de lecture | 500 | le chemin et la raison de cargo, comme `cargo run` échoue |
 | Un fichier de cargo que Rusterpret ne prend pas à dessein : un tube nommé ou un autre fichier spécial, un fichier de plus de 16 MiB, `paths` dans une configuration, un fichier qu'une configuration intègre avec `include` et qui est un tube ou dépasse 16 MiB, plus de 64 tels fichiers, derrière l'interface un fichier intégré hors du dossier servi depuis une configuration qui s'y trouve et un fichier intégré qui s'y trouve et qui est atteint par un lien ou a un second nom, une valeur d'une configuration qui contient un saut de ligne, `resolver.lockfile-path` et `build.build-dir`, une source de répertoire contenant ce qui n'est pas un fichier | 501 | le fichier ou le réglage et la raison |
-| Une configuration de cargo au-dessus du dossier de cache empêche de préparer la bibliothèque standard | 501 | le fichier ou la clé et l'issue, voir [Limites connues](#limites-connues-de-la-0139). La requête suivante la prépare de nouveau |
+| Une configuration de cargo au-dessus du dossier de cache empêche de préparer la bibliothèque standard | 501 | le fichier ou la clé et l'issue, voir [Limites connues](#limites-connues-de-la-0149). La requête suivante la prépare de nouveau |
+| Quelque chose dans le dossier d'un projet dans le dossier de cache est un lien ou d'un autre genre que ce que Rusterpret y pose, ou un lien ou un fichier se trouve là où doit être le dossier d'une exécution (depuis la 0.1.49) | 503 | le chemin, et que vous le supprimiez. Rien n'est écrit, voir [Limites connues](#limites-connues-de-la-0149) |
 | Un appel de cargo a duré plus longtemps que `--cargo-limit` | 503 | la limite. La requête suivante prépare de nouveau |
 | Un autre processus a tenu la préparation de la bibliothèque standard plus longtemps que `--cargo-limit` (depuis la 0.1.32) | 503 | la limite. La requête suivante réessaie et prend la bibliothèque que l'autre processus a préparée |
 | La bibliothèque standard est encore en préparation après un démarrage sans elle, et la requête a attendu `--analysis-limit` (depuis la 0.1.32) | 503 | la limite. La préparation continue, et les requêtes la partagent |
@@ -1581,7 +1582,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.48 serving /home/you/site
+rusterpret 0.1.49 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1775,7 +1776,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.48 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.49 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1826,7 +1827,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.48, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.49, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1850,7 +1851,7 @@ chaque session est sa propre machine virtuelle, démarrée par Firecracker sans 
 avec une image en lecture seule de l'environnement d'exécution et avec son dossier en mémoire. La
 machine de test Linux ne peut pas démarrer de machines virtuelles, donc seul le démarrage a été
 vérifié, contre un substitut de Firecracker. Savoir si la machine démarre, ce qu'elle coûte et si
-elle tient reste ouvert, voir [Limites connues](#limites-connues-de-la-0139).
+elle tient reste ouvert, voir [Limites connues](#limites-connues-de-la-0149).
 
 ## Ligne de commande
 
@@ -1986,7 +1987,7 @@ serveur n'utilise et qu'aucun démarrage ne prépare :
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: another process holds its file in-use: a server of that version, or another prune
-kept 0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
+kept 0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu: this version
 would free 106 MB
 ```
 
@@ -2032,7 +2033,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée, 200 MB quand le serveur sans l'interface et l'interface pour les programmes sont tous deux utilisés (depuis la 0.1.29) |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.48 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.49 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -2071,7 +2072,10 @@ la 0.1.46, les lignes de la compilation, de l'installation, du paquet, du premie
 nouveau sur `c394852e`, le premier démarrage en 16.9 s sur une machine sous la charge d'un autre
 utilisateur, et avec elles une page qui démarre un thread et le joint, qui répond `42`. Pour la
 0.1.48, les mêmes lignes ont tourné de nouveau sur `22dcf2f1`, le premier démarrage en 17.3 s sous
-la même charge, et avec elles une page qui dort 50 ms, qui a répondu au bout de 78 ms. Jusqu'à
+la même charge, et avec elles une page qui dort 50 ms, qui a répondu au bout de 78 ms. Pour la
+0.1.49, les mêmes lignes ont tourné de nouveau sur `189364d7`, le premier démarrage en 15.3 s
+pendant qu'une vérification de la machine chargeait le disque, et avec elles un lien posé à
+`calls` dans le dossier d'un projet dans le cache, qui a été refusé avec 503. Jusqu'à
 la 0.1.33, cette phrase nommait chaque nouvelle version, alors que le journal des modifications
 consigne la dernière exécution de ces commandes pour la 0.1.22. Cette machine garde le port 8787
 libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été lancés
@@ -2178,8 +2182,24 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.48
+## Limites connues de la 0.1.49
 
+- **Depuis la 0.1.49 : un lien dans le dossier d'un projet dans le dossier de cache est refusé, et
+  trois choses restent ouvertes.** Avant son premier accès, une préparation vérifie que
+  `crates/<project>` dans le dossier de cache et `calls`, `manifests`, `shared` et
+  `no-target-specifications` qu'il contient sont des dossiers, et `message-of-cargo.txt` un fichier,
+  là où ils existent, et qu'aucune entrée directement dans `crates/<project>` ou directement dans
+  son `shared` n'est un lien. Le dossier de chaque exécution, `calls/<number>-<run>` et les copies
+  dans `manifests`, est créé à neuf et jamais à travers ce qui se trouve sous son nom : un dossier
+  laissé là est d'abord supprimé, et un lien ou un fichier termine la requête. Tout cela termine la
+  requête avec 503 et le chemin, et rien n'est écrit. Jusqu'à la 0.1.48, Rusterpret suivait un tel
+  lien : il écrivait et supprimait ses propres fichiers derrière lui, et par un lien sous le nom
+  d'une exécution il écrivait l'instantané de la configuration de cargo, qui peut contenir un jeton.
+  Seul qui peut écrire dans votre dossier de cache peut en poser un. Ce qui reste ouvert : la
+  fenêtre entre la vérification et l'usage, si bien qu'un lien posé après la vérification, pendant
+  que cargo tourne, n'est pas remarqué ; les dossiers que cargo crée plus profondément dans le
+  dossier de build ne sont pas vérifiés ; et un lien au-dessus de `crates/<project>` reste permis,
+  parce qu'un dossier de cache atteint par un lien est un cas ordinaire.
 - **Depuis la 0.1.48 : les requêtes qui attendent un temps ne sont bornées que par le système.** Le
   serveur n'a pas de nombre de requêtes qui peuvent attendre à la fois : 300 requêtes qui ont dormi
   chacune 5 secondes l'ont porté à 301 threads et 80 MiB, dont 74 MiB sont restés ensuite (une
@@ -2481,11 +2501,18 @@ compilateur sont en anglais.
   Chacun de ses processus d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation
   et 98 à 140 MiB ensuite.
 - Le serveur n'envoie aucun signal à ses processus d'analyse quand il se termine. Chacun d'eux se
-  termine quand il lit la fin de son tube, et celui qui vient d'être démarré ne le fait qu'à sa
-  première lecture : au bout de 0.80 s sur une machine calme, dont 0.69 s de temps processeur, et au
-  bout de 21 s au plus sous une charge supérieure à 100 sur 32 processeurs. Mesuré avec le build de
-  développement, un programme de 98.8 MB que le processus lit une fois à son démarrage ; le
-  programme de release est plus petit et n'y a pas été mesuré.
+  termine quand il lit la fin de son tube. Depuis la 0.1.49, le serveur remet son numéro de
+  processus à chacun d'eux, et celui qui démarre quand son serveur a déjà disparu se termine avant
+  de prendre sa graine : 0.015 s après son démarrage en médiane de 11 démarrages avec le build de
+  release, là où la 0.1.48 prenait 0.021 s, et 0.014 s au lieu de 0.627 s avec le build de
+  développement, qui lit ses 98.8 MB une fois à son démarrage (une exécution sous Linux sous une
+  autre charge ; un ordre de grandeur, pas une mesure de la version). Ce qui reste : un processus
+  dont le serveur meurt pendant qu'il prend sa graine ne se termine qu'après, et un processus qu'un
+  serveur vivant a démarré a besoin du temps de son démarrage avant de voir que son serveur a
+  disparu ; rien ne raccourcit le temps dont le système a besoin pour charger le programme. Sous 700
+  boucles qui ne font que calculer, à une charge de 230 à 725, un tel processus a disparu 36.41 s
+  après son serveur dans une exécution sur 7 avec le build de développement, et aucun ne restait au
+  bout de 0.56 à 1.70 s dans les 6 autres. Pas exécuté sous macOS.
 
 ## Licence
 

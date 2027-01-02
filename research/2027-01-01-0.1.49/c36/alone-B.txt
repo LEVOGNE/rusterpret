@@ -1,0 +1,8 @@
+2027-01-01 15:46:47
+17.58 28.99 25.86 10/1103 1388758
+some avg10=11.58 avg60=24.15 avg300=31.30 total=171575367203
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... ok <0.269s>
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 0.27s
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... ok <2.189s>
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 598 filtered out; finished in 2.19s
+2027-01-01 15:46:50

@@ -1,0 +1,43 @@
+   Compiling rusterpret v0.1.49 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.28s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/415a5951485c5f23/out/acceptance-415a5951485c5f23)
+
+running 1 test
+test the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes ... FAILED
+
+failures:
+
+---- the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes stdout ----
+
+thread 'the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes' (1804387) panicked at tests/acceptance.rs:15657:13:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/cache/0.1.49-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/f24e8f5d16368664/calls: the link 1804388-8 named as a run stays
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:46715:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site in 351 ms (ready, no dependencies)
+rusterpret 0.1.49 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site
+http://127.0.0.1:46715/
+rusterpret: the cache folder holds 2 prepared libraries of other versions, 210 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+prepared index.rs version 1 in 622 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+the log of the server at 127.0.0.1:34335:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site with cargo ...
+rusterpret: wrote /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site/Cargo.lock anew, as cargo run does, because it was missing
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site in 807 ms (ready, no dependencies)
+rusterpret 0.1.49 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt49/target/tmp/rusterpret-1804385-runs-named/site
+http://127.0.0.1:34335/
+rusterpret: the cache folder holds 2 prepared libraries of other versions, 210 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+prepared index.rs version 1 in 965 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    the_removal_of_the_runs_of_an_ended_server_takes_only_the_names_the_program_makes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 609 filtered out; finished in 2.82s
+
+error: test failed, to rerun pass `--test acceptance`

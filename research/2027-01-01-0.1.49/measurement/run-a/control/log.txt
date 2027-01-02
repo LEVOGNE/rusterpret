@@ -1,0 +1,101 @@
+06:54:27 load 3.97 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/meas049/p3/v048/rusterpret is version 0.1.48, started in 15.88 s
+06:54:27 load 3.97 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/meas049/p3/c048/rusterpret is version 0.1.48, started in 0.08 s
+06:54:27 load 3.97 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/meas049/p3/v048/rusterpret has 2894168 bytes, sha256 6df5fed7d1184598
+06:54:27 load 3.97 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/meas049/p3/c048/rusterpret has 2894168 bytes, sha256 6df5fed7d1184598
+06:54:27 load 3.97 built alike: both programs are installed ones, and the newer one is the program a user installs
+06:54:27 load 3.97 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 24.00, now 3.97
+06:54:27 load 3.97 benchmark-older-1 attempt 1: waited 0 s, load 3.97, threshold 24.00 reached
+06:54:29 load 3.97 dropped 50 library files from the page cache
+06:54:29 load 3.97 start benchmark-older-1 attempt 1
+06:57:00 load 4.06 end benchmark-older-1 exit 0, other processes used 1.70 processors on average
+06:57:00 load 4.06 kept benchmark-older-1 with 1.70 processors used by other processes
+06:57:00 load 4.06 benchmark-1 attempt 1: waiting up to 300 s for a load average below 24.00, now 4.06
+06:57:00 load 4.06 benchmark-1 attempt 1: waited 0 s, load 4.06, threshold 24.00 reached
+06:57:01 load 4.06 dropped 50 library files from the page cache
+06:57:01 load 4.06 start benchmark-1 attempt 1
+06:59:45 load 5.32 end benchmark-1 exit 0, other processes used 1.70 processors on average
+06:59:45 load 5.32 kept benchmark-1 with 1.70 processors used by other processes
+06:59:45 load 5.32 benchmark-older-2 attempt 1: waiting up to 300 s for a load average below 24.00, now 5.32
+06:59:45 load 5.32 benchmark-older-2 attempt 1: waited 0 s, load 5.32, threshold 24.00 reached
+06:59:46 load 5.32 dropped 50 library files from the page cache
+06:59:46 load 5.32 start benchmark-older-2 attempt 1
+07:02:13 load 5.75 end benchmark-older-2 exit 0, other processes used 2.82 processors on average
+07:02:13 load 5.75 kept benchmark-older-2 with 2.82 processors used by other processes
+07:02:13 load 5.75 benchmark-2 attempt 1: waiting up to 300 s for a load average below 24.00, now 5.75
+07:02:13 load 5.75 benchmark-2 attempt 1: waited 0 s, load 5.75, threshold 24.00 reached
+07:02:13 load 5.75 dropped 50 library files from the page cache
+07:02:13 load 5.75 start benchmark-2 attempt 1
+07:04:31 load 4.20 end benchmark-2 exit 0, other processes used 1.83 processors on average
+07:04:31 load 4.20 kept benchmark-2 with 1.83 processors used by other processes
+07:04:31 load 4.20 benchmark-older-3 attempt 1: waiting up to 300 s for a load average below 24.00, now 4.20
+07:04:31 load 4.20 benchmark-older-3 attempt 1: waited 0 s, load 4.20, threshold 24.00 reached
+07:04:31 load 4.20 dropped 50 library files from the page cache
+07:04:31 load 4.20 start benchmark-older-3 attempt 1
+07:06:44 load 3.34 end benchmark-older-3 exit 0, other processes used 1.03 processors on average
+07:06:44 load 3.34 kept benchmark-older-3 with 1.03 processors used by other processes
+07:06:44 load 3.34 benchmark-3 attempt 1: waiting up to 300 s for a load average below 24.00, now 3.34
+07:06:44 load 3.34 benchmark-3 attempt 1: waited 0 s, load 3.34, threshold 24.00 reached
+07:06:44 load 3.34 dropped 50 library files from the page cache
+07:06:44 load 3.34 start benchmark-3 attempt 1
+07:08:45 load 3.79 end benchmark-3 exit 0, other processes used 0.78 processors on average
+07:08:45 load 3.79 kept benchmark-3 with 0.78 processors used by other processes
+07:08:45 load 3.79 written-1 attempt 1: waiting up to 300 s for a load average below 24.00, now 3.79
+07:08:45 load 3.79 written-1 attempt 1: waited 0 s, load 3.79, threshold 24.00 reached
+07:08:59 load 4.41 the library of 0.1.48 was written again in 14.69 s and is not dropped
+07:08:59 load 4.41 start written-1 attempt 1
+07:10:51 load 2.83 end written-1 exit 0, other processes used 0.62 processors on average
+07:10:51 load 2.83 kept written-1 with 0.62 processors used by other processes
+07:10:51 load 2.83 written-2 attempt 1: waiting up to 300 s for a load average below 24.00, now 2.83
+07:10:51 load 2.83 written-2 attempt 1: waited 0 s, load 2.83, threshold 24.00 reached
+07:11:06 load 2.79 the library of 0.1.48 was written again in 15.14 s and is not dropped
+07:11:06 load 2.79 start written-2 attempt 1
+07:12:59 load 2.97 end written-2 exit 0, other processes used 1.00 processors on average
+07:12:59 load 2.97 kept written-2 with 1.00 processors used by other processes
+07:12:59 load 2.97 written-3 attempt 1: waiting up to 300 s for a load average below 24.00, now 2.97
+07:12:59 load 2.97 written-3 attempt 1: waited 0 s, load 2.97, threshold 24.00 reached
+07:13:15 load 3.52 the library of 0.1.48 was written again in 15.39 s and is not dropped
+07:13:15 load 3.52 start written-3 attempt 1
+07:15:08 load 6.58 end written-3 exit 0, other processes used 3.24 processors on average
+07:15:08 load 6.58 kept written-3 with 3.24 processors used by other processes
+07:15:08 load 6.58 older-written-1 attempt 1: waiting up to 300 s for a load average below 24.00, now 6.58
+07:15:08 load 6.58 older-written-1 attempt 1: waited 0 s, load 6.58, threshold 24.00 reached
+07:15:26 load 8.54 the library of 0.1.48 was written again in 17.39 s and is not dropped
+07:15:26 load 8.54 start older-written-1 attempt 1
+07:17:22 load 6.45 end older-written-1 exit 0, other processes used 4.72 processors on average
+07:17:22 load 6.45 kept older-written-1 with 4.72 processors used by other processes
+07:17:22 load 6.45 older-written-2 attempt 1: waiting up to 300 s for a load average below 24.00, now 6.45
+07:17:22 load 6.45 older-written-2 attempt 1: waited 0 s, load 6.45, threshold 24.00 reached
+07:17:39 load 6.51 the library of 0.1.48 was written again in 16.11 s and is not dropped
+07:17:39 load 6.51 start older-written-2 attempt 1
+07:19:34 load 3.85 end older-written-2 exit 0, other processes used 2.80 processors on average
+07:19:34 load 3.85 kept older-written-2 with 2.80 processors used by other processes
+07:19:34 load 3.85 older-written-3 attempt 1: waiting up to 300 s for a load average below 24.00, now 3.85
+07:19:34 load 3.85 older-written-3 attempt 1: waited 0 s, load 3.85, threshold 24.00 reached
+07:19:49 load 3.76 the library of 0.1.48 was written again in 15.09 s and is not dropped
+07:19:49 load 3.76 start older-written-3 attempt 1
+07:22:25 load 6.76 end older-written-3 exit 0, other processes used 0.80 processors on average
+07:22:25 load 6.76 kept older-written-3 with 0.80 processors used by other processes
+07:22:25 load 6.76 first start older run 1: waiting up to 300 s for a load average below 24.00, now 6.76
+07:22:25 load 6.76 first start older run 1: waited 0 s, load 6.76, threshold 24.00 reached
+07:22:40 load 5.99 first start older run 1: 14.81 s, 104914179 bytes in the cache folder
+07:22:40 load 5.99 first start newer run 1: waiting up to 300 s for a load average below 24.00, now 5.99
+07:22:40 load 5.99 first start newer run 1: waited 0 s, load 5.99, threshold 24.00 reached
+07:22:56 load 8.02 first start newer run 1: 16.06 s, 104914179 bytes in the cache folder
+07:22:56 load 8.02 first start older run 2: waiting up to 300 s for a load average below 24.00, now 8.02
+07:22:56 load 8.02 first start older run 2: waited 0 s, load 8.02, threshold 24.00 reached
+07:23:11 load 8.13 first start older run 2: 14.78 s, 104914179 bytes in the cache folder
+07:23:11 load 8.13 first start newer run 2: waiting up to 300 s for a load average below 24.00, now 8.13
+07:23:11 load 8.13 first start newer run 2: waited 0 s, load 8.13, threshold 24.00 reached
+07:23:26 load 7.55 first start newer run 2: 14.65 s, 105709171 bytes in the cache folder
+07:23:26 load 7.55 first start older run 3: waiting up to 300 s for a load average below 24.00, now 7.55
+07:23:26 load 7.55 first start older run 3: waited 0 s, load 7.55, threshold 24.00 reached
+07:23:41 load 8.97 first start older run 3: 15.35 s, 104914179 bytes in the cache folder
+07:23:41 load 8.97 first start newer run 3: waiting up to 300 s for a load average below 24.00, now 8.97
+07:23:41 load 8.97 first start newer run 3: waited 0 s, load 8.97, threshold 24.00 reached
+07:23:56 load 8.25 first start newer run 3: 14.75 s, 104914179 bytes in the cache folder
+07:23:56 load 8.25 clean release build: waiting up to 300 s for a load average below 24.00, now 8.25
+07:23:56 load 8.25 clean release build: waited 0 s, load 8.25, threshold 24.00 reached
+07:24:35 load 5.54 clean release build 38.87 s exit 0, binary 2909872 bytes
+07:25:36 load 3.53 pause done
+07:25:45 load 3.53 pages-older.txt done
+07:25:54 load 3.57 pages.txt done

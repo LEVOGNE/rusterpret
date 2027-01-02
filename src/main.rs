@@ -13107,8 +13107,12 @@ impl Lineage {
         &PARENT
     }
 
-    fn note() {
-        let _ = Self::parent().set(std::os::unix::process::parent_id());
+    fn note(server: &str) {
+        let _ = Self::parent().set(
+            server
+                .parse()
+                .unwrap_or_else(|_| std::os::unix::process::parent_id()),
+        );
     }
 
     fn orphaned() -> bool {
@@ -13158,8 +13162,8 @@ impl Frontend {
 
     const APART: &'static str = "apart";
 
-    fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
-        Lineage::note();
+    fn work(library: &str, server: &str, veiled: Option<(&str, &str)>) -> ExitCode {
+        Lineage::note(server);
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
         let seeded = |other: bool| match veiled {
@@ -14914,9 +14918,11 @@ impl Shim {
                 marks.join(&Self::LISTING.to_string()),
                 parted = Self::PARTED
             );
+            use std::os::unix::fs::OpenOptionsExt;
             let noted = fs::OpenOptions::new()
                 .create(true)
                 .append(true)
+                .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
                 .open(file)
                 .and_then(|mut file| file.write_all(line.as_bytes()));
             if noted.is_err() {
@@ -15167,7 +15173,11 @@ impl Worker {
                 None => command.env_remove(hook),
             };
         }
-        command.env(Self::ICE, "0").arg(Self::FLAG).arg(library);
+        command
+            .env(Self::ICE, "0")
+            .arg(Self::FLAG)
+            .arg(library)
+            .arg(std::process::id().to_string());
         if bare {
             command.arg(within).arg(home);
         }
@@ -18022,6 +18032,16 @@ type Trail = Result<(Scratch, Vec<PathBuf>, Vec<(PathBuf, bool)>), (Trouble, Str
 struct Scratch(PathBuf);
 
 impl Scratch {
+    fn fresh(path: PathBuf) -> io::Result<Scratch> {
+        match fs::symlink_metadata(&path) {
+            Ok(found) if found.is_dir() => fs::remove_dir_all(&path)?,
+            Ok(_) => return Err(io::ErrorKind::AlreadyExists.into()),
+            Err(_) => {}
+        }
+        fs::create_dir(&path)?;
+        Ok(Scratch(path))
+    }
+
     fn hollow(&self, inner: &Path) -> io::Result<()> {
         match Graph::plain(inner) {
             true => fs::create_dir_all(self.0.join(inner)),
@@ -18773,6 +18793,7 @@ impl Crates {
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
+    const PATHS: &'static str = "-paths";
     const SHARED: &'static str = "shared";
     const DRY: &'static str = "build";
     const DROPPED: [&'static str; 3] = [
@@ -19745,6 +19766,66 @@ impl Crates {
             .join(format!("{}-{serial}", std::process::id()))
     }
 
+    fn linked(place: &Path) -> Option<PathBuf> {
+        let other = |path: &Path, folder: bool| {
+            fs::symlink_metadata(path).is_ok_and(|found| match folder {
+                true => !found.is_dir(),
+                false => !found.is_file(),
+            })
+        };
+        let folders = [Self::CALLS, Self::COPIES, Self::SHARED, Self::UNTARGETED];
+        let known = std::iter::once((place.to_path_buf(), true))
+            .chain(folders.map(|name| (place.join(name), true)))
+            .chain([(place.join(Self::MESSAGE), false)])
+            .find(|(path, folder)| other(path, *folder))
+            .map(|(path, _)| path);
+        known.or_else(|| {
+            [place.to_path_buf(), place.join(Self::SHARED)]
+                .iter()
+                .flat_map(|folder| fs::read_dir(folder).into_iter().flatten().flatten())
+                .find(|entry| entry.file_type().is_ok_and(|kind| kind.is_symlink()))
+                .map(|entry| entry.path())
+        })
+    }
+
+    fn strange(path: &Path) -> String {
+        format!(
+            "rusterpret: {} in the cache folder is not what Rusterpret lays there: it is a link or of another kind, and Rusterpret follows no link in the folder of a project in its cache. Remove it. {}\n",
+            path.display(),
+            Self::AGAIN
+        )
+    }
+
+    fn unlaid(path: &Path, error: &io::Error, written: &str) -> String {
+        match error.kind() {
+            io::ErrorKind::AlreadyExists => Self::strange(path),
+            _ => format!("rusterpret: {written} cannot be written: {error}"),
+        }
+    }
+
+    fn scratch(&self, place: &Path, name: String) -> Result<Scratch, (PathBuf, io::Error)> {
+        let path = place.join(Self::COPIES).join(name);
+        self.reserved(&place.join(Self::CALLS))
+            .and_then(|()| fs::create_dir_all(place.join(Self::COPIES)))
+            .and_then(|()| Scratch::fresh(path.clone()))
+            .map_err(|error| (path, error))
+    }
+
+    fn text(file: &Path) -> String {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut text = String::new();
+        let opened = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+            .open(file);
+        if let Ok(mut file) = opened
+            && file.metadata().is_ok_and(|found| found.is_file())
+        {
+            let _ = file.read_to_string(&mut text);
+        }
+        text
+    }
+
     fn reserved(&self, folder: &Path) -> io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         let mut claimed = self.claimed.lock().unwrap_or_else(PoisonError::into_inner);
@@ -19753,15 +19834,33 @@ impl Crates {
         }
         fs::create_dir_all(folder)?;
         let own = std::process::id().to_string();
+        let copies = folder.with_file_name(Self::COPIES);
         let left = |number: &str| {
             let runs = format!("{number}-");
-            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
-                let ended = run.file_name().to_str().is_some_and(|name| {
-                    name.strip_prefix(&runs)
-                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
-                });
-                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    let _ = fs::remove_dir_all(run.path());
+            let numbered = |serial: &str| {
+                !serial.is_empty() && serial.bytes().all(|digit| digit.is_ascii_digit())
+            };
+            for kept in [folder, copies.as_path()] {
+                if !fs::symlink_metadata(kept).is_ok_and(|found| found.is_dir()) {
+                    continue;
+                }
+                for run in fs::read_dir(kept).into_iter().flatten().flatten() {
+                    let ended = run.file_name().to_str().is_some_and(|name| {
+                        name.strip_prefix(&runs).is_some_and(numbered)
+                            || name.split_once('-').is_some_and(|(mark, rest)| {
+                                mark.len() == 16
+                                    && mark
+                                        .bytes()
+                                        .all(|digit| matches!(digit, b'0'..=b'9' | b'a'..=b'f'))
+                                    && rest
+                                        .strip_prefix(&runs)
+                                        .and_then(|rest| rest.strip_suffix(Self::PATHS))
+                                        .is_some_and(numbered)
+                            })
+                    });
+                    if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                        let _ = fs::remove_dir_all(run.path());
+                    }
                 }
             }
         };
@@ -19778,7 +19877,8 @@ impl Crates {
             }) else {
                 continue;
             };
-            if number == own || !number.bytes().all(|digit| digit.is_ascii_digit()) {
+            let counted = !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit());
+            if number == own || !counted {
                 continue;
             }
             let opened = fs::OpenOptions::new()
@@ -19792,6 +19892,9 @@ impl Crates {
                 continue;
             }
             if pending {
+                if fs::symlink_metadata(folder.join(format!("{number}.lock"))).is_err() {
+                    left(number);
+                }
                 let _ = fs::remove_file(entry.path());
                 continue;
             }
@@ -20004,7 +20107,9 @@ impl Crates {
         }
         let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
         self.reserved(&place.join(Self::CALLS))?;
-        fs::create_dir_all(&calls)?;
+        if !fs::symlink_metadata(&calls).is_ok_and(|found| found.is_dir()) {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
         fs::write(calls.join(Shim::EMPTY), "")?;
         command
             .env(Self::WRAPPED, &exe)
@@ -20223,7 +20328,6 @@ impl Crates {
     ) -> Result<(), (Trouble, String)> {
         use std::os::unix::fs::OpenOptionsExt;
         let asked = ["config", "get", Frozen::ORIGINS];
-        Gate::snapshot(root);
         let unwritten = |error: io::Error| {
             let report = format!(
                 "rusterpret: the snapshot of the configuration of cargo cannot be written: {error}"
@@ -20739,7 +20843,7 @@ impl Crates {
 
     fn noted(file: &Path) -> Marks {
         let mut noted: Marks = HashMap::new();
-        for line in fs::read_to_string(file).unwrap_or_default().lines() {
+        for line in Self::text(file).lines() {
             let parts: Vec<&str> = line.split(Shim::PARTED).collect();
             let [name, kinds, marks] = parts[..] else {
                 continue;
@@ -20790,11 +20894,7 @@ impl Crates {
         let native = Self::noted(&calls.join(Shim::MARKED));
         let noted = place.join(Self::SHARED).join(Shim::NOTED);
         let seen = Self::noted(&noted);
-        let mut lines: Vec<String> = fs::read_to_string(&noted)
-            .unwrap_or_default()
-            .lines()
-            .map(str::to_owned)
-            .collect();
+        let mut lines: Vec<String> = Self::text(&noted).lines().map(str::to_owned).collect();
         let count = lines.len();
         lines.sort();
         lines.dedup();
@@ -21372,11 +21472,20 @@ impl Crates {
             (Trouble::Compiler, report)
         };
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let scratch = Scratch(place.join("manifests").join(format!(
-            "{:016x}-{}-{serial}-paths",
-            inputs.mark,
-            std::process::id()
-        )));
+        let scratch = self
+            .scratch(
+                place,
+                format!(
+                    "{:016x}-{}-{serial}{}",
+                    inputs.mark,
+                    std::process::id(),
+                    Self::PATHS
+                ),
+            )
+            .map_err(|(path, error)| {
+                let written = format!("the copy of {shown} for cargo");
+                (Trouble::Compiler, Self::unlaid(&path, &error, &written))
+            })?;
         scratch
             .lay(&[
                 (Path::new(Self::MANIFEST), inputs.manifest.as_slice()),
@@ -22266,8 +22375,22 @@ impl Crates {
             );
         }
         let place = self.place(root);
+        if let Some(linked) = Self::linked(&place) {
+            return failed(Trouble::Compiler, Self::strange(&linked));
+        }
         self.unwrap(false);
-        let _calls = Scratch(self.calls(&place, serial));
+        Gate::snapshot(root);
+        let calls = self.calls(&place, serial);
+        let _calls = match self
+            .reserved(&place.join(Self::CALLS))
+            .and_then(|()| Scratch::fresh(calls.clone()))
+        {
+            Ok(laid) => laid,
+            Err(error) => {
+                let written = format!("the folder of this run in {}", place.display());
+                return failed(Trouble::Compiler, Self::unlaid(&calls, &error, &written));
+            }
+        };
         if let Err((trouble, report)) = self.frozen(root, &place, serial, &reach.files) {
             return failed(trouble, report);
         }
@@ -22431,9 +22554,13 @@ impl Crates {
             files.push((folder.join(Self::MANIFEST), bytes));
             files.push((folder.join(Self::STAND_IN), Vec::new()));
         }
-        let copy = self.copy(&place, serial);
-        let _ = fs::remove_dir_all(&copy);
-        let scratch = Scratch(copy);
+        let scratch = match self.scratch(&place, format!("{}-{serial}", std::process::id())) {
+            Ok(scratch) => scratch,
+            Err((path, error)) => {
+                let written = format!("the copy of {shown} for cargo");
+                return failed(Trouble::Compiler, Self::unlaid(&path, &error, &written));
+            }
+        };
         let laying: Vec<(&Path, &[u8])> = files
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
@@ -29314,9 +29441,11 @@ impl Cli {
             return Enclosed::work(&arguments[1..]);
         }
         match arguments.as_slice() {
-            [flag, library] if flag == Worker::FLAG => return Frontend::work(library, None),
-            [flag, library, within, home] if flag == Worker::FLAG => {
-                return Frontend::work(library, Some((within, home)));
+            [flag, library, server] if flag == Worker::FLAG => {
+                return Frontend::work(library, server, None);
+            }
+            [flag, library, server, within, home] if flag == Worker::FLAG => {
+                return Frontend::work(library, server, Some((within, home)));
             }
             _ => {}
         }

@@ -1,0 +1,19 @@
+What the runs of this folder show (search runs in a fresh clone of the tag v0.1.48, on the Linux
+machine, 2027-01-01; calm-suite.sh started them and times.py compared the times per test).
+
+suite-A.txt  the tests of the tag,  1,359 folders of crates before, 383.67 s, 587 passed
+suite-B.txt  the tests of the tag,  9,553 folders of crates before, 691.36 s, 587 passed
+suite-C.txt  the tests of the tag, 21,936 folders of crates before, 1996.34 s, 587 passed
+suite-D.txt  the tests of efbf5b0d, 23,327 folders of crates before, 489.73 s, 587 passed;
+             started without the start condition after a wait of 100 minutes (pressure 7.99 percent)
+times-ABC.txt, times-AD.txt  the comparison per test: the median stays (7.40, 8.44, 8.46 s), and
+             13 tests that search the folders of crates carry the growth
+alone-B.txt  two of those tests alone with 10,912 folders: 0.27 s and 2.19 s
+move-C.txt   renaming 6,520 and 4,502 folders on the same disk took 336 s and 213 s
+changed-alone.txt  the 14 tests of efbf5b0d together with 23,295 folders: 7.38 s
+mutations.txt  the helper finds nothing: 14 of 14 red; the helper names a foreign folder as well:
+             3 of 14 red; unchanged: 14 passed. The first date in that file was printed after the
+             shell had listed the folders of crates for the foreign folder, which took many minutes and was not measured
+mutation-secret.txt  a program that writes the snapshot with the token beside the folder crates:
+             red with the test that has a cache of its own, passed with the test of efbf5b0d and
+             with the test of the tag

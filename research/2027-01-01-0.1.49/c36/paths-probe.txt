@@ -1,0 +1,60 @@
+round 1 server 2977227 first: 7 200 19:12:06
+round 1 seen while running: /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/manifests/f55c8eeac016ab39-2977227-2-paths
+round 1 left after the kill:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2977227-2
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2977227.lock
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/manifests/f55c8eeac016ab39-2977227-2-paths
+round 2 server 2984864 first: 7 200 19:12:06
+round 2 seen while running: nothing
+round 2 left after the kill:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2984864.lock
+round 3 server 2984949 first: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: duplicate key
+  --> ../../../manifests/282693d3a4079964-2984949-1-paths/Cargo.toml:16:2
+   |
+16 | [features]
+   |  ^^^^^^^^
+ 500 19:12:07
+round 3 seen while running: nothing
+round 3 left after the kill:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2984949.lock
+round 4 server 2985012 first: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: duplicate key
+  --> ../../../manifests/d37d22f319734c9b-2985012-1-paths/Cargo.toml:16:2
+   |
+16 | [features]
+   |  ^^^^^^^^
+ 500 19:12:07
+round 4 seen while running: nothing
+round 4 left after the kill:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2985012.lock
+round 5 server 2985053 first: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: duplicate key
+  --> ../../../manifests/e66de1c64e08a9e9-2985053-1-paths/Cargo.toml:16:2
+   |
+16 | [features]
+   |  ^^^^^^^^
+ 500 19:12:07
+round 5 seen while running: nothing
+round 5 left after the kill:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2985053.lock
+round 6 server 2985093 first: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: duplicate key
+  --> ../../../manifests/b64938cbc3642ed8-2985093-1-paths/Cargo.toml:16:2
+   |
+16 | [features]
+   |  ^^^^^^^^
+ 500 19:12:07
+round 6 seen while running: nothing
+round 6 left after the kill:
+/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2985093.lock
+
+real	1m21,546s
+user	0m59,115s
+sys	0m7,788s
+after round 6, what the cache still holds below manifests and calls:
+c36/paths-probe/cache/0.1.48-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/ae665bb2400c5eef/calls/2985093.lock

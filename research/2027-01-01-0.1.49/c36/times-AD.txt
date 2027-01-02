@@ -1,0 +1,19 @@
+c36/suite-A.txt: 587 tests, sum of times 10566 s; 6 tests whose own body searches the cache: 37 s; the others: 10529 s; median 7.40 s
+c36/suite-D.txt: 587 tests, sum of times 13058 s; 6 tests whose own body searches the cache: 46 s; the others: 13012 s; median 8.61 s
+largest growth from the first to the last, seconds:
+    +213.8     42.3 ->   256.0    a_crate_behind_the_interface_answers_through_mcp_over_standard_input_and_is_refused_in_the_playground
+    +211.1     74.8 ->   285.9    a_cache_folder_below_a_workspace_is_still_named_as_the_cause_of_its_own_case
+     +97.5     54.8 ->   152.3    a_standard_library_that_is_not_prepared_under_the_limit_of_memory_says_so_and_is_prepared_later
+     +54.4    211.3 ->   265.7    a_library_named_for_another_target_passes_the_checks_of_one_that_is_built
+     +51.8    117.4 ->   169.2    behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside
+     +51.5     85.8 ->   137.4    every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state
+     +51.4    114.2 ->   165.6    overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+     +49.9    224.6 ->   274.5    every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes
+     +49.7     78.1 ->   127.7    lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them
+     +47.3    211.3 ->   258.6    every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it
+     +47.0    135.2 ->   182.2    functions_of_the_standard_library_that_inherit_overflow_checks_follow_the_settings_of_the_page_as_cargo_run
+     +45.5     53.2 ->    98.7    random_changes_of_the_files_of_a_local_library_answer_like_native_rust
+     +42.4     70.7 ->   113.1    flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name
+     +38.3     74.5 ->   112.8    overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run
+     +35.6    219.3 ->   254.9    a_pattern_for_members_meets_the_folders_cargo_meets
+ratio last/first over 514 tests of at least 1 s: median 1.06, lower quarter 0.92, upper quarter 1.30
