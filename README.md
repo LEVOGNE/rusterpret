@@ -1950,7 +1950,9 @@ again on `eef2dcd1`, the first start in 14.6 s. For 0.1.47 the same rows ran aga
 the first start in 16.9 s on a machine under the load of another user, and with them a page that
 starts a thread and joins it, which answers `42`. For 0.1.48 the same rows ran again on `22dcf2f1`,
 the first start in 17.3 s under the same load, and with them a page that sleeps 50 ms, which
-answered after 78 ms. Up to 0.1.33 this sentence named each new version,
+answered after 78 ms. For 0.1.49 the same rows ran again on `189364d7`, the first start in 15.3 s
+while a check of the machine pressed the disk, and with them a link laid at `calls` in the folder
+of a project in the cache, which was refused with 503. Up to 0.1.33 this sentence named each new version,
 while the changelog records the last run of these commands for 0.1.22. That machine keeps the port
 8787 free for other work, so every `serve` and every `mcp` with a port ran there with another port,
 and every `curl` asked that port:
